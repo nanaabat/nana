@@ -5,11 +5,15 @@ import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachine
 import { indexChronicleFrameByState } from "@/lib/chronicle/chronicle-share-landing";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
+  prefetchPublicChronicle,
+  publicChronicleWarmScope,
+  scheduleChronicleIdle,
+} from "@/lib/media/prefetch-project-chronicle";
+import {
   getWarmManifest,
   momentSpanLeadingToTip,
   setWarmManifest,
   warmAround,
-  warmManifestScope,
 } from "@/lib/media/warm-cache";
 import { trackShareEvent } from "@/lib/social/share-analytics";
 
@@ -42,12 +46,12 @@ export function PublicVaultMachineEmbed({
   /** Tip index into allFrames when drilled into a Seal span. */
   const [sealTipIndex, setSealTipIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const scope = warmManifestScope({
-    kind: "public-chronicle",
-    projectId,
-    branch: activeBranch,
+  const [visitedModes, setVisitedModes] = useState<Record<HistoryMode, boolean>>({
+    moments: true,
+    seals: false,
   });
+
+  const scope = publicChronicleWarmScope(projectId, activeBranch);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,21 +68,18 @@ export function PublicVaultMachineEmbed({
           cached.frames.length - 1,
         );
       } else {
+        // Only cold-load when nothing is painted.
         setLoading(true);
       }
       try {
-        const qs = activeBranch !== "main" ? `?branch=${encodeURIComponent(activeBranch)}` : "";
-        const res = await fetch(
-          `/api/public/projects/${encodeURIComponent(projectId)}/chronicle${qs}`,
-        );
-        if (!res.ok) throw new Error("Could not load this vault's moments.");
-        const json = (await res.json()) as {
-          frames?: PublicChronicleFrame[];
-          branches?: string[];
-        };
+        const payload = await prefetchPublicChronicle(projectId, {
+          branch: activeBranch,
+          force: true,
+        });
         if (cancelled) return;
-        const frames = json.frames ?? [];
-        const nextBranches = json.branches?.length ? json.branches : ["main"];
+        if (!payload) throw new Error("Could not load this vault's moments.");
+        const frames = payload.frames;
+        const nextBranches = payload.branches.length ? payload.branches : ["main"];
         setBranches(nextBranches);
         setAllFrames(frames);
         setWarmManifest(scope, { frames, branches: nextBranches });
@@ -111,6 +112,14 @@ export function PublicVaultMachineEmbed({
     });
   }, [projectId, focusStateId]);
 
+  // Idle-warm Seals mode so mode switch never cold-starts.
+  useEffect(() => {
+    if (allFrames.length === 0) return;
+    return scheduleChronicleIdle(() => {
+      setVisitedModes((prev) => ({ ...prev, seals: true }));
+    });
+  }, [allFrames.length]);
+
   const sealTipIndices = useMemo(() => {
     const out: number[] = [];
     allFrames.forEach((f, i) => {
@@ -119,15 +128,24 @@ export function PublicVaultMachineEmbed({
     return out;
   }, [allFrames]);
 
+  const momentsFrames = allFrames;
+  const sealsListFrames = useMemo(
+    () => sealTipIndices.map((i) => allFrames[i]!).filter(Boolean),
+    [allFrames, sealTipIndices],
+  );
+  const sealSpanFrames = useMemo(() => {
+    if (sealTipIndex == null) return [];
+    return momentSpanLeadingToTip(allFrames, sealTipIndex);
+  }, [allFrames, sealTipIndex]);
+
   const displayFrames = useMemo(() => {
-    if (historyMode === "moments") return allFrames;
-    if (sealTipIndex != null) {
-      return momentSpanLeadingToTip(allFrames, sealTipIndex);
-    }
-    return sealTipIndices.map((i) => allFrames[i]!).filter(Boolean);
-  }, [allFrames, historyMode, sealTipIndex, sealTipIndices]);
+    if (historyMode === "moments") return momentsFrames;
+    if (sealTipIndex != null) return sealSpanFrames;
+    return sealsListFrames;
+  }, [historyMode, momentsFrames, sealSpanFrames, sealTipIndex, sealsListFrames]);
 
   function onHistoryModeChange(mode: HistoryMode) {
+    setVisitedModes((prev) => ({ ...prev, [mode]: true }));
     setHistoryMode(mode);
     setSealTipIndex(null);
     if (mode === "moments") {
@@ -135,6 +153,11 @@ export function PublicVaultMachineEmbed({
     } else {
       setIndex(0);
     }
+  }
+
+  function onModeIntent(mode: HistoryMode) {
+    setVisitedModes((prev) => ({ ...prev, [mode]: true }));
+    void prefetchPublicChronicle(projectId, { branch: activeBranch, cacheOnlyMiss: true });
   }
 
   function onIndexChange(next: number) {
@@ -152,6 +175,9 @@ export function PublicVaultMachineEmbed({
 
   const sealsEmptyCopy =
     "No Seals yet. Every capture is still a Moment. Switch to Moments to scrub the full History.";
+
+  // Never full-page loading flash on mode switch when frames are cached.
+  const machineLoading = loading && allFrames.length === 0;
 
   return (
     <section aria-label="Vault moments">
@@ -172,32 +198,78 @@ export function PublicVaultMachineEmbed({
           Moments that led to this Seal tip.
         </p>
       ) : null}
-      <ChronicleMachineDisplay
-        projectId={projectId}
-        projectTitle={projectTitle ?? "Vault"}
-        frames={displayFrames}
-        index={index}
-        onIndexChange={onIndexChange}
-        variant="feed"
-        loading={loading}
-        branches={branches}
-        activeBranch={activeBranch}
-        onBranchChange={(b) => {
-          setActiveBranch(b);
-          setSealTipIndex(null);
-        }}
-        emptyCopy={
-          historyMode === "seals"
-            ? sealsEmptyCopy
-            : "No captured moments yet."
-        }
-        hideEmptyOpenVault
-        historyMode={historyMode}
-        onHistoryModeChange={onHistoryModeChange}
-        sealTipCount={sealTipIndices.length}
-        sealsEmptyCopy={sealsEmptyCopy}
-      />
-      {!loading && displayFrames.length > 0 && historyMode === "moments" ? (
+
+      <div className="esi-public-vault__keepalive" data-history-mode={historyMode}>
+        {visitedModes.moments || historyMode === "moments" ? (
+          <div
+            className={`esi-public-vault__panel${historyMode === "moments" ? " is-active" : " is-hidden"}`}
+            aria-hidden={historyMode !== "moments"}
+            inert={historyMode !== "moments" || undefined}
+            data-mode="moments"
+          >
+            <ChronicleMachineDisplay
+              projectId={projectId}
+              projectTitle={projectTitle ?? "Vault"}
+              frames={historyMode === "moments" ? displayFrames : momentsFrames}
+              index={historyMode === "moments" ? index : Math.max(0, momentsFrames.length - 1)}
+              onIndexChange={onIndexChange}
+              variant="feed"
+              loading={machineLoading}
+              branches={branches}
+              activeBranch={activeBranch}
+              onBranchChange={(b) => {
+                setActiveBranch(b);
+                setSealTipIndex(null);
+              }}
+              emptyCopy="No captured moments yet."
+              hideEmptyOpenVault
+              historyMode="moments"
+              onHistoryModeChange={(mode) => {
+                onModeIntent(mode);
+                onHistoryModeChange(mode);
+              }}
+              sealTipCount={sealTipIndices.length}
+              sealsEmptyCopy={sealsEmptyCopy}
+            />
+          </div>
+        ) : null}
+
+        {visitedModes.seals || historyMode === "seals" ? (
+          <div
+            className={`esi-public-vault__panel${historyMode === "seals" ? " is-active" : " is-hidden"}`}
+            aria-hidden={historyMode !== "seals"}
+            inert={historyMode !== "seals" || undefined}
+            data-mode="seals"
+          >
+            <ChronicleMachineDisplay
+              projectId={projectId}
+              projectTitle={projectTitle ?? "Vault"}
+              frames={historyMode === "seals" ? displayFrames : sealsListFrames}
+              index={historyMode === "seals" ? index : 0}
+              onIndexChange={onIndexChange}
+              variant="feed"
+              loading={machineLoading && sealsListFrames.length === 0}
+              branches={branches}
+              activeBranch={activeBranch}
+              onBranchChange={(b) => {
+                setActiveBranch(b);
+                setSealTipIndex(null);
+              }}
+              emptyCopy={sealsEmptyCopy}
+              hideEmptyOpenVault
+              historyMode="seals"
+              onHistoryModeChange={(mode) => {
+                onModeIntent(mode);
+                onHistoryModeChange(mode);
+              }}
+              sealTipCount={sealTipIndices.length}
+              sealsEmptyCopy={sealsEmptyCopy}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      {!machineLoading && displayFrames.length > 0 && historyMode === "moments" ? (
         <div
           aria-label="All moments, including Seals"
           tabIndex={0}

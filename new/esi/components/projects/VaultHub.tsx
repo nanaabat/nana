@@ -37,6 +37,10 @@ import { VaultInviteIcon, VaultSealsIcon } from "@/components/vault/VaultActionI
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
 import { VaultHubIcon } from "./VaultHubIcon";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
+import {
+  prefetchProjectChronicle,
+  scheduleChronicleIdle,
+} from "@/lib/media/prefetch-project-chronicle";
 
 type SheetRow = {
   sheet_key: string;
@@ -101,6 +105,24 @@ export function VaultHub({
   const [focusVaultLine, setFocusVaultLine] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
   const [vaultSearch, setVaultSearch] = useState("");
+  /** Keep Moments (chronicle) mounted after first visit so dock switches stay warm. */
+  const [chronicleMounted, setChronicleMounted] = useState(false);
+
+  const prefetchMoments = useCallback(() => {
+    void prefetchProjectChronicle(project.id);
+  }, [project.id]);
+
+  useEffect(() => {
+    // Prefetch Moments chronicle as soon as the vault desk mounts.
+    return scheduleChronicleIdle(() => {
+      prefetchMoments();
+      setChronicleMounted(true);
+    }, 900);
+  }, [prefetchMoments]);
+
+  useEffect(() => {
+    if (tab === "chronicle") setChronicleMounted(true);
+  }, [tab]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -159,15 +181,23 @@ export function VaultHub({
     setFocusVaultLine(line === "vault");
     if (pinup || line === "thread") setTab("office_hours");
     else if (line === "vault" && hubTabs.includes("line")) setTab("line");
-    else if (wantChronicle && hubTabs.includes("chronicle")) setTab("chronicle");
-    else if (hubTabs.includes(nextTab)) setTab(nextTab);
-    else setTab(VAULT_HUB_DEFAULT_TAB);
+    else if (wantChronicle && hubTabs.includes("chronicle")) {
+      setChronicleMounted(true);
+      setTab("chronicle");
+    } else if (hubTabs.includes(nextTab)) {
+      if (nextTab === "chronicle") setChronicleMounted(true);
+      setTab(nextTab);
+    } else setTab(VAULT_HUB_DEFAULT_TAB);
   }, [hubTabs]);
 
   function go(next: VaultHubTab) {
     if (!hubTabs.includes(next)) {
       setTab(VAULT_HUB_DEFAULT_TAB);
       return;
+    }
+    if (next === "chronicle") {
+      setChronicleMounted(true);
+      prefetchMoments();
     }
     setTab(next);
     setFocusVaultLine(next === "line");
@@ -230,6 +260,15 @@ export function VaultHub({
             className={`esi-vault-desk__tab${tab === t ? " is-active" : ""}`}
             aria-current={tab === t ? "page" : undefined}
             onClick={() => go(t)}
+            onMouseEnter={() => {
+              if (t === "chronicle") prefetchMoments();
+            }}
+            onFocus={() => {
+              if (t === "chronicle") prefetchMoments();
+            }}
+            onPointerDown={() => {
+              if (t === "chronicle") prefetchMoments();
+            }}
           >
             <VaultHubIcon name={t} />
             <span>{vaultHubTabLabel(t)}</span>
@@ -260,8 +299,13 @@ export function VaultHub({
 
       <div className="esi-vault-desk__grid">
         <div className="esi-vault-desk__main">
-          {tab === "chronicle" ? (
-            <section className="esi-vault-desk__section">
+          {chronicleMounted || tab === "chronicle" ? (
+            <section
+              className={`esi-vault-desk__section esi-vault-desk__keepalive-panel${tab === "chronicle" ? " is-active" : " is-hidden"}`}
+              aria-hidden={tab !== "chronicle"}
+              inert={tab !== "chronicle" || undefined}
+              data-vault-tab="chronicle"
+            >
               <div className="esi-vault-desk__card-head">
                 <div>
                   <p className="esi-vault-desk__kicker">Moments</p>
@@ -276,7 +320,6 @@ export function VaultHub({
                 </div>
               </div>
               {childrenChronicle}
-
             </section>
           ) : null}
 
@@ -508,7 +551,12 @@ export function VaultHub({
                 label="Moments"
                 icon={<VaultSealsIcon />}
                 title="Open Moments Chronicle"
+                onMouseEnter={prefetchMoments}
+                onFocus={prefetchMoments}
+                onPointerDown={prefetchMoments}
                 onClick={() => {
+                  prefetchMoments();
+                  setChronicleMounted(true);
                   const url = new URL(window.location.href);
                   url.searchParams.set("tab", "chronicle");
                   url.searchParams.set("view", "moments");
