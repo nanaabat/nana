@@ -47,9 +47,9 @@ export type PublicChronicleFrame = {
   openInCadLabel?: string;
   /** Why Download is blocked when canDownload is false. */
   tipCadBlockedReason?: "no_tip_on_project" | "service_role_unavailable";
-  /** Echo Seal tip (ooo_echo_seals). Download is the CAD blob stored for this Seal. */
+  /** True when this History step is a named Seal tip (Seals ⊂ Moments). */
   isSealTip?: boolean;
-  /** One-line Seal note (what changed). */
+  /** One-line Seal note when this frame is a real Seal tip (not ordinary moments). */
   sealNote?: string | null;
 };
 

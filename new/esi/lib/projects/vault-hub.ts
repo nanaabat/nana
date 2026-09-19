@@ -54,7 +54,7 @@ export function normalizeVaultHubTab(raw: string | null | undefined): VaultHubTa
 export function vaultHubTabLabel(tab: VaultHubTab): string {
   switch (tab) {
     case "chronicle":
-      return "Chronicle";
+      return "Moments";
     case "sheets":
       return "Sheets";
     case "office_hours":
