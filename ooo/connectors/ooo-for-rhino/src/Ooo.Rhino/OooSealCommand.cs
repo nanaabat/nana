@@ -7,11 +7,11 @@ using Rhino.Input.Custom;
 
 namespace Ooo.Rhino;
 
-/// <summary>Echo Seal: name the tip (or a chosen moment). Does not stop continuous capture.</summary>
+/// <summary>Dood Seal: name the Working tip. Type ds for the short alias.</summary>
 [Guid("E8A1C3D5-7F90-4B2E-9D1A-6C5B4A392817")]
 public class OooSealCommand : Command
 {
-    public override string EnglishName => "Seal";
+    public override string EnglishName => "DoodSeal";
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode);
 
@@ -75,7 +75,7 @@ public class OooSealCommand : Command
         }
 
         var existing = SealStore.NameFor(session.ProjectId!, recordId);
-        var defaultName = existing ?? session.LandedRecordLabel ?? "Sealed tip";
+        var defaultName = existing ?? session.LandedRecordLabel ?? DoodCopy.DefaultSealName();
 
         string name;
         if (mode == RunMode.Scripted)

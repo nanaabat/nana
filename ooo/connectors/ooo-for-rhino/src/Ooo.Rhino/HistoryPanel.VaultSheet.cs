@@ -312,7 +312,7 @@ public partial class HistoryPanel
                 _vault.Items.Add(new ListItem
                 {
                     Key = "",
-                    Text = "Not connected - OooConnect",
+                    Text = "Not connected",
                 });
                 _vault.SelectedKey = "";
             }

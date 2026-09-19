@@ -1,3 +1,5 @@
+using System;
+
 namespace Ooo.Rhino;
 
 /// <summary>
@@ -17,6 +19,14 @@ internal static class DoodCopy
     public const string Connecting = "Connecting…";
     public const string ConnectFailed = "Could not connect. Sign in at /dood, then try again.";
     public const string NotConnectedHint = "Not connected";
+    public const string Connected = "Connected";
+    public const string Connect = "Connect";
+    public const string TipConnect = "Bind this sheet to a vault.";
+    public const string TipConnected = "This sheet is on a vault. Click to reconnect.";
+    public const string LinePrefix = "Dood:";
+
+    /// <summary>Name used when Seal is clicked with an empty name field.</summary>
+    public static string DefaultSealName() => DateTime.Now.ToString("h:mm tt");
 
     public const string TipSeals = "Named moments on this sheet.";
     public const string TipMoments = "Every change on this sheet.";

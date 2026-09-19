@@ -17,11 +17,11 @@ namespace Ooo.Rhino;
 internal static class EchoHotkeys
 {
     private const string ClaimFlag = "echo-hotkeys-claimed-v3.txt";
-    private const string SealMacro = "_OooSeal";
+    private const string SealMacro = "_DoodSeal";
     private const string ZipMacro = "_OooMergeBranch";
-    private const string ConnectMacro = "_OooConnect";
+    private const string ConnectMacro = "_DoodConnect";
     private const string MakeVaultMacro = "_Ooo";
-    private const string ShowHistoryMacro = "_OooShowHistory";
+    private const string ShowHistoryMacro = "_Dood";
     private const string HistoryGoMacro = "_OooHistoryGo";
 
     internal static void RegisterDefaults()
@@ -29,14 +29,11 @@ internal static class EchoHotkeys
         try
         {
             TryAddAlias("Seal", SealMacro);
-            TryAddAlias("Zip", ZipMacro);
-            TryAddAlias("Connect", ConnectMacro);
-            TryAddAlias("ShowHistory", ShowHistoryMacro);
-            // Short History alias opens the panel (OooHistory stays the CLI dump).
-            TryAddAlias("History", ShowHistoryMacro);
+            TryAddAlias("ds", SealMacro);
             TryAddAlias("OS", SealMacro);
+            TryAddAlias("dc", ConnectMacro);
             TryAddAlias("OC", ConnectMacro);
-            TryAddAlias("OSH", ShowHistoryMacro);
+            TryAddAlias("Zip", ZipMacro);
             TryAddAlias("HistoryGo", HistoryGoMacro);
             TryAddAlias("SessionTest", "_OooManualSessionTest");
             TryAddAlias("OooSessionTest", "_OooManualSessionTest");
@@ -44,9 +41,14 @@ internal static class EchoHotkeys
             TryAddAlias("StayOnMain", "_OooStayOnMain");
             TryAddAlias("StayOnParent", "_OooStayOnMain");
             TryAddAlias("BranchMerge", "_OooBranchMerge");
-            TryAddAlias("Join", "_OooBranchMerge");
             TryAddAlias("BranchExplore", "_OooBranchExplore");
             TryAddAlias("MakeBranch", "_OooBranchExplore");
+            // Give Rhino back Connect / History / Join / ShowHistory.
+            TryRemoveStolenAlias("Connect");
+            TryRemoveStolenAlias("History");
+            TryRemoveStolenAlias("ShowHistory");
+            TryRemoveStolenAlias("Join");
+            TryRemoveStolenAlias("OSH");
 
 #if RHINO7
             // R7 RhinoCommon lacks KeyboardKey / ShortcutKeySettings helpers used below.
@@ -56,9 +58,9 @@ internal static class EchoHotkeys
             if (TryClaimChord(KeyboardKey.O, ModifierKey.Control | ModifierKey.Alt, MakeVaultMacro, "Ctrl+Alt+O"))
                 OooLog.Info("OOO: Ooo (new vault) hotkey Ctrl+Alt+O registered.");
             if (TryClaimChord(KeyboardKey.C, ModifierKey.Control | ModifierKey.Alt, ConnectMacro, "Ctrl+Alt+C"))
-                OooLog.Info("OOO: Connect hotkey Ctrl+Alt+C registered.");
+                OooLog.Info("Dood: Connect hotkey Ctrl+Alt+C registered.");
             if (TryClaimChord(KeyboardKey.H, ModifierKey.Control | ModifierKey.Alt, ShowHistoryMacro, "Ctrl+Alt+H"))
-                OooLog.Info("OOO: ShowHistory hotkey Ctrl+Alt+H registered.");
+                OooLog.Info("Dood: panel hotkey Ctrl+Alt+H registered.");
             if (TryClaimChord(KeyboardKey.G, ModifierKey.Control | ModifierKey.Alt, HistoryGoMacro, "Ctrl+Alt+G"))
                 OooLog.Info("OOO: HistoryGo Switcher hotkey Ctrl+Alt+G registered.");
 
@@ -70,7 +72,7 @@ internal static class EchoHotkeys
             if (TryClaimChord(KeyboardKey.S, ModifierKey.Control | ModifierKey.Alt, SealMacro, "Ctrl+Alt+S"))
             {
                 claimed.Add("Ctrl+Alt+S=_OooSeal");
-                OooLog.Info("OOO: Seal hotkey Ctrl+Alt+S registered (Save stays Ctrl+S).");
+                OooLog.Info("Dood: Seal hotkey Ctrl+Alt+S registered (Save stays Ctrl+S).");
             }
             else
             {
@@ -104,7 +106,29 @@ internal static class EchoHotkeys
         }
         catch (Exception ex)
         {
-            OooLog.Debug($"OOO alias {alias} skipped: {ex.Message}");
+            OooLog.Debug($"Dood alias {alias} skipped: {ex.Message}");
+        }
+    }
+
+    /// <summary>Drop aliases that stole Rhino commands if they still point at Dood/OOO macros.</summary>
+    private static void TryRemoveStolenAlias(string alias)
+    {
+        try
+        {
+            if (!CommandAliasList.IsAlias(alias)) return;
+            var macro = "";
+            try { macro = CommandAliasList.GetMacro(alias) ?? ""; }
+            catch { return; }
+            var a = macro.Trim().TrimStart('_');
+            if (a.StartsWith("Ooo", StringComparison.OrdinalIgnoreCase)
+                || a.StartsWith("Dood", StringComparison.OrdinalIgnoreCase))
+            {
+                CommandAliasList.Delete(alias);
+            }
+        }
+        catch (Exception ex)
+        {
+            OooLog.Debug($"Dood alias {alias} keep: {ex.Message}");
         }
     }
 
@@ -184,20 +208,22 @@ internal static class EchoHotkeys
         var b = (ours ?? "").Trim().TrimStart('_');
         if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return true;
         // Aliases that resolve to the same command.
-        if (string.Equals(b, "OooSeal", StringComparison.OrdinalIgnoreCase)
+        if (string.Equals(b, "DoodSeal", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(a, "Seal", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "OooSeal", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "ds", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(a, "OS", StringComparison.OrdinalIgnoreCase)))
             return true;
-        if (string.Equals(b, "OooConnect", StringComparison.OrdinalIgnoreCase)
-            && (string.Equals(a, "Connect", StringComparison.OrdinalIgnoreCase)
+        if (string.Equals(b, "DoodConnect", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(a, "OooConnect", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "dc", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(a, "OC", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "Ooo", StringComparison.OrdinalIgnoreCase))
             return true;
-        if (string.Equals(b, "OooShowHistory", StringComparison.OrdinalIgnoreCase)
-            && (string.Equals(a, "ShowHistory", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a, "History", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a, "OSH", StringComparison.OrdinalIgnoreCase)))
+        if (string.Equals(b, "Dood", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(a, "OooShowHistory", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "ShowHistory", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "OooHistoryGo", StringComparison.OrdinalIgnoreCase)
             && string.Equals(a, "HistoryGo", StringComparison.OrdinalIgnoreCase))
