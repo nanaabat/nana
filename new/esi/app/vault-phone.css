@@ -260,17 +260,19 @@ html:has(.esi-workspace--vault-app) body {
 
   .esi-vault-phone .esi-verse-post__stage.has-sides .esi-verse-post__media,
   .esi-vault-phone .esi-verse-post__stage.has-sides .esi-verse-post__empty {
-    height: 100%;
+    height: auto;
     min-height: 14rem;
-    aspect-ratio: auto;
+    aspect-ratio: 4 / 5;
     object-fit: cover;
   }
 
   .esi-vault-phone .esi-verse-post video.esi-verse-post__media {
     max-height: none;
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
     object-fit: cover;
+    display: block;
   }
 
   .esi-vault-phone .esi-verse-post__face:hover,
