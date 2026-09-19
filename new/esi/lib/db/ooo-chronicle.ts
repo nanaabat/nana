@@ -319,6 +319,7 @@ export async function listOooChronicleTimeline(
     forkParentProjectId,
   );
 
+  // Tip-first window already fetched newest N; chronological for the spindle.
   events.sort((a, b) => String(a.happened_at).localeCompare(String(b.happened_at)) || String(a.id).localeCompare(String(b.id)));
   const frames: PublicChronicleFrame[] = [];
   const total = events.length;
@@ -331,6 +332,17 @@ export async function listOooChronicleTimeline(
     const stateId = row.state_id != null ? String(row.state_id) : null;
     const clientEventId =
       row.client_event_id != null ? String(row.client_event_id) : null;
+    const eventName = String(row.event_name || "");
+    const eventKind = String(row.event_kind || "action");
+    const sealNoteRaw =
+      typeof payload.seal_note === "string" && payload.seal_note.trim()
+        ? payload.seal_note.trim()
+        : null;
+    const isSealTip =
+      Boolean(sealNoteRaw) ||
+      eventKind === "seal" ||
+      /^oooseal$/i.test(eventName.replace(/[\s_-]+/g, "")) ||
+      /^\[seal\]/i.test(label);
 
     let previewUrl: string | null = null;
     let previewKind: PublicChronicleFrame["previewKind"] = "none";
@@ -388,16 +400,13 @@ export async function listOooChronicleTimeline(
       ext,
       fileKind,
       isLatest: i === total - 1,
-      eventKind: String(row.event_kind || "action"),
+      eventKind,
       actorLabel: actorLabel(String(row.actor_type || "human"), payload),
       oooEventId: clientEventId ?? String(row.id),
       branchName: normalizeBranchName(row.branch_name),
-      sealNote:
-        (typeof payload.seal_note === "string" && payload.seal_note.trim()) ||
-        (typeof payload.note === "string" && payload.note.trim()) ||
-        (row.intent != null && String(row.intent).trim()) ||
-        (row.change_unit_label != null && String(row.change_unit_label).trim()) ||
-        null,
+      // Only real Seal tips carry sealNote (Seals ⊂ Moments; ordinary moments stay unmarked).
+      sealNote: isSealTip ? sealNoteRaw : null,
+      isSealTip,
       ...orwdFieldsFromEventRow(row),
     });
   }
