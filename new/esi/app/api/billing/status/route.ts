@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
 import { maybeReconcileUserSubscriptionFromStripe } from "@/lib/billing/reconcile-stripe-subscriptions";
+import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 
 export async function GET(request: Request) {
@@ -15,6 +16,8 @@ export async function GET(request: Request) {
     email: user.email,
     force: true,
   });
+  // Also heal waived seats from an open beta program window.
+  await resolvePlanForUser(user.id, user.email);
   const row = await fetchUserSubscription(user.id);
 
   return jsonOk(request, {
