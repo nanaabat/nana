@@ -219,10 +219,18 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
       </header>
 
       <div className={`esi-verse-post__stage${sides.length > 0 ? " has-sides" : ""}`}>
-        <Link
-          href={mediaHref}
+        <div
           className="esi-verse-post__face"
+          role="link"
+          tabIndex={0}
           aria-label={`Open ${active.mediaKind === "seal" ? "Seal" : active.mediaKind === "moment" ? "Moment" : "vault"} in ${post.title}`}
+          onClick={() => router.push(mediaHref)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              router.push(mediaHref);
+            }
+          }}
         >
           <VaultFaceMedia
             src={active.mediaUrl}
@@ -230,8 +238,9 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
             className="esi-verse-post__media"
             videoClassName="esi-verse-post__media esi-verse-post__video"
             placeholder={display}
+            playInView
           />
-        </Link>
+        </div>
 
         {sides.length > 0 ? (
           <ul className="esi-verse-post__sides" aria-label="Moments and Seals">
@@ -255,6 +264,7 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
                       kind={side.mediaMediaKind}
                       className="esi-verse-post__side-media"
                       videoClassName="esi-verse-post__side-media esi-verse-post__video"
+                      playInView={false}
                     />
                     <span className="esi-verse-post__side-kind" aria-hidden>
                       {side.mediaKind === "face" ? "V" : side.mediaKind === "seal" ? "S" : "M"}

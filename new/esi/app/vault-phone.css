@@ -148,7 +148,7 @@ html:has(.esi-workspace--vault-app) body {
   min-height: 0;
 }
 
-/* Normal-flow header: it naturally leaves with the feed. No blur curtain. */
+/* Opaque header chrome: no glass, no iOS composite blur on menu / esi / +. */
 .esi-workspace--vault-app .esi-vault-app-bar {
   grid-template-columns: 2.75rem 1fr 2.75rem;
   position: relative;
@@ -158,8 +158,17 @@ html:has(.esi-workspace--vault-app) body {
   padding-bottom: 0.35rem;
   padding-inline: var(--esi-vault-phone-chrome-inline, 0.75rem) var(--esi-vault-phone-chrome-inline-end, 0.75rem);
   background: var(--esi-bg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  color: var(--esi-text);
+  isolation: isolate;
+  filter: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.esi-workspace--vault-app .esi-vault-app-bar__brand {
+  color: var(--esi-text);
+  opacity: 1;
+  filter: none;
 }
 
 .esi-workspace--vault-app .esi-vault-app-bar__menu,
@@ -167,6 +176,13 @@ html:has(.esi-workspace--vault-app) body {
   width: 2.75rem;
   height: 2.75rem;
   touch-action: manipulation;
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  border: 1px solid var(--esi-border-subtle);
+  opacity: 1;
+  filter: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Vault phone shell: Verse cards stay inset. */
@@ -238,6 +254,7 @@ html:has(.esi-workspace--vault-app) body {
   .esi-vault-phone .esi-verse-post__face {
     border-radius: 0.95rem;
     overflow: hidden;
+    cursor: pointer;
     background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-surface));
   }
 
@@ -246,6 +263,13 @@ html:has(.esi-workspace--vault-app) body {
     height: 100%;
     min-height: 14rem;
     aspect-ratio: auto;
+    object-fit: cover;
+  }
+
+  .esi-vault-phone .esi-verse-post video.esi-verse-post__media {
+    max-height: none;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
   }
 
@@ -302,40 +326,82 @@ html:has(.esi-workspace--vault-app) body {
 }
 
 /*
- * Compact floating pill (zone 1). Do not paint safe-area as extra dock fill
- * (that was the fat white capsule). Sit just above the home indicator so
- * the feed can occupy the bottom edge (zone 2 gone).
+ * Compact Instagram-style pill. Centered, never full-bleed.
+ * Scroll adds .is-compact (icons only, slightly smaller).
  */
 .esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
+  --esi-vault-dock-scale: 1;
   position: fixed !important;
-  left: max(0.55rem, env(safe-area-inset-left, 0px)) !important;
-  right: max(0.55rem, env(safe-area-inset-right, 0px)) !important;
+  left: 50% !important;
+  right: auto !important;
   top: auto !important;
-  bottom: max(0.35rem, env(safe-area-inset-bottom, 0px)) !important;
-  transform: none !important;
+  bottom: max(0.45rem, env(safe-area-inset-bottom, 0px)) !important;
+  transform: translateX(-50%) scale(var(--esi-vault-dock-scale)) !important;
+  transform-origin: center bottom;
   box-sizing: border-box;
-  width: auto !important;
-  max-width: none;
+  width: min(21.5rem, calc(100vw - 1.6rem)) !important;
+  max-width: 21.5rem !important;
   margin: 0;
   z-index: 80;
-  border-radius: 1.15rem;
+  border-radius: 1.25rem;
   touch-action: manipulation;
-  padding: 0.3rem 0.35rem;
-  background: color-mix(in srgb, var(--esi-surface) 72%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid color-mix(in srgb, var(--esi-text) 16%, transparent);
+  padding: 0.28rem 0.32rem;
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--esi-surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid color-mix(in srgb, var(--esi-text) 14%, transparent);
   box-shadow:
-    inset 0 1px 1px color-mix(in srgb, var(--esi-text) 10%, transparent),
-    0 8px 28px color-mix(in srgb, var(--esi-text) 12%, transparent);
+    inset 0 1px 1px color-mix(in srgb, var(--esi-text) 8%, transparent),
+    0 8px 24px color-mix(in srgb, var(--esi-text) 12%, transparent);
+  transition: transform 0.18s ease, padding 0.18s ease, width 0.18s ease;
 }
 
 .esi-vaults-dock--phone .esi-vaults-dock__icon-btn,
 .esi-vaults-dock--phone .esi-vaults-dock__new {
+  flex: 1 1 0;
   min-width: 0;
-  min-height: 2.75rem;
-  border-radius: 1.5rem;
+  min-height: 2.65rem;
+  padding: 0.22rem 0.15rem;
+  border-radius: 1.1rem;
   touch-action: manipulation;
+  color: var(--esi-text);
+}
+
+.esi-vaults-dock--phone .esi-vaults-dock__icon-btn.is-on {
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  color: var(--esi-text);
+}
+
+.esi-vaults-dock.esi-vaults-dock--phone.is-compact {
+  --esi-vault-dock-scale: 0.9;
+  padding: 0.14rem 0.2rem;
+  width: min(17.5rem, calc(100vw - 3.2rem)) !important;
+}
+
+.esi-vaults-dock--phone.is-compact .esi-vaults-dock__label {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  font-size: 0;
+  line-height: 0;
+}
+
+.esi-vaults-dock--phone.is-compact .esi-vaults-dock__icon-btn,
+.esi-vaults-dock--phone.is-compact .esi-vaults-dock__new {
+  min-height: 2.35rem;
+  padding: 0.18rem 0.1rem;
+}
+
+@media (min-width: 721px) {
+  .esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
+    width: min(19.5rem, 22rem) !important;
+    max-width: 19.5rem !important;
+    bottom: 1.15rem !important;
+  }
+  .esi-vaults-dock.esi-vaults-dock--phone.is-compact {
+    width: min(16.5rem, 20rem) !important;
+  }
 }
 
 /* Keep the drawer/backdrop above the dock within the workspace's main stack. */
@@ -583,7 +649,7 @@ body:has(.esi-workspace--vault-app.is-mobile-nav-open) .esi-vaults-dock--phone {
   .esi-vault-chronicle__ladder,
   .esi-vault-chronicle__hint { display: none; }
   .esi-verse-post video,
-  .esi-public-vault video { max-width: 100%; max-height: 70dvh; object-fit: cover; }
+  .esi-public-vault video { max-width: 100%; max-height: none; object-fit: cover; }
   .esi-vault-chronicle-sheets { gap: 0.75rem; }
 }
 @media (prefers-reduced-transparency: reduce) {
