@@ -132,11 +132,14 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
   async function programAction(
     requestId: string,
     action: "discontinue" | "continue",
+    opts?: { accessKind?: TesterRow["accessKind"] },
   ) {
     const confirmMsg =
       action === "discontinue"
-        ? "Discontinue this tester's program month?"
-        : "Continue this tester for another program month?";
+        ? opts?.accessKind === "stripe"
+          ? "Discontinue this tester's program? They still have a paid Stripe seat, so Echo/plan access stays until you cancel in Stripe. Issue Care prompts stop."
+          : "Discontinue this tester's program month?"
+        : "Continue this tester for another program month? Also renews their waived beta plan seat.";
     if (!window.confirm(confirmMsg)) return;
     setBusy(true);
     setError(null);
@@ -153,7 +156,55 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
         setError(data.message || data.error || "Action failed");
         return;
       }
-      setMsg(action === "discontinue" ? "Program discontinued" : "Program continued");
+      setMsg(
+        action === "discontinue"
+          ? "Program discontinued"
+          : "Program continued (plan seat renewed)",
+      );
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restoreExpiredAccess() {
+    if (
+      !window.confirm(
+        "Restore plan access for all accepted testers who are still active but whose program window or waived seat has expired? Extends each by one month. Stripe-paid seats are left alone.",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/admin/beta-testers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action: "restore_expired_access" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message || data.error || "Restore failed");
+        return;
+      }
+      const s = data.summary as
+        | {
+            scanned?: number;
+            extended?: number;
+            seats_synced?: number;
+            skipped_stripe?: number;
+            skipped_unlinked?: number;
+            failed?: number;
+          }
+        | undefined;
+      setMsg(
+        s
+          ? `Restored access: ${s.extended ?? 0} extended, ${s.seats_synced ?? 0} seats synced (${s.scanned ?? 0} scanned)`
+          : "Restored expired tester access",
+      );
       await load();
     } finally {
       setBusy(false);
@@ -187,6 +238,14 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
           <button type="button" className="esi-admin__refresh" onClick={() => void load()}>
             Refresh
           </button>
+          <button
+            type="button"
+            className="esi-admin__refresh"
+            disabled={busy}
+            onClick={() => void restoreExpiredAccess()}
+          >
+            Restore expired seats
+          </button>
         </div>
         <span className="esi-admin__status" title={adminEmail}>
           Beta testers · tests Esi
@@ -197,7 +256,10 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
         Living roster for accepted testers: program windows, engagement, prompts. Intake stays in{" "}
         <Link href="/admin/application">Applications</Link> and{" "}
         <Link href="/admin/growth?panel=invites">Beta invites</Link>. Bugs live in{" "}
-        <Link href="/admin/issues">Issues</Link>.
+        <Link href="/admin/issues">Issues</Link>. Use{" "}
+        <strong>Restore expired seats</strong> when waived testers lose plan access after a
+        program month lapses without Continue. Stripe renewals auto-extend the program
+        window when payment succeeds.
       </p>
 
       {error ? <p className="esi-admin__error">{error}</p> : null}
@@ -242,9 +304,13 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
               const silent = !t.reportsThisWeek && !t.lastCheckinAt;
               const statusLabel = t.discontinuedAt
                 ? "Discontinued"
-                : silent
-                  ? "Silent"
-                  : "Active";
+                : t.accessKind === "none" && t.identityLinked
+                  ? "No plan"
+                  : t.accessKind === "none" && !t.identityLinked
+                    ? "Unlinked"
+                    : silent
+                      ? "Silent"
+                      : "Active";
               const memShort = t.memorySaving
                 ? `${t.vaultCount}v/${t.commitCount}c`
                 : t.identityLinked
@@ -256,7 +322,13 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                     style={{
                       cursor: "pointer",
                       background:
-                        silent && !t.discontinuedAt ? "rgba(180,80,40,0.06)" : undefined,
+                        t.discontinuedAt
+                          ? undefined
+                          : t.accessKind === "none"
+                            ? "rgba(180,40,40,0.08)"
+                            : silent
+                              ? "rgba(180,80,40,0.06)"
+                              : undefined,
                     }}
                     onClick={() => setExpandedTester(open ? null : t.requestId)}
                   >
@@ -369,7 +441,11 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                               type="button"
                               className="esi-admin__refresh"
                               disabled={busy}
-                              onClick={() => void programAction(t.requestId, "discontinue")}
+                              onClick={() =>
+                                void programAction(t.requestId, "discontinue", {
+                                  accessKind: t.accessKind,
+                                })
+                              }
                             >
                               Discontinue
                             </button>

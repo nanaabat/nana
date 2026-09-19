@@ -1,6 +1,7 @@
 /**
  * Mark expired complimentary (no Stripe) subscriptions canceled.
  * Access already fails when period_end passes; this keeps status honest.
+ * Skip seats whose beta program window is still open (Continue / heal will renew).
  */
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { ACTIVE_SUBSCRIPTION_STATUSES } from "@/types/billing";
@@ -8,6 +9,7 @@ import { ACTIVE_SUBSCRIPTION_STATUSES } from "@/types/billing";
 export type ExpireComplimentarySummary = {
   scanned: number;
   expired: number;
+  skipped_open_program: number;
   user_ids: string[];
 };
 
@@ -16,7 +18,7 @@ export async function expireComplimentarySubscriptions(
 ): Promise<ExpireComplimentarySummary> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) {
-    return { scanned: 0, expired: 0, user_ids: [] };
+    return { scanned: 0, expired: 0, skipped_open_program: 0, user_ids: [] };
   }
 
   const nowIso = now.toISOString();
@@ -31,12 +33,38 @@ export async function expireComplimentarySubscriptions(
 
   if (error || !data?.length) {
     if (error) console.error("[expire-complimentary]", error.message);
-    return { scanned: 0, expired: 0, user_ids: [] };
+    return { scanned: 0, expired: 0, skipped_open_program: 0, user_ids: [] };
   }
 
   const userIds: string[] = [];
+  let skippedOpenProgram = 0;
+
   for (const row of data) {
     const userId = String(row.user_id);
+
+    // Protect accepted testers who still have an open program window.
+    try {
+      const { data: authUser } = await admin.auth.admin.getUserById(userId);
+      const email = authUser?.user?.email?.trim().toLowerCase() ?? null;
+      if (email) {
+        const { data: program } = await admin
+          .from("beta_code_requests")
+          .select("id")
+          .eq("email", email)
+          .eq("status", "accepted")
+          .is("discontinued_at", null)
+          .gt("program_ends_at", nowIso)
+          .limit(1)
+          .maybeSingle();
+        if (program?.id) {
+          skippedOpenProgram += 1;
+          continue;
+        }
+      }
+    } catch (err) {
+      console.warn("[expire-complimentary] program check failed", userId, err);
+    }
+
     const { error: updErr } = await admin
       .from("user_subscriptions")
       .update({
@@ -54,5 +82,10 @@ export async function expireComplimentarySubscriptions(
     userIds.push(userId);
   }
 
-  return { scanned: data.length, expired: userIds.length, user_ids: userIds };
+  return {
+    scanned: data.length,
+    expired: userIds.length,
+    skipped_open_program: skippedOpenProgram,
+    user_ids: userIds,
+  };
 }

@@ -2,6 +2,10 @@ import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import { maybeReconcileUserSubscriptionFromStripe } from "@/lib/billing/reconcile-stripe-subscriptions";
+import {
+  maybeExtendProgramFromPaidSeat,
+  maybeHealComplimentarySeatFromProgram,
+} from "@/lib/billing/sync-tester-complimentary-seat";
 import { individualPlanFromStripeProduct } from "@/lib/pricing/individual-plans";
 import { teamsPlanFromStripeProduct } from "@/lib/pricing/teams-plans";
 import type { PlanSlug } from "@/types/user";
@@ -45,6 +49,18 @@ export async function resolvePlanForUser(
 
   // After AWS RDS wipe / restore, local seats may be missing while Stripe is still active.
   await maybeReconcileUserSubscriptionFromStripe({
+    userId,
+    email,
+  });
+
+  // Paid Stripe seats: keep program_ends_at aligned with the billing period.
+  await maybeExtendProgramFromPaidSeat({
+    userId,
+    email,
+  });
+
+  // Accepted testers with an open program window keep complimentary access in sync.
+  await maybeHealComplimentarySeatFromProgram({
     userId,
     email,
   });

@@ -174,7 +174,7 @@ export async function discontinueBetaRequest(params: {
   return !error;
 }
 
-/** Extend program by another month from max(now, current end). */
+/** Extend program by another month from max(now, current end) and renew complimentary seat. */
 export async function continueBetaRequest(params: {
   requestId: string;
 }): Promise<boolean> {
@@ -182,7 +182,7 @@ export async function continueBetaRequest(params: {
   if (!admin) return false;
   const { data: row } = await admin
     .from("beta_code_requests")
-    .select("program_ends_at")
+    .select("program_ends_at, email, invite_code_id")
     .eq("id", params.requestId)
     .eq("status", "accepted")
     .maybeSingle();
@@ -205,7 +205,25 @@ export async function continueBetaRequest(params: {
     })
     .eq("id", params.requestId)
     .eq("status", "accepted");
-  return !error;
+  if (error) return false;
+
+  const email = String(row.email ?? "")
+    .trim()
+    .toLowerCase();
+  if (email) {
+    const { syncComplimentarySeatToProgramEnd } = await import(
+      "@/lib/billing/sync-tester-complimentary-seat"
+    );
+    const seat = await syncComplimentarySeatToProgramEnd({
+      email,
+      programEndsAt: nextEnd,
+      inviteCodeId: row.invite_code_id != null ? String(row.invite_code_id) : null,
+    });
+    if (!seat.ok) {
+      console.error("[continueBetaRequest] seat sync failed", email, seat.reason);
+    }
+  }
+  return true;
 }
 
 export async function listAcceptedTestersWithReportCounts(limit = 500): Promise<
