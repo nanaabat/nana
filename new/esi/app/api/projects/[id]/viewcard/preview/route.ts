@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { canAccessProjectChronicle } from "@/lib/db/public-chronicle";
-import { loadManualVaultViewcardPng } from "@/lib/chronicle/vault-viewcard-manual";
+import {
+  loadManualVaultViewcardPng,
+  resolveManualVaultViewcardFace,
+} from "@/lib/chronicle/vault-viewcard-manual";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { signedIi1S3MediaGetUrl } from "@/lib/media/ii1-s3-media";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Same-origin still or video for manually set vault viewcards (AWS S3). */
-export async function GET(_request: Request, context: RouteContext) {
+/** Same-origin still, or a signed play URL for video (phones cannot buffer MP4 through Vercel). */
+export async function GET(request: Request, context: RouteContext) {
   const { id: projectId } = await context.params;
   if (!projectId?.trim()) {
     return new NextResponse("Project id required", { status: 400 });
@@ -19,6 +23,25 @@ export async function GET(_request: Request, context: RouteContext) {
     return new NextResponse(user ? "Not found" : "Unauthorized", {
       status: user ? 404 : 401,
     });
+  }
+
+  const wantPlay = new URL(request.url).searchParams.get("play") === "1";
+  const meta = await resolveManualVaultViewcardFace(projectId);
+  if (!meta) return new NextResponse("Viewcard not found", { status: 404 });
+
+  if (wantPlay || meta.kind === "video") {
+    try {
+      const playUrl = await signedIi1S3MediaGetUrl(meta.objectKey);
+      if (wantPlay) {
+        return NextResponse.json(
+          { playUrl, kind: meta.kind, mime: meta.contentType },
+          { headers: { "Cache-Control": "private, max-age=60" } },
+        );
+      }
+      return NextResponse.redirect(playUrl, 302);
+    } catch {
+      return new NextResponse("Viewcard not found", { status: 404 });
+    }
   }
 
   const face = await loadManualVaultViewcardPng(projectId);

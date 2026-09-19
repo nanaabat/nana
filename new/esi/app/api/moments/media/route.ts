@@ -114,36 +114,32 @@ export async function GET(request: Request) {
   return redirectToObject(request, s3Ref, storagePath);
 }
 
-async function redirectToObject(request: Request, s3Ref: boolean, storagePath: string) {
+async function signedPlayUrl(s3Ref: boolean, storagePath: string): Promise<string | null> {
   if (s3Ref) {
-    if (!ii1MediaS3Configured()) {
-      return jsonError(request, 503, {
-        code: "storage_unavailable",
-        message: "Storage unavailable",
-      });
-    }
+    if (!ii1MediaS3Configured()) return null;
     try {
-      const signedUrl = await signedIi1S3MediaGetUrl(storagePath);
-      return Response.redirect(signedUrl, 302);
+      return await signedIi1S3MediaGetUrl(storagePath);
     } catch {
-      return jsonError(request, 404, {
-        code: "not_found",
-        message: "Media not found",
-      });
+      return null;
     }
   }
-
   const storage = createSupabaseServiceRoleClient();
-  if (!storage) {
-    return jsonError(request, 503, {
-      code: "storage_unavailable",
-      message: "Storage unavailable",
-    });
-  }
+  if (!storage) return null;
   const { data, error } = await storage.storage.from(BUCKET).createSignedUrl(storagePath, 60 * 15);
-  if (error || !data?.signedUrl) {
+  if (error || !data?.signedUrl) return null;
+  return data.signedUrl;
+}
+
+async function redirectToObject(request: Request, s3Ref: boolean, storagePath: string) {
+  const signedUrl = await signedPlayUrl(s3Ref, storagePath);
+  if (!signedUrl) {
     return jsonError(request, 404, { code: "not_found", message: "Media not found" });
   }
-
-  return Response.redirect(data.signedUrl, 302);
+  if (new URL(request.url).searchParams.get("play") === "1") {
+    return Response.json(
+      { playUrl: signedUrl },
+      { headers: { "Cache-Control": "private, max-age=60" } },
+    );
+  }
+  return Response.redirect(signedUrl, 302);
 }
