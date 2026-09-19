@@ -309,7 +309,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     if (!selected?.betaRequestId) return;
     if (
       !confirm(
-        `Continue ${selected.fromEmail} for another month of testing? Clears discontinue and extends program_ends_at.`,
+        `Continue ${selected.fromEmail} for another month of testing? Extends program_ends_at and renews their waived beta plan seat.`,
       )
     ) {
       return;
