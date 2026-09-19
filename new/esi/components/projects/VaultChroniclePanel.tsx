@@ -22,10 +22,14 @@ import {
 } from "@/lib/chronicle/vault-chronicle-depths";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
+  prefetchProjectChronicle,
+  scheduleChronicleIdle,
+  vaultChronicleWarmScope,
+} from "@/lib/media/prefetch-project-chronicle";
+import {
   getWarmManifest,
   setWarmManifest,
   warmAround,
-  warmManifestScope,
 } from "@/lib/media/warm-cache";
 import type { EchoSeal } from "@/types/ooo-echo-seal";
 import type { OooMoment } from "@/types/ooo-moment";
@@ -42,10 +46,12 @@ type CachedChronicle = {
   branches: string[];
 };
 
+type DepthCache = Partial<Record<ChronicleViewMode, PublicChronicleFrame[]>>;
+
 /**
  * Vault Chronicle desk:
  * Sheets → Seals → Moments (Open Seal drill), plus Stills and Seal CAD modes.
- * WarmCache preloads preview bytes for scrub. Data from chronicle, sheets, and ooo/seals.
+ * Instagram-style: mode panels stay mounted; chronicle prefetches on mount / hover.
  */
 export function VaultChroniclePanel({
   projectId,
@@ -81,18 +87,19 @@ export function VaultChroniclePanel({
   const [showMemory, setShowMemory] = useState(false);
   const [sheets, setSheets] = useState<VaultSheetChronicleCard[]>([]);
   const [oooVaultId, setOooVaultId] = useState<string | null>(null);
-  const [depthFrames, setDepthFrames] = useState<PublicChronicleFrame[]>([]);
+  const [depthByMode, setDepthByMode] = useState<DepthCache>({});
   const [depthLoading, setDepthLoading] = useState(false);
   const [sealLabel, setSealLabel] = useState<string | null>(null);
+  const [visitedModes, setVisitedModes] = useState<Partial<Record<ChronicleViewMode, boolean>>>({
+    sheets: true,
+  });
   const prevCountRef = useRef(0);
   const depthRequestRef = useRef(0);
   const atTipRef = useRef(true);
+  const depthByModeRef = useRef(depthByMode);
+  depthByModeRef.current = depthByMode;
 
-  const scope = warmManifestScope({
-    kind: "vault-chronicle",
-    projectId,
-    branch: activeBranch,
-  });
+  const scope = vaultChronicleWarmScope(projectId, activeBranch);
 
   const writeUrl = useCallback(
     (next: {
@@ -131,12 +138,10 @@ export function VaultChroniclePanel({
       const quiet = Boolean(opts?.quiet);
       if (!quiet) setRefreshing(true);
       try {
-        const qs =
-          activeBranch !== "main" ? `?branch=${encodeURIComponent(activeBranch)}` : "";
-        const [chronicleRes, sheetsRes] = await Promise.all([
-          fetch(`/api/projects/${encodeURIComponent(projectId)}/chronicle${qs}`, {
-            credentials: "include",
-            cache: "no-store",
+        const [chroniclePayload, sheetsRes] = await Promise.all([
+          prefetchProjectChronicle(projectId, {
+            branch: activeBranch,
+            force: true,
           }),
           fetch(`/api/projects/${encodeURIComponent(projectId)}/sheets`, {
             credentials: "include",
@@ -144,14 +149,12 @@ export function VaultChroniclePanel({
           }),
         ]);
 
-        if (chronicleRes.ok) {
-          const json = (await chronicleRes.json().catch(() => ({}))) as {
-            frames?: PublicChronicleFrame[];
-            branches?: string[];
-          };
-          const nextFrames = Array.isArray(json.frames) ? json.frames : [];
-          const nextBranches = json.branches?.length ? json.branches : ["main"];
-          if (json.branches?.length) setBranches(json.branches);
+        if (chroniclePayload) {
+          const nextFrames = chroniclePayload.frames;
+          const nextBranches = chroniclePayload.branches.length
+            ? chroniclePayload.branches
+            : ["main"];
+          setBranches(nextBranches);
           setAllFrames(nextFrames);
           setWarmManifest(scope, { frames: nextFrames, branches: nextBranches });
 
@@ -228,27 +231,36 @@ export function VaultChroniclePanel({
     };
   }, [loadBase]);
 
-  const loadDepth = useCallback(async () => {
-    const request = ++depthRequestRef.current;
-    if (viewMode === "sheets") {
-      if (request !== depthRequestRef.current) return;
-      setDepthFrames([]);
-      setSealLabel(null);
-      return;
-    }
+  // Mark active mode visited; idle-warm Seals + Moments panels after first paint.
+  useEffect(() => {
+    setVisitedModes((prev) => (prev[viewMode] ? prev : { ...prev, [viewMode]: true }));
+  }, [viewMode]);
 
-    setDepthLoading(true);
-    try {
-      if (viewMode === "stills") {
-        const frames = stillFrames(allFrames, sheetParam || null);
-        if (request !== depthRequestRef.current) return;
-        setDepthFrames(frames);
-        setIndex(Math.max(0, frames.length - 1));
-        setSealLabel(null);
-        return;
+  useEffect(() => {
+    return scheduleChronicleIdle(() => {
+      setVisitedModes((prev) => ({
+        ...prev,
+        sheets: true,
+        seals: true,
+        moments: true,
+        stills: prev.stills ?? false,
+        seal3d: prev.seal3d ?? false,
+      }));
+      void prefetchProjectChronicle(projectId, { branch: activeBranch, cacheOnlyMiss: true });
+    });
+  }, [projectId, activeBranch]);
+
+  const resolveDepthFrames = useCallback(
+    async (mode: ChronicleViewMode): Promise<{ frames: PublicChronicleFrame[]; label: string | null }> => {
+      if (mode === "sheets") {
+        return { frames: [], label: null };
       }
 
-      if (viewMode === "seal3d") {
+      if (mode === "stills") {
+        return { frames: stillFrames(allFrames, sheetParam || null), label: null };
+      }
+
+      if (mode === "seal3d") {
         if (oooVaultId) {
           const qs = new URLSearchParams({ vault_id: oooVaultId });
           if (sheetParam) qs.set("sheet_id", sheetParam);
@@ -260,28 +272,21 @@ export function VaultChroniclePanel({
             const json = (await res.json().catch(() => ({}))) as { seals?: EchoSeal[] };
             const seals = Array.isArray(json.seals) ? json.seals : [];
             if (seals.length > 0) {
-              const frames = sealsToChronicleFrames({
-                projectId,
-                seals,
-                existingFrames: allFrames,
-              });
-              if (request !== depthRequestRef.current) return;
-              setDepthFrames(frames);
-              setIndex(Math.max(0, frames.length - 1));
-              setSealLabel(null);
-              return;
+              return {
+                frames: sealsToChronicleFrames({
+                  projectId,
+                  seals,
+                  existingFrames: allFrames,
+                }),
+                label: null,
+              };
             }
           }
         }
-        const fallback = sealTipFrames(allFrames, sheetParam || null);
-        if (request !== depthRequestRef.current) return;
-        setDepthFrames(fallback);
-        setIndex(Math.max(0, fallback.length - 1));
-        setSealLabel(null);
-        return;
+        return { frames: sealTipFrames(allFrames, sheetParam || null), label: null };
       }
 
-      if (viewMode === "seals") {
+      if (mode === "seals") {
         if (oooVaultId) {
           const qs = new URLSearchParams({ vault_id: oooVaultId });
           if (sheetParam) qs.set("sheet_id", sheetParam);
@@ -293,27 +298,21 @@ export function VaultChroniclePanel({
             const json = (await res.json().catch(() => ({}))) as { seals?: EchoSeal[] };
             const seals = Array.isArray(json.seals) ? json.seals : [];
             if (seals.length > 0) {
-              const frames = sealsToChronicleFrames({
-                projectId,
-                seals,
-                existingFrames: allFrames,
-              });
-              if (request !== depthRequestRef.current) return;
-              setDepthFrames(frames);
-              setIndex(Math.max(0, frames.length - 1));
-              setSealLabel(null);
-              return;
+              return {
+                frames: sealsToChronicleFrames({
+                  projectId,
+                  seals,
+                  existingFrames: allFrames,
+                }),
+                label: null,
+              };
             }
           }
         }
         const fallback = sheetParam
           ? sealFramesForSheet(allFrames, sheetParam)
           : sealTipFrames(allFrames, null);
-        if (request !== depthRequestRef.current) return;
-        setDepthFrames(fallback);
-        setIndex(Math.max(0, fallback.length - 1));
-        setSealLabel(null);
-        return;
+        return { frames: fallback, label: null };
       }
 
       // moments
@@ -328,48 +327,73 @@ export function VaultChroniclePanel({
             moments?: OooMoment[];
           };
           if (json.seal && Array.isArray(json.moments)) {
-            const frames = framesFromSealMoments({
-              projectId,
-              moments: json.moments,
-              seal: json.seal,
-              existingFrames: allFrames,
-            });
-            if (request !== depthRequestRef.current) return;
-            setDepthFrames(frames);
-            setIndex(Math.max(0, frames.length - 1));
-            setSealLabel(json.seal.name || "Seal");
-            return;
+            return {
+              frames: framesFromSealMoments({
+                projectId,
+                moments: json.moments,
+                seal: json.seal,
+                existingFrames: allFrames,
+              }),
+              label: json.seal.name || "Seal",
+            };
           }
         }
       }
 
-      const fallback = momentFrames(allFrames, sheetParam || null);
+      return {
+        frames: momentFrames(allFrames, sheetParam || null),
+        label: sealDrill ? "Moments" : null,
+      };
+    },
+    [allFrames, oooVaultId, projectId, sealDrill, sealParam, sheetParam],
+  );
+
+  const loadDepth = useCallback(async () => {
+    const request = ++depthRequestRef.current;
+    const hasCached = Boolean(depthByModeRef.current[viewMode]?.length);
+    // Soft: only show full loading when this mode has nothing to paint.
+    if (!hasCached && viewMode !== "sheets") setDepthLoading(true);
+    try {
+      const { frames, label } = await resolveDepthFrames(viewMode);
       if (request !== depthRequestRef.current) return;
-      setDepthFrames(fallback);
-      setIndex(Math.max(0, fallback.length - 1));
-      setSealLabel(sealDrill ? "Moments" : null);
+      setDepthByMode((prev) => ({ ...prev, [viewMode]: frames }));
+      setIndex(Math.max(0, frames.length - 1));
+      setSealLabel(label);
     } finally {
       if (request === depthRequestRef.current) setDepthLoading(false);
     }
-  }, [
-    allFrames,
-    oooVaultId,
-    projectId,
-    sealDrill,
-    sealParam,
-    sheetParam,
-    viewMode,
-  ]);
+  }, [resolveDepthFrames, viewMode]);
 
   useEffect(() => {
     void loadDepth();
-    return () => { depthRequestRef.current += 1; };
+    return () => {
+      depthRequestRef.current += 1;
+    };
   }, [loadDepth]);
+
+  // Prefetch sibling mode depths when Moments/Seals hover or idle.
+  const warmModeDepth = useCallback(
+    async (mode: ChronicleViewMode) => {
+      if (mode === "sheets") return;
+      const { frames } = await resolveDepthFrames(mode);
+      setDepthByMode((prev) => (prev[mode]?.length ? prev : { ...prev, [mode]: frames }));
+      setVisitedModes((prev) => (prev[mode] ? prev : { ...prev, [mode]: true }));
+      if (frames.length) {
+        warmAround(
+          frames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
+          frames.length - 1,
+        );
+      }
+    },
+    [resolveDepthFrames],
+  );
 
   const stillList = useMemo(
     () => stillFrames(allFrames, sheetParam || null),
     [allFrames, sheetParam],
   );
+
+  const depthFrames = depthByMode[viewMode] ?? [];
 
   const kicker = useMemo(() => {
     if (viewMode === "sheets") return "Sheets in this vault";
@@ -423,7 +447,22 @@ export function VaultChroniclePanel({
     });
   }
 
-  const showMachine = viewMode !== "sheets";
+  function selectMode(mode: ChronicleViewMode) {
+    setVisitedModes((prev) => (prev[mode] ? prev : { ...prev, [mode]: true }));
+    writeUrl({
+      view: mode,
+      sheet: mode === "sheets" ? undefined : sheetParam || undefined,
+    });
+  }
+
+  function onModeIntent(mode: ChronicleViewMode) {
+    setVisitedModes((prev) => (prev[mode] ? prev : { ...prev, [mode]: true }));
+    void warmModeDepth(mode);
+    if (mode === "moments" || mode === "seals") {
+      void prefetchProjectChronicle(projectId, { branch: activeBranch });
+    }
+  }
+
   const emptyTitle =
     viewMode === "seals"
       ? sheetParam || "Seals"
@@ -446,6 +485,36 @@ export function VaultChroniclePanel({
             ? "No moments in this Seal span yet. Model, pause for stills, then Seal."
             : "No moments yet. Bind this vault in Dood, model, then Seal.";
 
+  // Never blank machine when this mode (or allFrames) already has cache.
+  const machineLoading =
+    (loading || depthLoading) && depthFrames.length === 0 && allFrames.length === 0;
+
+  const machineProps = {
+    projectId,
+    projectTitle,
+    frames: depthFrames,
+    index,
+    onIndexChange,
+    variant: "studio" as const,
+    loading: machineLoading,
+    branches,
+    activeBranch,
+    onBranchChange: (b: string) => {
+      setActiveBranch(b);
+      prevCountRef.current = 0;
+    },
+    forkParentId,
+    onRefresh: () => {
+      void loadBase({ quiet: false }).then(() => loadDepth());
+    },
+    refreshing,
+    newSealNotice,
+    emptyTitle,
+    emptyCopy,
+    hideEmptyOpenVault: true,
+    iconActions: true,
+  };
+
   return (
     <div className="esi-vault-chronicle">
       <div className="esi-vault-chronicle__nav">
@@ -466,12 +535,10 @@ export function VaultChroniclePanel({
               role="tab"
               aria-selected={viewMode === mode}
               className={`esi-vault-chronicle__mode${viewMode === mode ? " is-active" : ""}`}
-              onClick={() =>
-                writeUrl({
-                  view: mode,
-                  sheet: mode === "sheets" ? undefined : sheetParam || undefined,
-                })
-              }
+              onClick={() => selectMode(mode)}
+              onMouseEnter={() => onModeIntent(mode)}
+              onFocus={() => onModeIntent(mode)}
+              onPointerDown={() => onModeIntent(mode)}
             >
               {chronicleViewModeLabel(mode)}
             </button>
@@ -482,7 +549,7 @@ export function VaultChroniclePanel({
           <button
             type="button"
             className={viewMode === "sheets" && !sheetParam ? "is-active" : undefined}
-            onClick={() => writeUrl({ view: "sheets" })}
+            onClick={() => selectMode("sheets")}
           >
             Vault
           </button>
@@ -512,87 +579,126 @@ export function VaultChroniclePanel({
         <p className="esi-vault-chronicle__hint">{depthHint}</p>
       </div>
 
-      {viewMode === "sheets" ? (
-        <VaultSheetChronicleGrid
-          sheets={sheets}
-          loading={loading}
-          onOpenSheet={(sheetKey) => writeUrl({ view: "seals", sheet: sheetKey })}
-        />
-      ) : null}
-
-      {viewMode === "stills" ? (
-        <div className="esi-vault-chronicle__stills-wrap">
-          <VaultChronicleStillsGrid
-            frames={stillList}
-            loading={loading || depthLoading}
-            activeStateId={depthFrames[index]?.stateId}
-            onSelect={(i) => {
-              onIndexChange(i);
-              setDepthFrames(stillList);
-            }}
-          />
-          {stillList.length > 0 ? (
-            <ChronicleMachineDisplay
-              projectId={projectId}
-              projectTitle={projectTitle}
-              frames={stillList}
-              index={index}
-              onIndexChange={onIndexChange}
-              variant="studio"
-              loading={loading || depthLoading}
-              branches={branches}
-              activeBranch={activeBranch}
-              onBranchChange={(b) => {
-                setActiveBranch(b);
-                prevCountRef.current = 0;
+      <div className="esi-vault-chronicle__keepalive" data-active-view={viewMode}>
+        {(visitedModes.sheets || viewMode === "sheets") ? (
+          <div
+            className={`esi-vault-chronicle__panel${viewMode === "sheets" ? " is-active" : " is-hidden"}`}
+            aria-hidden={viewMode !== "sheets"}
+            inert={viewMode !== "sheets" || undefined}
+            data-view="sheets"
+          >
+            <VaultSheetChronicleGrid
+              sheets={sheets}
+              loading={loading && sheets.length === 0}
+              onOpenSheet={(sheetKey) => {
+                setVisitedModes((prev) => ({ ...prev, seals: true }));
+                writeUrl({ view: "seals", sheet: sheetKey });
               }}
-              forkParentId={forkParentId}
-              onRefresh={() => {
-                void loadBase({ quiet: false }).then(() => loadDepth());
-              }}
-              refreshing={refreshing}
-              newSealNotice={newSealNotice}
-              emptyTitle={emptyTitle}
-              emptyCopy={emptyCopy}
-              hideEmptyOpenVault
-              iconActions
-              onOpenSealMoments={openSealFromFrame}
             />
-          ) : null}
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      {showMachine && viewMode !== "stills" ? (
-        <ChronicleMachineDisplay
-          projectId={projectId}
-          projectTitle={projectTitle}
-          frames={depthFrames}
-          index={index}
-          onIndexChange={onIndexChange}
-          variant="studio"
-          loading={loading || depthLoading}
-          branches={branches}
-          activeBranch={activeBranch}
-          onBranchChange={(b) => {
-            setActiveBranch(b);
-            prevCountRef.current = 0;
-          }}
-          forkParentId={forkParentId}
-          onRefresh={() => {
-            void loadBase({ quiet: false }).then(() => loadDepth());
-          }}
-          refreshing={refreshing}
-          newSealNotice={newSealNotice}
-          emptyTitle={emptyTitle}
-          emptyCopy={emptyCopy}
-          hideEmptyOpenVault
-          iconActions
-          onOpenSealMoments={
-            viewMode === "seals" || viewMode === "seal3d" ? openSealFromFrame : undefined
-          }
-          openSealMomentsLabel="Open moments for this Seal"
-        />
-      ) : null}
+        {(visitedModes.stills || viewMode === "stills") ? (
+          <div
+            className={`esi-vault-chronicle__panel${viewMode === "stills" ? " is-active" : " is-hidden"}`}
+            aria-hidden={viewMode !== "stills"}
+            inert={viewMode !== "stills" || undefined}
+            data-view="stills"
+          >
+            <div className="esi-vault-chronicle__stills-wrap">
+              <VaultChronicleStillsGrid
+                frames={stillList}
+                loading={machineLoading}
+                activeStateId={(depthByMode.stills ?? stillList)[index]?.stateId}
+                onSelect={(i) => {
+                  onIndexChange(i);
+                  setDepthByMode((prev) => ({ ...prev, stills: stillList }));
+                }}
+              />
+              {stillList.length > 0 ? (
+                <ChronicleMachineDisplay
+                  {...machineProps}
+                  frames={depthByMode.stills ?? stillList}
+                  onOpenSealMoments={openSealFromFrame}
+                />
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {(visitedModes.seals || viewMode === "seals") ? (
+          <div
+            className={`esi-vault-chronicle__panel${viewMode === "seals" ? " is-active" : " is-hidden"}`}
+            aria-hidden={viewMode !== "seals"}
+            inert={viewMode !== "seals" || undefined}
+            data-view="seals"
+          >
+            <ChronicleMachineDisplay
+              {...machineProps}
+              frames={depthByMode.seals ?? []}
+              emptyTitle={sheetParam || "Seals"}
+              emptyCopy="No Seals yet. Every capture is still a Moment. Switch to Moments, or Seal in Dood while connected, then Refresh."
+              loading={
+                (loading || (viewMode === "seals" && depthLoading)) &&
+                !(depthByMode.seals?.length) &&
+                allFrames.length === 0
+              }
+              onOpenSealMoments={openSealFromFrame}
+              openSealMomentsLabel="Open moments for this Seal"
+            />
+          </div>
+        ) : null}
+
+        {(visitedModes.moments || viewMode === "moments") ? (
+          <div
+            className={`esi-vault-chronicle__panel${viewMode === "moments" ? " is-active" : " is-hidden"}`}
+            aria-hidden={viewMode !== "moments"}
+            inert={viewMode !== "moments" || undefined}
+            data-view="moments"
+          >
+            <ChronicleMachineDisplay
+              {...machineProps}
+              frames={depthByMode.moments ?? []}
+              emptyTitle={
+                sealDrill ? sealLabel || "Seal" : "Moments"
+              }
+              emptyCopy={
+                sealDrill
+                  ? "No moments in this Seal span yet. Model, pause for stills, then Seal."
+                  : "No moments yet. Bind this vault in Dood, model, then Seal."
+              }
+              loading={
+                (loading || (viewMode === "moments" && depthLoading)) &&
+                !(depthByMode.moments?.length) &&
+                allFrames.length === 0
+              }
+            />
+          </div>
+        ) : null}
+
+        {(visitedModes.seal3d || viewMode === "seal3d") ? (
+          <div
+            className={`esi-vault-chronicle__panel${viewMode === "seal3d" ? " is-active" : " is-hidden"}`}
+            aria-hidden={viewMode !== "seal3d"}
+            inert={viewMode !== "seal3d" || undefined}
+            data-view="seal3d"
+          >
+            <ChronicleMachineDisplay
+              {...machineProps}
+              frames={depthByMode.seal3d ?? []}
+              emptyTitle="Seal CAD"
+              emptyCopy="No Seal tip CAD on web yet. Seal (or Save) in Dood while connected, then Refresh. Geometry rebuild stays Land / Open Exact."
+              loading={
+                (loading || (viewMode === "seal3d" && depthLoading)) &&
+                !(depthByMode.seal3d?.length) &&
+                allFrames.length === 0
+              }
+              onOpenSealMoments={openSealFromFrame}
+              openSealMomentsLabel="Open moments for this Seal"
+            />
+          </div>
+        ) : null}
+      </div>
 
       {(viewMode === "seals" || viewMode === "seal3d") &&
       depthFrames[index]?.isSealTip ? (
