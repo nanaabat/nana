@@ -1680,11 +1680,7 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 }
 
 .esi-vault-chronicle__ladder {
-  margin: 0;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--esi-text-muted);
+  display: none;
 }
 
 .esi-vault-desk__back {
@@ -1722,7 +1718,10 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   color: var(--esi-text);
 }
 
-.esi-vault-chronicle__hint,
+.esi-vault-chronicle__hint {
+  display: none;
+}
+
 .esi-vault-chronicle__empty {
   margin: 0.5rem 0 1rem;
   color: var(--esi-text-muted);
