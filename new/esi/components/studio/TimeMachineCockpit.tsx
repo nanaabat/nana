@@ -9,6 +9,11 @@ import { TIME_MACHINE_BRAND, TIME_MACHINE_STUDIO } from "@/lib/copy/time-machine
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { StudioVaultChronicle } from "@/lib/db/states";
 import {
+  prefetchProjectChronicle,
+  readCachedProjectChronicle,
+  scheduleChronicleIdle,
+} from "@/lib/media/prefetch-project-chronicle";
+import {
   getWarmManifest,
   setWarmManifest,
   warmAround,
@@ -53,8 +58,29 @@ function mergeVaultsPreservingLoadedFrames(
         branches: existing.branches.length ? existing.branches : v.branches,
       };
     }
+    const cached = readCachedProjectChronicle(v.project.id);
+    if (cached?.frames?.length) {
+      return {
+        ...v,
+        frames: cached.frames,
+        branches: cached.branches.length ? cached.branches : v.branches,
+      };
+    }
     return v;
   });
+}
+
+function applyFramesToVault(
+  prev: StudioVaultChronicle[],
+  projectId: string,
+  frames: PublicChronicleFrame[],
+  branches: string[],
+): StudioVaultChronicle[] {
+  return prev.map((v) =>
+    v.project.id === projectId
+      ? { ...v, frames, branches: branches.length ? branches : v.branches }
+      : v,
+  );
 }
 
 export function TimeMachineCockpit({
@@ -77,13 +103,18 @@ export function TimeMachineCockpit({
   const [branchFrames, setBranchFrames] = useState<PublicChronicleFrame[] | null>(null);
   const [branchLoading, setBranchLoading] = useState(false);
   const [creatorHandle, setCreatorHandle] = useState<string | null>(null);
-  const [vaultFramesLoading, setVaultFramesLoading] = useState(false);
+  /** Soft background fetch for the selected vault (never blanks machine if cache/sticky exists). */
+  const [vaultFramesSoftLoading, setVaultFramesSoftLoading] = useState(false);
   const vaultsRef = useRef(vaults);
   vaultsRef.current = vaults;
   const selectedVaultIdRef = useRef(selectedVaultId);
   selectedVaultIdRef.current = selectedVaultId;
   const creatorHandleRef = useRef(creatorHandle);
   creatorHandleRef.current = creatorHandle;
+  /** Last painted frames so vault switches never flash empty loading. */
+  const stickyFramesRef = useRef<PublicChronicleFrame[]>([]);
+  const stickyVaultIdRef = useRef<string | null>(null);
+  const prefetchingRef = useRef<Set<string>>(new Set());
 
   const warmUserIsh = useMemo(() => {
     if (creatorHandle) return creatorHandle;
@@ -110,6 +141,48 @@ export function TimeMachineCockpit({
       if (focus?.frames.length) warmFocusFrames(focus.frames);
     },
     [],
+  );
+
+  const mergePrefetchedVault = useCallback(
+    (projectId: string, frames: PublicChronicleFrame[], branches: string[]) => {
+      setVaults((prev) => {
+        const next = applyFramesToVault(prev, projectId, frames, branches);
+        persistWarm(next, creatorHandleRef.current, selectedVaultIdRef.current || projectId);
+        return next;
+      });
+    },
+    [persistWarm],
+  );
+
+  const prefetchVault = useCallback(
+    async (projectId: string, opts?: { force?: boolean }) => {
+      if (isDemo || !projectId) return;
+      const existing = vaultsRef.current.find((v) => v.project.id === projectId);
+      if (!opts?.force && existing && existing.frames.length > 0) {
+        warmFocusFrames(existing.frames);
+        return;
+      }
+      if (
+        !opts?.force &&
+        existing &&
+        existing.project.event_count <= 0 &&
+        existing.project.state_count <= 0
+      ) {
+        return;
+      }
+      if (prefetchingRef.current.has(projectId) && !opts?.force) return;
+      prefetchingRef.current.add(projectId);
+      try {
+        const payload = await prefetchProjectChronicle(projectId, {
+          force: opts?.force,
+        });
+        if (!payload) return;
+        mergePrefetchedVault(projectId, payload.frames, payload.branches);
+      } finally {
+        prefetchingRef.current.delete(projectId);
+      }
+    },
+    [isDemo, mergePrefetchedVault],
   );
 
   const loadStudioChronicle = useCallback(
@@ -171,20 +244,21 @@ export function TimeMachineCockpit({
 
     const cached = getWarmManifest<StudioChronicleWarmPayload>(warmScope);
     if (cached?.vaults?.length) {
-      setVaults(cached.vaults);
+      const hydrated = mergeVaultsPreservingLoadedFrames(cached.vaults, []);
+      setVaults(hydrated);
       if (cached.creatorHandle) setCreatorHandle(cached.creatorHandle);
       if (!controlledVaultId) {
         const focusId =
           cached.focusProjectId ||
-          cached.vaults.find((v) => v.frames.length > 0)?.project.id ||
-          cached.vaults[0]?.project.id ||
+          hydrated.find((v) => v.frames.length > 0)?.project.id ||
+          hydrated[0]?.project.id ||
           null;
         if (focusId) setSelectedVaultId(focusId);
       }
       const focus =
-        cached.vaults.find((v) => v.project.id === cached.focusProjectId) ??
-        cached.vaults.find((v) => v.frames.length > 0) ??
-        cached.vaults[0];
+        hydrated.find((v) => v.project.id === cached.focusProjectId) ??
+        hydrated.find((v) => v.frames.length > 0) ??
+        hydrated[0];
       if (focus?.frames.length) {
         setSelectedIndex(focus.frames.length - 1);
         warmFocusFrames(focus.frames);
@@ -212,6 +286,26 @@ export function TimeMachineCockpit({
     return () => window.clearInterval(timer);
   }, [isDemo, loadStudioChronicle]);
 
+  // Idle: warm adjacent vaults after first vault has frames (Instagram intent).
+  useEffect(() => {
+    if (isDemo || loading) return;
+    const focusId = selectedVaultId;
+    if (!focusId) return;
+    const idx = vaults.findIndex((v) => v.project.id === focusId);
+    if (idx < 0) return;
+    const neighbors = [vaults[idx - 1], vaults[idx + 1], vaults[idx + 2]].filter(Boolean);
+    return scheduleChronicleIdle(() => {
+      for (const v of neighbors) {
+        if (!v) continue;
+        if (v.frames.length > 0) {
+          warmFocusFrames(v.frames);
+          continue;
+        }
+        void prefetchVault(v.project.id);
+      }
+    });
+  }, [isDemo, loading, selectedVaultId, vaults, prefetchVault]);
+
   const activeVault = useMemo(
     () => vaults.find((v) => v.project.id === selectedVaultId) ?? null,
     [vaults, selectedVaultId],
@@ -222,61 +316,80 @@ export function TimeMachineCockpit({
     return projects.find((p) => p.id === selectedVaultId) ?? projects[0] ?? null;
   }, [projects, selectedVaultId]);
 
-  const frames = branchFrames ?? activeVault?.frames ?? [];
+  const liveFrames = branchFrames ?? activeVault?.frames ?? [];
   const branches = activeVault?.branches ?? ["main"];
+
+  // Sticky paint: never blank to Loading OOO History when we have any cache/sticky frames.
+  const paintFrames = useMemo(() => {
+    if (liveFrames.length > 0) return liveFrames;
+    if (
+      vaultFramesSoftLoading &&
+      stickyFramesRef.current.length > 0 &&
+      stickyVaultIdRef.current !== selectedVaultId
+    ) {
+      return stickyFramesRef.current;
+    }
+    return liveFrames;
+  }, [liveFrames, vaultFramesSoftLoading, selectedVaultId]);
+
+  useEffect(() => {
+    if (liveFrames.length > 0 && selectedVaultId) {
+      stickyFramesRef.current = liveFrames;
+      stickyVaultIdRef.current = selectedVaultId;
+    }
+  }, [liveFrames, selectedVaultId]);
 
   useEffect(() => {
     setActiveBranch("main");
     setBranchFrames(null);
   }, [selectedVaultId]);
 
-  // On-demand: when user switches to a lean vault (empty frames), fetch project chronicle.
+  // On-demand: when user switches to a lean vault (empty frames), soft-fetch without wiping UI.
   useEffect(() => {
     if (isDemo || !selectedVaultId) return;
     const vault = vaultsRef.current.find((v) => v.project.id === selectedVaultId);
     if (!vault) return;
-    if (vault.frames.length > 0) return;
+
+    // Hydrate from per-vault WarmCache instantly (hover/idle prefetch or prior visit).
+    if (vault.frames.length === 0) {
+      const cached = readCachedProjectChronicle(selectedVaultId);
+      if (cached?.frames?.length) {
+        mergePrefetchedVault(selectedVaultId, cached.frames, cached.branches);
+        setSelectedIndex(cached.frames.length - 1);
+        warmFocusFrames(cached.frames);
+        // Soft refresh in background; do not set loading.
+        void prefetchVault(selectedVaultId, { force: true });
+        return;
+      }
+    }
+
+    if (vault.frames.length > 0) {
+      // Soft refresh in background when revisiting a warm vault.
+      void prefetchVault(selectedVaultId, { force: false });
+      return;
+    }
     if (vault.project.event_count <= 0 && vault.project.state_count <= 0) return;
 
     const projectId = vault.project.id;
     let cancelled = false;
     void (async () => {
-      setVaultFramesLoading(true);
+      setVaultFramesSoftLoading(true);
       try {
-        const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/chronicle`, {
-          credentials: "include",
-          cache: "no-store",
-        });
-        if (!res.ok || cancelled) return;
-        const json = (await res.json()) as {
-          frames?: PublicChronicleFrame[];
-          branches?: string[];
-        };
-        const nextFrames = Array.isArray(json.frames) ? json.frames : [];
-        const nextBranches = json.branches?.length ? json.branches : ["main"];
-        if (cancelled) return;
-        setVaults((prev) => {
-          const next = prev.map((v) =>
-            v.project.id === projectId
-              ? { ...v, frames: nextFrames, branches: nextBranches }
-              : v,
-          );
-          persistWarm(next, creatorHandleRef.current, projectId);
-          return next;
-        });
-        if (nextFrames.length > 0) {
-          setSelectedIndex(nextFrames.length - 1);
-          warmFocusFrames(nextFrames);
+        const payload = await prefetchProjectChronicle(projectId);
+        if (!payload || cancelled) return;
+        mergePrefetchedVault(projectId, payload.frames, payload.branches);
+        if (payload.frames.length > 0) {
+          setSelectedIndex(payload.frames.length - 1);
         }
       } finally {
-        if (!cancelled) setVaultFramesLoading(false);
+        if (!cancelled) setVaultFramesSoftLoading(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [selectedVaultId, isDemo, persistWarm]);
+  }, [selectedVaultId, isDemo, mergePrefetchedVault, prefetchVault]);
 
   useEffect(() => {
     if (!activeVault || isDemo || activeBranch === "main") {
@@ -288,14 +401,10 @@ export function TimeMachineCockpit({
     void (async () => {
       setBranchLoading(true);
       try {
-        const qs = `?branch=${encodeURIComponent(activeBranch)}`;
-        const res = await fetch(
-          `/api/projects/${encodeURIComponent(activeVault.project.id)}/chronicle${qs}`,
-          { credentials: "include", cache: "no-store" },
-        );
-        if (!res.ok || cancelled) return;
-        const json = (await res.json()) as { frames?: PublicChronicleFrame[] };
-        if (!cancelled) setBranchFrames(json.frames ?? []);
+        const payload = await prefetchProjectChronicle(activeVault.project.id, {
+          branch: activeBranch,
+        });
+        if (!cancelled) setBranchFrames(payload?.frames ?? []);
       } finally {
         if (!cancelled) setBranchLoading(false);
       }
@@ -307,9 +416,28 @@ export function TimeMachineCockpit({
   }, [activeVault, activeBranch, isDemo]);
 
   useEffect(() => {
-    if (frames.length === 0) return;
-    setSelectedIndex(frames.length - 1);
-  }, [selectedVaultId, activeBranch, frames.length]);
+    if (paintFrames.length === 0) return;
+    if (liveFrames.length > 0) {
+      setSelectedIndex(liveFrames.length - 1);
+    }
+  }, [selectedVaultId, activeBranch, liveFrames.length, paintFrames.length]);
+
+  function selectVault(id: string) {
+    // Click first: paint from cache immediately; fetch only if miss.
+    setSelectedVaultId(id);
+    const vault = vaultsRef.current.find((v) => v.project.id === id);
+    const cached = vault?.frames.length
+      ? vault.frames
+      : readCachedProjectChronicle(id)?.frames ?? [];
+    if (cached.length > 0) {
+      setSelectedIndex(cached.length - 1);
+      warmFocusFrames(cached);
+    }
+  }
+
+  function onVaultTabIntent(projectId: string) {
+    void prefetchVault(projectId);
+  }
 
   if (loading) {
     return (
@@ -335,12 +463,16 @@ export function TimeMachineCockpit({
 
   const activeHasTimeline = Boolean(
     activeVault &&
-      (frames.length > 0 ||
+      (paintFrames.length > 0 ||
         activeVault.states.length > 0 ||
-        vaultFramesLoading ||
+        vaultFramesSoftLoading ||
         activeVault.project.event_count > 0 ||
         activeVault.project.state_count > 0),
   );
+
+  // Never pass loading=true when any frames are painted (cache, sticky, or live).
+  const machineLoading =
+    (branchLoading || vaultFramesSoftLoading) && paintFrames.length === 0;
 
   return (
     <section className="esi-tm-cockpit" aria-labelledby="tm-cockpit-heading">
@@ -365,7 +497,10 @@ export function TimeMachineCockpit({
                   role="tab"
                   aria-selected={vault.project.id === selectedVaultId}
                   className={`esi-tm-cockpit__vault-tab${vault.project.id === selectedVaultId ? " is-active" : ""}`}
-                  onClick={() => setSelectedVaultId(vault.project.id)}
+                  onClick={() => selectVault(vault.project.id)}
+                  onMouseEnter={() => onVaultTabIntent(vault.project.id)}
+                  onFocus={() => onVaultTabIntent(vault.project.id)}
+                  onPointerDown={() => onVaultTabIntent(vault.project.id)}
                 >
                   {vault.project.title}
                   <span>{stepCount}</span>
@@ -382,12 +517,12 @@ export function TimeMachineCockpit({
           <ChronicleMachineDisplay
             projectId={activeVault.project.id}
             projectTitle={activeVault.project.title}
-            frames={frames}
+            frames={paintFrames}
             index={selectedIndex}
             onIndexChange={setSelectedIndex}
             variant="studio"
             demoMode={demoProjectLinks}
-            loading={branchLoading || vaultFramesLoading}
+            loading={machineLoading}
             branches={branches}
             activeBranch={activeBranch}
             onBranchChange={setActiveBranch}

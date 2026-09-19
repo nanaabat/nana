@@ -1927,3 +1927,21 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   margin-top: 1rem;
 }
 
+/* Instagram-style keep-alive: Sheets / Seals / Moments stay mounted. */
+.esi-vault-chronicle__keepalive {
+  display: block;
+}
+
+.esi-vault-chronicle__panel.is-hidden,
+.esi-vault-desk__keepalive-panel.is-hidden,
+.esi-public-vault__panel.is-hidden {
+  display: none !important;
+}
+
+.esi-vault-chronicle__panel.is-active,
+.esi-vault-desk__keepalive-panel.is-active,
+.esi-public-vault__panel.is-active {
+  display: block;
+}
+
+
