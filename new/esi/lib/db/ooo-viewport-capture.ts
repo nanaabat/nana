@@ -181,9 +181,6 @@ export async function loadOooViewportPng(input: {
   forkParentProjectId?: string | null;
   role?: "witness" | "studio" | null;
 }): Promise<{ bytes: Uint8Array; storagePath: string } | null> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return null;
-
   const candidates = viewportStoragePathCandidates(input);
   for (const storagePath of candidates) {
     const bytes = await readChronicleObject(storagePath);
@@ -290,29 +287,9 @@ export async function listStoredViewportClientEventIds(
   projectId: string,
   forkParentProjectId?: string | null,
 ): Promise<Set<string>> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return new Set();
-
   const ids = new Set<string>();
-  const prefixes = [projectId];
-  const parent = forkParentProjectId?.trim();
-  if (parent && parent !== projectId) prefixes.push(parent);
-
-  for (const prefix of prefixes) {
-    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
-      limit: 1000,
-      sortBy: { column: "updated_at", order: "desc" },
-    });
-    if (error) continue;
-    for (const file of data ?? []) {
-      const name = String(file.name || "");
-      if (!name.endsWith(".png")) continue;
-      if (name.endsWith(".studio.png")) continue;
-      const eventId = name.slice(0, -4);
-      if (eventId) ids.add(eventId);
-    }
-  }
-
+  await collectViewportIdsFromStorage(ids, projectId, forkParentProjectId, "witness");
+  await collectViewportIdsFromEvents(ids, projectId, forkParentProjectId, "witness");
   return ids;
 }
 
@@ -321,10 +298,21 @@ export async function listStoredStudioViewportClientEventIds(
   projectId: string,
   forkParentProjectId?: string | null,
 ): Promise<Set<string>> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return new Set();
-
   const ids = new Set<string>();
+  await collectViewportIdsFromStorage(ids, projectId, forkParentProjectId, "studio");
+  await collectViewportIdsFromEvents(ids, projectId, forkParentProjectId, "studio");
+  return ids;
+}
+
+async function collectViewportIdsFromStorage(
+  ids: Set<string>,
+  projectId: string,
+  forkParentProjectId: string | null | undefined,
+  role: "witness" | "studio",
+): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+
   const prefixes = [projectId];
   const parent = forkParentProjectId?.trim();
   if (parent && parent !== projectId) prefixes.push(parent);
@@ -337,13 +325,60 @@ export async function listStoredStudioViewportClientEventIds(
     if (error) continue;
     for (const file of data ?? []) {
       const name = String(file.name || "");
-      if (!name.endsWith(".studio.png")) continue;
-      const eventId = name.slice(0, -".studio.png".length);
+      if (role === "studio") {
+        if (!name.endsWith(".studio.png")) continue;
+        const eventId = name.slice(0, -".studio.png".length);
+        if (eventId) ids.add(eventId);
+        continue;
+      }
+      if (!name.endsWith(".png") || name.endsWith(".studio.png")) continue;
+      const eventId = name.slice(0, -4);
       if (eventId) ids.add(eventId);
     }
   }
+}
 
-  return ids;
+/**
+ * New captures may live only on AWS (`s3m:…`) while Supabase storage listing stays empty.
+ * Discover those from ooo_events payload paths written by attachOooViewportCapture.
+ */
+async function collectViewportIdsFromEvents(
+  ids: Set<string>,
+  projectId: string,
+  forkParentProjectId: string | null | undefined,
+  role: "witness" | "studio",
+): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+
+  const projectIds = [projectId];
+  const parent = forkParentProjectId?.trim();
+  if (parent && parent !== projectId) projectIds.push(parent);
+
+  const pathKey =
+    role === "studio" ? "studio_viewport_storage_path" : "viewport_storage_path";
+
+  for (const pid of projectIds) {
+    const { data, error } = await admin
+      .from("ooo_events")
+      .select("client_event_id, payload")
+      .eq("project_id", pid)
+      .not("client_event_id", "is", null)
+      .order("happened_at", { ascending: false })
+      .limit(500);
+    if (error || !data?.length) continue;
+    for (const row of data) {
+      const eventId = String((row as { client_event_id?: string }).client_event_id || "").trim();
+      if (!eventId) continue;
+      const payload =
+        (row as { payload?: Record<string, unknown> | null }).payload &&
+        typeof (row as { payload?: unknown }).payload === "object"
+          ? ((row as { payload: Record<string, unknown> }).payload ?? {})
+          : {};
+      const path = payload[pathKey];
+      if (typeof path === "string" && path.trim()) ids.add(eventId);
+    }
+  }
 }
 
 /** Newest stored viewport still for tip / CMD fallback (same-origin preview API). */
@@ -351,41 +386,48 @@ export async function resolveLatestStoredViewportPreviewUrl(
   projectId: string,
   forkParentProjectId?: string | null,
 ): Promise<string | null> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return null;
+  const fromStorage = await resolveLatestViewportIdFromStorage(
+    projectId,
+    forkParentProjectId,
+    "witness",
+  );
+  if (fromStorage) return viewportPreviewApiUrl(projectId, fromStorage);
 
-  const prefixes = [projectId];
-  const parent = forkParentProjectId?.trim();
-  if (parent && parent !== projectId) prefixes.push(parent);
-
-  let latest: { eventId: string; updatedAt: number } | null = null;
-
-  for (const prefix of prefixes) {
-    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
-      limit: 1000,
-      sortBy: { column: "updated_at", order: "desc" },
-    });
-    if (error) continue;
-    for (const file of data ?? []) {
-      const name = String(file.name || "");
-      if (!name.endsWith(".png") || name.endsWith(".studio.png")) continue;
-      const eventId = name.slice(0, -4);
-      if (!eventId) continue;
-      const updatedAt = file.updated_at ? Date.parse(String(file.updated_at)) : 0;
-      if (!latest || updatedAt > latest.updatedAt) {
-        latest = { eventId, updatedAt };
-      }
-    }
-  }
-
-  if (!latest) return null;
-  return viewportPreviewApiUrl(projectId, latest.eventId);
+  const fromEvents = await resolveLatestViewportIdFromEvents(
+    projectId,
+    forkParentProjectId,
+    "witness",
+  );
+  if (fromEvents) return viewportPreviewApiUrl(projectId, fromEvents);
+  return null;
 }
 
 /** Newest Seal studio still for vault viewcards (Universe / profile pins). */
 export async function resolveLatestStoredStudioViewportPreviewUrl(
   projectId: string,
   forkParentProjectId?: string | null,
+): Promise<string | null> {
+  const fromStorage = await resolveLatestViewportIdFromStorage(
+    projectId,
+    forkParentProjectId,
+    "studio",
+  );
+  if (fromStorage) return viewportStudioPreviewApiUrl(projectId, fromStorage);
+
+  const fromEvents = await resolveLatestViewportIdFromEvents(
+    projectId,
+    forkParentProjectId,
+    "studio",
+  );
+  if (fromEvents) return viewportStudioPreviewApiUrl(projectId, fromEvents);
+
+  return resolveLatestStoredViewportPreviewUrl(projectId, forkParentProjectId);
+}
+
+async function resolveLatestViewportIdFromStorage(
+  projectId: string,
+  forkParentProjectId: string | null | undefined,
+  role: "witness" | "studio",
 ): Promise<string | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
@@ -404,20 +446,67 @@ export async function resolveLatestStoredStudioViewportPreviewUrl(
     if (error) continue;
     for (const file of data ?? []) {
       const name = String(file.name || "");
-      if (!name.endsWith(".studio.png")) continue;
-      const eventId = name.slice(0, -".studio.png".length);
+      let eventId = "";
+      if (role === "studio") {
+        if (!name.endsWith(".studio.png")) continue;
+        eventId = name.slice(0, -".studio.png".length);
+      } else {
+        if (!name.endsWith(".png") || name.endsWith(".studio.png")) continue;
+        eventId = name.slice(0, -4);
+      }
       if (!eventId) continue;
-      const updatedAt = file.updated_at ? Date.parse(String(file.updated_at)) : 0;
+      const updatedAt = file.updated_at ? dateParseSafe(file.updated_at) : 0;
       if (!latest || updatedAt > latest.updatedAt) {
         latest = { eventId, updatedAt };
       }
     }
   }
 
-  if (!latest) {
-    return resolveLatestStoredViewportPreviewUrl(projectId, forkParentProjectId);
+  return latest?.eventId ?? null;
+}
+
+async function resolveLatestViewportIdFromEvents(
+  projectId: string,
+  forkParentProjectId: string | null | undefined,
+  role: "witness" | "studio",
+): Promise<string | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const projectIds = [projectId];
+  const parent = forkParentProjectId?.trim();
+  if (parent && parent !== projectId) projectIds.push(parent);
+
+  const pathKey =
+    role === "studio" ? "studio_viewport_storage_path" : "viewport_storage_path";
+
+  for (const pid of projectIds) {
+    const { data, error } = await admin
+      .from("ooo_events")
+      .select("client_event_id, payload, happened_at")
+      .eq("project_id", pid)
+      .not("client_event_id", "is", null)
+      .order("happened_at", { ascending: false })
+      .limit(80);
+    if (error || !data?.length) continue;
+    for (const row of data) {
+      const eventId = String((row as { client_event_id?: string }).client_event_id || "").trim();
+      if (!eventId) continue;
+      const payload =
+        (row as { payload?: Record<string, unknown> | null }).payload &&
+        typeof (row as { payload?: unknown }).payload === "object"
+          ? ((row as { payload: Record<string, unknown> }).payload ?? {})
+          : {};
+      const path = payload[pathKey];
+      if (typeof path === "string" && path.trim()) return eventId;
+    }
   }
-  return viewportStudioPreviewApiUrl(projectId, latest.eventId);
+  return null;
+}
+
+function dateParseSafe(value: unknown): number {
+  const n = Date.parse(String(value || ""));
+  return Number.isFinite(n) ? n : 0;
 }
 
 
