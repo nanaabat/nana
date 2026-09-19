@@ -3,8 +3,8 @@
  * Static guardrail: Chronicle must keep fallbacks when optional states.* columns
  * are missing on prod (Vercel deploys code without running SQL).
  *
- * Fails CI/local if listStudioChronicleForUser / listStatesForProject lose
- * ooo_version (or related) missing-column retries.
+ * Fails CI/local if listStatesForProject / getStateById lose ooo_version fallbacks,
+ * or if lean listStudioChronicleForUser loses focus-only enrichment.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,11 +16,19 @@ const source = readFileSync(statesPath, "utf8");
 
 const checks = [
   {
-    name: "listStudioChronicleForUser retries without ooo_version",
+    name: "listStudioChronicleForUser is lean (skips bulk state signing)",
     test: () =>
       source.includes("listStudioChronicleForUser") &&
-      /ooo_version/i.test(source) &&
-      source.includes('stateSelect("base", false)'),
+      source.includes("focusProjectId") &&
+      source.includes("states: []") &&
+      source.includes("countOooEventsByProjectIds") &&
+      source.includes("enrichFramesWithCadDownload"),
+  },
+  {
+    name: "listStudioChronicleForUser only enriches focus vault timeline",
+    test: () =>
+      source.includes("resolveStudioChronicleFocusProjectId") &&
+      /isFocus\s*\?\s*focusFrames/.test(source),
   },
   {
     name: "listStatesForProject falls back when ooo_version missing",
@@ -44,12 +52,6 @@ const checks = [
       !/function missingSchemaColumn\s*\(/.test(source) &&
       !/const missingColOnInsert\s*=/.test(source),
   },
-  {
-    name: "listStudioChronicleForUser uses missingSchemaColumn for ooo_version",
-    test: () =>
-      source.includes("listStudioChronicleForUser") &&
-      /missingSchemaColumn\(\s*stateErrorMessage,\s*"ooo_version"\s*\)/.test(source),
-  },
 ];
 
 let failed = 0;
@@ -62,7 +64,8 @@ for (const c of checks) {
 if (failed > 0) {
   process.stderr.write(
     `\n[assert-chronicle-schema-fallbacks] ${failed} check(s) failed.\n` +
-      `Do not remove ooo_version / branch_name fallbacks — prod may lag migrations.\n` +
+      `Do not remove ooo_version / branch_name fallbacks - prod may lag migrations.\n` +
+      `Keep lean focus-only studio chronicle (no bulk state signing).\n` +
       `See docs/supabase-migrations-before-release.md\n`,
   );
   process.exit(1);

@@ -18,13 +18,11 @@ import type { User } from "@supabase/supabase-js";
 import type { ProjectWithMeta } from "@/types/project";
 import { buildPreviewPlan } from "@/lib/ooo/preview-planner";
 import { computeCanonicalHash } from "@/lib/ooo/canonical-hash";
-import {
-  getOooConnectSummary,
-  listOooChronicleBranches,
-} from "@/lib/db/ooo-chronicle";
+import { listOooChronicleBranches } from "@/lib/db/ooo-chronicle";
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { enrichFramesWithCadDownload } from "@/lib/db/chronicle-cad-download";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import { resolveStudioChronicleFocusProjectId } from "@/lib/studio/chronicle-focus";
 import {
   inferChroniclePreviewMime,
   isChronicleInlinePreviewMime,
@@ -1394,7 +1392,57 @@ export async function createCommitState(
   }
 }
 
-export async function listStudioChronicleForUser(user: User): Promise<StudioVaultChronicle[]> {
+export type ListStudioChronicleOptions = {
+  /** Only this vault gets tip-first timeline + CAD enrich; others stay lean. */
+  focusProjectId?: string | null;
+};
+
+/** Parallel head counts for ooo_events so studio tabs stay accurate without N sequential summaries. */
+async function countOooEventsByProjectIds(
+  projectIds: string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (projectIds.length === 0) return counts;
+
+  const adminClient = createSupabaseServiceRoleClient();
+  if (!adminClient) {
+    for (const id of projectIds) counts.set(id, 0);
+    return counts;
+  }
+  const admin = adminClient;
+
+  const CONCURRENCY = 8;
+  let cursor = 0;
+  async function worker() {
+    while (cursor < projectIds.length) {
+      const i = cursor++;
+      const id = projectIds[i]!;
+      try {
+        const { count } = await admin
+          .from("ooo_events")
+          .select("id", { count: "exact", head: true })
+          .eq("project_id", id);
+        counts.set(id, count ?? 0);
+      } catch {
+        counts.set(id, 0);
+      }
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, projectIds.length) }, () => worker()),
+  );
+  return counts;
+}
+
+/**
+ * Lean studio cockpit load: owner vault list + event counts for all,
+ * full tip-first timeline only for the focus vault. Skips bulk state signing
+ * (frames are primary; states always []).
+ */
+export async function listStudioChronicleForUser(
+  user: User,
+  options?: ListStudioChronicleOptions,
+): Promise<StudioVaultChronicle[]> {
   const supabase = await createSupabaseServerClient();
 
   const { data: projectRows, error: projectError } = await supabase
@@ -1411,82 +1459,70 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
   if (projects.length === 0) return [];
 
   const projectIds = projects.map((row) => String(row.id));
-  let { data: stateRows, error: stateError } = await supabase
-    .from("states")
-    .select(stateSelect("base", true))
-    .in("project_id", projectIds)
-    .order("created_at", { ascending: true });
+  const eventCounts = await countOooEventsByProjectIds(projectIds);
 
-  const stateErrorMessage = String(stateError?.message || "");
-  if (stateError && missingSchemaColumn(stateErrorMessage, "ooo_version")) {
-    ({ data: stateRows, error: stateError } = await supabase
-      .from("states")
-      .select(stateSelect("base", false))
-      .in("project_id", projectIds)
-      .order("created_at", { ascending: true }));
-  }
+  const projectMetas = projects.map((row) => {
+    const id = String(row.id);
+    const stateCount = Number(row.state_count ?? 0);
+    return {
+      id,
+      title: String(row.title),
+      slug: String(row.slug ?? ""),
+      state_count: stateCount,
+      event_count: eventCounts.get(id) ?? 0,
+      last_state_at: row.last_state_at != null ? String(row.last_state_at) : null,
+      visibility: row.visibility as ProjectWithMeta["visibility"],
+      fork_parent_id: row.fork_parent_id != null ? String(row.fork_parent_id) : null,
+    };
+  });
 
-  if (stateError) {
-    throw new Error(`Failed to list states: ${stateError.message}`);
-  }
+  const focusId = resolveStudioChronicleFocusProjectId(
+    projectMetas,
+    options?.focusProjectId,
+  );
 
-  const statesByProject = new Map<string, StateWithFile[]>();
-  for (const row of (stateRows ?? []) as unknown as Record<string, unknown>[]) {
-    const state = normalizeStateRow(row);
-    const bucket = statesByProject.get(state.project_id) ?? [];
-    bucket.push(state);
-    statesByProject.set(state.project_id, bucket);
-  }
-
-  const signedByProject = new Map<string, StateWithFile[]>();
-  for (const [projectId, states] of statesByProject) {
-    signedByProject.set(projectId, await signInlineAssetUrls(states));
+  let focusFrames: PublicChronicleFrame[] = [];
+  let focusBranches = ["main"];
+  if (focusId) {
+    try {
+      [focusFrames, focusBranches] = await Promise.all([
+        listUnifiedChronicleTimeline(focusId, 64, "main"),
+        listOooChronicleBranches(focusId),
+      ]);
+      // Same CAD enrich as /api/projects/[id]/chronicle so Studio Download/Open unlocks after tip-cad.
+      focusFrames = await enrichFramesWithCadDownload(focusId, focusFrames);
+    } catch {
+      focusFrames = [];
+      focusBranches = ["main"];
+    }
   }
 
   const vaults: StudioVaultChronicle[] = [];
 
-  for (const row of projects) {
-    const id = String(row.id);
-    const summary = await getOooConnectSummary(id);
-    let frames: PublicChronicleFrame[] = [];
-    let branches = ["main"];
-    try {
-      [frames, branches] = await Promise.all([
-        listUnifiedChronicleTimeline(id, 64, "main"),
-        listOooChronicleBranches(id),
-      ]);
-      // Same CAD enrich as /api/projects/[id]/chronicle so Studio Download/Open unlocks after tip-cad.
-      frames = await enrichFramesWithCadDownload(id, frames);
-    } catch {
-      frames = [];
-      branches = ["main"];
-    }
-    const states = signedByProject.get(id) ?? [];
-    const hasTimeline = frames.length > 0 || states.length > 0;
+  for (const meta of projectMetas) {
+    const isFocus = meta.id === focusId;
+    const frames = isFocus ? focusFrames : [];
+    const branches = isFocus ? focusBranches : ["main"];
+    const hasHistory =
+      frames.length > 0 || meta.event_count > 0 || meta.state_count > 0;
 
-    if (!hasTimeline) continue;
+    if (!hasHistory) continue;
 
     vaults.push({
-      project: {
-        id,
-        title: String(row.title),
-        slug: String(row.slug ?? ""),
-        state_count: Number(row.state_count ?? 0),
-        event_count: summary.eventCount,
-        last_state_at: row.last_state_at != null ? String(row.last_state_at) : null,
-        visibility: row.visibility as ProjectWithMeta["visibility"],
-        fork_parent_id: row.fork_parent_id != null ? String(row.fork_parent_id) : null,
-      },
+      project: meta,
       frames,
       branches,
-      states,
+      states: [],
     });
   }
 
   vaults.sort((a, b) => {
-    const aTime = a.frames[a.frames.length - 1]?.createdAt ?? a.project.last_state_at ?? "";
-    const bTime = b.frames[b.frames.length - 1]?.createdAt ?? b.project.last_state_at ?? "";
-    return bTime.localeCompare(aTime);
+    const aTime =
+      a.frames[a.frames.length - 1]?.createdAt ?? a.project.last_state_at ?? "";
+    const bTime =
+      b.frames[b.frames.length - 1]?.createdAt ?? b.project.last_state_at ?? "";
+    if (aTime && bTime && aTime !== bTime) return bTime.localeCompare(aTime);
+    return (b.project.event_count || 0) - (a.project.event_count || 0);
   });
 
   return vaults;
