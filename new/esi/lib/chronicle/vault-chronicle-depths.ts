@@ -108,9 +108,7 @@ export function sealTipFrames(
   sheetKey?: string | null,
 ): PublicChronicleFrame[] {
   if (sheetKey?.trim()) return sealFramesForSheet(frames, sheetKey);
-  const seals = frames.filter((f) => f.isSealTip);
-  if (seals.length > 0) return seals;
-  return frames.filter((f) => Boolean(f.sealNote?.trim())).slice(-12);
+  return frames.filter((f) => f.isSealTip === true);
 }
 
 function viewportPreviewApiUrl(projectId: string, clientEventId: string): string {
@@ -152,12 +150,7 @@ export function sealFramesForSheet(
   sheetKey: string,
 ): PublicChronicleFrame[] {
   const sheetFrames = framesForSheet(frames, sheetKey);
-  const seals = sheetFrames.filter((f) => f.isSealTip);
-  if (seals.length > 0) return seals;
-  // Fallback: tip-looking frames with seal notes, else latest only so the depth is never empty.
-  const noted = sheetFrames.filter((f) => Boolean(f.sealNote?.trim()));
-  if (noted.length > 0) return noted;
-  return sheetFrames.slice(-1);
+  return sheetFrames.filter((f) => f.isSealTip === true);
 }
 
 export function attachSheetChronicleCovers(input: {
