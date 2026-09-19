@@ -54,4 +54,15 @@ describe("viewportStoragePathCandidates", () => {
     expect(paths[0]).toBe("child/ooo-viewports/mom-1.png");
     expect(paths.some((p) => p.endsWith(".studio.png"))).toBe(false);
   });
+
+  it("keeps s3m payload paths for AWS captures", () => {
+    const paths = viewportStoragePathCandidates({
+      projectId: "proj",
+      clientEventId: "mom-2",
+      payloadStoragePath: "s3m:state-files/proj/ooo-viewports/mom-2.png",
+      role: "witness",
+    });
+    expect(paths).toContain("s3m:state-files/proj/ooo-viewports/mom-2.png");
+    expect(paths[0]).toBe("proj/ooo-viewports/mom-2.png");
+  });
 });
