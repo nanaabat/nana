@@ -54,11 +54,13 @@ export async function resolveTesterUserId(email: string): Promise<string | null>
 
 /**
  * Ensure a complimentary (non-Stripe) seat is active through programEndsAt.
- * Never mutates Stripe-backed rows.
+ * Never mutates an actively paid Stripe seat.
+ * Prefer `userId` when known (signed-in heal) so email mismatch cannot skip the write.
  */
 export async function syncComplimentarySeatToProgramEnd(params: {
   email: string;
   programEndsAt: string;
+  userId?: string | null;
   inviteCodeId?: string | null;
   product?: string | null;
 }): Promise<SyncTesterSeatResult> {
@@ -70,7 +72,8 @@ export async function syncComplimentarySeatToProgramEnd(params: {
     return { ok: false, reason: "invalid_program_end" };
   }
 
-  const userId = await resolveTesterUserId(params.email);
+  const userId =
+    (params.userId?.trim() || null) || (await resolveTesterUserId(params.email));
   if (!userId) {
     return {
       ok: true,
@@ -79,6 +82,13 @@ export async function syncComplimentarySeatToProgramEnd(params: {
       current_period_end: params.programEndsAt,
       reason: "user_unlinked",
     };
+  }
+
+  // Keep tester profile linked so roster + future heals resolve by user_id.
+  const email = params.email.trim().toLowerCase();
+  if (email) {
+    const { stitchTesterUserId } = await import("@/lib/db/beta-engagement");
+    await stitchTesterUserId({ email, userId });
   }
 
   const { data: existing } = await admin
@@ -369,6 +379,110 @@ export async function getOpenBetaProgramEndForEmail(
   return String(data.program_ends_at);
 }
 
+/**
+ * Resolve open program end for a signed-in user (email and/or linked profile / request).
+ * If the accepted request lapsed but was never discontinued, extend it one month so
+ * Billing heal can restore the seat (Lily-style Free stuck).
+ */
+export async function getOpenBetaProgramEndForUser(params: {
+  userId: string;
+  email?: string | null;
+  nowMs?: number;
+}): Promise<{ programEndsAt: string; email: string | null } | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const nowMs = params.nowMs ?? Date.now();
+  const emails = new Set<string>();
+  const authEmail = params.email?.trim().toLowerCase() || null;
+  if (authEmail) emails.add(authEmail);
+
+  const { data: profile } = await admin
+    .from("beta_tester_profiles")
+    .select("email")
+    .eq("user_id", params.userId)
+    .maybeSingle();
+  if (profile?.email) emails.add(String(profile.email).trim().toLowerCase());
+
+  const loadAccepted = async (filter: {
+    column: "user_id" | "email";
+    value: string;
+  }) => {
+    const q = admin
+      .from("beta_code_requests")
+      .select("id, email, program_ends_at, invite_code_id")
+      .eq(filter.column, filter.value)
+      .eq("status", "accepted")
+      .is("discontinued_at", null)
+      .order("processed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return q;
+  };
+
+  const candidates: {
+    id: string;
+    email: string | null;
+    program_ends_at: string | null;
+    invite_code_id: string | null;
+  }[] = [];
+
+  const byUser = await loadAccepted({ column: "user_id", value: params.userId });
+  if (!byUser.error && byUser.data?.id) {
+    candidates.push({
+      id: String(byUser.data.id),
+      email: byUser.data.email ? String(byUser.data.email).trim().toLowerCase() : null,
+      program_ends_at: byUser.data.program_ends_at
+        ? String(byUser.data.program_ends_at)
+        : null,
+      invite_code_id: byUser.data.invite_code_id
+        ? String(byUser.data.invite_code_id)
+        : null,
+    });
+    if (byUser.data.email) emails.add(String(byUser.data.email).trim().toLowerCase());
+  }
+
+  for (const email of emails) {
+    const byEmail = await loadAccepted({ column: "email", value: email });
+    if (!byEmail.error && byEmail.data?.id) {
+      candidates.push({
+        id: String(byEmail.data.id),
+        email,
+        program_ends_at: byEmail.data.program_ends_at
+          ? String(byEmail.data.program_ends_at)
+          : null,
+        invite_code_id: byEmail.data.invite_code_id
+          ? String(byEmail.data.invite_code_id)
+          : null,
+      });
+    }
+  }
+
+  const row = candidates[0];
+  if (!row) return null;
+
+  let programEndsAt = row.program_ends_at;
+  const endMs = programEndsAt ? Date.parse(programEndsAt) : 0;
+  if (!Number.isFinite(endMs) || endMs <= nowMs) {
+    const nextEnd = new Date(nowMs + programMonthMs()).toISOString();
+    const { error: updErr } = await admin
+      .from("beta_code_requests")
+      .update({
+        program_ends_at: nextEnd,
+        continued_at: new Date(nowMs).toISOString(),
+      })
+      .eq("id", row.id)
+      .eq("status", "accepted")
+      .is("discontinued_at", null);
+    if (updErr) return null;
+    programEndsAt = nextEnd;
+  }
+
+  return {
+    programEndsAt: programEndsAt!,
+    email: row.email || authEmail,
+  };
+}
+
 const healAttemptedAt = new Map<string, number>();
 const HEAL_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -381,17 +495,17 @@ export async function maybeHealComplimentarySeatFromProgram(params: {
   email?: string | null;
   force?: boolean;
 }): Promise<SyncTesterSeatResult | null> {
-  const email = params.email?.trim().toLowerCase() || null;
-  if (!email) return null;
-
   if (!params.force) {
     const last = healAttemptedAt.get(params.userId) ?? 0;
     if (Date.now() - last < HEAL_COOLDOWN_MS) return null;
   }
   healAttemptedAt.set(params.userId, Date.now());
 
-  const programEndsAt = await getOpenBetaProgramEndForEmail(email);
-  if (!programEndsAt) return null;
+  const open = await getOpenBetaProgramEndForUser({
+    userId: params.userId,
+    email: params.email,
+  });
+  if (!open) return null;
 
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
@@ -419,7 +533,11 @@ export async function maybeHealComplimentarySeatFromProgram(params: {
     return null;
   }
 
-  return syncComplimentarySeatToProgramEnd({ email, programEndsAt });
+  return syncComplimentarySeatToProgramEnd({
+    email: open.email || params.email || "",
+    programEndsAt: open.programEndsAt,
+    userId: params.userId,
+  });
 }
 
 export type RestoreActiveTestersSummary = {
@@ -556,6 +674,7 @@ export async function restoreExpiredActiveTesterAccess(
     const seat = await syncComplimentarySeatToProgramEnd({
       email,
       programEndsAt: nextEnd,
+      userId,
       inviteCodeId: row.invite_code_id != null ? String(row.invite_code_id) : null,
     });
     if (!seat.ok) {
