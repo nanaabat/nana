@@ -263,6 +263,9 @@ export async function createSignedUrlForStoragePath(
   options?: { download?: string | boolean }
 ): Promise<string | null> {
   if (isCasPlaceholderStoragePath(effectiveStoragePath)) return null;
+  const raw = String(effectiveStoragePath || "").trim();
+  // AWS chronicle captures use s3m: refs; serve via same-origin preview APIs, not Supabase signed URLs.
+  if (raw.startsWith("s3m:") || raw.startsWith("mm:")) return null;
   const downloadOpt =
     options?.download === undefined
       ? undefined

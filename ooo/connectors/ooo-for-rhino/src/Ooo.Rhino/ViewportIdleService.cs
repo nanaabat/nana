@@ -44,8 +44,17 @@ internal static class ViewportIdleService
         string? label,
         ViewportStillKind kind = ViewportStillKind.Witness)
     {
-        if (!EsiPlatformClient.IsConfigured) return;
-        if (string.IsNullOrWhiteSpace(vaultId) || string.IsNullOrWhiteSpace(recordId)) return;
+        if (string.IsNullOrWhiteSpace(vaultId) || string.IsNullOrWhiteSpace(recordId))
+        {
+            SealChroniclePackage.ReportStillFailed("missing vault or record id", recordId);
+            return;
+        }
+
+        if (!EsiPlatformClient.IsConfigured)
+        {
+            SealChroniclePackage.ReportStillFailed("Esi not configured", recordId);
+            return;
+        }
 
         lock (Gate)
         {
@@ -98,7 +107,13 @@ internal static class ViewportIdleService
         var last = batch[batch.Count - 1];
         var activeDoc = RhinoDoc.FromRuntimeSerialNumber(last.DocSerial)
             ?? RhinoDoc.ActiveDoc;
-        if (activeDoc is null) return;
+        if (activeDoc is null)
+        {
+            OooLog.Debug("OOO: viewport still skipped - document closed before Idle capture.");
+            foreach (var pending in batch)
+                SealChroniclePackage.ReportStillFailed("document closed before still capture", pending.RecordId);
+            return;
+        }
 
         var activeSession = DocumentSession.ForDocument(activeDoc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(activeSession.ProjectId)
@@ -109,6 +124,12 @@ internal static class ViewportIdleService
             foreach (var pending in batch)
                 SealChroniclePackage.ReportStillFailed("sheet not connected", pending.RecordId);
             return;
+        }
+
+        // Prefer Core-remapped server ids so Seal studio / tip attach match Chronicle rows.
+        foreach (var pending in batch)
+        {
+            pending.RecordId = IdRemapStore.ResolveRecord(pending.VaultId, pending.RecordId);
         }
 
         CaptureAndUpload(
