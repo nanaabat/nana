@@ -5277,7 +5277,7 @@ html.esi-vault-standalone .esi-workspace__vault-rail-tools {
 }
 
 .esi-vaults-dock--phone,
-.esi-vaults-dock--locked.is-edge-bottom {
+.esi-vaults-dock--locked.is-edge-bottom:not(.esi-vaults-dock--phone) {
   left: 0.45rem;
   right: 0.45rem;
   bottom: 0;
@@ -5286,7 +5286,8 @@ html.esi-vault-standalone .esi-workspace__vault-rail-tools {
   max-width: none;
 }
 
-.esi-vaults-dock.is-edge-bottom {
+/* Desktop / non-phone float only. Phone dock must not inherit this lift. */
+.esi-vaults-dock.is-edge-bottom:not(.esi-vaults-dock--phone) {
   left: 50%;
   bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
