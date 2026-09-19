@@ -6379,18 +6379,26 @@ button.esi-vaurs-pulse__cell:focus-visible {
 .esi-verse-post__media {
   width: 100%;
   aspect-ratio: 4 / 5;
+  height: auto;
   object-fit: cover;
   display: block;
+  background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-surface));
 }
 
 .esi-verse-post__stage.has-sides .esi-verse-post__media {
-  height: 100%;
-  aspect-ratio: auto;
+  height: auto;
+  aspect-ratio: 4 / 5;
   min-height: 14rem;
 }
 
+.esi-verse-post video.esi-verse-post__media,
 .esi-verse-post__video {
   pointer-events: none;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  height: auto;
+  object-fit: cover;
+  display: block;
 }
 
 .esi-verse-post__sides {
