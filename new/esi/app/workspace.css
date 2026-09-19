@@ -5284,12 +5284,12 @@ html.esi-vault-standalone .esi-workspace__vault-rail-tools {
 
 .esi-vaults-dock--phone,
 .esi-vaults-dock--locked.is-edge-bottom:not(.esi-vaults-dock--phone) {
-  left: 0.45rem;
-  right: 0.45rem;
+  left: 50%;
+  right: auto;
   bottom: 0;
-  transform: none;
-  width: auto;
-  max-width: none;
+  transform: translateX(-50%);
+  width: min(21.5rem, calc(100vw - 1.6rem));
+  max-width: 21.5rem;
 }
 
 /* Desktop / non-phone float only. Phone dock must not inherit this lift. */
@@ -6363,6 +6363,7 @@ button.esi-vaurs-pulse__cell:focus-visible {
   display: block;
   border-radius: 0.95rem;
   overflow: hidden;
+  cursor: pointer;
   background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-surface));
   text-decoration: none;
   transition: transform 0.28s ease, box-shadow 0.28s ease;
