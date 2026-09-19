@@ -85,6 +85,42 @@ export function WorkspaceFrame({
     return () => window.removeEventListener("esi-vault-open-rail", onOpen);
   }, [vaultHost]);
 
+  useEffect(() => {
+    if (!vaultHost) return;
+    const root = document.documentElement;
+    const probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText =
+      "position:fixed;left:0;top:0;width:0;pointer-events:none;visibility:hidden;";
+    document.body.appendChild(probe);
+
+    const apply = () => {
+      probe.style.height = "100lvh";
+      probe.style.bottom = "auto";
+      const lvh = probe.getBoundingClientRect().height || 0;
+      probe.style.height = "auto";
+      probe.style.bottom = "0px";
+      const visual = probe.getBoundingClientRect().height || window.innerHeight;
+      probe.style.paddingBottom = "env(safe-area-inset-bottom, 0px)";
+      const safe = Number.parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+      probe.style.paddingBottom = "";
+      const h = Math.max(lvh, visual + (lvh <= visual + 1 ? safe : 0), window.innerHeight);
+      root.style.setProperty("--esi-vault-shell-h", `${Math.round(h)}px`);
+    };
+
+    apply();
+    window.visualViewport?.addEventListener("resize", apply);
+    window.addEventListener("resize", apply);
+    window.addEventListener("orientationchange", apply);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", apply);
+      window.removeEventListener("resize", apply);
+      window.removeEventListener("orientationchange", apply);
+      probe.remove();
+      root.style.removeProperty("--esi-vault-shell-h");
+    };
+  }, [vaultHost]);
+
   return (
     <div
       className={`esi-workspace esi-workspace--${chromeMode}${
