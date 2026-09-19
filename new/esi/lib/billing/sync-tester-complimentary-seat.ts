@@ -89,7 +89,7 @@ export async function syncComplimentarySeatToProgramEnd(params: {
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (hasActiveStripeSeat(existing)) {
+  if (existing && hasActiveStripeSeat(existing)) {
     return {
       ok: true,
       synced: false,

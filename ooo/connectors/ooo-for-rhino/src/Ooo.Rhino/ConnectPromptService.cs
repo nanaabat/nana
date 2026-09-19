@@ -129,9 +129,10 @@ internal static class ConnectPromptService
     private static bool IsLowPriorityTrigger(string commandName)
     {
         if (string.IsNullOrWhiteSpace(commandName)) return true;
-        return commandName.Contains("Zoom", StringComparison.OrdinalIgnoreCase)
-               || commandName.Contains("Pan", StringComparison.OrdinalIgnoreCase)
-               || commandName.Contains("RotateView", StringComparison.OrdinalIgnoreCase)
+        // net48: string.Contains(string, StringComparison) is not available.
+        return commandName.IndexOf("Zoom", StringComparison.OrdinalIgnoreCase) >= 0
+               || commandName.IndexOf("Pan", StringComparison.OrdinalIgnoreCase) >= 0
+               || commandName.IndexOf("RotateView", StringComparison.OrdinalIgnoreCase) >= 0
                || commandName.Equals("SetView", StringComparison.OrdinalIgnoreCase)
                || commandName.Equals("NamedView", StringComparison.OrdinalIgnoreCase)
                || commandName.Equals("MaximizeViewport", StringComparison.OrdinalIgnoreCase);
