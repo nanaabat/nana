@@ -246,7 +246,6 @@ export function ProjectList({
   const [vaultAppHost, setVaultAppHost] = useState(
     () => typeof window !== "undefined" && isVaultProductHost(window.location.hostname),
   );
-  const [headerHidden, setHeaderHidden] = useState(false);
 
   useEffect(() => {
     setVaultAppHost(isVaultProductHost(window.location.hostname));
@@ -255,20 +254,6 @@ export function ProjectList({
     window.addEventListener("popstate", syncTab);
     return () => window.removeEventListener("popstate", syncTab);
   }, []);
-
-  useEffect(() => {
-    if (!vaultAppHost) return;
-    const scroller = document.querySelector<HTMLElement>(
-      ".esi-workspace--vault-app .esi-workspace__content",
-    );
-    if (!scroller) return;
-    const onScroll = () => {
-      setHeaderHidden(scroller.scrollTop > 16);
-    };
-    onScroll();
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    return () => scroller.removeEventListener("scroll", onScroll);
-  }, [vaultAppHost, tab]);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -333,7 +318,6 @@ export function ProjectList({
     if (typeof window === "undefined") return;
     document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
-    setHeaderHidden(false);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
@@ -511,9 +495,8 @@ export function ProjectList({
       }`}
       aria-label="Vault experience"
     >
-      <VaultPhoneChrome enabled={vaultAppHost}>
-        {vaultAppHost ? (
-          <header className={`esi-vault-app-bar${headerHidden ? " is-scroll-hidden" : ""}`}>
+      {vaultAppHost ? (
+        <header className="esi-vault-app-bar">
             <button
               type="button"
               className="esi-vault-app-bar__menu"
@@ -544,9 +527,9 @@ export function ProjectList({
             >
               +
             </button>
-          </header>
-        ) : null}
-
+        </header>
+      ) : null}
+      <VaultPhoneChrome enabled={vaultAppHost}>
         <VaultsFloatingDock
           surface={tab}
           onSurface={selectTab}
