@@ -4,15 +4,17 @@ import { listStudioChronicleForUser } from "@/lib/db/states";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const focus = new URL(request.url).searchParams.get("focus");
+
   try {
     const [vaults, profile] = await Promise.all([
-      listStudioChronicleForUser(user),
+      listStudioChronicleForUser(user, { focusProjectId: focus }),
       getProfileByUserId(user.id),
     ]);
     return NextResponse.json({
