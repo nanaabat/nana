@@ -109,7 +109,15 @@ function FrameThumb({ frame }: { frame: PublicChronicleFrame }) {
   );
 }
 
-function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
+function ViewportContent({
+  frame,
+  versionLabel,
+  compact = false,
+}: {
+  frame: PublicChronicleFrame;
+  versionLabel: string;
+  compact?: boolean;
+}) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
 
@@ -148,14 +156,16 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
   if (frame.eventKind === "action" || !frame.filename) {
     return (
       <div key={frame.stateId} className="esi-tm-machine__project-file esi-tm-machine__project-file--action">
-        <p className="esi-tm-machine__file-kind">OOO HISTORY</p>
+        <p className="esi-tm-machine__file-kind">{compact ? "HISTORY" : "OOO HISTORY"}</p>
         <p className="esi-tm-machine__file-name">{frame.label}</p>
         {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
         <p className="esi-tm-machine__file-ver">{versionLabel}</p>
-        <p className="esi-tm-machine__viewport-hint">
-          No viewport still yet. Pause after a command (or Seal) in Dood so the still can sync,
-          then Refresh.
-        </p>
+        {compact ? null : (
+          <p className="esi-tm-machine__viewport-hint">
+            No viewport still yet. Pause after a command (or Seal) in Dood so the still can sync,
+            then Refresh.
+          </p>
+        )}
       </div>
     );
   }
@@ -521,6 +531,7 @@ export function ChronicleMachineDisplay({
                   <ViewportContent
                     frame={leftFrame}
                     versionLabel={`v${String(diffPair.left + 1).padStart(2, "0")}`}
+                    compact={iconActions}
                   />
                 </div>
                 <p className="esi-tm-looking-diff__label">{leftFrame.label}</p>
@@ -531,6 +542,7 @@ export function ChronicleMachineDisplay({
                   <ViewportContent
                     frame={rightFrame}
                     versionLabel={`v${String(diffPair.right + 1).padStart(2, "0")}`}
+                    compact={iconActions}
                   />
                 </div>
                 <p className="esi-tm-looking-diff__label">{rightFrame.label}</p>
@@ -538,7 +550,7 @@ export function ChronicleMachineDisplay({
             </div>
           ) : (
             <div className="esi-tm-machine__screen">
-              <ViewportContent frame={frame} versionLabel={versionLabel} />
+              <ViewportContent frame={frame} versionLabel={versionLabel} compact={iconActions} />
             </div>
           )}
 
@@ -616,7 +628,12 @@ export function ChronicleMachineDisplay({
       </div>
 
       <div className="esi-tm-machine__controls">
-        <PublicChronicleScrubber frames={visibleFrames} index={safeIndex} onIndexChange={onIndexChange} />
+        <PublicChronicleScrubber
+          frames={visibleFrames}
+          index={safeIndex}
+          onIndexChange={onIndexChange}
+          hideHint={iconActions}
+        />
       </div>
 
       <div className={`esi-tm-machine__readout${isFeed ? " esi-tm-machine__readout--feed" : ""}${iconActions ? " esi-tm-machine__readout--icons" : ""}`}>

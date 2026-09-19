@@ -11,9 +11,11 @@ type Props = {
   frames: PublicChronicleFrame[];
   index: number;
   onIndexChange: (index: number) => void;
+  /** Hide the instructional footer (vault desk uses icon chrome). */
+  hideHint?: boolean;
 };
 
-export function PublicChronicleScrubber({ frames, index, onIndexChange }: Props) {
+export function PublicChronicleScrubber({ frames, index, onIndexChange, hideHint = false }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const count = frames.length;
   const progress = count <= 1 ? 0 : index / (count - 1);
@@ -95,7 +97,9 @@ export function PublicChronicleScrubber({ frames, index, onIndexChange }: Props)
         <div className="esi-tm-scrub__thumb" style={{ left: `${progress * 100}%` }} aria-hidden />
       </div>
 
-      <p className="esi-tm-scrub__hint">Scrub the machine the vault project updates in the viewport</p>
+      {hideHint ? null : (
+        <p className="esi-tm-scrub__hint">Scrub the machine the vault project updates in the viewport</p>
+      )}
     </div>
   );
 }
