@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { resolveMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { withPlayableVideoHint } from "@/lib/media/playable-video-src";
 
 /** Shared still/video vault face for pins, profile, and phone masonry. */
 export function VaultFaceMedia(props: {
@@ -16,6 +17,7 @@ export function VaultFaceMedia(props: {
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [playSrc, setPlaySrc] = useState<string | null>(null);
   const src = (resolveMomentMediaRef(props.src) ?? props.src ?? "").trim();
   const isVideo =
     props.kind === "video" ||
@@ -23,20 +25,55 @@ export function VaultFaceMedia(props: {
   const playInView = props.playInView !== false;
 
   useEffect(() => {
+    if (!isVideo || !src) {
+      setPlaySrc(null);
+      return;
+    }
+    let cancelled = false;
+    const hint = withPlayableVideoHint(src);
+    if (!hint) {
+      setPlaySrc(src);
+      return;
+    }
+    setPlaySrc(null);
+    void fetch(hint, { credentials: "include", cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return src;
+        const data = (await res.json().catch(() => null)) as { playUrl?: string } | null;
+        return typeof data?.playUrl === "string" && data.playUrl.trim() ? data.playUrl.trim() : src;
+      })
+      .then((next) => {
+        if (!cancelled) setPlaySrc(next);
+      })
+      .catch(() => {
+        if (!cancelled) setPlaySrc(src);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isVideo, src]);
+
+  useEffect(() => {
     const el = videoRef.current;
-    if (!el || !isVideo) return;
+    if (!el || !isVideo || !playSrc) return;
     el.setAttribute("playsinline", "true");
     el.setAttribute("webkit-playsinline", "true");
-
-    const showFrame = () => {
-      if (el.currentTime < 0.04) el.currentTime = 0.04;
-    };
-    el.addEventListener("loadeddata", showFrame);
+    el.muted = true;
 
     if (!playInView) {
-      el.pause();
-      return () => el.removeEventListener("loadeddata", showFrame);
+      return;
     }
+
+    const tryPlay = () => {
+      el.muted = true;
+      const play = el.play();
+      if (play && typeof play.catch === "function") {
+        play.catch(() => {
+          el.muted = true;
+          void el.play().catch(() => undefined);
+        });
+      }
+    };
 
     const root =
       el.closest(".esi-workspace__content") ||
@@ -44,28 +81,15 @@ export function VaultFaceMedia(props: {
       null;
     const io = new IntersectionObserver(
       ([entry]) => {
-        const on = Boolean(entry?.isIntersecting && (entry.intersectionRatio ?? 0) >= 0.35);
-        if (!on) {
-          el.pause();
-          return;
-        }
-        el.muted = true;
-        const play = el.play();
-        if (play && typeof play.catch === "function") {
-          play.catch(() => {
-            el.muted = true;
-            void el.play().catch(() => undefined);
-          });
-        }
+        if (entry?.isIntersecting) tryPlay();
+        else el.pause();
       },
-      { root: root instanceof Element ? root : null, threshold: [0, 0.35, 0.7] },
+      { root: root instanceof Element ? root : null, threshold: [0, 0.05, 0.25] },
     );
     io.observe(el);
-    return () => {
-      io.disconnect();
-      el.removeEventListener("loadeddata", showFrame);
-    };
-  }, [isVideo, playInView, src]);
+    tryPlay();
+    return () => io.disconnect();
+  }, [isVideo, playInView, playSrc]);
 
   if (!src || failedSrc === src) {
     if (props.placeholder) {
@@ -79,15 +103,24 @@ export function VaultFaceMedia(props: {
   }
 
   if (isVideo) {
+    if (!playSrc) {
+      return (
+        <span
+          className={`${props.videoClassName || props.className || ""} esi-vault-face-media__empty`.trim()}
+          aria-hidden
+        />
+      );
+    }
     return (
       <video
         ref={videoRef}
         className={props.videoClassName || props.className}
-        src={src}
+        src={playSrc}
         muted
         loop
+        autoPlay
         playsInline
-        preload={playInView ? "auto" : "metadata"}
+        preload="auto"
         disablePictureInPicture
         controlsList="nodownload noplaybackrate noremoteplayback"
         aria-hidden
