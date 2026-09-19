@@ -48,6 +48,21 @@ export function isSubscriptionRowActive(
   return isSubscriptionPeriodOpen(row.current_period_end, nowMs);
 }
 
+/** True only when Stripe is actually granting access (not a stale customer id). */
+export function hasActiveStripeSeat(
+  row:
+    | Pick<
+        UserSubscriptionRow,
+        "status" | "stripe_subscription_id" | "current_period_end"
+      >
+    | null
+    | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  if (!row?.stripe_subscription_id) return false;
+  return isSubscriptionRowActive(row, nowMs);
+}
+
 export function subscriptionSummaryFromRow(
   row: UserSubscriptionRow | null,
   nowMs: number = Date.now()
