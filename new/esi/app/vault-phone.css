@@ -80,19 +80,21 @@
   .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
 }
 /*
- * Vault phone product host: full visual viewport scrollport.
- * Header/dock live in #esi-vault-phone-chrome (sibling of main), not inside overflow.
+ * Vault phone product host: pin the shell to the visual viewport.
+ * The header scrolls in normal flow. The dock portals to body.
  */
 .esi-workspace.esi-workspace--vault-app {
-  height: 100dvh;
-  max-height: 100dvh;
+  position: fixed;
+  inset: 0;
+  height: auto;
+  max-height: none;
   min-height: 0;
   overflow: hidden;
 }
 
 .esi-workspace--vault-app > .esi-workspace__main {
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: none;
   min-height: 0;
   overflow: hidden;
 }
@@ -114,39 +116,18 @@
   min-height: 0;
 }
 
-.esi-vault-phone-chrome {
-  position: absolute;
-  inset: 0;
-  z-index: 80;
-  pointer-events: none;
-}
-
-.esi-vault-phone-chrome > * {
-  pointer-events: auto;
-}
-
-/* Overlay header: hides once the feed leaves the top (all tabs). */
+/* Normal-flow header: it naturally leaves with the feed. No blur curtain. */
 .esi-workspace--vault-app .esi-vault-app-bar {
   grid-template-columns: 2.75rem 1fr 2.75rem;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 70;
+  position: relative;
+  z-index: 1;
   margin: 0 !important;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: 0.35rem;
   padding-inline: var(--esi-vault-phone-chrome-inline, 0.75rem) var(--esi-vault-phone-chrome-inline-end, 0.75rem);
-  background: color-mix(in srgb, var(--esi-bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-
-.esi-workspace--vault-app .esi-vault-app-bar.is-scroll-hidden {
-  opacity: 0;
-  transform: translateY(-100%);
-  pointer-events: none;
+  background: var(--esi-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .esi-workspace--vault-app .esi-vault-app-bar__menu,
@@ -289,16 +270,15 @@
 }
 
 /*
- * Verse phone dock: floating pill on the physical bottom of the overlay layer.
- * Absolute (not fixed) so iOS overflow on the workspace cannot lift it.
- * Safe-area is INNER padding, never a white band under the pill.
+ * Body-portaled floating pill. It is fixed to the browser viewport, not the
+ * inset app frame. Content remains visible in the safe area beneath it.
  */
-.esi-workspace--vault-app .esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
-  position: absolute !important;
+.esi-vaults-dock.esi-vaults-dock--phone.is-edge-bottom {
+  position: fixed !important;
   left: max(0.55rem, env(safe-area-inset-left, 0px)) !important;
   right: max(0.55rem, env(safe-area-inset-right, 0px)) !important;
   top: auto !important;
-  bottom: 0 !important;
+  bottom: max(0.35rem, env(safe-area-inset-bottom, 0px)) !important;
   transform: none !important;
   box-sizing: border-box;
   width: auto !important;
@@ -307,7 +287,7 @@
   z-index: 80;
   border-radius: 1.15rem;
   touch-action: manipulation;
-  padding: 0.3rem 0.35rem max(0.45rem, env(safe-area-inset-bottom, 0px));
+  padding: 0.3rem 0.35rem;
   background: color-mix(in srgb, var(--esi-surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
@@ -326,7 +306,7 @@
 }
 
 /* Keep the drawer/backdrop above the dock within the workspace's main stack. */
-.esi-workspace--vault-app.is-mobile-nav-open .esi-vaults-dock--phone {
+body:has(.esi-workspace--vault-app.is-mobile-nav-open) .esi-vaults-dock--phone {
   visibility: hidden;
   pointer-events: none;
 }
