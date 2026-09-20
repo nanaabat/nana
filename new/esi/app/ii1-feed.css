@@ -5480,7 +5480,10 @@ html.ii1-phone-pager-swiping body {
     justify-content: center;
   }
 
-  .ii1-profile--tight .ii1-profile__grid-wrap--bleed {
+  .ii1-profile--tight .ii1-profile__grid-wrap--bleed,
+  .ii1-profile--tight .ii1-profile__vault-wrap.ii1-profile__grid-wrap--bleed {
+    width: auto;
+    max-width: none;
     margin-inline: -0.75rem;
   }
 }
@@ -6004,12 +6007,16 @@ a.ii1-follow-btn--inline {
 }
 
 .ii1-profile__vault-wrap {
-  width: 100%;
+  /* Auto width so phone bleed can grow to both screen edges. */
   min-width: 0;
 }
 
 .ii1-pins--vault-tab {
   margin-top: 0.15rem;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 .ii1-pins__head--stills {
@@ -6873,7 +6880,10 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
     padding: 0.65rem 0.7rem 0.65rem 0.75rem;
   }
 
-  .ii1-profile__grid-wrap--bleed {
+  .ii1-profile__grid-wrap--bleed,
+  .ii1-profile__vault-wrap.ii1-profile__grid-wrap--bleed {
+    width: auto;
+    max-width: none;
     margin-inline: -0.9rem;
     padding-inline: 0;
   }
@@ -6882,8 +6892,12 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
     padding-inline: 0.9rem;
   }
 
-  .ii1-profile--tight.ii1-profile--side .ii1-profile__grid-wrap--bleed {
+  .ii1-profile--tight.ii1-profile--side .ii1-profile__grid-wrap--bleed,
+  .ii1-profile--tight.ii1-profile--side .ii1-profile__vault-wrap.ii1-profile__grid-wrap--bleed {
+    width: auto;
+    max-width: none;
     margin-inline: -0.9rem;
+    padding-inline: 0;
   }
 }
 
