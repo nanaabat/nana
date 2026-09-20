@@ -1,0 +1,575 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Ooo.Client;
+using Rhino;
+
+namespace Ooo.Rhino;
+
+/// <summary>
+/// In-app Dood updates: check Esi version, download zip, stage files, finish on Rhino restart.
+/// Commands: DoodVersion (dv), DoodCheckUpdates (dcU), DoodUpdate (du).
+/// </summary>
+internal static class DoodUpdateService
+{
+    private static readonly object Gate = new();
+    private static string? _availableVersion;
+    private static string? _bubbleMessage;
+    private static int _checkInFlight;
+
+    public static string? AvailableVersion
+    {
+        get { lock (Gate) return _availableVersion; }
+    }
+
+    public static string? BubbleMessage
+    {
+        get { lock (Gate) return _bubbleMessage; }
+    }
+
+    public static string InstalledVersion => OooPluginInfo.EchoSetupVersion;
+
+    public static string InstallDirectory()
+    {
+        var major = RhinoApp.ExeVersion; // 7 or 8
+        if (major < 7) major = 8;
+        var guid = OooRhinoPlugin.Instance?.Id.ToString("D")
+                   ?? "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b";
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "McNeel",
+            "Rhinoceros",
+            $"{major}.0",
+            "Plug-ins",
+            $"Dood ({guid})");
+    }
+
+    public static string StagingDirectory() =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".esi",
+            "dood-update");
+
+    public static void ClearBubble()
+    {
+        lock (Gate)
+        {
+            _availableVersion = null;
+            _bubbleMessage = null;
+        }
+        HistoryPanelHost.ShowUpdateBubble(null);
+    }
+
+    public static void SetBubble(string? version, string message)
+    {
+        lock (Gate)
+        {
+            _availableVersion = version;
+            _bubbleMessage = message;
+        }
+        HistoryPanelHost.ShowUpdateBubble(message);
+    }
+
+    /// <summary>Quiet background probe after load / panel open.</summary>
+    public static void CheckInBackground(bool announceBubble = true)
+    {
+        if (Interlocked.CompareExchange(ref _checkInFlight, 1, 0) != 0)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var result = await ProbeAsync().ConfigureAwait(false);
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    if (result.UpdateAvailable && announceBubble)
+                    {
+                        SetBubble(
+                            result.RemoteVersion,
+                            $"Dood v{result.RemoteVersion} ready · click to update (du)");
+                    }
+                    else if (!result.UpdateAvailable)
+                    {
+                        ClearBubble();
+                    }
+                }));
+            }
+            catch
+            {
+                // Quiet: network optional.
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _checkInFlight, 0);
+            }
+        });
+    }
+
+    public static async Task<ProbeResult> ProbeAsync(CancellationToken ct = default)
+    {
+        var local = InstalledVersion;
+        string? remote = null;
+
+        // Prefer public Rhino setup version (matches published .rhp marker).
+        remote = await FetchRemoteMarkerAsync("/api/rhino/setup/version", ct).ConfigureAwait(false)
+                 ?? await FetchRemoteMarkerAsync("/api/ooo/setup/version", ct).ConfigureAwait(false);
+
+        // Local staged build (dev / copied ~/.esi) can be ahead of ESI publish.
+        var staged = FindNewerLocalBundle(local);
+
+        var best = remote;
+        var fromLocal = false;
+        if (!string.IsNullOrWhiteSpace(staged.Version)
+            && IsNewer(staged.Version!, best ?? local))
+        {
+            best = staged.Version;
+            fromLocal = true;
+        }
+
+        var update = !string.IsNullOrWhiteSpace(best) && IsNewer(best!, local);
+        return new ProbeResult
+        {
+            LocalVersion = local,
+            RemoteVersion = best,
+            UpdateAvailable = update,
+            FromLocalStaging = fromLocal && update,
+            StagingPath = staged.Dir,
+        };
+    }
+
+    public static string PrintVersionLine()
+    {
+        var path = SafeAssemblyPath();
+        return string.IsNullOrWhiteSpace(path)
+            ? $"Dood v{InstalledVersion}"
+            : $"Dood v{InstalledVersion} · {path}";
+    }
+
+    public static async Task<UpdateResult> UpdateAsync(CancellationToken ct = default)
+    {
+        var probe = await ProbeAsync(ct).ConfigureAwait(false);
+        if (!probe.UpdateAvailable || string.IsNullOrWhiteSpace(probe.RemoteVersion))
+        {
+            return new UpdateResult
+            {
+                Ok = true,
+                AlreadyCurrent = true,
+                Message = $"Dood is current (v{InstalledVersion}).",
+            };
+        }
+
+        var stageRoot = StagingDirectory();
+        Directory.CreateDirectory(stageRoot);
+        var bundleDir = Path.Combine(stageRoot, probe.RemoteVersion!);
+        try
+        {
+            if (Directory.Exists(bundleDir))
+                Directory.Delete(bundleDir, true);
+        }
+        catch
+        {
+            // reuse
+        }
+        Directory.CreateDirectory(bundleDir);
+
+        if (probe.FromLocalStaging
+            && !string.IsNullOrWhiteSpace(probe.StagingPath)
+            && Directory.Exists(probe.StagingPath))
+        {
+            CopyBundle(probe.StagingPath!, bundleDir);
+        }
+        else
+        {
+            var download = await DownloadBundleAsync(bundleDir, ct).ConfigureAwait(false);
+            if (!download.Ok)
+                return download;
+        }
+
+        var rhp = Path.Combine(bundleDir, "Ooo.Rhino.rhp");
+        var client = Path.Combine(bundleDir, "Ooo.Client.dll");
+        if (!File.Exists(rhp) || !File.Exists(client))
+        {
+            return new UpdateResult
+            {
+                Ok = false,
+                Message = "Update package incomplete (missing Ooo.Rhino.rhp or Ooo.Client.dll).",
+            };
+        }
+
+        var installDir = InstallDirectory();
+        Directory.CreateDirectory(installDir);
+
+        // Also refresh ~/.esi copies used by some loaders.
+        var esiHome = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".esi");
+        Directory.CreateDirectory(esiHome);
+        TryCopy(rhp, Path.Combine(esiHome, "Ooo.Rhino.rhp"));
+        TryCopy(client, Path.Combine(esiHome, "Ooo.Client.dll"));
+
+        var copiedLive = TryCopy(rhp, Path.Combine(installDir, "Ooo.Rhino.rhp"))
+                         && TryCopy(client, Path.Combine(installDir, "Ooo.Client.dll"));
+
+        if (copiedLive)
+        {
+            SetBubble(null, $"Dood v{probe.RemoteVersion} installed · restart Rhino to load it");
+            return new UpdateResult
+            {
+                Ok = true,
+                Message =
+                    $"Dood v{probe.RemoteVersion} installed. Restart Rhino to load it "
+                    + "(type Exit, then reopen).",
+                NeedsRestart = true,
+                Version = probe.RemoteVersion,
+            };
+        }
+
+        // Locked by this Rhino process: finish after exit.
+        ScheduleReplaceAfterExit(bundleDir, installDir);
+        SetBubble(
+            probe.RemoteVersion,
+            $"Dood v{probe.RemoteVersion} ready · close Rhino to finish update");
+        return new UpdateResult
+        {
+            Ok = true,
+            Message =
+                $"Dood v{probe.RemoteVersion} downloaded. Close Rhino to finish the update "
+                + "(files are locked while this session is open).",
+            NeedsRestart = true,
+            Version = probe.RemoteVersion,
+        };
+    }
+
+    static async Task<string?> FetchRemoteMarkerAsync(string path, CancellationToken ct)
+    {
+        var appUrl = EsiPlatformClient.AppUrl?.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(appUrl)) return null;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            var json = await http.GetStringAsync(appUrl + path).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("plugin_marker_version", out var m))
+            {
+                var marker = m.GetString();
+                if (!string.IsNullOrWhiteSpace(marker)) return marker!.Trim();
+            }
+            if (doc.RootElement.TryGetProperty("version", out var v))
+                return v.GetString()?.Trim();
+        }
+        catch
+        {
+            // ignore
+        }
+        return null;
+    }
+
+    static async Task<UpdateResult> DownloadBundleAsync(string bundleDir, CancellationToken ct)
+    {
+        var appUrl = EsiPlatformClient.AppUrl?.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(appUrl))
+        {
+            return new UpdateResult
+            {
+                Ok = false,
+                Message = "Sign in at /dood first, then run du.",
+            };
+        }
+
+        if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken) && !EsiPlatformClient.HasDeviceLease)
+        {
+            return new UpdateResult
+            {
+                Ok = false,
+                Message = "Sign in at /dood first, then run du.",
+            };
+        }
+
+        var major = RhinoApp.ExeVersion;
+        if (major < 7) major = 8;
+        var url = $"{appUrl}/api/rhino/download?version={major}&format=zip&_v={Uri.EscapeDataString(InstalledVersion)}";
+
+        try
+        {
+            var token = EsiPlatformClient.AccessToken ?? "";
+            // Parking permit alone is enough (same as LinkVault / session remint).
+            if (EsiPlatformClient.HasDeviceLease && string.IsNullOrWhiteSpace(token))
+                token = "";
+
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
+            http.BaseAddress = new Uri(appUrl + "/");
+            if (!string.IsNullOrWhiteSpace(token))
+                http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var lease = EsiPlatformClient.DeviceLeaseToken;
+            if (!string.IsNullOrWhiteSpace(lease))
+                http.DefaultRequestHeaders.TryAddWithoutValidation("x-echo-device-lease", lease!);
+
+            using var resp = await http.GetAsync(url, ct).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                return new UpdateResult
+                {
+                    Ok = false,
+                    Message = $"Download failed ({(int)resp.StatusCode}). {TrimErr(body)}",
+                };
+            }
+
+            var zipPath = Path.Combine(bundleDir, "dood.zip");
+            Directory.CreateDirectory(bundleDir);
+            using (var fs = File.Create(zipPath))
+            {
+                await resp.Content.CopyToAsync(fs).ConfigureAwait(false);
+            }
+
+            ZipFile.ExtractToDirectory(zipPath, bundleDir);
+            try { File.Delete(zipPath); } catch { /* ignore */ }
+
+            // Zip layout may nest one folder.
+            PromoteNestedBundle(bundleDir);
+            return new UpdateResult { Ok = true, Message = "downloaded" };
+        }
+        catch (Exception ex)
+        {
+            return new UpdateResult
+            {
+                Ok = false,
+                Message = $"Download failed: {ex.Message}",
+            };
+        }
+    }
+
+    static void PromoteNestedBundle(string bundleDir)
+    {
+        var rhp = Path.Combine(bundleDir, "Ooo.Rhino.rhp");
+        if (File.Exists(rhp)) return;
+        try
+        {
+            foreach (var dir in Directory.GetDirectories(bundleDir))
+            {
+                var nested = Path.Combine(dir, "Ooo.Rhino.rhp");
+                if (!File.Exists(nested)) continue;
+                foreach (var f in Directory.GetFiles(dir))
+                    TryCopy(f, Path.Combine(bundleDir, Path.GetFileName(f)));
+                break;
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    static (string? Version, string? Dir) FindNewerLocalBundle(string localVersion)
+    {
+        string? bestVer = null;
+        string? bestDir = null;
+
+        void Consider(string dir)
+        {
+            try
+            {
+                var rhp = Path.Combine(dir, "Ooo.Rhino.rhp");
+                if (!File.Exists(rhp)) return;
+                var ver = ReadMarkerVersion(rhp);
+                if (string.IsNullOrWhiteSpace(ver)) return;
+                if (!IsNewer(ver!, localVersion)) return;
+                if (bestVer is null || IsNewer(ver!, bestVer))
+                {
+                    bestVer = ver;
+                    bestDir = dir;
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+
+        var esi = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".esi");
+        Consider(esi);
+        Consider(Path.Combine(esi, "dood-update"));
+        foreach (var sub in Directory.Exists(Path.Combine(esi, "dood-update"))
+                     ? Directory.GetDirectories(Path.Combine(esi, "dood-update"))
+                     : Array.Empty<string>())
+            Consider(sub);
+
+        Consider(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            "Ooo-Rhino-Plugin"));
+        Consider(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            "Ooo-Rhino-Plugin-Staging"));
+
+        // Dev tree: …/ooo/connectors/ooo-for-rhino/src/Ooo.Rhino/bin/Release/net48
+        try
+        {
+            var asm = SafeAssemblyPath();
+            if (!string.IsNullOrWhiteSpace(asm))
+            {
+                var dir = Path.GetDirectoryName(asm);
+                for (var i = 0; i < 8 && !string.IsNullOrWhiteSpace(dir); i++)
+                {
+                    var release = Path.Combine(dir!, "bin", "Release", "net48");
+                    Consider(release);
+                    Consider(dir!);
+                    dir = Path.GetDirectoryName(dir);
+                }
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+
+        return (bestVer, bestDir);
+    }
+
+    static void CopyBundle(string fromDir, string toDir)
+    {
+        Directory.CreateDirectory(toDir);
+        foreach (var name in new[] { "Ooo.Rhino.rhp", "Ooo.Client.dll" })
+        {
+            var src = Path.Combine(fromDir, name);
+            if (File.Exists(src))
+                File.Copy(src, Path.Combine(toDir, name), true);
+        }
+    }
+
+    static bool TryCopy(string src, string dst)
+    {
+        try
+        {
+            File.Copy(src, dst, true);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    static void ScheduleReplaceAfterExit(string bundleDir, string installDir)
+    {
+        try
+        {
+            var pid = Process.GetCurrentProcess().Id;
+            var ps = Path.Combine(StagingDirectory(), "finish-update.ps1");
+            Directory.CreateDirectory(StagingDirectory());
+            var script =
+                "$ErrorActionPreference = 'SilentlyContinue'\n"
+                + $"$rhinoPid = {pid}\n"
+                + $"$src = '{bundleDir.Replace("'", "''")}'\n"
+                + $"$dst = '{installDir.Replace("'", "''")}'\n"
+                + "try { Wait-Process -Id $rhinoPid -ErrorAction SilentlyContinue } catch {}\n"
+                + "Start-Sleep -Seconds 2\n"
+                + "New-Item -ItemType Directory -Force -Path $dst | Out-Null\n"
+                + "Copy-Item -Force (Join-Path $src 'Ooo.Rhino.rhp') (Join-Path $dst 'Ooo.Rhino.rhp')\n"
+                + "Copy-Item -Force (Join-Path $src 'Ooo.Client.dll') (Join-Path $dst 'Ooo.Client.dll')\n"
+                + "$esi = Join-Path $env:USERPROFILE '.esi'\n"
+                + "New-Item -ItemType Directory -Force -Path $esi | Out-Null\n"
+                + "Copy-Item -Force (Join-Path $src 'Ooo.Rhino.rhp') (Join-Path $esi 'Ooo.Rhino.rhp')\n"
+                + "Copy-Item -Force (Join-Path $src 'Ooo.Client.dll') (Join-Path $esi 'Ooo.Client.dll')\n";
+            File.WriteAllText(ps, script, Encoding.UTF8);
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{ps}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            OooLog.Debug($"OOO: schedule update failed ({ex.Message})");
+        }
+    }
+
+    /// <summary>UTF-16LE version stamp inside the .rhp (same as EchoSetup Assert).</summary>
+    public static string? ReadMarkerVersion(string rhpPath)
+    {
+        try
+        {
+            var bytes = File.ReadAllBytes(rhpPath);
+            var text = Encoding.Unicode.GetString(bytes);
+            var matches = Regex.Matches(text, @"\b(1\.\d+\.\d+)\b");
+            string? best = null;
+            foreach (Match m in matches)
+            {
+                var v = m.Groups[1].Value;
+                if (best is null || IsNewer(v, best))
+                    best = v;
+            }
+            return best;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static bool IsNewer(string candidate, string current)
+    {
+        if (!TryParse(candidate, out var a)) return false;
+        if (!TryParse(current, out var b)) return true;
+        if (a.Major != b.Major) return a.Major > b.Major;
+        if (a.Minor != b.Minor) return a.Minor > b.Minor;
+        return a.Patch > b.Patch;
+    }
+
+    static bool TryParse(string raw, out (int Major, int Minor, int Patch) v)
+    {
+        v = default;
+        var parts = (raw ?? "").Trim().Split('.');
+        if (parts.Length < 2) return false;
+        if (!int.TryParse(parts[0], out var major)) return false;
+        if (!int.TryParse(parts[1], out var minor)) return false;
+        var patch = 0;
+        if (parts.Length > 2) int.TryParse(parts[2], out patch);
+        v = (major, minor, patch);
+        return true;
+    }
+
+    static string? SafeAssemblyPath()
+    {
+        try { return typeof(OooRhinoPlugin).Assembly.Location; }
+        catch { return null; }
+    }
+
+    static string TrimErr(string body)
+    {
+        var t = (body ?? "").Trim();
+        if (t.Length > 160) t = t.Substring(0, 160) + "...";
+        return t;
+    }
+}
+
+internal sealed class ProbeResult
+{
+    public string LocalVersion { get; set; } = "";
+    public string? RemoteVersion { get; set; }
+    public bool UpdateAvailable { get; set; }
+    public bool FromLocalStaging { get; set; }
+    public string? StagingPath { get; set; }
+}
+
+internal sealed class UpdateResult
+{
+    public bool Ok { get; set; }
+    public bool AlreadyCurrent { get; set; }
+    public bool NeedsRestart { get; set; }
+    public string Message { get; set; } = "";
+    public string? Version { get; set; }
+}

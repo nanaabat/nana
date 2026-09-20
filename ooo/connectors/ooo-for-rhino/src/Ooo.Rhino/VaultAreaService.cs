@@ -110,11 +110,11 @@ internal static class VaultAreaService
         var sheets = ListSheetsForVault(vaultId, nearDocumentPath);
         if (sheets.Count > 0)
         {
-            RhinoApp.WriteLine($"OOO sheets on vault {shortId} (main Working):");
+            OooLog.Line($"OOO sheets on vault {shortId} (main Working):");
             for (var i = 0; i < sheets.Count; i++)
-                RhinoApp.WriteLine($"  [{i + 1}] {sheets[i].Label}");
-            RhinoApp.WriteLine($"  [{sheets.Count + 1}] LinkSheet (bind a .3dm to this vault, then open)");
-            RhinoApp.WriteLine($"  [{sheets.Count + 2}] LinkFolder (vault home)");
+                OooLog.Line($"  [{i + 1}] {sheets[i].Label}");
+            OooLog.Line($"  [{sheets.Count + 1}] LinkSheet (bind a .3dm to this vault, then open)");
+            OooLog.Line($"  [{sheets.Count + 2}] LinkFolder (vault home)");
 
             var index = 1;
             var pick = RhinoGet.GetInteger(
@@ -132,7 +132,7 @@ internal static class VaultAreaService
             return FinishExistingOpen(vaultId, existingSheetPath, linkIfUnbound: false, out existingSheetPath);
         }
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: no local sheets known for vault {shortId} yet. "
             + "LinkSheet binds a .3dm to this vault on main, or LinkFolder sets a vault home.");
         var linkGo = new GetOption();
@@ -161,7 +161,7 @@ internal static class VaultAreaService
         var doc = RhinoDoc.ActiveDoc;
         if (doc is null)
         {
-            RhinoApp.WriteLine("OOO: no active document for LinkFolder.");
+            OooLog.Line("OOO: no active document for LinkFolder.");
             return VaultSheetChoice.Cancel;
         }
 
@@ -178,7 +178,7 @@ internal static class VaultAreaService
                 bindAsNewSheet: true);
             if (connect != Result.Success)
             {
-                RhinoApp.WriteLine("OOO: could not bind vault for LinkFolder.");
+                OooLog.Line("OOO: could not bind vault for LinkFolder.");
                 return VaultSheetChoice.Cancel;
             }
 
@@ -188,7 +188,7 @@ internal static class VaultAreaService
         var rc = LinkFolder(doc, session);
         if (rc == Result.Success)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: vault home linked for {BranchService.ShortVaultId(vaultId)} on main. "
                 + "Open or save .3dm files inside it to bind sheets.");
         }
@@ -203,7 +203,7 @@ internal static class VaultAreaService
         var path = PickExistingSheetFile($"Link .3dm sheet to vault {shortId}");
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
-            RhinoApp.WriteLine("OOO: LinkSheet cancelled.");
+            OooLog.Line("OOO: LinkSheet cancelled.");
             return VaultSheetChoice.Cancel;
         }
 
@@ -238,7 +238,7 @@ internal static class VaultAreaService
 
         if (boundElsewhere && !linkIfUnbound)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: {Path.GetFileName(path)} is bound to vault "
                 + $"{BranchService.ShortVaultId(anchor.VaultId)}, not {shortId}. "
                 + "Use LinkSheet to rebind it to this vault on main.");
@@ -268,11 +268,11 @@ internal static class VaultAreaService
 
             if (!TryLinkSheetFileToVault(path, vaultId, out var linkErr))
             {
-                RhinoApp.WriteLine($"OOO: could not link sheet: {linkErr}");
+                OooLog.Line($"OOO: could not link sheet: {linkErr}");
                 return VaultSheetChoice.Cancel;
             }
 
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: linked {Path.GetFileName(path)} → vault {shortId} on main.");
         }
 
@@ -428,14 +428,14 @@ internal static class VaultAreaService
         var plugin = OooRhinoPlugin.Instance;
         if (plugin?.Client is null)
         {
-            RhinoApp.WriteLine("OOO: not connected - run OooConnect / Dood first.");
+            OooLog.Line("OOO: not connected - run OooConnect / Dood first.");
             return Result.Failure;
         }
 
         var title = PromptTitle("New vault name", ConnectService.VaultTitleFromDocument(doc));
         if (string.IsNullOrWhiteSpace(title))
         {
-            RhinoApp.WriteLine("OOO: new vault cancelled.");
+            OooLog.Line("OOO: new vault cancelled.");
             return Result.Cancel;
         }
 
@@ -446,7 +446,7 @@ internal static class VaultAreaService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: create vault failed: {ex.Message}");
+            OooLog.Line($"OOO: create vault failed: {ex.Message}");
             return Result.Failure;
         }
 
@@ -464,7 +464,7 @@ internal static class VaultAreaService
         if (EsiPlatformClient.IsConfigured)
             EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, title);
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: new vault {BranchService.ShortVaultId(projectId)} on this sheet (geometry unchanged). "
             + "Sheet-only until you Save or Link folder.");
         return Result.Success;
@@ -474,7 +474,7 @@ internal static class VaultAreaService
     {
         if (string.IsNullOrWhiteSpace(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: connect a vault first.");
+            OooLog.Line("OOO: connect a vault first.");
             return Result.Failure;
         }
 
@@ -484,7 +484,7 @@ internal static class VaultAreaService
         var title = PromptTitle("Rename vault (display title)", current);
         if (string.IsNullOrWhiteSpace(title))
         {
-            RhinoApp.WriteLine("OOO: rename cancelled.");
+            OooLog.Line("OOO: rename cancelled.");
             return Result.Cancel;
         }
 
@@ -492,7 +492,7 @@ internal static class VaultAreaService
         {
             session.VaultDisplayTitle = title;
             TryWriteHomeLabel(doc, session, title);
-            RhinoApp.WriteLine($"OOO: vault title set locally to \"{title}\" (Esi not configured).");
+            OooLog.Line($"OOO: vault title set locally to \"{title}\" (Esi not configured).");
             return Result.Success;
         }
 
@@ -500,13 +500,13 @@ internal static class VaultAreaService
             .GetAwaiter().GetResult();
         if (!ok)
         {
-            RhinoApp.WriteLine($"OOO: rename failed: {error}");
+            OooLog.Line($"OOO: rename failed: {error}");
             return Result.Failure;
         }
 
         session.VaultDisplayTitle = title;
         TryWriteHomeLabel(doc, session, title);
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: vault renamed to \"{title}\" (display only; sheet files unchanged).");
         return Result.Success;
     }
@@ -516,7 +516,7 @@ internal static class VaultAreaService
     {
         if (string.IsNullOrWhiteSpace(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: connect or create a vault first.");
+            OooLog.Line("OOO: connect or create a vault first.");
             return Result.Failure;
         }
 
@@ -527,7 +527,7 @@ internal static class VaultAreaService
         var folder = PickFolder("Link vault home folder");
         if (string.IsNullOrWhiteSpace(folder))
         {
-            RhinoApp.WriteLine("OOO: link folder cancelled.");
+            OooLog.Line("OOO: link folder cancelled.");
             return Result.Cancel;
         }
 
@@ -546,7 +546,7 @@ internal static class VaultAreaService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: could not write vault home: {ex.Message}");
+            OooLog.Line($"OOO: could not write vault home: {ex.Message}");
             return Result.Failure;
         }
 
@@ -557,13 +557,13 @@ internal static class VaultAreaService
             SaveSyncService.PersistAnchor(
                 doc, session, plugin.Client,
                 session.SyncedRecordId ?? session.TimelineHead ?? "");
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: linked folder → {folder}. This sheet bound to vault "
                 + $"{BranchService.ShortVaultId(session.ProjectId)}.");
         }
         else
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: linked folder → {folder}. "
                 + "Save or open .3dm files inside it to bind sheets (sheet name = filename).");
         }

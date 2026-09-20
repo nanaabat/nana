@@ -20,7 +20,8 @@ public class OooSealCommand : Command
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO: client not ready.");
+            OooLog.Info(DoodCopy.ConnectFailed);
+            OooLog.Debug("OOO: client not ready.");
             return Result.Failure;
         }
 
@@ -41,7 +42,7 @@ public class OooSealCommand : Command
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
             if (!gate.Ok)
             {
-                RhinoApp.WriteLine(gate.Message ?? DoodCopy.SignInAgain);
+                OooLog.Line(gate.Message ?? DoodCopy.SignInAgain);
                 return Result.Nothing;
             }
 
@@ -70,7 +71,7 @@ public class OooSealCommand : Command
 
         if (string.IsNullOrEmpty(recordId))
         {
-            RhinoApp.WriteLine(DoodCopy.NothingToSeal);
+            OooLog.Line(DoodCopy.NothingToSeal);
             return Result.Nothing;
         }
 
@@ -95,11 +96,11 @@ public class OooSealCommand : Command
 
         if (!SoftSealService.TrySeal(session, recordId, name, doc: doc))
         {
-            RhinoApp.WriteLine(DoodCopy.SealNeedsName);
+            OooLog.Line(DoodCopy.SealNeedsName);
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine($"Sealed \"{name.Trim()}\".");
+        OooLog.Line($"Sealed \"{name.Trim()}\".");
         return Result.Success;
     }
 }

@@ -17,28 +17,28 @@ public class OooTraceCarryCommand : Command
     {
         if (!TraceService.EnsureEnabled(out var gate))
         {
-            RhinoApp.WriteLine($"OOO: {gate}");
+            OooLog.Line($"OOO: {gate}");
             return Result.Nothing;
         }
 
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO: client not ready.");
+            OooLog.Line("OOO: client not ready.");
             return Result.Failure;
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: run OooConnect first.");
+            OooLog.Line("OOO: run OooConnect first.");
             return Result.Nothing;
         }
 
         var stack = TraceService.CarryForward(plugin.Client, session, doc, null, out var error);
         if (stack == null)
         {
-            RhinoApp.WriteLine($"OOO TraceCarry: {error}");
+            OooLog.Line($"OOO TraceCarry: {error}");
             return Result.Failure;
         }
 

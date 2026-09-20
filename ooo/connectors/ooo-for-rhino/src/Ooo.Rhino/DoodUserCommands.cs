@@ -33,6 +33,8 @@ internal static class DoodUserCommands
         "OooConnect",
         "OooSeal",
         "OooDisconnect",
+        "do",
+        "dd",
         "StayOnMain",
         "StayOnParent",
         "BranchMerge",
@@ -45,6 +47,13 @@ internal static class DoodUserCommands
         "dc",
         "ds",
         "SessionTest",
+        "DoodVersion",
+        "dv",
+        "DoodCheckUpdates",
+        "dcU",
+        "dcu",
+        "DoodUpdate",
+        "du",
     };
 
     internal static bool CapturesNothing(string? commandName) =>

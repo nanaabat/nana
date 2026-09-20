@@ -15,7 +15,7 @@ public class OooRenameBranchCommand : Command
     {
         if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO rename branch needs Echo History (Echo 1.5 Memory or any combo that includes Echo).");
             return Result.Nothing;
         }
@@ -23,13 +23,13 @@ public class OooRenameBranchCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("Run OooConnect first.");
+            OooLog.Line("Run OooConnect first.");
             return Result.Nothing;
         }
 
         if (string.Equals(session.TimelineId, "tl_main", StringComparison.Ordinal))
         {
-            RhinoApp.WriteLine("OOO: main timeline cannot be renamed — switch to a branch first.");
+            OooLog.Line("OOO: main timeline cannot be renamed — switch to a branch first.");
             return Result.Nothing;
         }
 

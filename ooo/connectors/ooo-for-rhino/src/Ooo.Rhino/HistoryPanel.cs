@@ -317,6 +317,13 @@ public partial class HistoryPanel : Panel, IPanel
         Text = "Echo",
         ToolTip = DoodCopy.TipModel,
     };
+    private readonly SoftChipButton _updateBubble = new()
+    {
+        Text = "",
+        Visible = false,
+        Height = 32,
+        ToolTip = DoodCopy.TipUpdateBubble,
+    };
     private readonly Slider _scrub = new()
     {
         MinValue = 0,
@@ -568,6 +575,11 @@ public partial class HistoryPanel : Panel, IPanel
         _rejectSuggest.Click += (_, _) => OnRejectOrwdProposal();
         _hostModel.SelectedKeyChanged += OnHostModelSelectedKeyChanged;
         _modelChip.Click += (_, _) => ShowHostModelMenu();
+        _updateBubble.Click += (_, _) =>
+        {
+            try { RhinoApp.RunScript("_DoodUpdate", false); }
+            catch { /* ignore */ }
+        };
         _scrub.ValueChanged += (_, _) => OnScrubChanged();
         _scrub.MouseDown += (_, _) => { _scrubDragging = true; };
         _scrub.MouseUp += (_, _) => OnScrubDragEnded();
@@ -774,18 +786,19 @@ public partial class HistoryPanel : Panel, IPanel
             Items = { _tabSeals, _tabMoments, _backSeals },
         };
 
+        // Soft floating card (Pinterest radius + Cursor gutter). Paint + WPF Border chrome.
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
         // sizes it to all rows and Rhino clips the panel with no scrollbar.
-        Content = new StackLayout
+        var body = new StackLayout
         {
             Orientation = Orientation.Vertical,
-            Padding = 10,
-            Spacing = 8,
+            Spacing = 10,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            BackgroundColor = EsiPanelTheme.Bg,
+            BackgroundColor = Colors.Transparent,
             Items =
             {
                 composerBar,
+                _updateBubble,
                 historyTabRow,
                 _knifeLink,
                 _compareRoles,
@@ -804,11 +817,43 @@ public partial class HistoryPanel : Panel, IPanel
             },
         };
 
+        var card = new EsiSoftCard
+        {
+            Radius = EsiPanelTheme.CardRadius,
+            CardFill = EsiPanelTheme.Surface,
+            CardBorder = EsiPanelTheme.Border,
+            Content = body,
+        };
+
+        Content = new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Padding = EsiPanelTheme.PanelMargin,
+            Spacing = 0,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+            BackgroundColor = EsiPanelTheme.Bg,
+            Items =
+            {
+                new StackLayoutItem(card, VerticalAlignment.Stretch) { Expand = true },
+            },
+        };
+
         UpdateAutoSealChrome();
         ApplyCalmDisclosure();
         EsiPanelTheme.ApplyTo(Content);
         ApplyPowerChrome();
+        SoftNative.Apply(card, EsiPanelTheme.CardRadius, EsiPanelTheme.Surface);
+        SoftNative.Apply(_grid, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
+        SoftNative.Apply(_sealName, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
+        SoftNative.Apply(_vault, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
+        SoftNative.Apply(_sheet, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
+        EsiPanelTheme.StylePrimary(_seal);
+        EsiPanelTheme.StylePrimary(_land);
         EsiPanelTheme.StyleChip(_modelChip, false);
+        EsiPanelTheme.StyleChip(_tabSeals, true);
+        EsiPanelTheme.StyleChip(_tabMoments, false);
+        EsiPanelTheme.StyleChip(_toggleOptions, false);
         UpdateHistoryTabChrome();
         _vaultSheetDot.TextColor = EsiPanelTheme.Muted;
         _scrubState.TextColor = EsiPanelTheme.Muted;
@@ -821,14 +866,32 @@ public partial class HistoryPanel : Panel, IPanel
         _status.Text = DoodCopy.NotConnectedHint;
         _status.ToolTip = "Connect · Ctrl+Alt+C";
         _status.TextColor = EsiPanelTheme.Muted;
+        ApplyUpdateBubble(DoodUpdateService.BubbleMessage);
         RhinoApp.Idle += OnFirstHistoryPaint;
 
+    }
+
+    internal void ApplyUpdateBubble(string? message)
+    {
+        var text = (message ?? "").Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            _updateBubble.Visible = false;
+            _updateBubble.Text = "";
+            return;
+        }
+
+        _updateBubble.Text = text;
+        _updateBubble.Visible = true;
+        _updateBubble.On = true;
+        _updateBubble.Invalidate();
     }
 
     private void OnFirstHistoryPaint(object? sender, EventArgs e)
     {
         RhinoApp.Idle -= OnFirstHistoryPaint;
         RefreshHistory();
+        DoodUpdateService.CheckInBackground(announceBubble: true);
     }
 
     /// <summary>
@@ -3880,7 +3943,7 @@ public partial class HistoryPanel : Panel, IPanel
             _status.Text = connect == Result.Success
                 ? $"Forked Open Exact → {result.Project.Title} ({copied?.EventsCopied ?? 0} events, {copied?.MomentsCopied ?? 0} moments)."
                 : $"Fork created on Esi ({newProjectId}) but reconnect failed — run OooConnect to {newVaultId}.";
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: forked Esi vault {esiProjectId} → {newProjectId}, Core {pkg.ParentVaultId} → {newVaultId}.");
             RefreshHistory();
         }
@@ -4752,7 +4815,7 @@ public partial class HistoryPanel : Panel, IPanel
         _status.Text =
             $"ORWD visual aid: {row.Label} ({quality}){scopeLine}. Accept to keep on explore, Reject to restore, then Seal.";
         if (!string.IsNullOrEmpty(row.Hint))
-            RhinoApp.WriteLine($"OOO ORWD: {row.Hint}");
+            OooLog.Line($"OOO ORWD: {row.Hint}");
     }
 
     private void OnAcceptOrwdProposal()
@@ -5293,10 +5356,20 @@ internal static class HistoryPanelHost
 
     public static void Unregister(HistoryPanel panel) => Panels.Remove(panel);
 
+    /// <summary>Soft update chip at the top of every open Dood panel.</summary>
+    public static void ShowUpdateBubble(string? message)
+    {
+        void Apply()
+        {
+            foreach (var p in Panels.ToList())
+                p.ApplyUpdateBubble(message);
+        }
 
+        try { RhinoApp.InvokeOnUiThread(new Action(Apply)); }
+        catch { Apply(); }
+    }
 
     public static void RefreshAll()
-
     {
         // Coalesce: journal flush + Core sync + outbox used to RefreshAll 2-3x per Extrude.
         var now = DateTime.UtcNow;

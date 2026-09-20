@@ -34,7 +34,7 @@ public class OooAutoSealCommand : Command
             var idx = go.Option().Index;
             if (idx == optStatus)
             {
-                RhinoApp.WriteLine($"OOO: {AutoSealService.StatusLine()}");
+                OooLog.Line($"OOO: {AutoSealService.StatusLine()}");
                 return Result.Success;
             }
 
@@ -48,7 +48,7 @@ public class OooAutoSealCommand : Command
             if (idx == optNow)
             {
                 if (!AutoSealService.TryAutoSealNow(quiet: false, force: true))
-                    RhinoApp.WriteLine("OOO: AutoSeal now skipped (no tip, already sealed, or not connected).");
+                    OooLog.Line("OOO: AutoSeal now skipped (no tip, already sealed, or not connected).");
                 return Result.Success;
             }
 
@@ -71,7 +71,7 @@ public class OooAutoSealCommand : Command
                 if (minutes is null) return Result.Cancel;
                 AutoSealService.SetIntervalMinutes(minutes.Value);
                 if (!AutoSealService.IsEnabled)
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO: interval saved. AutoSeal is still off - pick On to start.");
                 HistoryPanelHost.RefreshAll();
                 return Result.Success;
@@ -84,7 +84,7 @@ public class OooAutoSealCommand : Command
                 if (prefix is null) return Result.Cancel;
                 AutoSealService.SetNamePrefix(prefix);
                 if (!AutoSealService.IsEnabled)
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO: name prefix saved. AutoSeal is still off - pick On to start.");
                 HistoryPanelHost.RefreshAll();
                 return Result.Success;

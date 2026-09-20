@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using Eto.Drawing;
 using Eto.Forms;
 
@@ -6,26 +7,33 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Esi workspace tokens mirrored into Rhino Eto (see new/esi app/globals.css).
-/// Dark is default (matches most Rhino workspaces); light when Rhino chrome is bright.
+/// Soft card / chip radii match Pinterest cards + Cursor sidebar pills.
 /// </summary>
 internal static class EsiPanelTheme
 {
+    /// <summary>Inset from the Rhino dock edge (Cursor sidebar gutter feel).</summary>
+    public const int PanelMargin = 16;
+    public const int CardPadding = 14;
+    /// <summary>Outer floating card (Pinterest-like).</summary>
+    public const float CardRadius = 22f;
+    /// <summary>Buttons / chips / fields (Cursor row highlight feel).</summary>
+    public const float ChipRadius = 12f;
+    public const double FilletRadius = 12;
+
     public static readonly Color DarkBg = Color.FromArgb(26, 26, 28);
     public static readonly Color DarkSurface = Color.FromArgb(36, 36, 40);
     public static readonly Color DarkText = Color.FromArgb(228, 228, 231);
     public static readonly Color DarkMuted = Color.FromArgb(161, 161, 170);
     public static readonly Color DarkAccent = Color.FromArgb(244, 244, 245);
     public static readonly Color DarkBorder = Color.FromArgb(63, 63, 70);
-    /// <summary>Hover / scrub peek (DaVinci / Premiere playhead feel: warm, not selection).</summary>
     public static readonly Color DarkPeekBg = Color.FromArgb(58, 48, 28);
     public static readonly Color DarkPeekFg = Color.FromArgb(255, 196, 88);
-    /// <summary>Click / Land here (cool stay highlight, distinct from peek).</summary>
     public static readonly Color DarkHereBg = Color.FromArgb(36, 64, 120);
     public static readonly Color DarkHereFg = Color.FromArgb(232, 240, 255);
     public static readonly Color DarkSealRowBg = Color.FromArgb(32, 34, 42);
 
-    public static readonly Color LightBg = Color.FromArgb(255, 255, 255);
-    public static readonly Color LightSurface = Color.FromArgb(244, 244, 245);
+    public static readonly Color LightBg = Color.FromArgb(245, 245, 245);
+    public static readonly Color LightSurface = Color.FromArgb(255, 255, 255);
     public static readonly Color LightText = Color.FromArgb(20, 20, 20);
     public static readonly Color LightMuted = Color.FromArgb(72, 72, 74);
     public static readonly Color LightAccent = Color.FromArgb(20, 20, 20);
@@ -51,7 +59,6 @@ internal static class EsiPanelTheme
     public static Color HereFg => IsLight ? LightHereFg : DarkHereFg;
     public static Color SealRowBg => IsLight ? LightSealRowBg : DarkSealRowBg;
 
-    /// <summary>II.I profile primary (filled accent, on-accent ink).</summary>
     public static void StylePrimary(Button button)
     {
         if (button is null) return;
@@ -64,6 +71,7 @@ internal static class EsiPanelTheme
         {
             button.TextColor = Text;
         }
+        SoftNative.Apply(button, ChipRadius, Accent);
     }
 
     /// <summary>Quiet control. Never competes with the one filled action.</summary>
@@ -102,15 +110,44 @@ internal static class EsiPanelTheme
         {
             button.TextColor = Text;
         }
+        SoftNative.Apply(button, ChipRadius, on ? Accent : Surface);
     }
 
-    /// <summary>Pick light vs dark from Rhino command-prompt background when available.</summary>
+    public static void StyleField(TextBox textBox)
+    {
+        if (textBox is null) return;
+        try
+        {
+            textBox.BackgroundColor = Surface;
+            textBox.TextColor = Text;
+        }
+        catch
+        {
+            // ignore
+        }
+        SoftNative.Apply(textBox, ChipRadius, Surface);
+    }
+
+    public static void StyleDrop(DropDown drop)
+    {
+        if (drop is null) return;
+        try
+        {
+            drop.BackgroundColor = Surface;
+            drop.TextColor = Text;
+        }
+        catch
+        {
+            // ignore
+        }
+        SoftNative.Apply(drop, ChipRadius, Surface);
+    }
+
     public static void RefreshFromRhinoAppearance()
     {
         try
         {
             var c = global::Rhino.ApplicationSettings.AppearanceSettings.CommandPromptBackgroundColor;
-            // Relative luminance (sRGB approx). Bright chrome → light Esi tokens.
             var lum = (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
             IsLight = lum > 0.55;
         }
@@ -129,7 +166,20 @@ internal static class EsiPanelTheme
 
     static void ApplyToRecursive(Control root)
     {
-        TrySetBg(root, Bg);
+        if (root is EsiSoftCard or SoftChipButton)
+        {
+            // Soft controls paint their own chrome.
+            if (root is Container softContainer)
+            {
+                foreach (var child in softContainer.Controls)
+                    ApplyToRecursive(child);
+            }
+            return;
+        }
+
+        if (root is not Drawable)
+            TrySetBg(root, Bg);
+
         if (root is Container container)
         {
             foreach (var child in container.Controls)
@@ -145,29 +195,18 @@ internal static class EsiPanelTheme
         if (root is Button button)
         {
             button.TextColor = Text;
+            SoftNative.Apply(button, ChipRadius, Surface);
         }
         if (root is TextBox textBox)
-        {
-            textBox.BackgroundColor = Surface;
-            textBox.TextColor = Text;
-        }
+            StyleField(textBox);
         if (root is GridView grid)
         {
             grid.BackgroundColor = Surface;
             grid.Border = BorderType.None;
+            SoftNative.Apply(grid, ChipRadius, Surface);
         }
         if (root is DropDown drop)
-        {
-            try
-            {
-                drop.BackgroundColor = Surface;
-                drop.TextColor = Text;
-            }
-            catch
-            {
-                // Host may ignore.
-            }
-        }
+            StyleDrop(drop);
     }
 
     static void TrySetBg(Control c, Color color)
@@ -181,4 +220,8 @@ internal static class EsiPanelTheme
             // Some Eto hosts ignore BackgroundColor.
         }
     }
+
+    /// <summary>Legacy entry point; prefer SoftNative.Apply.</summary>
+    public static void TryFillet(Control control, double radius = FilletRadius)
+        => SoftNative.Apply(control, radius);
 }

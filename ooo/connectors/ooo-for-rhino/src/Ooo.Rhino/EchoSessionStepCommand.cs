@@ -20,7 +20,7 @@ public class EchoSessionStepCommand : Command
         EchoSessionStep.Action = null;
         if (action is null)
         {
-            RhinoApp.WriteLine("EchoSessionStep: no pending action.");
+            OooLog.Line("EchoSessionStep: no pending action.");
             return Result.Failure;
         }
 
@@ -30,7 +30,7 @@ public class EchoSessionStepCommand : Command
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"EchoSessionStep ERROR: {ex.Message}");
+            OooLog.Line($"EchoSessionStep ERROR: {ex.Message}");
             return Result.Failure;
         }
     }

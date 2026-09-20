@@ -24,12 +24,12 @@ public class OooSelectHostModelCommand : Command
         var models = HostModelSelection.Models;
         if (models.Count == 0)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "Dood: no models yet. Run OooConnect so Esi can load entitlements.");
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine($"Dood active model: {HostModelSelection.ActiveModelId}");
+        OooLog.Line($"Dood active model: {HostModelSelection.ActiveModelId}");
         foreach (var m in models)
         {
             var mark = m.Entitled ? (m.Id == HostModelSelection.ActiveModelId ? "*" : " ") : "!";
@@ -37,10 +37,10 @@ public class OooSelectHostModelCommand : Command
                 ? $" (suggest cap {n}/mo)"
                 : "";
             var tag = string.IsNullOrWhiteSpace(m.Tag) ? "" : $"  {m.Tag}";
-            RhinoApp.WriteLine($"  [{mark}] {m.Label}{tag}{limit}");
-            RhinoApp.WriteLine($"         id={m.Id}");
+            OooLog.Line($"  [{mark}] {m.Label}{tag}{limit}");
+            OooLog.Line($"         id={m.Id}");
             if (!string.IsNullOrWhiteSpace(m.Description))
-                RhinoApp.WriteLine($"         {m.Description}");
+                OooLog.Line($"         {m.Description}");
         }
 
         if (mode != RunMode.Interactive)
@@ -62,15 +62,15 @@ public class OooSelectHostModelCommand : Command
 
         if (!HostModelSelection.TrySelect(id, out var message))
         {
-            RhinoApp.WriteLine($"Dood: {message}");
+            OooLog.Line($"Dood: {message}");
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine($"Dood: {message}");
+        OooLog.Line($"Dood: {message}");
         if (HostModelSelection.UsageLimit?.Note is { Length: > 0 } note)
-            RhinoApp.WriteLine($"OOO usage: {note}");
+            OooLog.Line($"OOO usage: {note}");
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO gates - Land/Echo: {OooRhinoFeature.LandEnabled}; "
             + $"ORWD: {OooRhinoFeature.ForwardEnabled}; Mist: {OooRhinoFeature.MistEnabled}; "
             + $"Trace: {OooRhinoFeature.TraceEnabled}");

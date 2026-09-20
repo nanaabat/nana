@@ -18,14 +18,14 @@ public class OooHistoryCommand : Command
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized.");
+            OooLog.Line("OOO client not initialized.");
             return Result.Failure;
         }
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         var projectId = session.ProjectId;
         if (string.IsNullOrEmpty(projectId))
         {
-            RhinoApp.WriteLine("No project linked. Run OooConnect first.");
+            OooLog.Line("No project linked. Run OooConnect first.");
             return Result.Nothing;
         }
 
@@ -39,12 +39,12 @@ public class OooHistoryCommand : Command
                 var label = string.IsNullOrEmpty(e.Label) ? e.RecordId : e.Label;
                 sb.AppendLine($"  {e.Timestamp}  {label}  ({e.Actor})");
             }
-            RhinoApp.WriteLine(sb.ToString());
+            OooLog.Line(sb.ToString());
             return Result.Success;
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO history failed: {ex.Message}");
+            OooLog.Line($"OOO history failed: {ex.Message}");
             return Result.Failure;
         }
     }

@@ -17,7 +17,7 @@ public class OooReportWrongLandCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("Run OooConnect first.");
+            OooLog.Line("Run OooConnect first.");
             return Result.Nothing;
         }
 
@@ -37,7 +37,7 @@ public class OooReportWrongLandCommand : Command
             ["project_id"] = session.ProjectId!,
         });
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             "OOO: wrong Land reported — thank you. We use this for beta trust metrics (no geometry sent).");
         return Result.Success;
     }
