@@ -117,14 +117,14 @@ function ProfileTabIcon({ id }: { id: Tab }) {
   const cn = "ii1-profile__tab--icon";
   switch (id) {
     case "feed":
-      /* Posts: bento grid */
+      /* Posts: same 3-col bento as the phone grid (2x2 + small + wide). */
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-          <rect x="3" y="3" width="10.2" height="10.2" rx="1.2" />
-          <rect x="14.4" y="3" width="6.6" height="4.7" rx="1" />
-          <rect x="14.4" y="8.5" width="6.6" height="4.7" rx="1" />
-          <rect x="3" y="14.4" width="6.6" height="6.6" rx="1" />
-          <rect x="10.4" y="14.4" width="10.6" height="6.6" rx="1" />
+          <rect x="2" y="2" width="12.9" height="12.9" rx="0.4" />
+          <rect x="16.1" y="2" width="5.9" height="5.9" rx="0.4" />
+          <rect x="16.1" y="9.1" width="5.9" height="5.9" rx="0.4" />
+          <rect x="2" y="16.1" width="5.9" height="5.9" rx="0.4" />
+          <rect x="9.1" y="16.1" width="12.9" height="5.9" rx="0.4" />
         </svg>
       );
     case "process":
@@ -1576,6 +1576,7 @@ export function Ii1ProfileView({
       {tab === "feed" ? (
         <>
           <Ii1PostGrid
+            layout="bento"
             posts={ownPosts}
             onOpen={openPostFromGrid}
             showOwnerViews={isOwner || demo}
