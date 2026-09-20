@@ -82,3 +82,4 @@ jobs:
             echo "::error::tryesi.com did not serve 1.8.24 after alias"
             exit 1
           }
+
