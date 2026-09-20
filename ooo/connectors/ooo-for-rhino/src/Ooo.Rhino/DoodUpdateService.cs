@@ -330,6 +330,9 @@ internal static class DoodUpdateService
 
         try
         {
+            // Refresh GoTrue / reuse lease before paid download (avoids stale Bearer 503s).
+            await EsiPlatformClient.EnsureAccessTokenFreshAsync(ct).ConfigureAwait(false);
+
             var token = EsiPlatformClient.AccessToken ?? "";
             // Parking permit alone is enough (same as LinkVault / session remint).
             if (EsiPlatformClient.HasDeviceLease && string.IsNullOrWhiteSpace(token))
@@ -347,10 +350,16 @@ internal static class DoodUpdateService
             if (!resp.IsSuccessStatusCode)
             {
                 var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                var code = (int)resp.StatusCode;
+                var hint = "";
+                if (code == 401)
+                    hint = " Sign in again at /dood, then retry du.";
+                else if (code == 503 && body.IndexOf("session_unavailable", StringComparison.OrdinalIgnoreCase) >= 0)
+                    hint = " Session check failed on Esi. Wait a minute, or reconnect at /dood, then retry du.";
                 return new UpdateResult
                 {
                     Ok = false,
-                    Message = $"Download failed ({(int)resp.StatusCode}). {TrimErr(body)}",
+                    Message = $"Download failed ({code}). {TrimErr(body)}{hint}",
                 };
             }
 

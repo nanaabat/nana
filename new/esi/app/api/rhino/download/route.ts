@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError } from "@/lib/api/http-error";
-import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { requireOooBetaAccessForDownload } from "@/lib/billing/require-ooo-beta-download";
 import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import {
   fetchRhinoPluginZip,
@@ -27,9 +27,13 @@ const DOWNLOAD_HEADERS: Record<string, string> = {
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
-    const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email, {
-      allowWithoutHostedCore: true,
-    });
+    // Light gate only (subscription / staff). Full OOO session mint was throwing
+    // session_unavailable 503 and blocking in-app `du` updates.
+    const access = await requireOooBetaAccessForDownload(
+      request,
+      user?.id ?? null,
+      user?.email,
+    );
     if (!access.ok) return access.response;
 
     const { searchParams } = new URL(request.url);
