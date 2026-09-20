@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { isIi1StandaloneDisplay } from "@/lib/ii1/standalone-display";
+import { isIi1StandaloneDisplay, syncAppleStatusBarStyle } from "@/lib/ii1/standalone-display";
 
 const INSTALL_DISMISS_KEY = "esi-ii1-install-banner";
 const STANDALONE_HTML_CLASS = "ii1-standalone";
@@ -31,7 +31,9 @@ export function Ii1PwaRegister() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (!isIi1StandaloneDisplay()) return;
+    const standalone = isIi1StandaloneDisplay();
+    syncAppleStatusBarStyle(standalone);
+    if (!standalone) return;
     root.classList.add(STANDALONE_HTML_CLASS);
     return () => root.classList.remove(STANDALONE_HTML_CLASS);
   }, []);

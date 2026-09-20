@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
       appleWebApp: {
         capable: true,
         title: "esi",
-        statusBarStyle: "black-translucent",
+        statusBarStyle: "default",
       },
       formatDetection: { telephone: false },
       icons: {

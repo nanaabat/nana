@@ -27,7 +27,13 @@ describe("II.I phone Instagram dock", () => {
     expect(shell).toContain("OursVennMark");
     expect(shell).toContain("ii1-phone-tabs__label");
     expect(shell).toContain('className="ii1-phone-tabs__ours"');
+    expect(shell).toContain('label: "Here"');
+    expect(shell).toContain('label: "How"');
+    expect(shell).not.toContain('label: "Now"');
+    expect(shell).not.toContain('label: "Then"');
     expect(shell).toMatch(/M12 3\.1s-5\.7 6\.6-5\.7 10\.6/);
+    expect(shell).toMatch(/circle cx="16\.6" cy="16\.6"/);
+    expect(shell).toMatch(/M12 20\.2 3\.8 5\.8h16\.4L12 20\.2Z/);
     expect(css).toContain("Does not shrink on scroll");
     expect(css).toContain("Same feel as Line dock");
     expect(css).not.toContain("ii1-phone-tabs.is-compact");
@@ -41,13 +47,13 @@ describe("II.I phone Instagram dock", () => {
       /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*-webkit-backdrop-filter:\s*none\s*!important/,
     );
     expect(css).toMatch(
-      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*background:\s*none\s*!important/,
-    );
-    expect(css).toContain(
-      '.ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile)',
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*top:\s*env\(safe-area-inset-top/,
     );
     expect(css).toMatch(
-      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \{[^}]*display:\s*contents/,
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*background:\s*var\(--esi-bg/,
+    );
+    expect(css).toMatch(
+      /\.ii1-app:not\(\.ii1-app--phone-preview\)::before \{[\s\S]*?height:\s*env\(safe-area-inset-top/,
     );
     expect(css).toMatch(
       /html:has\(\.ii1-app\)[\s\S]*?background:\s*var\(--esi-bg/,
@@ -70,13 +76,75 @@ describe("II.I phone Instagram dock", () => {
     expect(css).toMatch(
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-post__main img,[\s\S]*?border:\s*none\s*!important/,
     );
+    expect(css).not.toMatch(
+      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \{[^}]*display:\s*contents/,
+    );
+    expect(css).toMatch(
+      /\.ii1-app\[data-ii1-tab="explore"\] \.ii1-app__body,[\s\S]*?\.ii1-app\[data-ii1-tab="messages"\] \.ii1-app__body,[\s\S]*?\.ii1-app\[data-ii1-tab="search"\] \.ii1-app__body \{[^}]*padding-top:\s*env\(safe-area-inset-top/,
+    );
+    expect(css).toMatch(
+      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-app__body \{[^}]*padding-top:\s*calc\(3\.15rem \+ env\(safe-area-inset-top/,
+    );
+    expect(css).toMatch(
+      /\.ii1-app\[data-ii1-tab="profile"\] \.ii1-app__body \{[^}]*padding-top:\s*calc\(3\.15rem \+ env\(safe-area-inset-top/,
+    );
+    expect(css).toMatch(
+      /\.ii1-profile__avatar \{[^}]*border-radius:\s*50%/,
+    );
     const layout = readFileSync(join(root, "app/(ii1)/layout.tsx"), "utf8");
     expect(layout).toContain('color: "#ffffff"');
     expect(layout).toContain('color: "#1a1a1c"');
+    expect(layout).toContain('statusBarStyle: "default"');
+    expect(layout).not.toContain('statusBarStyle: "black-translucent"');
     expect(layout).not.toContain('themeColor: "#00000000"');
     expect(layout).not.toContain('themeColor: "transparent"');
     const pwa = readFileSync(join(root, "components/explore/Ii1PwaRegister.tsx"), "utf8");
     expect(pwa).not.toContain("#00000000");
+    expect(pwa).toContain("syncAppleStatusBarStyle");
+  });
+
+  it("keeps phone profile tabs to Posts Vault Line Activity Fork", () => {
+    const profile = readFileSync(join(root, "components/feed/Ii1ProfileView.tsx"), "utf8");
+    const settings = readFileSync(join(root, "components/feed/Ii1ProfileSettings.tsx"), "utf8");
+    const social = readFileSync(join(root, "components/feed/Ii1SocialGraph.tsx"), "utf8");
+    expect(profile).toContain('["feed", "Posts"]');
+    expect(profile).toContain('["pinned", "Vault"]');
+    expect(profile).toContain('["lines", "Line"]');
+    expect(profile).toContain('["pulse", "Activity"]');
+    expect(profile).toContain('["forks", "Fork"]');
+    expect(profile).not.toContain("ii1-profile__handle-row--top");
+    expect(settings).toContain('label: "Process"');
+    expect(settings).toContain('label: "Tagged"');
+    expect(settings).toContain('label: "Drafts"');
+    expect(settings).toContain('label: "Saved"');
+    expect(social).toContain(">followers<");
+    expect(social).toContain(">following<");
+    expect(social).toContain(">forks<");
+    expect(social).toContain(">friends<");
+    expect(social).toContain(">haters<");
+    expect(social).toContain(">lovers<");
+    expect(social).not.toMatch(/<span>posts<\/span>/);
+    expect(social).not.toMatch(/<span>vaults<\/span>/);
+    expect(social).not.toMatch(/<span>contributions<\/span>/);
+  });
+
+  it("seats Vault phone app bar below the status strip", () => {
+    const css = readFileSync(join(root, "app/vault-phone.css"), "utf8");
+    const appLayout = readFileSync(join(root, "app/(app)/layout.tsx"), "utf8");
+    const bar = css.match(/\.esi-workspace--vault-app \.esi-vault-app-bar \{[^}]+\}/);
+    expect(bar?.[0]).toBeTruthy();
+    expect(bar![0]).toMatch(/top:\s*env\(safe-area-inset-top/);
+    expect(bar![0]).toMatch(/padding-top:\s*0\.35rem/);
+    expect(bar![0]).not.toMatch(/padding-top:\s*env\(safe-area-inset-top/);
+    expect(bar![0]).toMatch(/backdrop-filter:\s*none\s*!important/);
+    expect(css).toMatch(
+      /\.esi-workspace\.esi-workspace--vault-app::before \{[\s\S]*?height:\s*env\(safe-area-inset-top/,
+    );
+    expect(css).toMatch(
+      /\.esi-vaults-dock\.esi-vaults-dock--phone\.is-edge-bottom \{[\s\S]*?backdrop-filter:\s*blur/,
+    );
+    expect(appLayout).toContain('statusBarStyle: "default"');
+    expect(appLayout).not.toContain('statusBarStyle: "black-translucent"');
   });
 
   it("plays vault-area videos outside an anchor", () => {

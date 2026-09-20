@@ -117,18 +117,14 @@ function ProfileTabIcon({ id }: { id: Tab }) {
   const cn = "ii1-profile__tab--icon";
   switch (id) {
     case "feed":
-      /* Posts: solid 3×3 grid */
+      /* Posts: bento grid */
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-          <rect x="3" y="3" width="5" height="5" rx="0.4" />
-          <rect x="9.5" y="3" width="5" height="5" rx="0.4" />
-          <rect x="16" y="3" width="5" height="5" rx="0.4" />
-          <rect x="3" y="9.5" width="5" height="5" rx="0.4" />
-          <rect x="9.5" y="9.5" width="5" height="5" rx="0.4" />
-          <rect x="16" y="9.5" width="5" height="5" rx="0.4" />
-          <rect x="3" y="16" width="5" height="5" rx="0.4" />
-          <rect x="9.5" y="16" width="5" height="5" rx="0.4" />
-          <rect x="16" y="16" width="5" height="5" rx="0.4" />
+          <rect x="3" y="3" width="10.2" height="10.2" rx="1.2" />
+          <rect x="14.4" y="3" width="6.6" height="4.7" rx="1" />
+          <rect x="14.4" y="8.5" width="6.6" height="4.7" rx="1" />
+          <rect x="3" y="14.4" width="6.6" height="6.6" rx="1" />
+          <rect x="10.4" y="14.4" width="10.6" height="6.6" rx="1" />
         </svg>
       );
     case "process":
@@ -148,25 +144,37 @@ function ProfileTabIcon({ id }: { id: Tab }) {
         </svg>
       );
     case "pinned":
-      /* Vault: locked chest / safe (distinct from process filmstrip) */
+      /* Vault: love grid */
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <rect x="4" y="8" width="16" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
           <path
-            d="M8 8V6.5a4 4 0 0 1 8 0V8"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
+            d="M7.2 10.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 7.2 5.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
+            fill="currentColor"
           />
-          <circle cx="12" cy="14" r="1.6" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M12 15.6v1.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path
+            d="M16.8 10.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 16.8 5.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
+            fill="currentColor"
+          />
+          <path
+            d="M7.2 19.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 7.2 14.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
+            fill="currentColor"
+          />
+          <path
+            d="M16.8 19.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 16.8 14.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
+            fill="currentColor"
+          />
         </svg>
       );
     case "pulse":
       return (
         <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M7 15l3-3 2 2 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M4 6.5h16M4 12h10M4 17.5h13"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <circle cx="18.2" cy="12" r="2.2" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       );
     case "lines":
@@ -573,6 +581,10 @@ export function Ii1ProfileView({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (tabParam === "activity") {
+      setTab("pulse");
+      return;
+    }
     if (
       tabParam === "drafts" ||
       tabParam === "forks" ||
@@ -1492,12 +1504,24 @@ export function Ii1ProfileView({
   const showPinnedTab = !isSide || phoneChrome;
   const isTight = phoneChrome || !isSide;
 
-  const tabItems: Array<[Tab, string]> = [["feed", "Posts"]];
-  if (showProcessTab) tabItems.push(["process", "Process"]);
-  if (showPinnedTab) tabItems.push(["pinned", "Vault"]);
-  if (showPinnedTab && (pulse || isOwner || demo)) tabItems.push(["pulse", "Pulse"]);
-  tabItems.push(["lines", "Lines"], ["forks", "Forks"], ["tagged", "Tagged"]);
-  if (showOwnerPrivateTabs) tabItems.push(["drafts", "Drafts"], ["saved", "Saved"]);
+  const tabItems: Array<[Tab, string]> = isTight
+    ? [
+        ["feed", "Posts"],
+        ["pinned", "Vault"],
+        ["lines", "Line"],
+        ["pulse", "Activity"],
+        ["forks", "Fork"],
+      ]
+    : [
+        ["feed", "Posts"],
+        ...(showProcessTab ? ([["process", "Process"]] as Array<[Tab, string]>) : []),
+        ...(showPinnedTab ? ([["pinned", "Vault"]] as Array<[Tab, string]>) : []),
+        ...(showPinnedTab && (pulse || isOwner || demo)
+          ? ([["pulse", "Activity"]] as Array<[Tab, string]>)
+          : []),
+        ["lines", "Line"],
+        ["forks", "Fork"],
+      ];
 
   const tabs = (
     <div className="ii1-profile__tabs-row">
@@ -1849,9 +1873,6 @@ export function Ii1ProfileView({
             </div>
           ) : (
             <>
-              <div className="ii1-profile__handle-row ii1-profile__handle-row--top">
-                <p className="ii1-profile__handle">@{profile.handle}</p>
-              </div>
               <div className="ii1-profile__name-row">
                 <h1 className="ii1-profile__name">{profile.displayName}</h1>
                 {profile.timeMachineMark ? <TimeMachineMark /> : null}

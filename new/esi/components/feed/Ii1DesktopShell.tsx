@@ -48,10 +48,10 @@ function NavIcon({ children, label }: { children: ReactNode; label: string }) {
 const ICONS = {
   home: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect x="3.5" y="4.5" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
-      <rect x="13.3" y="4.5" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
-      <rect x="3.5" y="14.3" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
-      <rect x="13.3" y="14.3" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
+      <rect x="3.2" y="3.2" width="9.2" height="9.2" rx="2.2" stroke="currentColor" strokeWidth="2" />
+      <rect x="12.4" y="4.4" width="7.6" height="7.6" rx="2" stroke="currentColor" strokeWidth="2" />
+      <rect x="4.4" y="12.4" width="7.6" height="7.6" rx="2" stroke="currentColor" strokeWidth="2" />
+      <circle cx="16.6" cy="16.6" r="3.7" stroke="currentColor" strokeWidth="2" />
     </svg>
   ),
   activity: (
@@ -93,14 +93,15 @@ const ICONS = {
   ),
   discover: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="8.4" stroke="currentColor" strokeWidth="2.1" />
       <path
-        d="M12 7.2v5.1l3.4 2"
+        d="M12 20.2 3.8 5.8h16.4L12 20.2Z"
         stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
+        strokeWidth="2.05"
         strokeLinejoin="round"
       />
+      <path d="M12 8.2v5.4" stroke="currentColor" strokeWidth="2.05" strokeLinecap="round" />
+      <path d="M12 13.6 15.1 15.2" stroke="currentColor" strokeWidth="2.05" strokeLinecap="round" />
+      <circle cx="12" cy="13.6" r="1.05" fill="currentColor" />
     </svg>
   ),
   ours: (

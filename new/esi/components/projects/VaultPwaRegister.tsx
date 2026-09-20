@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
-import { isIi1StandaloneDisplay } from "@/lib/ii1/standalone-display";
+import { isIi1StandaloneDisplay, syncAppleStatusBarStyle } from "@/lib/ii1/standalone-display";
 
 const INSTALL_DISMISS_KEY = "esi-vault-install-banner";
 const STANDALONE_HTML_CLASS = "esi-vault-standalone";
@@ -38,8 +38,10 @@ export function VaultPwaRegister() {
   useEffect(() => {
     if (!isVaultHostClient()) return;
     const root = document.documentElement;
+    const standalone = isIi1StandaloneDisplay();
+    syncAppleStatusBarStyle(standalone);
     root.classList.add("esi-vault-app");
-    if (isIi1StandaloneDisplay()) root.classList.add(STANDALONE_HTML_CLASS);
+    if (standalone) root.classList.add(STANDALONE_HTML_CLASS);
     return () => {
       root.classList.remove("esi-vault-app");
       root.classList.remove(STANDALONE_HTML_CLASS);
