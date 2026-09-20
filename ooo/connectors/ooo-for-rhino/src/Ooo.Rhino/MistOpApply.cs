@@ -147,7 +147,7 @@ public static class MistOpApply
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO Mist: geometry.set failed for {op.NodeId} ({ex.Message})");
+            OooLog.Line($"OOO Mist: geometry.set failed for {op.NodeId} ({ex.Message})");
             return false;
         }
     }
@@ -195,7 +195,7 @@ public static class MistOpApply
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO Mist: node.add failed for {op.NodeId} ({ex.Message})");
+            OooLog.Line($"OOO Mist: node.add failed for {op.NodeId} ({ex.Message})");
             return false;
         }
     }
@@ -260,7 +260,7 @@ public static class MistOpApply
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO Mist: material.set failed for {op.NodeId} ({ex.Message})");
+            OooLog.Line($"OOO Mist: material.set failed for {op.NodeId} ({ex.Message})");
             return false;
         }
     }

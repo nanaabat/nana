@@ -137,7 +137,7 @@ internal static class GeometryLock
             session.LandedRecordId = null;
             session.LandedRecordLabel = null;
             session.ClearPastEditBase();
-            RhinoApp.WriteLine($"OOO: {reason} - geometry unchanged (hard lock).");
+            OooLog.Line($"OOO: {reason} - geometry unchanged (hard lock).");
             return new LandService.LandResult(true, 0, 0, recordId, null);
         }
 
@@ -153,7 +153,7 @@ internal static class GeometryLock
         Ooo.Client.OooHttpClient client,
         string reason)
     {
-        RhinoApp.WriteLine($"OOO: {reason} - geometry unchanged (hard lock).");
+        OooLog.Line($"OOO: {reason} - geometry unchanged (hard lock).");
         foreach (var id in session.TrackedObjectIds)
         {
             if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;

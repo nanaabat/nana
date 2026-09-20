@@ -119,6 +119,18 @@ public class OooRhinoPlugin : PlugIn
                 ? "Mode: MVP 1B-1D (Land on)."
                 : "Mode: MVP 1A (Land off).");
             EchoHotkeys.RegisterDefaults();
+            // Soft open once per session so Dood is visible when Rhino starts.
+            // User can still close the panel; we do not re-open later in this process.
+            try
+            {
+                Panels.OpenPanel(HistoryPanel.PanelId);
+                OooLog.Debug("Dood panel opened on first Idle.");
+            }
+            catch (Exception openEx)
+            {
+                OooLog.Debug($"Dood panel auto-open skipped: {openEx.Message}");
+            }
+            DoodUpdateService.CheckInBackground(announceBubble: true);
             // Pre-warm hosted Core on Idle so first OooConnect is not a cold-start wait.
             var wakeClient = Client;
             if (wakeClient is not null)
@@ -144,7 +156,7 @@ public class OooRhinoPlugin : PlugIn
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO post-load init failed: {ex.Message}");
+            OooLog.Line($"OOO post-load init failed: {ex.Message}");
         }
     }
 

@@ -18,7 +18,7 @@ public class OooVersionCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        RhinoApp.WriteLine($"Dood v{OooPluginInfo.EchoSetupVersion}");
+        OooLog.Line($"Dood v{OooPluginInfo.EchoSetupVersion}");
 
         if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AppUrl))
             return Result.Success;
@@ -46,7 +46,7 @@ public class OooVersionCommand : Command
                     var compareTo = !string.IsNullOrWhiteSpace(marker) ? marker : latest;
                     var match = string.Equals(compareTo, OooPluginInfo.EchoSetupVersion, StringComparison.Ordinal);
                     if (!match)
-                        RhinoApp.WriteLine("Update");
+                        OooLog.Line("Update");
                 }));
             }
             catch

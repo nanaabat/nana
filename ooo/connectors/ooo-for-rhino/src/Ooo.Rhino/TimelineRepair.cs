@@ -112,7 +112,7 @@ internal static class TimelineRepair
                 session.Actor,
                 timeline: writeTimeline);
             resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: rebased baseline repair onto tip {BranchService.ShortRecordId(freshTip)}.");
         }
 
@@ -147,7 +147,7 @@ internal static class TimelineRepair
         }
 
         LearningJournal.RecordRepair(label, repairedGuids.Count);
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: learned {repairedGuids.Count} object(s) into history - {label} (head {resp.TimelineHead})");
         return resp.TimelineHead;
     }

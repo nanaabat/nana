@@ -93,7 +93,7 @@ internal static class MistLiveKeepAlive
                 return;
             }
             RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine($"OOO Mist: live heartbeat failed ({ex.Message})")));
+                OooLog.Line($"OOO Mist: live heartbeat failed ({ex.Message})")));
         }
     }
 }
