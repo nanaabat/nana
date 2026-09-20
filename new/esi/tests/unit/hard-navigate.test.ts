@@ -71,6 +71,9 @@ describe("phonePagerRootId / phonePagerTabIdFromPath", () => {
     expect(phonePagerTabIdFromSearch("tab=chronicle")).toBe("explore");
     expect(phonePagerTabIdFromSearch("tab=ours")).toBe("search");
     expect(phonePagerTabIdFromSearch("tab=how")).toBe("explore");
+    expect(phonePagerTabIdFromSearch("tab=here")).toBe("home");
+    expect(phonePagerTabIdFromSearch("tab=then")).toBe("explore");
+    expect(phonePagerTabIdFromSearch("tab=now")).toBe("home");
     expect(phonePagerTabIdFromSearch("tab=mine")).toBe("profile");
     expect(phonePagerTabIdFromSearch("tab=search")).toBe("search");
   });

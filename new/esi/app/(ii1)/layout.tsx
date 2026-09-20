@@ -11,7 +11,9 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "II.I",
-    statusBarStyle: "black-translucent",
+    // Safari browse: default (not black-translucent). PWA register may switch
+    // standalone to black-translucent; top chrome still sits below the status strip.
+    statusBarStyle: "default",
   },
   formatDetection: {
     telephone: false,

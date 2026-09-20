@@ -10,3 +10,19 @@ export function isIi1StandaloneDisplay(): boolean {
     ),
   });
 }
+
+/**
+ * Safari browse uses `default` so iOS does not frost the status strip.
+ * Standalone PWA may keep black-translucent for the home indicator; top chrome
+ * still sits below env(safe-area-inset-top).
+ */
+export function syncAppleStatusBarStyle(standalone: boolean): void {
+  if (typeof document === "undefined") return;
+  let meta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.setAttribute("name", "apple-mobile-web-app-status-bar-style");
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute("content", standalone ? "black-translucent" : "default");
+}
