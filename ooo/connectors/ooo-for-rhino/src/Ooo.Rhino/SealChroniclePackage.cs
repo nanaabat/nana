@@ -5,8 +5,8 @@ using Rhino;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// After Seal: wait for tip CAD + viewport still, then print one user-facing line.
-/// Intermediate tip/viewport lines stay quiet while a package is armed.
+/// After Seal: wait for tip CAD + viewport still. Package status is backend-only
+/// (<see cref="OooLog.Debug"/>); the command line already got <c>Sealed "…".</c>
 /// </summary>
 internal static class SealChroniclePackage
 {
@@ -184,6 +184,7 @@ internal static class SealChroniclePackage
 
     private static void WriteLine(string message)
     {
-        RhinoApp.InvokeOnUiThread(new Action(() => RhinoApp.WriteLine(message)));
+        // LAW: Chronicle tip/still package is backend. Never spam the Rhino command line.
+        RhinoApp.InvokeOnUiThread(new Action(() => OooLog.Debug(message)));
     }
 }

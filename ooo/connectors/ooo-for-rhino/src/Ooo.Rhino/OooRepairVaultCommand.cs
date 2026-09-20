@@ -19,7 +19,7 @@ public class OooRepairVaultCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (plugin.Client is null || string.IsNullOrWhiteSpace(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: run OooConnect on the saved file before vault repair.");
+            OooLog.Line("OOO: run OooConnect on the saved file before vault repair.");
             return Result.Nothing;
         }
 
@@ -45,7 +45,7 @@ public class OooRepairVaultCommand : Command
 
             if (!apply)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     plan.CanApply
                         ? "OOO: dry-run only. Run OooRepairVault and choose Apply to back up and append the repair."
                         : "OOO: no repair was written.");
@@ -54,7 +54,7 @@ public class OooRepairVaultCommand : Command
 
             if (!plan.CanApply)
             {
-                RhinoApp.WriteLine("OOO: Apply refused because the dry-run is not unambiguous.");
+                OooLog.Line("OOO: Apply refused because the dry-run is not unambiguous.");
                 return Result.Failure;
             }
 
@@ -62,36 +62,36 @@ public class OooRepairVaultCommand : Command
                 doc, session, plugin.Client, session.ProjectId!, plan, pull);
             if (!result.Ok)
             {
-                RhinoApp.WriteLine($"OOO: vault repair failed: {result.Error}");
+                OooLog.Line($"OOO: vault repair failed: {result.Error}");
                 if (!string.IsNullOrWhiteSpace(result.BackupPath))
-                    RhinoApp.WriteLine($"OOO: pre-repair backup retained -> {result.BackupPath}");
+                    OooLog.Line($"OOO: pre-repair backup retained -> {result.BackupPath}");
                 return Result.Failure;
             }
 
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: vault repair removed {result.Removed} duplicate node(s) at {result.RecordId}.");
-            RhinoApp.WriteLine($"OOO: pre-repair backup -> {result.BackupPath}");
-            RhinoApp.WriteLine("OOO: run Analyze again; an idempotent repair reports 0 candidates.");
+            OooLog.Line($"OOO: pre-repair backup -> {result.BackupPath}");
+            OooLog.Line("OOO: run Analyze again; an idempotent repair reports 0 candidates.");
             HistoryPanelHost.RefreshAll();
             return Result.Success;
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: vault repair failed: {ex.Message}");
+            OooLog.Line($"OOO: vault repair failed: {ex.Message}");
             return Result.Failure;
         }
     }
 
     private static void PrintPlan(LegacyVaultRepair.Plan plan)
     {
-        RhinoApp.WriteLine("OOO vault repair dry-run");
-        RhinoApp.WriteLine($"  Source record: {plan.RecordId}");
-        RhinoApp.WriteLine($"  Live Rhino objects: {plan.DocumentObjects}");
-        RhinoApp.WriteLine($"  Alive Core nodes: {plan.AliveCoreNodes}");
-        RhinoApp.WriteLine($"  Safe duplicate candidates: {plan.CandidateNodeIds.Count}");
+        OooLog.Line("OOO vault repair dry-run");
+        OooLog.Line($"  Source record: {plan.RecordId}");
+        OooLog.Line($"  Live Rhino objects: {plan.DocumentObjects}");
+        OooLog.Line($"  Alive Core nodes: {plan.AliveCoreNodes}");
+        OooLog.Line($"  Safe duplicate candidates: {plan.CandidateNodeIds.Count}");
         foreach (var node in plan.CandidateNodeIds)
-            RhinoApp.WriteLine($"    remove {LegacyVaultRepair.ShortNode(node)}");
+            OooLog.Line($"    remove {LegacyVaultRepair.ShortNode(node)}");
         foreach (var blocker in plan.Blockers)
-            RhinoApp.WriteLine($"  BLOCKED: {blocker}");
+            OooLog.Line($"  BLOCKED: {blocker}");
     }
 }

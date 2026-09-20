@@ -229,7 +229,7 @@ public static class BranchService
         if (laterCount == 0)
         {
             session.PendingPastEditMode = null;
-            RhinoApp.WriteLine($"OOO: recording from \"{forkLabel}\" on {parentLabel}.");
+            OooLog.Line($"OOO: recording from \"{forkLabel}\" on {parentLabel}.");
             return new WriteTarget(activeTimeline, landed!, PastEditMode.None, landed!, null, activeTimeline);
         }
 
@@ -239,7 +239,7 @@ public static class BranchService
         if (choice is null || choice == PastEditMode.None)
         {
             ClearPastEditSticky(session);
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: edit from \"{forkLabel}\" → Working tip (Time Machine off). "
                 + "To branch later: travel to a Seal/Moment, then StayOnMain / BranchMerge / BranchExplore / MakeBranch / Join, then edit.");
             return new WriteTarget(
@@ -254,7 +254,7 @@ public static class BranchService
         switch (choice.Value)
         {
             case PastEditMode.MergeOnParent:
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO: StayOnMain into {parentLabel} from \"{forkLabel}\" - replaying {laterCount} later record(s).");
                 return new WriteTarget(
                     activeTimeline,
@@ -273,7 +273,7 @@ public static class BranchService
                 if (displayName is null)
                 {
                     ClearPastEditSticky(session);
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO: branch name cancelled - recording onto Working tip (no branch).");
                     return new WriteTarget(
                         activeTimeline,
@@ -298,7 +298,7 @@ public static class BranchService
                 var verb = choice.Value == PastEditMode.MergeOnBranch
                     ? $"{gen} \"{displayName}\" - merge + replay {laterCount} later on {parentLabel}"
                     : $"{gen} \"{displayName}\" - explore from fork ({parentLabel} future untouched)";
-                RhinoApp.WriteLine($"OOO: new {verb}.");
+                OooLog.Line($"OOO: new {verb}.");
 
                 session.TimelineId = branch;
                 return new WriteTarget(
@@ -329,11 +329,11 @@ public static class BranchService
 
         if (!BranchRegistry.TryRename(session.ProjectId, session.TimelineId, name))
         {
-            RhinoApp.WriteLine("OOO: could not rename branch.");
+            OooLog.Line("OOO: could not rename branch.");
             return false;
         }
 
-        RhinoApp.WriteLine($"OOO: branch renamed to \"{name}\".");
+        OooLog.Line($"OOO: branch renamed to \"{name}\".");
         return true;
     }
 

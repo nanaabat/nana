@@ -28,15 +28,15 @@ public class OooRecoverCommand : Command
         var candidates = BuildCandidates();
         if (candidates.Count == 0)
         {
-            RhinoApp.WriteLine("OOO: no recoverable crash sessions on this PC.");
-            RhinoApp.WriteLine(
+            OooLog.Line("OOO: no recoverable crash sessions on this PC.");
+            OooLog.Line(
                 "OOO: to open an existing Esi vault, run OooVaults. To start fresh, run OooConnect.");
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine("OOO recoverable sessions (crash / unsaved on this PC):");
+        OooLog.Line("OOO recoverable sessions (crash / unsaved on this PC):");
         for (var i = 0; i < candidates.Count; i++)
-            RhinoApp.WriteLine($"  [{i + 1}] {candidates[i].Label}");
+            OooLog.Line($"  [{i + 1}] {candidates[i].Label}");
 
         var index = 1;
         var res = RhinoGet.GetInteger(
@@ -44,13 +44,13 @@ public class OooRecoverCommand : Command
         if (res != Result.Success) return res;
 
         var chosen = candidates[index - 1];
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: recovering session {BranchService.ShortVaultId(chosen.ProjectId)} …");
 
         var connect = ConnectService.Connect(doc, projectIdOverride: chosen.ProjectId, quiet: false);
         if (connect != Result.Success)
         {
-            RhinoApp.WriteLine("OOO: could not attach to that session.");
+            OooLog.Line("OOO: could not attach to that session.");
             return connect;
         }
 
@@ -63,36 +63,36 @@ public class OooRecoverCommand : Command
         if (string.IsNullOrEmpty(target) || !SelfLearnService.HasRecoverableGeometry(chosen.ProjectId, target))
         {
             HistoryPanelHost.RefreshAll();
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: attached, but no geometry-backed recover head found on this machine.");
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: open History and Land a moment, or pick another row in OooRecover.");
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine($"OOO: recovering to {BranchService.ShortRecordId(target)} …");
+        OooLog.Line($"OOO: recovering to {BranchService.ShortRecordId(target)} …");
         var land = LandService.ApplySpatial(doc, session, plugin.Client, target, force: true, previewOnly: false);
         HistoryPanelHost.RefreshAll();
 
         if (!land.Ok)
         {
-            RhinoApp.WriteLine($"OOO: attached, but land failed - {land.Error}");
+            OooLog.Line($"OOO: attached, but land failed - {land.Error}");
             return Result.Failure;
         }
 
         SelfLearnService.RehydrateCorePool(plugin.Client, chosen.ProjectId, target);
 
         var merged = RecoverHistory.LoadMerged(plugin.Client, chosen.ProjectId, session.TimelineId);
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: recovered - {land.Applied} object(s) restored, {merged.Entries.Length} history row(s) available.");
         if (land.Applied == 0)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: land completed but no objects were rebuilt - local pool bytes may be incomplete.");
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine("OOO: Save the file to keep this identity.");
+        OooLog.Line("OOO: Save the file to keep this identity.");
 
         return Result.Success;
     }

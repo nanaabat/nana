@@ -13,7 +13,7 @@ public static class DisconnectService
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            if (!quiet) RhinoApp.WriteLine("OOO: not connected.");
+            if (!quiet) OooLog.Line("OOO: not connected.");
             return Result.Nothing;
         }
 
@@ -37,7 +37,7 @@ public static class DisconnectService
 
         if (!quiet)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO disconnected from {projectId}. History is saved — vault anchor on disk unchanged. "
                 + "Run OooConnect to resume recording.");
         }

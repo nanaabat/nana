@@ -113,7 +113,7 @@ public static class MaterialCaptureService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO appearance reconcile error: {ex.Message}");
+            OooLog.Line($"OOO appearance reconcile error: {ex.Message}");
         }
     }
 
@@ -166,7 +166,7 @@ public static class MaterialCaptureService
         var target = BranchService.ResolveWriteTarget(session, client);
         if (target is null)
         {
-            RhinoApp.WriteLine("OOO: change not recorded (branch cancelled).");
+            OooLog.Line("OOO: change not recorded (branch cancelled).");
             return;
         }
         session.TimelineId = target.Timeline;
@@ -518,7 +518,7 @@ public static class MaterialCaptureService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: appearance baseline seed from record failed ({ex.Message}).");
+            OooLog.Line($"OOO: appearance baseline seed from record failed ({ex.Message}).");
         }
     }
 

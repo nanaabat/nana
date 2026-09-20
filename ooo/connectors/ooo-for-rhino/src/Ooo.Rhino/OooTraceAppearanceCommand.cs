@@ -22,20 +22,20 @@ public class OooTraceAppearanceCommand : Command
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized.");
+            OooLog.Line("OOO client not initialized.");
             return Result.Failure;
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("Run OooConnect first.");
+            OooLog.Line("Run OooConnect first.");
             return Result.Nothing;
         }
 
         var atRecord = session.ViewingRecordId ?? session.LandedRecordId ?? session.TimelineHead;
         if (!string.IsNullOrEmpty(atRecord))
-            RhinoApp.WriteLine($"OOO trace @ record {atRecord}");
+            OooLog.Line($"OOO trace @ record {atRecord}");
 
         var traced = 0;
         var go = new GetObject();
@@ -56,11 +56,11 @@ public class OooTraceAppearanceCommand : Command
                 if (obj is null) continue;
                 if (!session.TryGetObject(obj.Id, out var state))
                 {
-                    RhinoApp.WriteLine($"── {obj.Id}: not an OOO-tracked object (skipped)");
+                    OooLog.Line($"── {obj.Id}: not an OOO-tracked object (skipped)");
                     continue;
                 }
 
-                RhinoApp.WriteLine(AppearanceState.TraceReport(doc, session, plugin.Client, obj, state.NodeId, atRecord));
+                OooLog.Line(AppearanceState.TraceReport(doc, session, plugin.Client, obj, state.NodeId, atRecord));
                 traced++;
             }
         }
@@ -70,15 +70,15 @@ public class OooTraceAppearanceCommand : Command
             {
                 if (!session.TryGetGuidForNode(nodeId, out var guid)) continue;
                 if (doc.Objects.FindId(guid) is not { IsDeleted: false } obj) continue;
-                RhinoApp.WriteLine(AppearanceState.TraceReport(doc, session, plugin.Client, obj, nodeId, atRecord));
+                OooLog.Line(AppearanceState.TraceReport(doc, session, plugin.Client, obj, nodeId, atRecord));
                 traced++;
             }
         }
 
         if (traced == 0)
-            RhinoApp.WriteLine("OOO: no objects to trace — select an object or connect while the model has geometry.");
+            OooLog.Line("OOO: no objects to trace — select an object or connect while the model has geometry.");
         else
-            RhinoApp.WriteLine($"OOO: traced {traced} object(s). Compare 'timeline @ record' with 'document now' to find bleed.");
+            OooLog.Line($"OOO: traced {traced} object(s). Compare 'timeline @ record' with 'document now' to find bleed.");
 
         return Result.Success;
     }

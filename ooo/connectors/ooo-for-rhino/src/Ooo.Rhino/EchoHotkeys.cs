@@ -30,6 +30,10 @@ internal static class EchoHotkeys
         {
             TryAddAlias("Seal", SealMacro);
             TryAddAlias("ds", SealMacro);
+            // Product name + short aliases open the Dood panel.
+            TryAddAlias("Dood", ShowHistoryMacro);
+            TryAddAlias("do", ShowHistoryMacro);
+            TryAddAlias("dd", ShowHistoryMacro);
             TryAddAlias("OS", SealMacro);
             TryAddAlias("dc", ConnectMacro);
             TryAddAlias("OC", ConnectMacro);
@@ -49,6 +53,13 @@ internal static class EchoHotkeys
             TryRemoveStolenAlias("ShowHistory");
             TryRemoveStolenAlias("Join");
             TryRemoveStolenAlias("OSH");
+            TryAddAlias("DoodVersion", "_DoodVersion");
+            TryAddAlias("dv", "_DoodVersion");
+            TryAddAlias("DoodCheckUpdates", "_DoodCheckUpdates");
+            TryAddAlias("dcU", "_DoodCheckUpdates");
+            TryAddAlias("dcu", "_DoodCheckUpdates");
+            TryAddAlias("DoodUpdate", "_DoodUpdate");
+            TryAddAlias("du", "_DoodUpdate");
 
 #if RHINO7
             // R7 RhinoCommon lacks KeyboardKey / ShortcutKeySettings helpers used below.
@@ -220,6 +231,14 @@ internal static class EchoHotkeys
                 || string.Equals(a, "OC", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "Ooo", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (string.Equals(b, "OooShowHistory", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(a, "ShowHistory", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "History", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "OSH", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "Dood", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "do", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "dd", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "Dood", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(a, "OooShowHistory", StringComparison.OrdinalIgnoreCase)

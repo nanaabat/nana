@@ -14,7 +14,7 @@ public class OooReturnToMainCommand : Command
     {
         if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO return to main needs Echo History (Echo 1.5 Memory or any combo that includes Echo).");
             return Result.Nothing;
         }
@@ -22,7 +22,7 @@ public class OooReturnToMainCommand : Command
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized.");
+            OooLog.Line("OOO client not initialized.");
             return Result.Failure;
         }
 
@@ -30,11 +30,11 @@ public class OooReturnToMainCommand : Command
         var result = ExploreService.ReturnToMain(doc, session, plugin.Client);
         if (!result.Ok)
         {
-            RhinoApp.WriteLine($"OOO return to main failed: {result.Error}");
+            OooLog.Line($"OOO return to main failed: {result.Error}");
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             "OOO: returned to main latest. Explore left on Core (not merged). "
             + "Zip or Merge ↑ from the child sheet to marry work back.");
         HistoryPanelHost.RefreshAll();

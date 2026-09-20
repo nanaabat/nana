@@ -14,7 +14,7 @@ public class OooMergeBranchCommand : Command
     {
         if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO merge needs Echo History (Echo 1.5 Memory or any combo that includes Echo).");
             return Result.Nothing;
         }
@@ -22,7 +22,7 @@ public class OooMergeBranchCommand : Command
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized.");
+            OooLog.Line("OOO client not initialized.");
             return Result.Failure;
         }
 
@@ -30,12 +30,12 @@ public class OooMergeBranchCommand : Command
         var result = MergeBackService.TryMergeIntoParent(doc, session, plugin.Client);
         if (!result.Ok)
         {
-            RhinoApp.WriteLine($"OOO merge failed: {result.Error}");
+            OooLog.Line($"OOO merge failed: {result.Error}");
             return Result.Nothing;
         }
 
         if (!string.IsNullOrEmpty(result.Error))
-            RhinoApp.WriteLine($"OOO merge warning: {result.Error}");
+            OooLog.Line($"OOO merge warning: {result.Error}");
 
         return Result.Success;
     }

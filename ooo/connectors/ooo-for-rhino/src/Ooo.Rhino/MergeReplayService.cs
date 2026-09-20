@@ -52,11 +52,11 @@ internal static class MergeReplayService
             catch (Exception ex)
             {
                 skipped++;
-                RhinoApp.WriteLine($"OOO merge replay: skipped {BranchService.ShortRecordId(sourceId)} — {ex.Message}");
+                OooLog.Line($"OOO merge replay: skipped {BranchService.ShortRecordId(sourceId)} — {ex.Message}");
             }
         }
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO merge: replayed {replayed} later record(s) onto {BranchService.DisplayLabel(projectId, targetTimeline)}"
             + (skipped > 0 ? $" ({skipped} skipped)" : ""));
         return pred;
@@ -248,7 +248,7 @@ internal static class MergeReplayService
 
         if (hops.Count > 1)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO marriage: {hops.Count}-hop fold — {totalChild} branch moment(s), "
                 + $"{totalFuture} parent future(s) rebased onto "
                 + $"{BranchService.DisplayLabel(projectId, parentTimeline)}");
@@ -347,7 +347,7 @@ internal static class MergeReplayService
 
             if (!quiet)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO marriage: folded {childReplayed} branch moment(s) from {childDisplayName} onto "
                     + $"{BranchService.DisplayLabel(projectId, parentTimeline)} head"
                     + (skipParentFuture ? " (parent future kept as-is)" : ""));
@@ -385,7 +385,7 @@ internal static class MergeReplayService
 
             if (!quiet)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO marriage: folded {childReplayed} branch moment(s) from {childDisplayName} at fork"
                     + (skipParentFuture
                         ? $" onto {BranchService.DisplayLabel(projectId, parentTimeline)}"
@@ -461,14 +461,14 @@ internal static class MergeReplayService
             catch (InvalidOperationException ex) when (ex.Message.Contains("nothing to replay"))
             {
                 skipped++;
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO marriage replay: skipped {BranchService.ShortRecordId(sourceId)} — {ex.Message}");
             }
         }
 
         if (skipped > 0 && replayed == 0 && sourceIds.Count > 0)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO marriage replay: all {sourceIds.Count} moment(s) were no-ops — leaving chain at "
                 + $"{BranchService.ShortRecordId(chainHead)}.");
         }

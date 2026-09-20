@@ -60,7 +60,7 @@ internal static class BranchLand
         var forkId = ResolveForkRecordId(client, session.ProjectId!, session.TimelineId);
         if (string.IsNullOrEmpty(forkId))
         {
-            RhinoApp.WriteLine("OOO Land WARN: could not resolve branch fork — branch replay may drop inherited objects.");
+            OooLog.Line("OOO Land WARN: could not resolve branch fork — branch replay may drop inherited objects.");
             LandPullCache.Put(vaultId, atRecordId, pullTimeline, entities);
             return entities;
         }
@@ -78,7 +78,7 @@ internal static class BranchLand
             var merged = MergeInheritedState(forkPull.Configuration.Entities, entities);
             var mergedAlive = CountAlive(merged);
 
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO Land: branch state = {forkAlive} from [fork on {BranchService.DisplayLabel(session.ProjectId!, parentTimeline)}] "
                 + $"+ {Math.Max(0, mergedAlive - forkAlive)} branch edit(s) ({mergedAlive} total)");
 
@@ -87,7 +87,7 @@ internal static class BranchLand
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO Land: fork merge failed ({ex.Message}); using branch replay only.");
+            OooLog.Line($"OOO Land: fork merge failed ({ex.Message}); using branch replay only.");
             LandPullCache.Put(vaultId, atRecordId, pullTimeline, entities);
             return entities;
         }

@@ -132,8 +132,8 @@ public static class ExploreService
         session.HistoryPreviewActive = false;
         session.ClearPastEditBase();
 
-        RhinoApp.WriteLine("OOO: New explore - geometry unchanged (hard lock).");
-        RhinoApp.WriteLine(
+        OooLog.Line("OOO: New explore - geometry unchanged (hard lock).");
+        OooLog.Line(
             $"OOO Echo: explore \"{displayName}\" ({exploreId.Replace("tl_", "")}) - branched from main Now. "
             + "Edits record on explore. Zip or Merge ↑ marries back; Return to main does not merge.");
 

@@ -62,7 +62,7 @@ internal static class ConnectPromptService
             if (answer != ShowMessageResult.Yes)
             {
                 state.Declined = true;
-                RhinoApp.WriteLine(
+                OooLog.Info(
                     "Dood: not connected on this sheet. History capture is off until you Connect.");
                 return false;
             }
@@ -70,11 +70,11 @@ internal static class ConnectPromptService
         else if (triggeringCommand is not null && !IsLowPriorityTrigger(triggeringCommand))
         {
             // Explicit command (OooSeal): retry Connect without another modal.
-            RhinoApp.WriteLine("Dood: connecting this sheet…");
+            OooLog.Info("Dood: connecting this sheet…");
             var retry = ConnectService.Connect(doc, quiet: false);
             if (retry != Result.Success)
             {
-                RhinoApp.WriteLine(
+                OooLog.Info(
                     "Dood: connect failed. Sign in at /dood, then Connect in Dood or type dc.");
                 return false;
             }
@@ -88,11 +88,11 @@ internal static class ConnectPromptService
             return false;
         }
 
-        RhinoApp.WriteLine("Dood: connecting this sheet…");
+        OooLog.Info("Dood: connecting this sheet…");
         var connect = ConnectService.Connect(doc, quiet: false);
         if (connect != Result.Success)
         {
-            RhinoApp.WriteLine(
+            OooLog.Info(
                 "Dood: connect failed. Sign in at /dood, then Connect in Dood or type dc.");
             return false;
         }

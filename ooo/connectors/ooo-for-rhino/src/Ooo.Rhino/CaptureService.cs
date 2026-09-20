@@ -63,7 +63,7 @@ public static class CaptureService
             RhinoApp.Idle -= OnIdleFlushPastEdit;
             _pastEditIdleHooked = false;
         }
-        RhinoApp.WriteLine($"OOO: Time Machine prompt cleared ({reason}).");
+        OooLog.Line($"OOO: Time Machine prompt cleared ({reason}).");
     }
 
     private static bool ShouldSkipCommand(string? commandName)
@@ -255,7 +255,7 @@ public static class CaptureService
                         && !string.Equals(
                             session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))))
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     "OOO: Undo during Echo preview/cache - not recorded as a History moment.");
                 return;
             }
@@ -352,7 +352,7 @@ public static class CaptureService
             {
                 if (session.PendingTransformItems is { Length: > 0 })
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO: transform not captured — no geometry change detected (cancelled or zero distance).");
                 }
                 return;
@@ -361,7 +361,7 @@ public static class CaptureService
             // Undo that suddenly "creates" a huge burst is almost always Echo-cache pollution.
             if (IsUndoLike(commandName) && creates.Count > 16)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO: skipped Undo capture - {creates.Count} creates looks like cache pollution, not a user edit.");
                 return;
             }
@@ -369,7 +369,7 @@ public static class CaptureService
             // Clipboard copy/cut must not invent remove/reshape moments (false tip races Paste).
             if (IsClipboardNonEdit(commandName) && creates.Count == 0 && moves.Count == 0)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     "OOO: clipboard copy/cut left the model unchanged - not recorded as a History moment.");
                 return;
             }
@@ -431,14 +431,14 @@ public static class CaptureService
         var doc = RhinoDoc.FromRuntimeSerialNumber(pending.DocSerial) ?? RhinoDoc.ActiveDoc;
         if (doc is null)
         {
-            RhinoApp.WriteLine("OOO: Time Machine edit dropped (document closed).");
+            OooLog.Line("OOO: Time Machine edit dropped (document closed).");
             return;
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId) || OooRhinoPlugin.Instance.Client is null)
         {
-            RhinoApp.WriteLine("OOO: Time Machine edit dropped (not connected).");
+            OooLog.Line("OOO: Time Machine edit dropped (not connected).");
             return;
         }
 
@@ -510,7 +510,7 @@ public static class CaptureService
         catch (Exception ex)
         {
             VaultReachability.HandleCaptureFailure(doc, session, ex);
-            RhinoApp.WriteLine($"OOO: Time Machine submit failed: {ex.Message}");
+            OooLog.Line($"OOO: Time Machine submit failed: {ex.Message}");
         }
     }
 
@@ -623,7 +623,7 @@ public static class CaptureService
             return;
         if (string.IsNullOrEmpty(session.TimelineHead))
         {
-            RhinoApp.WriteLine("OOO: no timeline head — run OooConnect first.");
+            OooLog.Line("OOO: no timeline head — run OooConnect first.");
             return;
         }
 
@@ -786,7 +786,7 @@ public static class CaptureService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: genesis geometry not persisted ({ex.Message}); using in-memory snapshot.");
+            OooLog.Line($"OOO: genesis geometry not persisted ({ex.Message}); using in-memory snapshot.");
             return null;
         }
     }
@@ -1044,7 +1044,7 @@ public static class CaptureService
         {
             // Should not happen: cancel returns a Working-tip WriteTarget.
             BranchService.ClearPastEditSticky(session);
-            RhinoApp.WriteLine("OOO: change not recorded - sticky cleared; edit again on Working tip.");
+            OooLog.Line("OOO: change not recorded - sticky cleared; edit again on Working tip.");
             return false;
         }
         session.TimelineId = target.Timeline;
@@ -1141,7 +1141,7 @@ public static class CaptureService
             var mistMsg = MistCollabService.AutoPublishAfterCapture(
                 client, session, doc, moves, modifies, removedNodeIds, createdGuids, materials);
             if (!string.IsNullOrEmpty(mistMsg))
-                RhinoApp.WriteLine($"OOO Mist: {mistMsg}");
+                OooLog.Line($"OOO Mist: {mistMsg}");
         }
 
         if (!submit.Queued)

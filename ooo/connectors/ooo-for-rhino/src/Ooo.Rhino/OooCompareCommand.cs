@@ -22,13 +22,13 @@ public class OooCompareCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine(DoodCopy.ConnectFirst);
+            OooLog.Line(DoodCopy.ConnectFirst);
             return Result.Nothing;
         }
 
         if (!OooRhinoFeature.LandEnabled)
         {
-            RhinoApp.WriteLine("OOO: Compare needs Land (timeline travel).");
+            OooLog.Line("OOO: Compare needs Land (timeline travel).");
             return Result.Nothing;
         }
 
@@ -37,12 +37,12 @@ public class OooCompareCommand : Command
         if (session.CompareActive)
         {
             HistoryPanelHost.EndCompare(doc);
-            RhinoApp.WriteLine("Compare off. Back at now.");
+            OooLog.Line("Compare off. Back at now.");
         }
         else
         {
             HistoryPanelHost.BeginCompare(doc);
-            RhinoApp.WriteLine("Compare on. Click a moment to look. Land to stay.");
+            OooLog.Line("Compare on. Click a moment to look. Land to stay.");
         }
 
         return Result.Success;

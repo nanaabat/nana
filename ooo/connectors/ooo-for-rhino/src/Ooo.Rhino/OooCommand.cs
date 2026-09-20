@@ -41,7 +41,7 @@ internal static class VaultMakeService
         // Already a vault checkout: only register this sheet.
         if (currentDir is not null && VaultHome.TryLoadFolder(currentDir, out var existingHome))
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: this folder already has a vault home "
                 + $"({BranchService.ShortVaultId(existingHome.VaultId)}"
                 + (string.IsNullOrWhiteSpace(existingHome.Label) ? "" : $" \"{existingHome.Label}\"")
@@ -75,7 +75,7 @@ internal static class VaultMakeService
         if (currentDir is not null && !LocalVaultLayout.IsLooseUserFolder(currentDir))
         {
             targetFolder = currentDir;
-            RhinoApp.WriteLine($"OOO: using this folder as the vault home → {targetFolder}");
+            OooLog.Line($"OOO: using this folder as the vault home → {targetFolder}");
         }
         else
         {
@@ -83,7 +83,7 @@ internal static class VaultMakeService
             try { Directory.CreateDirectory(root); }
             catch (Exception ex)
             {
-                RhinoApp.WriteLine($"OOO: could not create Echo vaults root ({ex.Message}).");
+                OooLog.Line($"OOO: could not create Echo vaults root ({ex.Message}).");
                 return Result.Failure;
             }
 
@@ -94,7 +94,7 @@ internal static class VaultMakeService
             }
             catch (Exception ex)
             {
-                RhinoApp.WriteLine($"OOO: could not create folder ({ex.Message}).");
+                OooLog.Line($"OOO: could not create folder ({ex.Message}).");
                 return Result.Failure;
             }
         }
@@ -104,9 +104,9 @@ internal static class VaultMakeService
         if (!prepared)
             return Result.Failure;
 
-        RhinoApp.WriteLine(
+        OooLog.Info(
             $"Dood: local and cloud vault created → {targetFolder}");
-        RhinoApp.WriteLine($"OOO: vault \"{name}\"");
+        OooLog.Info($"OOO: vault \"{name}\"");
 
         // Remember this vault for OooConnect on this sheet (even before Save As).
         PendingVaultCheckout.Set(
@@ -123,10 +123,10 @@ internal static class VaultMakeService
                 ? "Untitled.3dm"
                 : Path.GetFileName(doc.Path);
             var suggestedFile = Path.Combine(targetFolder, sheetFile);
-            RhinoApp.WriteLine(
+            OooLog.Info(
                 "Dood: Save into the vault folder, then Connect:");
-            RhinoApp.WriteLine($"     {suggestedFile}");
-            RhinoApp.WriteLine(
+            OooLog.Info($"     {suggestedFile}");
+            OooLog.Info(
             $"Dood: Connect will join \"{name}\" (will not create another vault).");
             // Surface Microhome (etc.) in the History vault list before Connect.
             try { HistoryPanelHost.RefreshAll(); }
@@ -134,7 +134,7 @@ internal static class VaultMakeService
             return Result.Success;
         }
 
-        RhinoApp.WriteLine("OOO: registering this sheet…");
+        OooLog.Line("OOO: registering this sheet…");
         return ConnectService.Connect(
             doc,
             projectIdOverride: projectId,
@@ -178,7 +178,7 @@ internal static class VaultMakeService
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized. Run Dood from Esi -> /dood.");
+            OooLog.Line("OOO client not initialized. Run Dood from Esi -> /dood.");
             return false;
         }
 
@@ -190,7 +190,7 @@ internal static class VaultMakeService
 
         if (!useHostedEsi && !localDevBypass)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: Sign in at Esi → Get OOO → Set up this PC (installs plugin + authorizes).");
             return false;
         }
@@ -200,7 +200,7 @@ internal static class VaultMakeService
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
             if (!gate.Ok)
             {
-                RhinoApp.WriteLine($"OOO: {gate.Message}");
+                OooLog.Line($"OOO: {gate.Message}");
                 return false;
             }
 
@@ -219,11 +219,11 @@ internal static class VaultMakeService
             DocumentSession.ClearAccessPause();
         }
 
-        RhinoApp.WriteLine($"OOO: checking Core ({plugin.Client.BaseAddress.ToString().TrimEnd('/')})...");
+        OooLog.Line($"OOO: checking Core ({plugin.Client.BaseAddress.ToString().TrimEnd('/')})...");
         var coreUp = plugin.Client.WakeAsync(TimeSpan.FromSeconds(45)).GetAwaiter().GetResult();
         if (!coreUp)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: Core did not answer within 45s. "
                 + "Check Echo cloud URL in Dood, then retry Ooo.");
             return false;
@@ -236,13 +236,13 @@ internal static class VaultMakeService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: create cloud vault failed ({ex.Message}).");
+            OooLog.Line($"OOO: create cloud vault failed ({ex.Message}).");
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(projectId) || SandboxGuard.IsSandbox(projectId))
         {
-            RhinoApp.WriteLine("OOO: create cloud vault returned an invalid id.");
+            OooLog.Line("OOO: create cloud vault returned an invalid id.");
             return false;
         }
 
@@ -264,7 +264,7 @@ internal static class VaultMakeService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: cloud vault created but local home write failed ({ex.Message}).");
+            OooLog.Line($"OOO: cloud vault created but local home write failed ({ex.Message}).");
             return false;
         }
 
