@@ -379,7 +379,7 @@ export function Ii1ProfileView({
   const router = useRouter();
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<Tab>("feed");
-  /** Phone / narrow: Vaults as a profile tab. Wide desktop side: vault pins stay in the rail. */
+  /** Phone / narrow preview: same chrome as the 820px Vault shell. */
   const [phoneChrome, setPhoneChrome] = useState(false);
   /** Non-owner Line composer (Line inbox stays owner-only). */
   const [dmOpen, setDmOpen] = useState(false);
@@ -400,7 +400,6 @@ export function Ii1ProfileView({
   const [cropExistingUrl, setCropExistingUrl] = useState<string | null>(null);
   /** null = never customized (soft-default all); string[] = explicit pin order (may be empty). */
   const [pinIds, setPinIds] = useState<string[] | null>(() => decodePinnedProjectIds(initialPinned));
-  const [customizingPins, setCustomizingPins] = useState(false);
   const initialPinnedKey = initialPinned.join("\0");
   const [profileProjects, setProfileProjects] = useState(publicProjects);
   const [visibilityBusyId, setVisibilityBusyId] = useState<string | null>(null);
@@ -491,10 +490,6 @@ export function Ii1ProfileView({
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, []);
-
-  useEffect(() => {
-    if (tab === "pinned" && isSide && !phoneChrome) setTab("feed");
-  }, [tab, isSide, phoneChrome]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -819,12 +814,7 @@ export function Ii1ProfileView({
     return buildChronicleYear({ year, pulse, moments, projects: profileProjects });
   }, [demo, year, pulse, moments, profileProjects]);
 
-  const pins = useMemo(() => {
-    if (demo) return demoPinsNeutral();
-    return projectsToPins(profileProjects, pinIds, profile.handle);
-  }, [demo, profileProjects, pinIds, profile.handle]);
-
-  /** Vault tab lists every vault (not the soft-pin subset used on the desktop rail). */
+  /** Vault tab lists every vault, same square grid as Posts. */
   const vaultList = useMemo(() => {
     if (demo) return demoPinsNeutral();
     return projectsToPins(profileProjects, null, profile.handle, { max: 200 });
@@ -1165,48 +1155,8 @@ export function Ii1ProfileView({
     </div>
   );
 
-  const pinsPicker =
-    customizingPins && isOwner ? (
-      <div className="ii1-pins__picker">
-        {profileProjects.length === 0 ? (
-          <p className="ii1-profile__empty">
-            Fork a vault or make a project public to pin it here.
-          </p>
-        ) : (
-          profileProjects.map((p) => {
-            const checked = pinIds == null ? true : pinIds.includes(p.id);
-            const vis = p.visibility ?? "public";
-            return (
-              <label key={p.id} className="ii1-pins__pick">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={(e) => {
-                    const base =
-                      pinIds == null
-                        ? profileProjects.map((x) => x.id).slice(0, PIN_GRID_MAX)
-                        : [...pinIds];
-                    let next = e.target.checked
-                      ? [...new Set([...base, p.id])]
-                      : base.filter((id) => id !== p.id);
-                    if (next.length > PIN_GRID_MAX) next = next.slice(0, PIN_GRID_MAX);
-                    void savePins(next);
-                  }}
-                />
-                <span>
-                  {p.title}
-                  {p.forkParentId ? " · fork" : ""}
-                  {vis !== "public" ? ` · ${vis}` : ""}
-                </span>
-              </label>
-            );
-          })
-        )}
-      </div>
-    ) : null;
-
   const pinsGridFor = (
-    pinRows: typeof pins,
+    pinRows: typeof vaultList,
     emptyOwner: string,
     emptyVisitor: string,
     opts?: { allowUnpin?: boolean; stillsOnly?: boolean },
@@ -1372,13 +1322,6 @@ export function Ii1ProfileView({
     );
   };
 
-  const pinsGrid = pinsGridFor(
-    pins,
-    "No pinned projects yet. Forks you own show here even while private.",
-    "No pinned projects yet.",
-    { allowUnpin: true, stillsOnly: true },
-  );
-
   const vaultsGrid = pinsGridFor(
     vaultList,
     "No vaults yet. Create a vault from Desk or Chronicle, then it appears here.",
@@ -1396,19 +1339,10 @@ export function Ii1ProfileView({
     <span className="ii1-heat__settings">Public pulse</span>
   );
 
-  const pinsCustomize = isOwner ? (
-    <button
-      type="button"
-      className="ii1-pins__customize"
-      onClick={() => setCustomizingPins((v) => !v)}
-    >
-      {customizingPins ? "Done" : isSide ? "Customize your pins" : "Customize"}
-    </button>
-  ) : null;
-
-  /** Phone profile strip includes Vault. Wide desktop side keeps vault pins in the rail. */
-  const showPinnedTab = !isSide || phoneChrome;
+  /** Posts and Vault are sibling square-grid tabs on phone and desktop. */
+  const showPinnedTab = true;
   const isTight = phoneChrome || !isSide;
+  const gridRoom = tab === "feed" || tab === "pinned";
 
   const tabItems: Array<[Tab, string]> = isTight
     ? [
@@ -1460,7 +1394,13 @@ export function Ii1ProfileView({
   );
 
   const gridBleed =
-    isTight && (tab === "feed" || tab === "forks" || tab === "drafts" || tab === "tagged" || tab === "saved");
+    isTight &&
+    (tab === "feed" ||
+      tab === "pinned" ||
+      tab === "forks" ||
+      tab === "drafts" ||
+      tab === "tagged" ||
+      tab === "saved");
   const gridWrapClass = `ii1-profile__grid-wrap${gridBleed ? " ii1-profile__grid-wrap--bleed" : ""}`;
 
   const stream = (
@@ -1473,7 +1413,7 @@ export function Ii1ProfileView({
         tab === "saved"
           ? gridWrapClass
           : tab === "pinned" || tab === "process"
-            ? "ii1-profile__vault-wrap"
+            ? `ii1-profile__vault-wrap${gridBleed && tab === "pinned" ? " ii1-profile__grid-wrap--bleed" : ""}`
             : isSide
               ? "ii1-profile__ig"
               : "ii1-profile__stream"
@@ -1508,10 +1448,13 @@ export function Ii1ProfileView({
 
       {tab === "pinned" ? (
         <div className="ii1-pins ii1-pins--vault-tab" aria-label="Vault">
-          <div className="ii1-pins__head ii1-pins__head--stills">
-            {isOwner ? pinsCustomize : <span className="ii1-pins__title sr-only">Vault</span>}
-          </div>
-          {pinsPicker}
+          {phoneChrome ? (
+            <span className="ii1-pins__title sr-only">Vault</span>
+          ) : (
+            <div className="ii1-pins__head ii1-pins__head--stills">
+              <span className="ii1-pins__title sr-only">Vault</span>
+            </div>
+          )}
           {vaultsGrid}
         </div>
       ) : null}
@@ -1922,29 +1865,11 @@ export function Ii1ProfileView({
       {isSide ? (
         <>
           {tabs}
-          <div className="ii1-profile__split">
+          <div className={`ii1-profile__split${gridRoom ? " ii1-profile__split--grid" : ""}`}>
             {stream}
-            {!phoneChrome ? (
+            {!phoneChrome && !gridRoom ? (
               <aside className="ii1-profile__gh" aria-label="Chronicle">
                 <div className="ii1-profile__gh-main">
-                  {pinnedPosts.length > 0 ? (
-                    <div className="ii1-pins ii1-pins--posts" aria-label="Vault posts">
-                      <div className="ii1-pins__head">
-                        <h2 className="ii1-pins__title">Vault posts</h2>
-                      </div>
-                      <Ii1PostGrid posts={pinnedPosts} onOpen={openPostFromGrid} />
-                    </div>
-                  ) : null}
-
-                  <div className="ii1-pins">
-                    <div className="ii1-pins__head">
-                      <h2 className="ii1-pins__title">Pinned</h2>
-                      {pinsCustomize}
-                    </div>
-                    {pinsPicker}
-                    {pinsGrid}
-                  </div>
-
                   <div className="ii1-heat-wrap">
                     <div className="ii1-heat__settings-row">{pulseToggle}</div>
                     <Ii1PulseTimePills year={year} days={pulse?.days} moments={moments} />
