@@ -331,7 +331,7 @@ internal static class DoodUpdateService
         try
         {
             // Refresh GoTrue / reuse lease before paid download (avoids stale Bearer 503s).
-            await EsiPlatformClient.EnsureAccessTokenFreshAsync(ct).ConfigureAwait(false);
+            await EsiPlatformClient.EnsureAccessTokenFreshAsync(ct: ct).ConfigureAwait(false);
 
             var token = EsiPlatformClient.AccessToken ?? "";
             // Parking permit alone is enough (same as LinkVault / session remint).
