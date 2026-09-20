@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Ooo.Rhino;
 
@@ -17,9 +17,13 @@ internal static class DoodCopy
         "Dood can keep Seals and moments for this file.\n\nConnect now?";
     public const string NotConnected = "Not connected.";
     public const string Connecting = "Connecting…";
+    public const string Connected = "Connected.";
     public const string ConnectFailed = "Could not connect. Sign in at /dood, then try again.";
+    public const string ConnectLinkFailed =
+        "Could not register this vault on Esi. Sign in at /dood, then Connect again.";
+    public const string ConnectCoreDown =
+        "Cloud is waking up slowly. Check the URL in Dood, then Connect again.";
     public const string NotConnectedHint = "Not connected";
-    public const string Connected = "Connected";
     public const string Connect = "Connect";
     public const string TipConnect = "Bind this sheet to a vault.";
     public const string TipConnected = "This sheet is on a vault. Click to reconnect.";
@@ -54,4 +58,5 @@ internal static class DoodCopy
     public const string TipSheet = "This file in the vault.";
     public const string TipHost = "Which Esi you are on.";
     public const string TipTitle = "Seals and moments on this sheet.";
+    public const string TipUpdateBubble = "Install the new Dood version (same as du).";
 }

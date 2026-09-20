@@ -198,7 +198,7 @@ public static class TraceService
 
             if (baked == 0)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     "OOO TraceCarry: marked carried (no new pool objects; geometry already on Working).");
             }
 
@@ -260,7 +260,7 @@ public static class TraceService
         if (doc is not null && client is not null)
             TraceGeometryService.RebuildDimGhosts(doc, session, client, stack);
 
-        RhinoApp.WriteLine(FormatPad(stack));
+        OooLog.Line(FormatPad(stack));
     }
 }
 

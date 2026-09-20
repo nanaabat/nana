@@ -18,14 +18,14 @@ public class OooForkCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: run OooConnect first.");
+            OooLog.Line("OOO: run OooConnect first.");
             return Result.Nothing;
         }
 
         Panels.OpenPanel(HistoryPanel.PanelId);
         if (!HistoryPanelHost.RunFork(doc))
         {
-            RhinoApp.WriteLine("OOO: open OOO History and use Fork, or connect first.");
+            OooLog.Line("OOO: open OOO History and use Fork, or connect first.");
             return Result.Nothing;
         }
 

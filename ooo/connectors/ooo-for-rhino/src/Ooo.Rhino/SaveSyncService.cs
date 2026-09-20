@@ -30,7 +30,7 @@ public static class SaveSyncService
             var label = string.IsNullOrWhiteSpace(homeFromFolder.Label)
                 ? ""
                 : $" \"{homeFromFolder.Label.Trim()}\"";
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: folder vault{label} ({BranchService.ShortVaultId(homeFromFolder.VaultId)}) "
                 + "is nearby. Save does not switch vaults - run OooConnect to join.");
             return;
@@ -47,7 +47,7 @@ public static class SaveSyncService
             EchoSheetScope.PromoteOnSave(session, doc.Path);
             var endpoint = client.BaseAddress.ToString().TrimEnd('/');
             OooDocumentIdentity.Stamp(doc, session.ProjectId!, endpoint, doc.Path);
-            RhinoApp.WriteLine($"OOO: identity bound to this file ({doc.Name}) → project {session.ProjectId}.");
+            OooLog.Line($"OOO: identity bound to this file ({doc.Name}) → project {session.ProjectId}.");
             Sync(doc, client, session);
             EnsureVaultHomeOnSave(doc, session, client);
             MaybeSyncVaultTitle(session, doc);
@@ -115,7 +115,7 @@ public static class SaveSyncService
                 session.VaultDisplayTitle);
             if (result == VaultHome.EnsureResult.Created)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO: vault home created → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
             }
 
@@ -152,11 +152,11 @@ public static class SaveSyncService
             CaptureService.ResyncGenesisToRecord(doc, session, client, syncRecordId);
             session.SyncedRecordId = syncRecordId;
             PersistAnchor(doc, session, client, syncRecordId);
-            RhinoApp.WriteLine($"OOO: save synced to history record {syncRecordId}");
+            OooLog.Line($"OOO: save synced to history record {syncRecordId}");
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: save sync warning - {ex.Message}");
+            OooLog.Line($"OOO: save sync warning - {ex.Message}");
         }
     }
 

@@ -17,21 +17,21 @@ public class OooLandCommand : Command
     {
         if (!OooRhinoFeature.LandEnabled)
         {
-            RhinoApp.WriteLine("OOO Land is disabled during MVP 1A. Set OOO_MVP1B=1 for Land testing.");
+            OooLog.Line("OOO Land is disabled during MVP 1A. Set OOO_MVP1B=1 for Land testing.");
             return Result.Nothing;
         }
 
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized.");
+            OooLog.Line("OOO client not initialized.");
             return Result.Failure;
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine(DoodCopy.ConnectFirst);
+            OooLog.Line(DoodCopy.ConnectFirst);
             return Result.Nothing;
         }
 
@@ -54,11 +54,11 @@ public class OooLandCommand : Command
                 var latest = LandService.ReturnToLatest(doc, session, plugin.Client);
                 if (!latest.Ok)
                 {
-                    RhinoApp.WriteLine($"Land failed: {latest.Error}");
+                    OooLog.Line($"Land failed: {latest.Error}");
                     return Result.Failure;
                 }
 
-                RhinoApp.WriteLine("Back at latest.");
+                OooLog.Line("Back at latest.");
                 HistoryPanelHost.RefreshAll();
                 return Result.Success;
             }
@@ -70,11 +70,11 @@ public class OooLandCommand : Command
             doc, session, plugin.Client, recordId, force: true, previewOnly: false);
         if (!result.Ok)
         {
-            RhinoApp.WriteLine($"Land failed: {result.Error}");
+            OooLog.Line($"Land failed: {result.Error}");
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine("Landed.");
+        OooLog.Line("Landed.");
         HistoryPanelHost.RefreshAll();
         return Result.Success;
     }

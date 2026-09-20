@@ -127,7 +127,7 @@ internal static class KnifeService
         // Parent canvas stays put (hard lock). Drop parent Seal cache so Zip rebuilds cleanly later.
         SealGeometryCache.InvalidateVault(session.ProjectId, parentDoc);
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO Knife: \"{suggested}\" ({knifeId}) · child sheet: {childPath} · same vault {session.ProjectId}. "
             + "Soft link until Zip. Parent sheet stays on Working tip.");
 
@@ -150,7 +150,7 @@ internal static class KnifeService
         if (!string.IsNullOrWhiteSpace(doc.Path))
             return true;
 
-        RhinoApp.WriteLine("OOO Knife: save this sheet first (child sheet lands beside it), then Knife continues.");
+        OooLog.Line("OOO Knife: save this sheet first (child sheet lands beside it), then Knife continues.");
 
         var suggested = SuggestParentSheetFileName(doc, session);
         var dlg = new SaveFileDialog
@@ -212,7 +212,7 @@ internal static class KnifeService
         }
 
         SaveSyncService.OnDocumentSaved(doc, client, savedFileName: doc.Path);
-        RhinoApp.WriteLine($"OOO Knife: sheet saved → {doc.Path}. Cutting…");
+        OooLog.Line($"OOO Knife: sheet saved → {doc.Path}. Cutting…");
         return true;
     }
 

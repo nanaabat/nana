@@ -17,7 +17,7 @@ internal static class EsiHostSwitchService
         var id = (profileId ?? "").Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(id))
         {
-            if (!quiet) RhinoApp.WriteLine("OOO: Esi host id required (esi-test or tryesi).");
+            if (!quiet) OooLog.Line("OOO: Esi host id required (esi-test or tryesi).");
             return Result.Failure;
         }
 
@@ -28,7 +28,7 @@ internal static class EsiHostSwitchService
                 : id == "tryesi"
                     ? "Run Dood once from tryesi.com, then switch here."
                     : $"No saved profile '{id}'. Run Dood on that Esi host first.";
-            if (!quiet) RhinoApp.WriteLine($"OOO: {hint}");
+            if (!quiet) OooLog.Line($"OOO: {hint}");
             return Result.Failure;
         }
 
@@ -36,13 +36,13 @@ internal static class EsiHostSwitchService
         if (string.Equals(previous, id, StringComparison.OrdinalIgnoreCase))
         {
             if (!quiet)
-                RhinoApp.WriteLine($"OOO: Esi host already {id} ({ShortCore(EsiPlatformClient.ConfiguredCoreEndpoint)}).");
+                OooLog.Line($"OOO: Esi host already {id} ({ShortCore(EsiPlatformClient.ConfiguredCoreEndpoint)}).");
             return Result.Nothing;
         }
 
         if (!EsiPlatformClient.ActivateProfile(id))
         {
-            if (!quiet) RhinoApp.WriteLine($"OOO: could not activate Esi host profile '{id}'.");
+            if (!quiet) OooLog.Line($"OOO: could not activate Esi host profile '{id}'.");
             return Result.Failure;
         }
 
@@ -72,10 +72,10 @@ internal static class EsiHostSwitchService
         var coreLabel = ShortCore(gate.OooEndpoint ?? core);
         if (!quiet)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: Esi host -> {id} ({coreLabel}). Pick a vault or OooConnect on this host.");
             if (!gate.Ok && !string.IsNullOrWhiteSpace(gate.Message))
-                RhinoApp.WriteLine($"OOO: session note - {gate.Message}");
+                OooLog.Line($"OOO: session note - {gate.Message}");
         }
 
         HistoryPanelHost.RefreshAll();
@@ -85,29 +85,29 @@ internal static class EsiHostSwitchService
     public static void PrintStatus()
     {
         var active = EsiPlatformClient.ActiveProfileId ?? "(none)";
-        RhinoApp.WriteLine($"OOO: active Esi host = {active}");
-        RhinoApp.WriteLine($"  App URL: {EsiPlatformClient.AppUrl ?? "(none)"}");
-        RhinoApp.WriteLine($"  Core: {EsiPlatformClient.ConfiguredCoreEndpoint ?? "(none)"}");
+        OooLog.Line($"OOO: active Esi host = {active}");
+        OooLog.Line($"  App URL: {EsiPlatformClient.AppUrl ?? "(none)"}");
+        OooLog.Line($"  Core: {EsiPlatformClient.ConfiguredCoreEndpoint ?? "(none)"}");
         var saved = EsiPlatformClient.ListSavedProfileIds();
         if (saved.Count == 0)
         {
-            RhinoApp.WriteLine("  Saved profiles: (none) - run Dood on esi-test and/or tryesi.");
+            OooLog.Line("  Saved profiles: (none) - run Dood on esi-test and/or tryesi.");
             return;
         }
 
-        RhinoApp.WriteLine("  Saved profiles:");
+        OooLog.Line("  Saved profiles:");
         foreach (var id in EsiPlatformClient.KnownProfileIds)
         {
             var mark = EsiPlatformClient.ProfileExists(id) ? "ok" : "missing (run Dood)";
             var star = string.Equals(id, active, StringComparison.OrdinalIgnoreCase) ? "*" : " ";
-            RhinoApp.WriteLine($"   {star} {id} - {mark}");
+            OooLog.Line($"   {star} {id} - {mark}");
         }
 
         foreach (var id in saved)
         {
             if (Array.IndexOf(EsiPlatformClient.KnownProfileIds, id) >= 0) continue;
             var star = string.Equals(id, active, StringComparison.OrdinalIgnoreCase) ? "*" : " ";
-            RhinoApp.WriteLine($"   {star} {id}");
+            OooLog.Line($"   {star} {id}");
         }
     }
 

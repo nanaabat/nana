@@ -14,7 +14,7 @@ public class OooNewExploreCommand : Command
     {
         if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO explore needs Echo History (Echo 1.5 Memory or a combo with Echo). Select that host model, then OooConnect.");
             return Result.Nothing;
         }
@@ -22,7 +22,7 @@ public class OooNewExploreCommand : Command
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO client not initialized.");
+            OooLog.Line("OOO client not initialized.");
             return Result.Failure;
         }
 
@@ -30,7 +30,7 @@ public class OooNewExploreCommand : Command
         var result = ExploreService.CreateFromCurrent(doc, session, plugin.Client, interactiveName: mode != RunMode.Scripted);
         if (!result.Ok)
         {
-            RhinoApp.WriteLine($"OOO explore failed: {result.Error}");
+            OooLog.Line($"OOO explore failed: {result.Error}");
             return Result.Nothing;
         }
 

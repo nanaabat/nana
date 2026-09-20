@@ -42,14 +42,14 @@ internal static class TimeMachineCommands
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: Connect first (OooConnect).");
+            OooLog.Line("OOO: Connect first (OooConnect).");
             return Result.Nothing;
         }
 
         if (!session.HistoryPreviewActive
             || string.IsNullOrEmpty(BranchService.ResolvePastEditBase(session, session.TimelineHead)))
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: {label} needs a past Seal/Moment first. "
                 + $"Hover or click-travel in History, then run {label} "
                 + "(aliases: StayOnMain / BranchMerge / BranchExplore / MakeBranch / Join).");
@@ -60,7 +60,7 @@ internal static class TimeMachineCommands
         var baseLabel = session.LandedRecordLabel
             ?? session.PastEditBaseLabel
             ?? BranchService.ShortRecordId(session.PastEditBaseRecordId ?? session.LandedRecordId ?? "");
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: {label} armed at \"{baseLabel}\". Edit now — that choice applies (no popup). "
             + "Esc/cancel path: tip append without branching.");
         return Result.Success;
