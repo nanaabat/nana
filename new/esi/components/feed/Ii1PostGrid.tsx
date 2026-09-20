@@ -9,7 +9,7 @@ type Props = {
   empty?: React.ReactNode;
   /** Owner-only view counts on grid cells. */
   showOwnerViews?: boolean;
-  /** Phone Mine Posts: mixed bento tiles. Desktop and other tabs stay 3-up squares. */
+  /** Mine Posts and Mine Vault: 3-col square cells. Engagement can grow a tile. */
   layout?: "squares" | "bento";
 };
 

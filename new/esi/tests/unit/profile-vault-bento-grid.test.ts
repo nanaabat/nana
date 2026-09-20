@@ -65,6 +65,10 @@ describe("Mine Vault 3-col bento", () => {
     expect(profile).toContain("ii1-pins__bento");
     expect(profile).not.toContain("packVaultMasonry");
     expect(profile).not.toContain("ii1-pins__twos");
+    expect(css).toMatch(/\.ii1-pins__bento \.ii1-vault-still \{[\s\S]*?aspect-ratio:\s*1/);
+    expect(profile).toContain("ii1-profile__grid-wrap--bleed");
+    expect(profile).not.toContain("Customize your pins");
+    expect(profile).not.toContain("Customize");
     expect(vaultBentoCellClass("hero")).toBe("ii1-vault-still ii1-vault-still--hero");
   });
 
