@@ -65,10 +65,13 @@ describe("phonePagerRootId / phonePagerTabIdFromPath", () => {
     expect(phoneTabShellHref("home")).toBe("/explore");
     expect(phoneTabShellHref("profile")).toBe("/explore?tab=mine");
     expect(phoneTabShellHref("messages")).toBe("/explore?tab=line");
-    expect(phoneTabShellHref("search")).toBe("/explore?tab=ours");
-    expect(phoneTabShellHref("explore")).toBe("/explore?tab=how");
+    expect(phoneTabShellHref("search")).toBe("/explore?tab=pine");
+    expect(phoneTabShellHref("explore")).toBe("/explore?tab=dine");
     expect(phonePagerTabIdFromSearch("?tab=line")).toBe("messages");
     expect(phonePagerTabIdFromSearch("tab=chronicle")).toBe("explore");
+    expect(phonePagerTabIdFromSearch("tab=pine")).toBe("search");
+    expect(phonePagerTabIdFromSearch("tab=dine")).toBe("explore");
+    expect(phonePagerTabIdFromSearch("tab=wine")).toBe("home");
     expect(phonePagerTabIdFromSearch("tab=ours")).toBe("search");
     expect(phonePagerTabIdFromSearch("tab=how")).toBe("explore");
     expect(phonePagerTabIdFromSearch("tab=here")).toBe("home");

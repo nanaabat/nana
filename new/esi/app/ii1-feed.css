@@ -4055,7 +4055,8 @@
 }
 
 .ii1-phone-tabs__item.is-active .ii1-phone-tabs__label {
-  color: var(--esi-text, var(--ii1-text));
+  opacity: 0;
+  color: var(--esi-accent, var(--ii1-accent));
 }
 
 .ii1-phone-tabs__icon svg {
@@ -4067,6 +4068,8 @@
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: 0.01em;
+  opacity: 1;
+  transition: opacity 0.12s ease;
 }
 
 .ii1-phone-tabs__avatar {
