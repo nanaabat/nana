@@ -89,7 +89,8 @@ describe("II.I phone Mine Posts bento grid", () => {
     expect(bento![0]).toContain("grid-auto-flow: dense");
     expect(bento![0]).toContain("--ii1-mine-bento-gutter: 0.4rem");
     expect(bento![0]).not.toContain("* 5 / 4");
-    expect(bento![0]).toContain("calc((100cqi - 2 * var(--ii1-mine-bento-gutter)) / 3)");
+    expect(bento![0]).toContain("grid-auto-rows: auto");
+    expect(css).toMatch(/\.ii1-post-grid--bento \.ii1-post-grid__cell \{[\s\S]*?aspect-ratio:\s*1/);
 
     expect(css).toMatch(
       /\.ii1-post-grid--bento \.ii1-post-grid__cell--hero \{[\s\S]*?grid-column:\s*span 2[\s\S]*?grid-row:\s*span 2/,
@@ -104,16 +105,25 @@ describe("II.I phone Mine Posts bento grid", () => {
     expect(css).toMatch(/\.ii1-post-grid__media \{[\s\S]*?object-fit:\s*cover/);
   });
 
-  it("pairs desktop Posts and Vault on the same bento language", () => {
+  it("pairs desktop Posts and Vault on the same square grid", () => {
     const css = read("app/ii1-feed.css");
+    const profile = read("components/feed/Ii1ProfileView.tsx");
     expect(css).toMatch(/\.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?--ii1-mine-bento-gutter:\s*0\.4rem/);
     expect(css).toMatch(/\.ii1-pins__bento \{[\s\S]*?--ii1-mine-bento-gutter:\s*0\.4rem/);
+    expect(css).toMatch(/\.ii1-post-grid--bento \.ii1-post-grid__cell \{[\s\S]*?aspect-ratio:\s*1/);
+    expect(css).toMatch(/\.ii1-pins__bento \.ii1-vault-still \{[\s\S]*?aspect-ratio:\s*1/);
     expect(css).toMatch(
       /\.ii1-post-grid--bento \.ii1-post-grid__cell \{[\s\S]*?border-radius:\s*0\.75rem/,
     );
     expect(css).toMatch(
       /\.ii1-pins__bento \.ii1-vault-still__media[\s\S]*?border-radius:\s*0\.75rem/,
     );
+    expect(css).toMatch(/\.ii1-profile--side \.ii1-profile__split--grid \{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(css).not.toMatch(/\.ii1-profile--side \.ii1-profile__tab--pin \{[\s\S]*?display:\s*none/);
+    expect(profile).toContain("ii1-profile__split--grid");
+    expect(profile).toContain("gridRoom");
+    expect(profile).not.toContain("Customize your pins");
+    expect(profile).not.toContain("ii1-pins__picker");
   });
 
   it("wires the Posts tab to bento and keeps other profile grids square", () => {
