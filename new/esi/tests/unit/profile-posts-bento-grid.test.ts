@@ -90,6 +90,7 @@ describe("II.I phone Mine Posts bento grid", () => {
     expect(phone![0]).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
     expect(phone![0]).toContain("grid-auto-flow: dense");
     expect(phone![0]).toContain("--ii1-post-bento-gutter: 0.4rem");
+    expect(phone![0]).toContain("* 5 / 4");
     expect(phone![0]).not.toMatch(/aspect-ratio:\s*1\s*;/);
 
     expect(css).toMatch(
@@ -108,7 +109,11 @@ describe("II.I phone Mine Posts bento grid", () => {
     expect(css).toMatch(
       /\.ii1-app--phone-preview \.ii1-profile--tight \.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?grid-template-columns:\s*repeat\(3/,
     );
+    expect(css).toMatch(
+      /\.ii1-app--phone-preview \.ii1-profile--tight \.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?\* 5 \/ 4/,
+    );
     expect(css).toMatch(/\.ii1-post-grid \{[\s\S]*?grid-template-columns:\s*repeat\(3,/);
+    expect(css).toMatch(/\.ii1-post-grid__media \{[\s\S]*?object-fit:\s*cover/);
   });
 
   it("wires the Posts tab to bento and keeps other profile grids square", () => {

@@ -39,10 +39,9 @@ import {
   yearsFromPulse,
 } from "@/lib/morpho/ii1-profile-data";
 import {
-  packVaultMasonry,
-  type VaultMasonryAspect,
-  type VaultMasonryCell,
-} from "@/lib/morpho/ii1-vault-masonry";
+  assignVaultBentoSizes,
+  vaultBentoCellClass,
+} from "@/lib/ii1/vault-bento-layout";
 import type { Ii1PinnedProject } from "@/lib/morpho/ii1-profile-chronicle";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
@@ -145,25 +144,13 @@ function ProfileTabIcon({ id }: { id: Tab }) {
         </svg>
       );
     case "pinned":
-      /* Vault: love grid */
+      /* Vault: 3-col love bento (wide + squares + tall), not a 2-up pair. */
       return (
-        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path
-            d="M7.2 10.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 7.2 5.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
-            fill="currentColor"
-          />
-          <path
-            d="M16.8 10.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 16.8 5.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
-            fill="currentColor"
-          />
-          <path
-            d="M7.2 19.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 7.2 14.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
-            fill="currentColor"
-          />
-          <path
-            d="M16.8 19.4s-2.4-1.5-2.4-3.2A1.9 1.9 0 0 1 16.8 14.4a1.9 1.9 0 0 1 2.4 1.8c0 1.7-2.4 3.2-2.4 3.2Z"
-            fill="currentColor"
-          />
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <rect x="2" y="2" width="12.9" height="6.2" rx="0.4" />
+          <rect x="16.1" y="2" width="5.9" height="6.2" rx="0.4" />
+          <rect x="2" y="9.4" width="5.9" height="12.6" rx="0.4" />
+          <rect x="9.1" y="9.4" width="12.9" height="12.6" rx="0.4" />
         </svg>
       );
     case "pulse":
@@ -1227,16 +1214,12 @@ export function Ii1ProfileView({
     const stillsOnly = Boolean(opts?.stillsOnly);
     const allowUnpin = Boolean(opts?.allowUnpin);
 
-    function aspectClass(aspect: VaultMasonryAspect): string {
-      return `ii1-vault-still--${aspect}`;
-    }
-
-    function renderVaultStill(pin: Ii1PinnedProject, cell: VaultMasonryCell) {
+    function renderVaultStill(pin: Ii1PinnedProject, sizeClass: string) {
       const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
       const showMakePublic =
         isOwner && pin.isFork && pin.visibility && pin.visibility !== "public";
       return (
-        <article key={pin.id} className={`ii1-vault-still ${aspectClass(cell.aspect)}`}>
+        <article key={pin.id} className={sizeClass}>
           <Link href={chronographHref} className="ii1-vault-still__media" aria-label={pin.name}>
             {pin.cover_preview_url ? (
               <VaultFaceMedia src={pin.cover_preview_url} kind={pin.cover_media_kind} />
@@ -1295,48 +1278,14 @@ export function Ii1ProfileView({
     }
 
     if (stillsOnly) {
-      const byId = new Map(pinRows.map((p) => [p.id, p]));
-      const blocks = packVaultMasonry(pinRows.map((p) => ({ id: p.id })));
+      const sizes = assignVaultBentoSizes(pinRows);
       return (
-        <div className="ii1-pins__masonry" aria-label="Vault pins">
-          {blocks.map((block, blockIdx) => {
-            if (block.kind === "line") {
-              return (
-                <div
-                  key={`line-${blockIdx}-${block.cells[0]?.id ?? blockIdx}`}
-                  className={`ii1-pins__line ii1-pins__line--${block.mode} ii1-pins__line--n${block.cells.length}`}
-                >
-                  {block.cells.map((cell) => {
-                    const pin = byId.get(cell.id);
-                    return pin ? renderVaultStill(pin, cell) : null;
-                  })}
-                </div>
-              );
-            }
-            const [left, right] = block.columns;
-            return (
-              <div
-                key={`twos-${blockIdx}-${left[0]?.id ?? right[0]?.id ?? blockIdx}`}
-                className="ii1-pins__twos"
-              >
-                <div className="ii1-pins__col">
-                  {left.map((cell) => {
-                    const pin = byId.get(cell.id);
-                    return pin ? renderVaultStill(pin, cell) : null;
-                  })}
-                </div>
-                <div className="ii1-pins__col">
-                  {right.map((cell) => {
-                    const pin = byId.get(cell.id);
-                    return pin ? renderVaultStill(pin, cell) : null;
-                  })}
-                </div>
-              </div>
-            );
-          })}
+        <div className="ii1-pins__bento" aria-label="Vault pins">
           {pinRows.length === 0 ? (
             <p className="ii1-profile__empty">{isOwner ? emptyOwner : emptyVisitor}</p>
-          ) : null}
+          ) : (
+            pinRows.map((pin, index) => renderVaultStill(pin, vaultBentoCellClass(sizes[index] ?? "sm")))
+          )}
         </div>
       );
     }
