@@ -1410,10 +1410,11 @@ export function Ii1ProfileView({
         tab === "tagged" ||
         tab === "forks" ||
         tab === "drafts" ||
-        tab === "saved"
+        tab === "saved" ||
+        tab === "pinned"
           ? gridWrapClass
-          : tab === "pinned" || tab === "process"
-            ? `ii1-profile__vault-wrap${gridBleed && tab === "pinned" ? " ii1-profile__grid-wrap--bleed" : ""}`
+          : tab === "process"
+            ? "ii1-profile__vault-wrap"
             : isSide
               ? "ii1-profile__ig"
               : "ii1-profile__stream"
