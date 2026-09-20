@@ -27,7 +27,16 @@ vi.mock("@/lib/ooo/entitlements", () => ({
     bundle_hint: null,
     source: "env",
   })),
+  getDeploymentCeilingModules: vi.fn(() => ({
+    modules: ["OOO-COMMIT-1", "OOO-MVP1B"],
+    ceiling_source: "default" as const,
+  })),
   isModuleEnabled: (ent: { modules: string[] }, id: string) => ent.modules.includes(id),
+}));
+
+vi.mock("@/lib/echo/device-lease", () => ({
+  readDeviceLeaseHeader: vi.fn(() => null),
+  lookupDeviceLease: vi.fn(async () => null),
 }));
 
 vi.mock("@/lib/billing/require-subscription", async () => {
@@ -40,11 +49,15 @@ vi.mock("@/lib/billing/require-subscription", async () => {
   };
 });
 
+import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { lookupDeviceLease, readDeviceLeaseHeader } from "@/lib/echo/device-lease";
 import { requireOooBetaAccessForDownload } from "@/lib/billing/require-ooo-beta-download";
 
 describe("requireOooBetaAccessForDownload", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(readDeviceLeaseHeader).mockReturnValue(null);
+    vi.mocked(lookupDeviceLease).mockResolvedValue(null);
   });
 
   it("rejects unsigned requests", async () => {
@@ -62,5 +75,59 @@ describe("requireOooBetaAccessForDownload", () => {
       expect(access.userId).toBe("user-1");
       expect(access.entitlements.modules).toContain("OOO-COMMIT-1");
     }
+  });
+
+  it("with leaseGrace allows download when subscription lookup throws", async () => {
+    vi.mocked(readDeviceLeaseHeader).mockReturnValue("lease-token-abcdefghijklmnopqrstuvwxyz");
+    vi.mocked(lookupDeviceLease).mockResolvedValue({
+      id: "lease-1",
+      user_id: "user-1",
+      user_email: "a@b.com",
+      host_profile: "tryesi",
+      device_id: "device-12345678",
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    vi.mocked(fetchUserSubscription).mockRejectedValueOnce(new Error("db timeout"));
+
+    const req = new Request("https://tryesi.com/api/rhino/download?version=8&format=zip", {
+      headers: { "x-echo-device-lease": "lease-token-abcdefghijklmnopqrstuvwxyz" },
+    });
+    const access = await requireOooBetaAccessForDownload(req, "user-1", "a@b.com", {
+      leaseGrace: true,
+    });
+    expect(access.ok).toBe(true);
+    if (access.ok) {
+      expect(access.leaseGrace).toBe(true);
+      expect(access.userId).toBe("user-1");
+    }
+  });
+
+  it("without leaseGrace still 503s when subscription lookup throws", async () => {
+    vi.mocked(fetchUserSubscription).mockRejectedValueOnce(new Error("db timeout"));
+    const req = new Request("https://tryesi.com/api/ooo/setup?download=auto");
+    const access = await requireOooBetaAccessForDownload(req, "user-1", "a@b.com");
+    expect(access.ok).toBe(false);
+    if (!access.ok) {
+      expect(access.response.status).toBe(503);
+      const body = await access.response.json();
+      expect(body.code).toBe("session_unavailable");
+    }
+  });
+
+  it("resolves user id from device lease when JWT user is missing", async () => {
+    vi.mocked(readDeviceLeaseHeader).mockReturnValue("lease-token-abcdefghijklmnopqrstuvwxyz");
+    vi.mocked(lookupDeviceLease).mockResolvedValue({
+      id: "lease-1",
+      user_id: "lease-user",
+      user_email: "lease@b.com",
+      host_profile: "tryesi",
+      device_id: "device-12345678",
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+
+    const req = new Request("https://tryesi.com/api/rhino/download?version=8&format=zip");
+    const access = await requireOooBetaAccessForDownload(req, null, null, { leaseGrace: true });
+    expect(access.ok).toBe(true);
+    if (access.ok) expect(access.userId).toBe("lease-user");
   });
 });
