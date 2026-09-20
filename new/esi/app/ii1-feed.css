@@ -2973,8 +2973,8 @@
   }
 
   /*
-   * Opaque status fill (no chrome, no glass). Photos / II.I / + stay below
-   * env(safe-area-inset-top). iOS frosts any toolbar parked in that strip.
+   * Opaque status fill for Search / Line / How / Mine. Home hides this so
+   * feed media can paint to the physical top under the clock.
    */
   .ii1-app:not(.ii1-app--phone-preview)::before {
     content: "";
@@ -2986,6 +2986,10 @@
     background: var(--esi-bg, var(--ii1-bg));
     z-index: 80;
     pointer-events: none;
+  }
+
+  .ii1-app[data-ii1-tab="home"]:not(.ii1-app--phone-preview)::before {
+    display: none;
   }
 
   .ii1-phone-top {
@@ -3014,6 +3018,33 @@
   .ii1-phone-top button,
   .ii1-phone-top .ii1-phone-top__actions,
   .ii1-phone-top .ii1-phone-top__brand {
+    pointer-events: auto;
+  }
+
+  /*
+   * Home: no full-width bar in the status-bar region. display:contents
+   * leaves only overlay icons on the media. Media starts at y=0.
+   */
+  .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) {
+    display: contents;
+    padding: 0;
+    background: none !important;
+    background-color: transparent !important;
+  }
+
+  .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) .ii1-phone-top__brand {
+    position: fixed;
+    top: max(0.35rem, env(safe-area-inset-top, 0px));
+    left: max(0.55rem, env(safe-area-inset-left, 0px));
+    z-index: 70;
+    pointer-events: auto;
+  }
+
+  .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) .ii1-phone-top__actions {
+    position: fixed;
+    top: max(0.35rem, env(safe-area-inset-top, 0px));
+    right: max(0.55rem, env(safe-area-inset-right, 0px));
+    z-index: 70;
     pointer-events: auto;
   }
 
@@ -3147,8 +3178,8 @@
   }
 
   /*
-   * Opaque page fill so iOS samples a solid status color. Top chrome sits
-   * below the status strip; no glass bar in the unsafe area.
+   * Opaque page fill so iOS samples a solid status color. Home media paints
+   * to y=0 under overlay icons. Search / Mine stay below the strip.
    */
   html:has(.ii1-app),
   html:has(.ii1-app) body,
@@ -3208,7 +3239,7 @@
   }
 
   .ii1-app[data-ii1-tab="home"] .ii1-app__body {
-    padding-top: calc(3.15rem + env(safe-area-inset-top, 0px));
+    padding-top: 0;
   }
 
   .ii1-app[data-ii1-tab="profile"] .ii1-app__body {
@@ -3218,6 +3249,7 @@
 
   .ii1-app[data-ii1-tab="home"] .ii1-phone-home,
   .ii1-app[data-ii1-tab="home"] .ii1-feed {
+    padding-top: 0;
     padding-bottom: calc(4.55rem + env(safe-area-inset-bottom, 0px));
   }
 
@@ -10052,6 +10084,77 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   gap: 1px;
   width: 100%;
   background: color-mix(in srgb, var(--esi-border-subtle, var(--ii1-border)) 55%, transparent);
+}
+
+/*
+ * Phone Mine Posts: 3-column scaffold with engagement-sized tiles
+ * (sm 1x1, wide 2x1, tall 1x2, hero 2x2). Gutters + rounded cells.
+ * Desktop 3-up squares stay on .ii1-post-grid without --bento.
+ */
+@media (max-width: 820px) {
+  .ii1-profile--tight .ii1-post-grid.ii1-post-grid--bento {
+    --ii1-post-bento-gutter: 0.4rem;
+    container-type: inline-size;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    grid-auto-rows: calc((100cqi - 2 * var(--ii1-post-bento-gutter)) / 3);
+    gap: var(--ii1-post-bento-gutter);
+    background: transparent;
+  }
+
+  .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 0;
+    border: none;
+    border-radius: 0.75rem;
+    background: var(--esi-surface, var(--ii1-elevated, var(--ii1-card)));
+  }
+
+  .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell--wide {
+    grid-column: span 2;
+  }
+
+  .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell--tall {
+    grid-row: span 2;
+  }
+
+  .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell--hero {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+.ii1-app--phone-preview .ii1-profile--tight .ii1-post-grid.ii1-post-grid--bento {
+  --ii1-post-bento-gutter: 0.4rem;
+  container-type: inline-size;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  grid-auto-rows: calc((100cqi - 2 * var(--ii1-post-bento-gutter)) / 3);
+  gap: var(--ii1-post-bento-gutter);
+  background: transparent;
+}
+
+.ii1-app--phone-preview .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 0;
+  border: none;
+  border-radius: 0.75rem;
+  background: var(--esi-surface, var(--ii1-elevated, var(--ii1-card)));
+}
+
+.ii1-app--phone-preview .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell--wide {
+  grid-column: span 2;
+}
+
+.ii1-app--phone-preview .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell--tall {
+  grid-row: span 2;
+}
+
+.ii1-app--phone-preview .ii1-profile--tight .ii1-post-grid--bento .ii1-post-grid__cell--hero {
+  grid-column: span 2;
+  grid-row: span 2;
 }
 
 .ii1-post-grid__cell {
