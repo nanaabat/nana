@@ -33,7 +33,7 @@ describe("search cross cell sizing", () => {
     expect(scrollShell![0]).not.toMatch(/position:\s*fixed/);
     expect(scrollShell![0]).not.toMatch(/inset:\s*0/);
 
-    // No Search-specific phone-tabs block: inherits global .ii1-phone-tabs fixed bottom:0.
+    // No Search-specific phone-tabs block: inherits global Instagram overlay dock.
     expect(css).not.toMatch(
       /\.ii1-app:has\(\.ii1-search\):not\(\.ii1-app--phone-preview\)\s+\.ii1-phone-tabs\s*\{/,
     );
@@ -43,7 +43,9 @@ describe("search cross cell sizing", () => {
     );
     expect(globalTabs?.[0]).toBeTruthy();
     expect(globalTabs![0]).toMatch(/position:\s*fixed\s*!important/);
-    expect(globalTabs![0]).toMatch(/bottom:\s*0\s*!important/);
+    expect(globalTabs![0]).toMatch(/left:\s*50%/);
+    expect(globalTabs![0]).not.toMatch(/is-compact/);
+    expect(globalTabs![0]).not.toMatch(/scale\(var\(--esi-vault-dock-scale\)\)/);
   });
 
   it("locks Search scroll inside the shell for home-screen PWA only", () => {

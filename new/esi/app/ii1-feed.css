@@ -1383,8 +1383,8 @@
   display: grid;
   width: 100%;
   height: 100%;
-  gap: 0.12rem;
-  background: var(--ii1-bg, var(--esi-bg));
+  gap: 0;
+  background: transparent;
 }
 
 .ii1-triptych--one {
@@ -1453,7 +1453,7 @@
 .ii1-triptych__pane {
   position: relative;
   border: none;
-  background: var(--ii1-surface, var(--esi-surface));
+  background: transparent;
   padding: 0;
   cursor: pointer;
   overflow: hidden;
@@ -1508,7 +1508,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--esi-bg, var(--ii1-bg));
+  background: transparent;
 }
 
 .ii1-triptych__media--contain,
@@ -2975,9 +2975,30 @@
   .ii1-phone-top {
     display: flex;
     flex-shrink: 0;
-    position: sticky;
+    position: fixed;
+    left: 0;
+    right: 0;
     top: 0;
-    z-index: 40;
+    z-index: 70;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 88%, transparent),
+      color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 28%, transparent) 62%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .ii1-phone-top a,
+  .ii1-phone-top button,
+  .ii1-phone-top .ii1-phone-top__actions,
+  .ii1-phone-top .ii1-phone-top__brand {
+    pointer-events: auto;
+  }
+
+  .ii1-app[data-ii1-tab="profile"] .ii1-phone-top,
+  .ii1-phone-top--profile {
+    background: var(--esi-bg, var(--ii1-bg));
   }
 
   .ii1-phone-top--profile {
@@ -3045,16 +3066,15 @@
   .ii1-phone-tabs {
     display: grid;
     position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100% !important;
-    max-width: 100%;
+    left: 50% !important;
+    right: auto !important;
+    bottom: max(0.45rem, env(safe-area-inset-bottom, 0px)) !important;
+    width: min(21.5rem, calc(100vw - 1.6rem)) !important;
+    max-width: 21.5rem;
     margin: 0;
     z-index: 80;
-    /* Stationary compositor lock: stay painted over nested scrollers. */
-    transform: translate3d(0, 0, 0) !important;
-    -webkit-transform: translate3d(0, 0, 0) !important;
+    transform: translate3d(-50%, 0, 0) !important;
+    -webkit-transform: translate3d(-50%, 0, 0) !important;
     isolation: isolate;
     contain: layout style;
     overscroll-behavior: none;
@@ -3077,9 +3097,23 @@
   .ii1-app__body {
     flex: 1 0 auto;
     padding: 0;
-    padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0;
     min-height: 0;
     overflow: visible;
+  }
+
+  .ii1-app[data-ii1-tab="home"] .ii1-app__body {
+    padding-top: 0;
+  }
+
+  .ii1-app[data-ii1-tab="profile"] .ii1-app__body {
+    padding-top: calc(3.15rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(4.55rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ii1-app[data-ii1-tab="home"] .ii1-phone-home,
+  .ii1-app[data-ii1-tab="home"] .ii1-feed {
+    padding-bottom: calc(4.55rem + env(safe-area-inset-bottom, 0px));
   }
 
   .ii1-profile {
@@ -3153,7 +3187,7 @@
     min-width: 0;
     min-height: 0;
     max-width: 100%;
-    padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(4.55rem + env(safe-area-inset-bottom, 0px));
   }
 
   /*
@@ -3848,52 +3882,79 @@
 
 .ii1-phone-tabs {
   grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  gap: 0;
-  padding: 0.35rem 0.4rem;
-  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--esi-border-subtle, var(--ii1-border));
+  align-items: end;
+  gap: 0.08rem;
+  padding: 0.28rem 0.32rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 14%, transparent);
+  border-radius: 1.25rem;
   /*
-   * Stationary phone tab bar (not a draggable dock):
-   * viewport-fixed edge chrome, own compositor layer, never sticky / document flow.
+   * Instagram overlay dock: compact pill, fixed, does not shrink on scroll.
    */
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
+  left: 50%;
+  right: auto;
+  bottom: max(0.45rem, env(safe-area-inset-bottom, 0px));
+  width: min(21.5rem, calc(100vw - 1.6rem));
+  max-width: 21.5rem;
   z-index: 80;
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(-50%, 0, 0);
+  -webkit-transform: translate3d(-50%, 0, 0);
   isolation: isolate;
   contain: layout style;
   overscroll-behavior: none;
   touch-action: manipulation;
-  /* Frosted surface like Line / Search docks so scroll underpaint does not flash through. */
-  background: color-mix(in srgb, var(--esi-rail, var(--ii1-bg)) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--esi-surface) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 1px color-mix(in srgb, var(--esi-text) 8%, transparent),
+    0 8px 24px color-mix(in srgb, var(--esi-text) 12%, transparent);
   color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-phone-tabs__item {
-  display: grid;
-  place-items: center;
-  height: 2.85rem;
-  color: var(--ii1-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08rem;
+  min-height: 2.65rem;
+  padding: 0.18rem 0.1rem 0.12rem;
+  color: var(--esi-text-muted, var(--ii1-muted));
   text-decoration: none;
-  border-radius: var(--ii1-radius-sm);
+  border-radius: 999px;
 }
 
 .ii1-phone-tabs__item.is-active {
-  color: var(--ii1-text);
-  background: color-mix(in srgb, var(--ii1-text) 10%, transparent);
+  color: var(--esi-text, var(--ii1-text));
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
+.ii1-phone-tabs__icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ii1-phone-tabs__icon svg {
+  display: block;
+}
+
+.ii1-phone-tabs__label {
+  font-size: 0.58rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
 }
 
 .ii1-phone-tabs__avatar {
   width: 1.55rem;
   height: 1.55rem;
-  border-radius: 0.4rem;
+  border-radius: 50%;
   object-fit: cover;
   display: block;
   border: 2px solid transparent;
@@ -3903,8 +3964,56 @@
   border-color: var(--esi-text, var(--ii1-text));
 }
 
+.ii1-phone-tabs__ours {
+  position: relative;
+  display: block;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.ii1-phone-tabs__ours svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ii1-phone-tabs__ours-face {
+  position: absolute;
+  width: 1.08rem;
+  height: 1.08rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--esi-surface, var(--ii1-bg));
+  background: var(--esi-surface, var(--ii1-bg));
+}
+
+.ii1-phone-tabs__ours-face:nth-child(1) {
+  left: 0.02rem;
+  top: 0.22rem;
+  z-index: 2;
+}
+
+.ii1-phone-tabs__ours-face:nth-child(2) {
+  right: 0.02rem;
+  top: 0.22rem;
+  z-index: 1;
+}
+
+.ii1-phone-tabs__ours-face:nth-child(3) {
+  left: 0.31rem;
+  bottom: 0.02rem;
+  z-index: 3;
+}
+
+.ii1-phone-tabs__ours-face:only-child {
+  inset: 0.08rem;
+  width: auto;
+  height: auto;
+}
+
 .ii1-phone-tabs__item--create {
-  color: var(--ii1-text);
+  color: var(--esi-text, var(--ii1-text));
 }
 
 .ii1-phone-tabs__item--create svg {
@@ -4162,6 +4271,22 @@ html.ii1-phone-pager-swiping body {
 
 .ii1-app--phone-preview .ii1-phone-top {
   display: flex;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 70;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 88%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.ii1-app--phone-preview .ii1-phone-top a,
+.ii1-app--phone-preview .ii1-phone-top button {
+  pointer-events: auto;
 }
 
 .ii1-app--phone-preview .ii1-phone-top--profile {
@@ -4188,14 +4313,14 @@ html.ii1-phone-pager-swiping body {
 .ii1-app--phone-preview .ii1-phone-tabs,
 .ii1-iphone__app .ii1-phone-tabs {
   position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 100% !important;
-  max-width: none;
+  left: 50% !important;
+  right: auto !important;
+  bottom: max(0.45rem, env(safe-area-inset-bottom, 0px)) !important;
+  width: min(21.5rem, calc(100% - 1.6rem)) !important;
+  max-width: 21.5rem;
   z-index: 80;
-  transform: none;
-  -webkit-transform: none;
+  transform: translate3d(-50%, 0, 0) !important;
+  -webkit-transform: translate3d(-50%, 0, 0) !important;
 }
 
 .ii1-app--phone-preview .ii1-app__body,
@@ -4203,8 +4328,15 @@ html.ii1-phone-pager-swiping body {
   min-height: 0;
   overflow-x: clip;
   overflow-y: auto;
-  padding-bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0;
   -webkit-overflow-scrolling: touch;
+}
+
+.ii1-app--phone-preview[data-ii1-tab="home"] .ii1-phone-home,
+.ii1-app--phone-preview[data-ii1-tab="home"] .ii1-feed,
+.ii1-iphone__app .ii1-app[data-ii1-tab="home"] .ii1-phone-home,
+.ii1-iphone__app .ii1-app[data-ii1-tab="home"] .ii1-feed {
+  padding-bottom: 4.55rem;
 }
 
 .ii1-app--phone-preview .ii1-phone-pager-stage,
@@ -7269,18 +7401,33 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   gap: 0.75rem;
 }
 
+.ii1-phone-home {
+  position: relative;
+  min-width: 0;
+}
+
 .ii1-phone-home__vaults {
-  padding: 0.35rem 0.65rem 0.85rem;
+  padding: 0;
 }
 
 .ii1-phone-home__chips {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  padding: 0.55rem 0.85rem 0.35rem;
+  padding: calc(2.65rem + env(safe-area-inset-top, 0px)) 0.85rem 0.45rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 25;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--esi-bg, var(--ii1-bg)) 72%, transparent),
+    transparent
+  );
 }
 
 .ii1-phone-home__chips::-webkit-scrollbar {
@@ -7351,6 +7498,7 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   border-radius: 1.05rem;
   overflow: hidden;
   background: color-mix(in srgb, var(--ii1-text, var(--esi-text)) 8%, transparent);
+  cursor: pointer;
 }
 
 .ii1-phone-home__pill--h1 .ii1-phone-home__pill-cover {
@@ -7370,7 +7518,8 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 
 .ii1-phone-home__pill-cover img,
 .ii1-phone-home__pill-cover video,
-.ii1-phone-home__pill-media {
+.ii1-phone-home__pill-media,
+.ii1-phone-home__pill-cover .esi-vault-face-media__empty {
   width: 100%;
   height: 100%;
   min-height: inherit;
@@ -19814,7 +19963,7 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: 0.35rem 0.75rem 1.25rem;
+  padding: calc(4.1rem + env(safe-area-inset-top, 0px)) 0.75rem 1.25rem;
   min-width: 0;
 }
 .ii1-phone-home-pulse__years {

@@ -41,7 +41,7 @@ describe("shouldHardNavIi1PhoneTab", () => {
 });
 
 describe("phonePagerRootId / phonePagerTabIdFromPath", () => {
-  it("classifies Chronicle /explore/discover as explore, not Ladder home", () => {
+  it("classifies How /explore/discover as explore, not Here home", () => {
     expect(phonePagerRootId("/explore")).toBe("home");
     expect(phonePagerRootId("/explore/discover")).toBe("explore");
     expect(phonePagerRootId("/explore/discover/")).toBe("explore");
@@ -63,12 +63,16 @@ describe("phonePagerRootId / phonePagerTabIdFromPath", () => {
 
   it("uses Line-style shell hrefs (/explore?tab=) for dock taps", () => {
     expect(phoneTabShellHref("home")).toBe("/explore");
-    expect(phoneTabShellHref("profile")).toBe("/explore?tab=profile");
+    expect(phoneTabShellHref("profile")).toBe("/explore?tab=mine");
     expect(phoneTabShellHref("messages")).toBe("/explore?tab=line");
-    expect(phoneTabShellHref("search")).toBe("/explore?tab=search");
-    expect(phoneTabShellHref("explore")).toBe("/explore?tab=chronicle");
+    expect(phoneTabShellHref("search")).toBe("/explore?tab=ours");
+    expect(phoneTabShellHref("explore")).toBe("/explore?tab=how");
     expect(phonePagerTabIdFromSearch("?tab=line")).toBe("messages");
     expect(phonePagerTabIdFromSearch("tab=chronicle")).toBe("explore");
+    expect(phonePagerTabIdFromSearch("tab=ours")).toBe("search");
+    expect(phonePagerTabIdFromSearch("tab=how")).toBe("explore");
+    expect(phonePagerTabIdFromSearch("tab=mine")).toBe("profile");
+    expect(phonePagerTabIdFromSearch("tab=search")).toBe("search");
   });
 });
 
@@ -130,7 +134,7 @@ describe("II.I phone tab shell", () => {
     const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
     expect(css).not.toContain(".ii1-phone-tabs--locked");
     expect(css).toMatch(/\.ii1-phone-tabs\s*\{[^}]*position:\s*fixed/);
-    expect(css).toMatch(/\.ii1-phone-tabs\s*\{[^}]*translate3d\(0,\s*0,\s*0\)/);
+    expect(css).toMatch(/\.ii1-phone-tabs\s*\{[^}]*translate3d\(-50%,\s*0,\s*0\)/);
   });
 
   it("switches tabs like Line dock: /explore?tab= only, no path hops", () => {
