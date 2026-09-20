@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using Eto.Drawing;
 using Eto.Forms;
 
@@ -8,6 +7,8 @@ namespace Ooo.Rhino;
 /// <summary>
 /// Esi workspace tokens mirrored into Rhino Eto (see new/esi app/globals.css).
 /// Soft card / chip radii match Pinterest cards + Cursor sidebar pills.
+/// Dood Chronicle always uses the light tokens so first-open stays readable
+/// (Rhino dark command-prompt chroma used to flip the whole panel into a void).
 /// </summary>
 internal static class EsiPanelTheme
 {
@@ -44,7 +45,8 @@ internal static class EsiPanelTheme
     public static readonly Color LightHereFg = Color.FromArgb(12, 40, 96);
     public static readonly Color LightSealRowBg = Color.FromArgb(236, 238, 244);
 
-    public static bool IsLight { get; private set; }
+    /// <summary>Chronicle is light-locked so Rhino dark chrome never voids the panel.</summary>
+    public static bool IsLight { get; private set; } = true;
 
     public static Color Bg => IsLight ? LightBg : DarkBg;
     public static Color Surface => IsLight ? LightSurface : DarkSurface;
@@ -71,7 +73,7 @@ internal static class EsiPanelTheme
         {
             button.TextColor = Text;
         }
-        SoftNative.Apply(button, ChipRadius, Accent);
+        SoftNative.Apply(button, ChipRadius);
     }
 
     /// <summary>Quiet control. Never competes with the one filled action.</summary>
@@ -110,7 +112,7 @@ internal static class EsiPanelTheme
         {
             button.TextColor = Text;
         }
-        SoftNative.Apply(button, ChipRadius, on ? Accent : Surface);
+        SoftNative.Apply(button, ChipRadius);
     }
 
     public static void StyleField(TextBox textBox)
@@ -125,7 +127,7 @@ internal static class EsiPanelTheme
         {
             // ignore
         }
-        SoftNative.Apply(textBox, ChipRadius, Surface);
+        SoftNative.Apply(textBox, ChipRadius);
     }
 
     public static void StyleDrop(DropDown drop)
@@ -140,21 +142,14 @@ internal static class EsiPanelTheme
         {
             // ignore
         }
-        SoftNative.Apply(drop, ChipRadius, Surface);
+        SoftNative.Apply(drop, ChipRadius);
     }
 
     public static void RefreshFromRhinoAppearance()
     {
-        try
-        {
-            var c = global::Rhino.ApplicationSettings.AppearanceSettings.CommandPromptBackgroundColor;
-            var lum = (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
-            IsLight = lum > 0.55;
-        }
-        catch
-        {
-            IsLight = false;
-        }
+        // Light Chronicle only. Matching Rhino's dark command prompt made SoftNative
+        // + dark Surface read as a black hole on first open.
+        IsLight = true;
     }
 
     public static void ApplyTo(Control root)
@@ -195,7 +190,7 @@ internal static class EsiPanelTheme
         if (root is Button button)
         {
             button.TextColor = Text;
-            SoftNative.Apply(button, ChipRadius, Surface);
+            SoftNative.Apply(button, ChipRadius);
         }
         if (root is TextBox textBox)
             StyleField(textBox);
@@ -203,7 +198,7 @@ internal static class EsiPanelTheme
         {
             grid.BackgroundColor = Surface;
             grid.Border = BorderType.None;
-            SoftNative.Apply(grid, ChipRadius, Surface);
+            SoftNative.Apply(grid, ChipRadius);
         }
         if (root is DropDown drop)
             StyleDrop(drop);

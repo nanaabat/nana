@@ -117,11 +117,10 @@ internal static class DoodUpdateService
     public static async Task<ProbeResult> ProbeAsync(CancellationToken ct = default)
     {
         var local = InstalledVersion;
-        string? remote = null;
 
-        // Prefer public Rhino setup version (matches published .rhp marker).
-        remote = await FetchRemoteMarkerAsync("/api/rhino/setup/version", ct).ConfigureAwait(false)
-                 ?? await FetchRemoteMarkerAsync("/api/ooo/setup/version", ct).ConfigureAwait(false);
+        // Prefer the newer of setup version + plugin_marker (either may lead briefly).
+        var remote = await FetchRemoteAdvertisedAsync("/api/rhino/setup/version", ct).ConfigureAwait(false)
+                     ?? await FetchRemoteAdvertisedAsync("/api/ooo/setup/version", ct).ConfigureAwait(false);
 
         // Local staged build (dev / copied ~/.esi) can be ahead of ESI publish.
         var staged = FindNewerLocalBundle(local);
@@ -159,17 +158,21 @@ internal static class DoodUpdateService
         var probe = await ProbeAsync(ct).ConfigureAwait(false);
         if (!probe.UpdateAvailable || string.IsNullOrWhiteSpace(probe.RemoteVersion))
         {
+            var remoteHint = string.IsNullOrWhiteSpace(probe.RemoteVersion)
+                ? "Esi did not advertise a newer build yet."
+                : $"Esi reports v{probe.RemoteVersion}.";
             return new UpdateResult
             {
                 Ok = true,
                 AlreadyCurrent = true,
-                Message = $"Dood is current (v{InstalledVersion}).",
+                Message = $"Dood is current (v{InstalledVersion}). {remoteHint}",
             };
         }
 
+        var targetVersion = probe.RemoteVersion!;
         var stageRoot = StagingDirectory();
         Directory.CreateDirectory(stageRoot);
-        var bundleDir = Path.Combine(stageRoot, probe.RemoteVersion!);
+        var bundleDir = Path.Combine(stageRoot, targetVersion);
         try
         {
             if (Directory.Exists(bundleDir))
@@ -189,7 +192,7 @@ internal static class DoodUpdateService
         }
         else
         {
-            var download = await DownloadBundleAsync(bundleDir, ct).ConfigureAwait(false);
+            var download = await DownloadBundleAsync(bundleDir, targetVersion, ct).ConfigureAwait(false);
             if (!download.Ok)
                 return download;
         }
@@ -202,6 +205,20 @@ internal static class DoodUpdateService
             {
                 Ok = false,
                 Message = "Update package incomplete (missing Ooo.Rhino.rhp or Ooo.Client.dll).",
+            };
+        }
+
+        // Refuse to install a stale zip that still carries an older UTF-16 marker.
+        var packageMarker = ReadMarkerVersion(rhp);
+        if (string.IsNullOrWhiteSpace(packageMarker)
+            || !IsNewer(packageMarker!, InstalledVersion))
+        {
+            return new UpdateResult
+            {
+                Ok = false,
+                Message =
+                    $"Published package is stale (zip marker v{packageMarker ?? "unknown"}, "
+                    + $"want > v{InstalledVersion}). Wait for rhino-beta rebuild, then run du again.",
             };
         }
 
@@ -221,35 +238,38 @@ internal static class DoodUpdateService
 
         if (copiedLive)
         {
-            SetBubble(null, $"Dood v{probe.RemoteVersion} installed · restart Rhino to load it");
+            SetBubble(null, $"Dood v{packageMarker} installed · restart Rhino to load it");
             return new UpdateResult
             {
                 Ok = true,
                 Message =
-                    $"Dood v{probe.RemoteVersion} installed. Restart Rhino to load it "
+                    $"Dood v{packageMarker} installed. Restart Rhino to load it "
                     + "(type Exit, then reopen).",
                 NeedsRestart = true,
-                Version = probe.RemoteVersion,
+                Version = packageMarker,
             };
         }
 
         // Locked by this Rhino process: finish after exit.
         ScheduleReplaceAfterExit(bundleDir, installDir);
         SetBubble(
-            probe.RemoteVersion,
-            $"Dood v{probe.RemoteVersion} ready · close Rhino to finish update");
+            packageMarker,
+            $"Dood v{packageMarker} ready · close Rhino to finish update");
         return new UpdateResult
         {
             Ok = true,
             Message =
-                $"Dood v{probe.RemoteVersion} downloaded. Close Rhino to finish the update "
+                $"Dood v{packageMarker} downloaded. Close Rhino to finish the update "
                 + "(files are locked while this session is open).",
             NeedsRestart = true,
-            Version = probe.RemoteVersion,
+            Version = packageMarker,
         };
     }
 
-    static async Task<string?> FetchRemoteMarkerAsync(string path, CancellationToken ct)
+    /// <summary>
+    /// Newest of <c>version</c> and <c>plugin_marker_version</c> from a setup/version JSON.
+    /// </summary>
+    static async Task<string?> FetchRemoteAdvertisedAsync(string path, CancellationToken ct)
     {
         var appUrl = EsiPlatformClient.AppUrl?.TrimEnd('/');
         if (string.IsNullOrWhiteSpace(appUrl)) return null;
@@ -258,13 +278,18 @@ internal static class DoodUpdateService
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             var json = await http.GetStringAsync(appUrl + path).ConfigureAwait(false);
             using var doc = JsonDocument.Parse(json);
+            string? marker = null;
+            string? version = null;
             if (doc.RootElement.TryGetProperty("plugin_marker_version", out var m))
-            {
-                var marker = m.GetString();
-                if (!string.IsNullOrWhiteSpace(marker)) return marker!.Trim();
-            }
+                marker = m.GetString()?.Trim();
             if (doc.RootElement.TryGetProperty("version", out var v))
-                return v.GetString()?.Trim();
+                version = v.GetString()?.Trim();
+
+            if (string.IsNullOrWhiteSpace(marker) && string.IsNullOrWhiteSpace(version))
+                return null;
+            if (string.IsNullOrWhiteSpace(marker)) return version;
+            if (string.IsNullOrWhiteSpace(version)) return marker;
+            return IsNewer(marker!, version!) ? marker : version;
         }
         catch
         {
@@ -273,7 +298,10 @@ internal static class DoodUpdateService
         return null;
     }
 
-    static async Task<UpdateResult> DownloadBundleAsync(string bundleDir, CancellationToken ct)
+    static async Task<UpdateResult> DownloadBundleAsync(
+        string bundleDir,
+        string targetVersion,
+        CancellationToken ct)
     {
         var appUrl = EsiPlatformClient.AppUrl?.TrimEnd('/');
         if (string.IsNullOrWhiteSpace(appUrl))
@@ -296,7 +324,9 @@ internal static class DoodUpdateService
 
         var major = RhinoApp.ExeVersion;
         if (major < 7) major = 8;
-        var url = $"{appUrl}/api/rhino/download?version={major}&format=zip&_v={Uri.EscapeDataString(InstalledVersion)}";
+        // Bust caches with the *target* version so a fresh rhino-beta publish is fetched.
+        var bust = Uri.EscapeDataString(targetVersion) + "&_t=" + DateTime.UtcNow.Ticks;
+        var url = $"{appUrl}/api/rhino/download?version={major}&format=zip&_v={bust}";
 
         try
         {
