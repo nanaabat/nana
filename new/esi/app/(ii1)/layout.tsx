@@ -25,8 +25,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  /* Transparent so Safari/Chrome do not paint a frosted status strip over the feed. */
-  themeColor: "transparent",
+  /*
+   * 8-digit hex, not the keyword "transparent". Browsers ignore invalid
+   * theme-color values and fall back to a white/frosted status wash.
+   */
+  themeColor: "#00000000",
 };
 
 /**
