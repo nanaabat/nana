@@ -89,7 +89,7 @@ internal static class AutoSealService
             if (s.HumanOptIn) return;
             s.Enabled = false;
             SaveUnlocked(s);
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: AutoSeal was on without human On - turned off (Law 4.9). Pick On to enable.");
         }
     }
@@ -118,7 +118,7 @@ internal static class AutoSealService
         }
         EnsureTimer();
         Reschedule();
-        RhinoApp.WriteLine($"OOO: AutoSeal on - every {FormatInterval(next.IntervalMinutes)} · {StatusLine()}");
+        OooLog.Line($"OOO: AutoSeal on - every {FormatInterval(next.IntervalMinutes)} · {StatusLine()}");
         return next;
     }
 
@@ -135,7 +135,7 @@ internal static class AutoSealService
         }
         StopTimer();
         EnsureTimer();
-        RhinoApp.WriteLine("OOO: AutoSeal off.");
+        OooLog.Line("OOO: AutoSeal off.");
         return next;
     }
 
@@ -154,7 +154,7 @@ internal static class AutoSealService
         }
         if (next.Enabled)
             Reschedule();
-        RhinoApp.WriteLine($"OOO: AutoSeal interval = {FormatInterval(next.IntervalMinutes)}");
+        OooLog.Line($"OOO: AutoSeal interval = {FormatInterval(next.IntervalMinutes)}");
         return next;
     }
 
@@ -168,7 +168,7 @@ internal static class AutoSealService
             SaveUnlocked(s);
             next = Clone(s);
         }
-        RhinoApp.WriteLine($"OOO: AutoSeal name prefix = \"{next.NamePrefix}\"");
+        OooLog.Line($"OOO: AutoSeal name prefix = \"{next.NamePrefix}\"");
         return next;
     }
 
@@ -296,7 +296,7 @@ internal static class AutoSealService
         }
 
         if (!quiet)
-            RhinoApp.WriteLine($"OOO: AutoSeal \"{name}\" @ {tip}");
+            OooLog.Line($"OOO: AutoSeal \"{name}\" @ {tip}");
         return true;
     }
 

@@ -16,21 +16,21 @@ public class OooTraceFlipCommand : Command
     {
         if (!TraceService.EnsureEnabled(out var gate))
         {
-            RhinoApp.WriteLine($"OOO: {gate}");
+            OooLog.Line($"OOO: {gate}");
             return Result.Nothing;
         }
 
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            RhinoApp.WriteLine("OOO: client not ready.");
+            OooLog.Line("OOO: client not ready.");
             return Result.Failure;
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine("OOO: run OooConnect first.");
+            OooLog.Line("OOO: run OooConnect first.");
             return Result.Nothing;
         }
 
@@ -57,11 +57,11 @@ public class OooTraceFlipCommand : Command
         var stack = TraceService.Flip(plugin.Client, session, doc, delta, out var error);
         if (stack == null)
         {
-            RhinoApp.WriteLine($"OOO TraceFlip: {error}");
+            OooLog.Line($"OOO TraceFlip: {error}");
             return Result.Failure;
         }
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             delta < 0
                 ? "OOO TraceFlip: older page is focus. Pages below stay dim."
                 : "OOO TraceFlip: newer page is focus.");

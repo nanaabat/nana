@@ -106,7 +106,7 @@ internal static class OfflineGapGuards
             "OOO: this .3dm looks cloud-synced (OneDrive/Dropbox/Google Drive). "
             + "File sync is not OOO memory sync - teammates will not get History from the cloud file alone. "
             + "Use OooConnect + Core/Esi sync.";
-        RhinoApp.WriteLine(msg);
+        OooLog.Line(msg);
         EsiPlatformClient.EmitFireAndForget("offline.cloud_path_warn", new Dictionary<string, object>
         {
             ["path_hint"] = Path.GetFileName(path),
@@ -138,7 +138,7 @@ internal static class OfflineGapGuards
                            || !Directory.EnumerateFiles(remapDir).Any();
         if (!freshProfile) return;
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             "OOO: this Windows profile has no local OOO cache. "
             + "History comes from Core/Esi after OooConnect (expected on a new laptop/user).");
         EsiPlatformClient.EmitFireAndForget("offline.appdata_fresh_profile", new Dictionary<string, object>
@@ -189,7 +189,7 @@ internal static class OfflineGapGuards
         if (OfflineQueueStatus.LooksLikeRevoked(error))
         {
             DocumentSession.PauseAllAccess("access revoked");
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: vault access revoked or forbidden. Capture paused. "
                 + "Re-run Dood / check invite, then OooConnect.");
             EsiPlatformClient.EmitFireAndForget("offline.access_revoked", new Dictionary<string, object>
@@ -214,7 +214,7 @@ internal static class OfflineGapGuards
             {
                 if (OrphanFlushPaused.TryAdd(vaultId, 1))
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         $"OOO: paused offline queue for {BranchService.ShortVaultId(vaultId)} "
                         + "(not the connected sheet; Core rejected sync). "
                         + "History Clear queue removes it, or OooVaults that vault to resume.");
@@ -233,7 +233,7 @@ internal static class OfflineGapGuards
             if (last == 0 || new TimeSpan(nowTicks - last) >= TimeSpan.FromSeconds(45))
             {
                 Interlocked.Exchange(ref _orphanQueueWarnedUtcTicks, nowTicks);
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO: cannot sync queued vault {BranchService.ShortVaultId(vaultId)} "
                     + "(session is OK; this queue is not the connected sheet). "
                     + "Clear queue or OooVaults that vault.");
@@ -254,7 +254,7 @@ internal static class OfflineGapGuards
         {
             Interlocked.Exchange(ref _authStuckWarnedUtcTicks, stuckNow);
             Interlocked.Exchange(ref _authStuckWarned, 1);
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: queue cannot flush - auth expired. Run OooConnect (or Retry sync), "
                 + "or re-run Dood from Esi -> /dood if that fails.");
         }
@@ -285,7 +285,7 @@ internal static class OfflineGapGuards
         {
             ["vault_id"] = vaultId ?? "*",
         });
-        RhinoApp.WriteLine("OOO: cleared local capture journal + Esi outbox for this vault.");
+        OooLog.Line("OOO: cleared local capture journal + Esi outbox for this vault.");
     }
 
     public static void AlertCorruptOrDiskIfNeeded()
@@ -293,7 +293,7 @@ internal static class OfflineGapGuards
         if (CaptureJournal.CorruptLinesSkipped > 0
             && System.Threading.Interlocked.Exchange(ref _corruptAlerted, 1) == 0)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: skipped {CaptureJournal.CorruptLinesSkipped} corrupt queue line(s)"
                 + (string.IsNullOrEmpty(CaptureJournal.LastCorruptPath)
                     ? "."
@@ -307,7 +307,7 @@ internal static class OfflineGapGuards
         if (CaptureJournal.DiskFullSignals > 0
             && System.Threading.Interlocked.Exchange(ref _diskAlerted, 1) == 0)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: could not write offline queue (disk full or AppData cleaned?). "
                 + "Free space under %LOCALAPPDATA%\\Ooo or recover History from Core via OooConnect.");
             EsiPlatformClient.EmitFireAndForget("offline.disk_full", new Dictionary<string, object>
@@ -337,7 +337,7 @@ internal static class OfflineGapGuards
         }
         catch (IOException)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: another Rhino instance already has this vault file connected on this machine. "
                 + "Close the other session or disconnect there first (MEMORY #2).");
             EsiPlatformClient.EmitFireAndForget("offline.second_instance_blocked", new Dictionary<string, object>
@@ -382,14 +382,14 @@ internal static class OfflineGapGuards
         var pending = CaptureJournal.PendingCount(session.ProjectId);
         if (pending > 0)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO Mist: flushing {pending} offline record(s) before live resync.");
             CaptureJournalFlushService.RequestFlush("live_mutator_return");
         }
 
         if (string.IsNullOrEmpty(session.MistLiveSessionId))
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO Mist: live session closed while offline - durable History kept; rejoin when ready.");
             return;
         }

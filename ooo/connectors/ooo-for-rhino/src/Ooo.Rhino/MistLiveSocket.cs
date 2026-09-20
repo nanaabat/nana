@@ -98,7 +98,7 @@ internal static class MistLiveSocket
             if (string.IsNullOrEmpty(session.MistLiveSessionId))
             {
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO Mist: live session closed — load durable head and rejoin when ready.")));
                 return;
             }
@@ -154,7 +154,7 @@ internal static class MistLiveSocket
         catch (Exception ex)
         {
             RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO Mist: WebSocket connect failed ({ex.Message}); retrying from seq {session.MistLiveLastSeq}.")));
             return false;
         }
@@ -164,7 +164,7 @@ internal static class MistLiveSocket
 
         RhinoApp.InvokeOnUiThread(new Action(() =>
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO Mist: live WebSocket connected (since seq {session.MistLiveLastSeq}).");
             if (session.MistLiveIsMutator)
                 OfflineGapGuards.OnLiveMutatorReturn(client, session);
@@ -201,7 +201,7 @@ internal static class MistLiveSocket
         catch (Exception ex)
         {
             RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine($"OOO Mist: WebSocket ended ({ex.Message}); will resync.")));
+                OooLog.Line($"OOO Mist: WebSocket ended ({ex.Message}); will resync.")));
             return false;
         }
         finally
@@ -235,7 +235,7 @@ internal static class MistLiveSocket
                 if (string.Equals(type, "ejected", StringComparison.OrdinalIgnoreCase))
                 {
                     RhinoApp.InvokeOnUiThread(new Action(() =>
-                        RhinoApp.WriteLine("OOO Mist: a peer was ejected from this canvas.")));
+                        OooLog.Line("OOO Mist: a peer was ejected from this canvas.")));
                     return;
                 }
                 if (!string.Equals(type, "ops", StringComparison.OrdinalIgnoreCase))
@@ -263,13 +263,13 @@ internal static class MistLiveSocket
                     client);
                 session.MistLiveLastSeq = Math.Max(session.MistLiveLastSeq, fresh.Max(o => o.Seq));
                 if (applied > 0)
-                    RhinoApp.WriteLine($"OOO Mist: WS applied {applied}/{fresh.Length} op(s) - seq {session.MistLiveLastSeq}");
+                    OooLog.Line($"OOO Mist: WS applied {applied}/{fresh.Length} op(s) - seq {session.MistLiveLastSeq}");
             }));
         }
         catch (Exception ex)
         {
             RhinoApp.InvokeOnUiThread(new Action(() =>
-                RhinoApp.WriteLine($"OOO Mist: WS frame error ({ex.Message})")));
+                OooLog.Line($"OOO Mist: WS frame error ({ex.Message})")));
         }
     }
 

@@ -65,13 +65,13 @@ public static class MistCollabService
         // Bookkeep + refresh History only; user Lands via History when they choose.
         if (!string.Equals(session.TimelineId, TimelineFamily.RootTimelineId, StringComparison.Ordinal))
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO Mist: main tip advanced to {BranchService.ShortRecordId(headRecordId)}. "
                 + "On a branch - Return to main / Land when ready (geometry unchanged).");
             return;
         }
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO Mist: main tip advanced to {BranchService.ShortRecordId(headRecordId)}. "
             + "Geometry unchanged - Land in History when you want that moment.");
         try
@@ -95,7 +95,7 @@ public static class MistCollabService
             var msg = JoinOpenDocument(client, session, doc, preferMutator: MistVaultRoles.CanLiveMutate(session.ProjectId));
             if (msg.IndexOf("No open", StringComparison.OrdinalIgnoreCase) >= 0)
                 return;
-            RhinoApp.WriteLine($"OOO Mist: {msg}");
+            OooLog.Line($"OOO Mist: {msg}");
             MistComposition.PullComposition(client, session);
         }
         catch
@@ -125,7 +125,7 @@ public static class MistCollabService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO Mist: vault tip soft-failed ({ex.Message})");
+            OooLog.Line($"OOO Mist: vault tip soft-failed ({ex.Message})");
         }
     }
 
@@ -642,7 +642,7 @@ public static class MistCollabService
                 || !string.Equals(open.SessionId, session.MistLiveSessionId, StringComparison.Ordinal))
             {
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO Mist: live session gone — durable head remains; rejoin when ready.")));
                 return;
             }
@@ -665,7 +665,7 @@ public static class MistCollabService
                         doc, session, ops, observeTint: !session.MistLiveIsMutator, client);
                 }
                 session.MistLiveLastSeq = ops.Max(o => o.Seq);
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO Mist: resynced {ops.Length} op(s) to seq {session.MistLiveLastSeq}");
             }));
         }
@@ -848,7 +848,7 @@ public static class MistCollabService
         session.MistLiveDocumentId = null;
         session.MistLiveLastSeq = 0;
         session.MistLiveIsMutator = false;
-        RhinoApp.WriteLine($"OOO Mist: left live ({reason})");
+        OooLog.Line($"OOO Mist: left live ({reason})");
     }
 
     private static void Emit(

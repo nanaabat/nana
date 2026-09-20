@@ -23,7 +23,7 @@ internal static class MergeConflictResolver
         if (!interactive)
             return MergeConflictChoice.KeepBranch;
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO marriage conflict — geometry on {ShortNode(nodeId)}: "
             + $"branch shape {ShortHash(currentHash)} vs parent expected {ShortHash(expectedOldHash)}.");
 
@@ -38,7 +38,7 @@ internal static class MergeConflictResolver
         if (!interactive)
             return MergeConflictChoice.KeepBranch;
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO marriage conflict — appearance on {ShortNode(nodeId)}.{property}: "
             + "branch and parent future disagree.");
 

@@ -172,7 +172,7 @@ public static class MergeBackService
             }
         }
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             wasKnife
                 ? $"OOO Zip: knifed sheet married into {parentName} — {branchOnly} moment(s), soft link cleared."
                 : $"OOO: married \"{childName}\" into {parentName} — {branchOnly} moment(s), head "
@@ -209,7 +209,7 @@ public static class MergeBackService
         IReadOnlyList<string> ancestors)
     {
         var childName = BranchService.DisplayLabel(projectId, childTimeline);
-        RhinoApp.WriteLine($"OOO marriage — fold \"{childName}\" into which parent line?");
+        OooLog.Line($"OOO marriage — fold \"{childName}\" into which parent line?");
 
         var options = new List<(string Key, string Timeline)>();
         for (var i = 0; i < ancestors.Count; i++)
@@ -217,7 +217,7 @@ public static class MergeBackService
             var label = BranchService.DisplayLabel(projectId, ancestors[i]);
             var key = $"Into{options.Count + 1}";
             options.Add((key, ancestors[i]));
-            RhinoApp.WriteLine($"  {options.Count}) {label}");
+            OooLog.Line($"  {options.Count}) {label}");
         }
 
         var go = new GetOption();

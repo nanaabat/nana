@@ -20,7 +20,7 @@ public class OooHistoryGoCommand : Command
         Panels.OpenPanel(HistoryPanel.PanelId);
         if (!HistoryPanelHost.EnterSwitcher(doc))
         {
-            RhinoApp.WriteLine("OOO: open History panel, then S/M · ↑↓ · Enter.");
+            OooLog.Line("OOO: open History panel, then S/M · ↑↓ · Enter.");
             return Result.Nothing;
         }
         return Result.Success;
