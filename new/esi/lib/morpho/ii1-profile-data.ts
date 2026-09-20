@@ -90,6 +90,11 @@ export function projectsToPins(
       openExactReady: Boolean(p.openExactReady),
       cover_preview_url: p.cover_preview_url ?? null,
       cover_media_kind: p.cover_media_kind === "video" ? "video" : p.cover_media_kind === "image" ? "image" : null,
+      views: Number(p.public_page_visits ?? 0) || 0,
+      likes: Number(p.star_count ?? 0) || 0,
+      comments: Number(p.trace_count ?? 0) || 0,
+      forks: Number(p.fork_count ?? p.forkCount ?? 0) || 0,
+      saves: Number(p.share_count ?? 0) || 0,
     };
   });
 }
@@ -231,6 +236,11 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       kind: "Portfolio",
       accent: ACCENT,
       meta: "40 pages",
+      views: 42,
+      likes: 8,
+      comments: 3,
+      forks: 2,
+      saves: 1,
     },
     {
       id: "pin-pavilion",
@@ -239,6 +249,8 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       kind: "Architecture",
       accent: ACCENT,
       meta: "5 seals",
+      views: 12,
+      likes: 2,
     },
     {
       id: "pin-atelier",
@@ -247,6 +259,8 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       kind: "Fashion",
       accent: ACCENT,
       meta: "4 seals",
+      views: 6,
+      likes: 1,
     },
     {
       id: "pin-game",
@@ -255,6 +269,9 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       kind: "Game",
       accent: ACCENT,
       meta: "scrub",
+      views: 18,
+      likes: 4,
+      forks: 1,
     },
     {
       id: "pin-chapters",
@@ -263,6 +280,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       kind: "Story",
       accent: ACCENT,
       meta: "3 chapters",
+      views: 4,
     },
     {
       id: "pin-process",
@@ -271,6 +289,8 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
       kind: "Process",
       accent: ACCENT,
       meta: "12 process",
+      views: 9,
+      likes: 2,
     },
   ];
 }

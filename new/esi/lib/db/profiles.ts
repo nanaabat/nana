@@ -606,6 +606,10 @@ type ProfileProjectRow = {
   fork_parent_id?: string | null;
   fork_count?: number | null;
   fork_package?: unknown;
+  star_count?: number | null;
+  share_count?: number | null;
+  trace_count?: number | null;
+  public_page_visits?: number | null;
 };
 
 function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
@@ -655,6 +659,15 @@ function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
       row.fork_count != null && Number.isFinite(Number(row.fork_count))
         ? Math.max(0, Math.floor(Number(row.fork_count)))
         : 0,
+    fork_count:
+      row.fork_count != null && Number.isFinite(Number(row.fork_count))
+        ? Math.max(0, Math.floor(Number(row.fork_count)))
+        : 0,
+    star_count: row.star_count != null ? Math.max(0, Math.floor(Number(row.star_count) || 0)) : 0,
+    share_count: row.share_count != null ? Math.max(0, Math.floor(Number(row.share_count) || 0)) : 0,
+    trace_count: row.trace_count != null ? Math.max(0, Math.floor(Number(row.trace_count) || 0)) : 0,
+    public_page_visits:
+      row.public_page_visits != null ? Math.max(0, Math.floor(Number(row.public_page_visits) || 0)) : 0,
     forkHostTool,
     openExactReady,
     cover_preview_url:
@@ -675,9 +688,9 @@ function mapProfileProjectRow(row: ProfileProjectRow): PublicProjectSummary {
 }
 
 const PROFILE_PROJECT_SELECT =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package, cover_preview_url, cover_media_kind, cover_mime";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, fork_package, star_count, share_count, trace_count, public_page_visits, cover_preview_url, cover_media_kind, cover_mime";
 const PROFILE_PROJECT_SELECT_BASIC =
-  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, cover_preview_url, cover_media_kind, cover_mime";
+  "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_count, star_count, public_page_visits, cover_preview_url, cover_media_kind, cover_mime";
 const PROFILE_PROJECT_SELECT_NO_FORK_COUNT =
   "id, title, slug, state_count, last_state_at, visibility, fork_parent_id, fork_package, cover_preview_url";
 
