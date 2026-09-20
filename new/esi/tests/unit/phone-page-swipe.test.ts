@@ -23,7 +23,7 @@ import {
 } from "@/lib/ui/phone-page-swipe";
 
 describe("II.I phone pager order", () => {
-  it("swipes Ladder, Profile, Line, Search, Chronicle and no extra tabs", () => {
+  it("swipes Here, Mine, Line, Ours, How and no extra tabs", () => {
     expect(II1_PHONE_PAGER_TABS.map((tab) => tab.id)).toEqual([
       "home",
       "profile",
@@ -32,11 +32,11 @@ describe("II.I phone pager order", () => {
       "explore",
     ]);
     expect(II1_PHONE_PAGER_TABS.map((tab) => tab.label)).toEqual([
-      "Ladder",
-      "Profile",
+      "Here",
+      "Mine",
       "Line",
-      "Search",
-      "Chronicle",
+      "Ours",
+      "How",
     ]);
     expect(phonePagerIndex("home")).toBe(0);
     expect(phonePagerIndex("explore")).toBe(4);
