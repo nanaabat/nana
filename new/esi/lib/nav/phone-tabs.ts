@@ -1,11 +1,11 @@
 /** Phone bottom tabs. Order is the Instagram-style horizontal pager. Do not invent extra tabs. */
 
 export const II1_PHONE_PAGER_TABS = [
-  { id: "home", href: "/explore", label: "Ladder" },
-  { id: "profile", href: "/explore/profile", label: "Profile" },
+  { id: "home", href: "/explore", label: "Here" },
+  { id: "profile", href: "/explore/profile", label: "Mine" },
   { id: "messages", href: "/explore/line", label: "Line" },
-  { id: "search", href: "/explore/search", label: "Search" },
-  { id: "explore", href: "/explore/discover", label: "Chronicle" },
+  { id: "search", href: "/explore/search", label: "Ours" },
+  { id: "explore", href: "/explore/discover", label: "How" },
 ] as const;
 
 export type Ii1PhonePagerTabId = (typeof II1_PHONE_PAGER_TABS)[number]["id"];
@@ -13,10 +13,10 @@ export type Ii1PhonePagerTabId = (typeof II1_PHONE_PAGER_TABS)[number]["id"];
 /** Query value for Line-style shell URLs (`/explore?tab=`). Home clears the param. */
 export const II1_PHONE_TAB_QUERY: Record<Ii1PhonePagerTabId, string | null> = {
   home: null,
-  profile: "profile",
+  profile: "mine",
   messages: "line",
-  search: "search",
-  explore: "chronicle",
+  search: "ours",
+  explore: "how",
 };
 
 function normalizePhonePath(path: string): string {
@@ -30,7 +30,7 @@ function phonePagerTabsLongestFirst() {
 }
 
 /**
- * Exact phone pager root only (Ladder · Profile · Line · Search · Chronicle).
+ * Exact phone pager root only (Here · Mine · Line · Ours · How).
  * Nested routes return null so soft-nav treats them as hard hops when needed.
  */
 export function phonePagerRootId(
@@ -46,7 +46,7 @@ export function phonePagerRootId(
 
 /**
  * Tab id for keep-alive panels: exact root or nested under that root.
- * Ladder `/explore` is exact-only so Chronicle `/explore/discover` is not Ladder.
+ * Here `/explore` is exact-only so How `/explore/discover` is not Here.
  */
 export function phonePagerTabIdFromPath(
   path: string | null | undefined,
@@ -75,11 +75,13 @@ export function phonePagerTabIdFromSearch(
   ).get("tab");
   if (!raw) return null;
   const key = raw.trim().toLowerCase();
-  if (key === "home" || key === "ladder") return "home";
-  if (key === "profile") return "profile";
+  if (key === "home" || key === "here" || key === "ladder") return "home";
+  if (key === "profile" || key === "mine") return "profile";
   if (key === "line" || key === "messages" || key === "inbox") return "messages";
-  if (key === "search") return "search";
-  if (key === "chronicle" || key === "discover" || key === "explore") return "explore";
+  if (key === "search" || key === "ours") return "search";
+  if (key === "how" || key === "chronicle" || key === "discover" || key === "explore") {
+    return "explore";
+  }
   return null;
 }
 
