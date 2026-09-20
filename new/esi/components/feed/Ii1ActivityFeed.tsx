@@ -6,6 +6,7 @@ import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import {
   aggregateSocialNotifications,
   groupActivityFeedItems,
+  activityDateLabel,
   relativeActivityWhen,
   type ActivityFeedItem,
 } from "@/lib/social/ii1-activity-feed";
@@ -240,8 +241,9 @@ export function Ii1ActivityFeed({ embed = false, initialItems, recipientHandle, 
                       <Link href={item.href}>{targetLabel(item)}</Link>
                     </p>
                   </div>
-                  <time dateTime={item.when} className="ii1-time-pill">
-                    {relativeActivityWhen(item.when)}
+                  <time dateTime={item.when} className="ii1-act-feed__stamp">
+                    <span className="ii1-act-feed__date">{activityDateLabel(item.when)}</span>
+                    <span className="ii1-act-feed__when">{relativeActivityWhen(item.when)}</span>
                   </time>
                   {item.thumbUrl ? (
                     <Link href={item.href} className="ii1-act-feed__thumb" aria-label={`Open ${targetLabel(item)}`}>
