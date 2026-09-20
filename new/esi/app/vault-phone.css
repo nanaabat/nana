@@ -112,6 +112,19 @@ html:has(.esi-workspace--vault-app) body {
   background: var(--esi-bg);
 }
 
+/* Opaque status fill only. esi / hamburger / + sit on the app bar below this. */
+.esi-workspace.esi-workspace--vault-app::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--esi-bg);
+  z-index: 40;
+  pointer-events: none;
+}
+
 .esi-workspace--vault-app > .esi-workspace__main {
   display: flex !important;
   flex-direction: column !important;
@@ -148,13 +161,15 @@ html:has(.esi-workspace--vault-app) body {
   min-height: 0;
 }
 
-/* Opaque header chrome: no glass, no iOS composite blur on menu / esi / +. */
+/* Opaque header chrome below the status strip: no glass, no iOS composite blur. */
 .esi-workspace--vault-app .esi-vault-app-bar {
   grid-template-columns: 2.75rem 1fr 2.75rem;
-  position: relative;
-  z-index: 1;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 41;
   margin: 0 !important;
-  padding-top: env(safe-area-inset-top, 0px);
+  margin-top: env(safe-area-inset-top, 0px) !important;
+  padding-top: 0.35rem;
   padding-bottom: 0.35rem;
   padding-inline: var(--esi-vault-phone-chrome-inline, 0.75rem) var(--esi-vault-phone-chrome-inline-end, 0.75rem);
   background: var(--esi-bg);

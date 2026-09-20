@@ -203,31 +203,6 @@ export function Ii1SocialGraph({
             <span>forks</span>
           </span>
 
-          <button
-            type="button"
-            className={`ii1-social__stat${metrics.onPosts ? " ii1-social__stat--open" : ""}`}
-            onClick={() => metrics.onPosts?.()}
-          >
-            <strong>{metrics.posts}</strong>
-            <span>posts</span>
-          </button>
-          <button
-            type="button"
-            className={`ii1-social__stat${metrics.onVaults ? " ii1-social__stat--open" : ""}`}
-            onClick={() => metrics.onVaults?.()}
-          >
-            <strong>{metrics.vaults}</strong>
-            <span>vaults</span>
-          </button>
-          <button
-            type="button"
-            className={`ii1-social__stat${metrics.onContributions ? " ii1-social__stat--open" : ""}`}
-            onClick={() => metrics.onContributions?.()}
-          >
-            <strong>{metrics.contributions}</strong>
-            <span>contributions</span>
-          </button>
-
           <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("friends")}>
             <strong>{counts.friends}</strong>
             <span>friends</span>

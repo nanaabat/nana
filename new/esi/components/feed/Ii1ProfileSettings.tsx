@@ -142,6 +142,27 @@ const SECTIONS: SettingsSection[] = [
         searchText: "saved bookmarks posts",
       },
       {
+        id: "process",
+        label: "Process",
+        href: "/explore/profile?tab=process",
+        icon: ICONS.archive,
+        searchText: "process filmstrip seals moments",
+      },
+      {
+        id: "tagged",
+        label: "Tagged",
+        href: "/explore/profile?tab=tagged",
+        icon: ICONS.account,
+        searchText: "tagged people photos",
+      },
+      {
+        id: "drafts",
+        label: "Drafts",
+        href: "/explore/profile?tab=drafts",
+        icon: ICONS.archive,
+        searchText: "drafts unpublished posts",
+      },
+      {
         id: "archive",
         label: "Archive",
         href: "/explore/profile/archive",
