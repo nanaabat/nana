@@ -58,7 +58,8 @@ jobs:
           echo "esi-main production: https://${MAIN_HOST} (${MAIN_UID})"
 
           # Confirm build is 1.8.21 before pointing public hosts.
-          VER=$(curl -fsS "https://${MAIN_HOST}/api/rhino/setup/version" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s); console.log(j.version||'')})")
+          # Prefer stable alias; deployment *.vercel.app hosts may 307 without -L.
+          VER=$(curl -fsSL "https://esi-main.vercel.app/api/rhino/setup/version" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s); console.log(j.version||'')})")
           echo "deployment version: ${VER}"
           if [ "$VER" != "1.8.21" ]; then
             echo "::error::Expected EchoSetup 1.8.21 on esi-main production, got ${VER}"
