@@ -1,5 +1,6 @@
 "use client";
 
+import { assignPostBentoSizes, postBentoCellClass } from "@/lib/ii1/post-bento-layout";
 import { primaryProcessFace, type Ii1Post } from "@/lib/morpho/post-formats";
 
 type Props = {
@@ -37,10 +38,11 @@ export function Ii1PostGrid({
   }
 
   const gridClass = `ii1-post-grid${layout === "bento" ? " ii1-post-grid--bento" : ""}`;
+  const bentoSizes = layout === "bento" ? assignPostBentoSizes(posts) : null;
 
   return (
     <div className={gridClass} role="list" aria-label="Posts">
-      {posts.map((post) => {
+      {posts.map((post, index) => {
         const face = primaryProcessFace(post.process);
         const thumb = post.main.url || face?.url || post.process[0]?.face.url || "";
         const isVideo =
@@ -54,7 +56,7 @@ export function Ii1PostGrid({
             key={post.id}
             type="button"
             role="listitem"
-            className="ii1-post-grid__cell"
+            className={bentoSizes ? postBentoCellClass(bentoSizes[index] ?? "sm") : "ii1-post-grid__cell"}
             onClick={() => onOpen(post.id)}
             aria-label={post.caption ? `Open post: ${post.caption.slice(0, 80)}` : "Open post"}
           >
