@@ -113,12 +113,18 @@ describe("II.I phone Instagram dock", () => {
     const profile = readFileSync(join(root, "components/feed/Ii1ProfileView.tsx"), "utf8");
     const settings = readFileSync(join(root, "components/feed/Ii1ProfileSettings.tsx"), "utf8");
     const social = readFileSync(join(root, "components/feed/Ii1SocialGraph.tsx"), "utf8");
+    const css = readFileSync(join(root, "app/ii1-feed.css"), "utf8");
     expect(profile).toContain('["feed", "Posts"]');
     expect(profile).toContain('["pinned", "Vault"]');
     expect(profile).toContain('["lines", "Line"]');
     expect(profile).toContain('["pulse", "Activity"]');
     expect(profile).toContain('["forks", "Fork"]');
     expect(profile).not.toContain("ii1-profile__handle-row--top");
+    expect(profile).toContain("Ii1PulseTimePills");
+    expect(profile).not.toContain("Contribution calendar");
+    expect(css).toMatch(/\.ii1-profile__avatar \{[^}]*clip-path:\s*circle\(50%\)/);
+    expect(css).toMatch(/\.ii1-profile__tabs--phone \.ii1-profile__tab \{[^}]*flex:\s*1 1 0/);
+    expect(css).toContain("ii1-time-pill");
     expect(settings).toContain('label: "Process"');
     expect(settings).toContain('label: "Tagged"');
     expect(settings).toContain('label: "Drafts"');
