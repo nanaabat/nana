@@ -4,6 +4,7 @@ import {
   listSocialNotificationsForUser,
   markSocialNotificationsRead,
 } from "@/lib/db/ii1-notifications";
+import { applyActivityTargetFaces, loadActivityTargetFaces } from "@/lib/social/activity-target-faces";
 
 export const maxDuration = 60;
 
@@ -17,7 +18,8 @@ export async function GET(request: Request) {
     const limitRaw = url.searchParams.get("limit");
     const limit = limitRaw ? Number(limitRaw) : 40;
     const notifications = await listSocialNotificationsForUser(user.id, limit);
-    return jsonOk(request, { notifications });
+    const faces = await loadActivityTargetFaces(notifications).catch(() => new Map());
+    return jsonOk(request, { notifications: applyActivityTargetFaces(notifications, faces) });
   } catch (e) {
     return jsonError(request, 503, {
       code: "notifications_failed",
