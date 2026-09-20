@@ -55,7 +55,7 @@ jobs:
           # Parallel main deploy may still be building; poll esi-main for readiness.
           for i in $(seq 1 36); do
             CODE=$(curl -sS -o /tmp/ver.json -w "%{http_code}" -L "https://esi-main.vercel.app/api/rhino/setup/version" || true)
-            if [ "$CODE" = "200" ] && grep -q '"1.8.21"' /tmp/ver.json; then
+            if [ "$CODE" = "200" ] && grep -q '"1.8.22"' /tmp/ver.json; then
               echo "esi-main ready: $(cat /tmp/ver.json)"
               break
             fi
