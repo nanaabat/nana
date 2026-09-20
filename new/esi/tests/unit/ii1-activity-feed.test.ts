@@ -38,6 +38,21 @@ describe("ii1-activity-feed", () => {
     expect(items[0].text).toMatch(/1 other/i);
   });
 
+  it("keeps the post thumb and title on the aggregated row", () => {
+    const rows = [
+      notif({
+        id: "1",
+        actorHandle: "lily",
+        targetId: "post-9",
+        targetTitle: "Evening still",
+        targetThumbUrl: "https://cdn.example/still.jpg",
+      }),
+    ];
+    const items = aggregateSocialNotifications(rows, () => "/u/me#ii1-post-post-9");
+    expect(items[0].targetTitle).toBe("Evening still");
+    expect(items[0].thumbUrl).toBe("https://cdn.example/still.jpg");
+  });
+
   it("groups into last 7 / last 30 / earlier", () => {
     const now = Date.parse("2026-09-06T12:00:00.000Z");
     const items = [
