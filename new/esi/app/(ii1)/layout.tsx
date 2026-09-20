@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "II.I",
-    // Safari browse: default (not black-translucent). Home media fills to the
-    // physical top; Search / Mine stay below the status strip.
+    // Always default. black-translucent expands iOS 26 into a tall milky
+    // status toolbar. Opaque theme-color keeps a short solid strip.
     statusBarStyle: "default",
   },
   formatDetection: {
