@@ -74,14 +74,15 @@ internal sealed class EsiSoftCard : Panel
     {
         var g = e.Graphics;
         g.AntiAlias = true;
-        var pad = 0.5f;
-        var rect = new RectangleF(pad, pad, Math.Max(0, _paint.Width - 1f), Math.Max(0, _paint.Height - 1f));
+        // Inset so AA fringe is not clipped; soft hairline like Connect bubble.
+        var pad = 1f;
+        var rect = new RectangleF(pad, pad, Math.Max(0, _paint.Width - 2f), Math.Max(0, _paint.Height - 2f));
         if (rect.Width < 4 || rect.Height < 4) return;
 
         var r = Math.Min(Radius, Math.Min(rect.Width, rect.Height) / 2f);
         using var path = SoftGeometry.RoundRect(rect, r);
         g.FillPath(CardFill, path);
-        g.DrawPath(new Pen(CardBorder, 1f), path);
+        SoftGeometry.DrawSoftStroke(g, path, CardBorder);
     }
 
     void WireSoftChrome()
@@ -148,10 +149,12 @@ internal sealed class SoftChipButton : Drawable
     {
         var g = e.Graphics;
         g.AntiAlias = true;
-        var rect = new RectangleF(0.5f, 0.5f, Math.Max(0, Width - 1f), Math.Max(0, Height - 1f));
+        // Match Connect bubble: full pill, AA fringe inside bounds (no clipped hard edge).
+        var pad = 1f;
+        var rect = new RectangleF(pad, pad, Math.Max(0, Width - 2f), Math.Max(0, Height - 2f));
         if (rect.Width < 2 || rect.Height < 2) return;
 
-        var r = Math.Min(Radius, rect.Height / 2f);
+        var r = rect.Height / 2f; // Connect-style capsule
         Color fill;
         Color ink;
         if (_primary)
@@ -177,15 +180,16 @@ internal sealed class SoftChipButton : Drawable
 
         using var path = SoftGeometry.RoundRect(rect, r);
         g.FillPath(fill, path);
+        // Filled Connect/Seal/On pills: no stroke (Connect bubble). Quiet chips: soft hairline.
         if (!_primary && !_on)
-            g.DrawPath(new Pen(EsiPanelTheme.Border, 1f), path);
+            SoftGeometry.DrawSoftStroke(g, path, EsiPanelTheme.Border);
 
         var font = SystemFonts.Default();
         if (font.Size > 9.5f)
             font = new Font(font.Family, 9f);
         var size = g.MeasureString(font, _text);
-        var x = (rect.Width - size.Width) / 2f;
-        var y = (rect.Height - size.Height) / 2f;
+        var x = rect.X + (rect.Width - size.Width) / 2f;
+        var y = rect.Y + (rect.Height - size.Height) / 2f;
         g.DrawText(font, ink, x, y, _text);
     }
 
@@ -235,12 +239,22 @@ internal static class SoftGeometry
         path.CloseFigure();
         return path;
     }
+
+    /// <summary>
+    /// Connect-bubble soft edge: wide translucent stroke under a hairline so curves
+    /// AA instead of looking like a hard 1px WPF border.
+    /// </summary>
+    public static void DrawSoftStroke(Graphics g, IGraphicsPath path, Color border)
+    {
+        // Eto FromArgb is (r, g, b, a) — alpha last.
+        g.DrawPath(new Pen(Color.FromArgb(border.Rb, border.Gb, border.Bb, 70), 2.4f), path);
+        g.DrawPath(new Pen(Color.FromArgb(border.Rb, border.Gb, border.Bb, 160), 0.9f), path);
+    }
 }
 
 /// <summary>
-/// Force filleted WPF chrome: find template Border in the visual tree (Button/TextBox/Panel)
-/// and set CornerRadius only. Never paint Border.Background (that stomped every nested
-/// Border and produced the black-hole Dood panel). Keep a rounded Clip as fallback.
+/// Force Connect-style bubble chrome on WPF: full-pill CornerRadius, soft/no border,
+/// no pixel snapping (hard edges). Never paint Border.Background (black-hole Dood).
 /// </summary>
 internal static class SoftNative
 {
@@ -251,14 +265,18 @@ internal static class SoftNative
         if (control is null || radius <= 0) return;
         try
         {
+            var fieldLike = control is TextBox or DropDown or GridView;
+
             void Go()
             {
                 try
                 {
                     var native = NativeFrameworkElement(control);
                     if (native is null) return;
-                    if (TryRoundBorders(native, radius)) return;
-                    ApplyRoundedClip(native, radius);
+                    SoftenFrameworkElement(native);
+                    var pill = PillRadius(native, radius);
+                    if (TryRoundBorders(native, pill, fieldLike)) return;
+                    ApplyRoundedClip(native, pill);
                 }
                 catch
                 {
@@ -290,14 +308,61 @@ internal static class SoftNative
                    ?.GetValue(handler);
     }
 
-    static bool TryRoundBorders(object native, double radius)
+    static double PillRadius(object native, double fallback)
+    {
+        try
+        {
+            var h = Convert.ToDouble(
+                native.GetType().GetProperty("ActualHeight")?.GetValue(native) ?? 0.0);
+            if (h >= 8)
+                return Math.Max(fallback, h / 2.0);
+        }
+        catch
+        {
+            // ignore
+        }
+        return fallback;
+    }
+
+    static void SoftenFrameworkElement(object native)
+    {
+        // Let WPF anti-alias capsule curves (SnapsToDevicePixels makes "sharp" stairs).
+        TrySetBool(native, "SnapsToDevicePixels", false);
+        TrySetBool(native, "UseLayoutRounding", false);
+        try
+        {
+            var edgeMode = Type.GetType("System.Windows.Media.EdgeMode, PresentationCore");
+            var renderOpts = Type.GetType("System.Windows.Media.RenderOptions, PresentationCore");
+            if (edgeMode is null || renderOpts is null) return;
+            var unspecified = Enum.Parse(edgeMode, "Unspecified");
+            renderOpts.GetMethod("SetEdgeMode", BindingFlags.Public | BindingFlags.Static)
+                ?.Invoke(null, new[] { native, unspecified });
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    static bool TryRoundBorders(object native, double radius, bool fieldLike)
     {
         var found = false;
         WalkVisual(native, node =>
         {
             if (!IsBorder(node)) return;
+            SoftenFrameworkElement(node);
             if (SetCornerRadius(node, radius))
                 found = true;
+            // Buttons/chips: no stroke (Connect bubble). Fields: soft hairline only.
+            if (fieldLike)
+            {
+                SetThickness(node, "BorderThickness", 1.0);
+                SetBrush(node, "BorderBrush", EsiPanelTheme.Border);
+            }
+            else
+            {
+                SetThickness(node, "BorderThickness", 0.0);
+            }
         });
         return found;
     }
@@ -342,6 +407,82 @@ internal static class SoftNative
         }
         prop.SetValue(border, value);
         return true;
+    }
+
+    static void SetThickness(object target, string propName, double uniform)
+    {
+        try
+        {
+            var prop = target.GetType().GetProperty(propName);
+            if (prop is null || !prop.CanWrite) return;
+            var thicknessType = prop.PropertyType;
+            object? value;
+            try { value = Activator.CreateInstance(thicknessType, uniform); }
+            catch
+            {
+                try
+                {
+                    value = Activator.CreateInstance(
+                        thicknessType, uniform, uniform, uniform, uniform);
+                }
+                catch { return; }
+            }
+            prop.SetValue(target, value);
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    static void SetBrush(object target, string propName, Color color)
+    {
+        try
+        {
+            var prop = target.GetType().GetProperty(propName);
+            if (prop is null || !prop.CanWrite) return;
+            var brushType = Type.GetType(
+                "System.Windows.Media.SolidColorBrush, PresentationCore");
+            var colorType = Type.GetType("System.Windows.Media.Color, PresentationCore");
+            if (brushType is null || colorType is null) return;
+            var fromArgb = colorType.GetMethod(
+                "FromArgb",
+                BindingFlags.Public | BindingFlags.Static,
+                null,
+                new[] { typeof(byte), typeof(byte), typeof(byte), typeof(byte) },
+                null);
+            if (fromArgb is null) return;
+            var mediaColor = fromArgb.Invoke(
+                null,
+                new object[]
+                {
+                    (byte)color.Ab,
+                    (byte)color.Rb,
+                    (byte)color.Gb,
+                    (byte)color.Bb,
+                });
+            var brush = Activator.CreateInstance(brushType, mediaColor);
+            prop.SetValue(target, brush);
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    static void TrySetBool(object target, string propName, bool value)
+    {
+        try
+        {
+            var prop = target.GetType().GetProperty(propName);
+            if (prop is null || !prop.CanWrite) return;
+            if (prop.PropertyType == typeof(bool) || prop.PropertyType == typeof(bool?))
+                prop.SetValue(target, value);
+        }
+        catch
+        {
+            // ignore
+        }
     }
 
     static void ApplyRoundedClip(object native, double radius)

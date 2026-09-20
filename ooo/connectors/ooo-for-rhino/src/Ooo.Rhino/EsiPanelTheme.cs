@@ -17,9 +17,9 @@ internal static class EsiPanelTheme
     public const int CardPadding = 14;
     /// <summary>Outer floating card (Pinterest-like).</summary>
     public const float CardRadius = 22f;
-    /// <summary>Buttons / chips / fields (Cursor row highlight feel).</summary>
-    public const float ChipRadius = 12f;
-    public const double FilletRadius = 12;
+    /// <summary>Buttons / chips / fields — Connect-style full capsule.</summary>
+    public const float ChipRadius = 16f;
+    public const double FilletRadius = 16;
 
     public static readonly Color DarkBg = Color.FromArgb(26, 26, 28);
     public static readonly Color DarkSurface = Color.FromArgb(36, 36, 40);
@@ -38,7 +38,8 @@ internal static class EsiPanelTheme
     public static readonly Color LightText = Color.FromArgb(20, 20, 20);
     public static readonly Color LightMuted = Color.FromArgb(72, 72, 74);
     public static readonly Color LightAccent = Color.FromArgb(20, 20, 20);
-    public static readonly Color LightBorder = Color.FromArgb(228, 228, 231);
+    /// <summary>Softer than zinc-200 so field hairlines match the Connect bubble edge.</summary>
+    public static readonly Color LightBorder = Color.FromArgb(236, 236, 239);
     public static readonly Color LightPeekBg = Color.FromArgb(255, 236, 200);
     public static readonly Color LightPeekFg = Color.FromArgb(120, 64, 0);
     public static readonly Color LightHereBg = Color.FromArgb(210, 228, 255);
@@ -89,6 +90,7 @@ internal static class EsiPanelTheme
         {
             button.TextColor = Muted;
         }
+        SoftNative.Apply(button, ChipRadius);
     }
 
     /// <summary>II.I profile outline chip. <paramref name="on"/> inverts like a selected pill.</summary>
