@@ -1,4 +1,5 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.26: SoftNative Connect-bubble edges (full pill, no hard 1px stroke on chips; soft field hairline). */
 /** 1.8.25: Yes escalates to Environment.Exit; finish-update detaches via cmd start + waits for all Rhino processes. */
 /** 1.8.24: du finish-update copies into the loaded plugin folder + RunOnce; Exit deferred on Idle (Yes actually quits). */
 /** 1.8.23: Lease-first plugin download (Apple-style): valid device lease soft-allows du past billing blips. */
@@ -31,14 +32,14 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.25";
+export const ECHO_SETUP_VERSION = "1.8.26";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion`).
  * Keep in sync with the published rhino-beta zip. Setup version may lead this by one
  * stamp when only web/lease copy changed and the binary has not been rebuilt yet.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.25";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.26";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
