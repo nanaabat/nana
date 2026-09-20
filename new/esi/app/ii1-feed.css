@@ -6023,11 +6023,10 @@ a.ii1-follow-btn--inline {
  */
 .ii1-pins__bento {
   --ii1-mine-bento-gutter: 0.4rem;
-  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-flow: dense;
-  grid-auto-rows: calc((100cqi - 2 * var(--ii1-mine-bento-gutter)) / 3);
+  grid-auto-rows: auto;
   gap: var(--ii1-mine-bento-gutter);
   width: 100%;
   min-width: 0;
@@ -6043,25 +6042,35 @@ a.ii1-follow-btn--inline {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  height: 100%;
+  height: auto;
   margin: 0;
+  aspect-ratio: 1;
 }
 
 .ii1-pins__bento .ii1-vault-still--wide {
   grid-column: span 2;
+  aspect-ratio: 2 / 1;
 }
 
 .ii1-pins__bento .ii1-vault-still--tall {
   grid-row: span 2;
+  aspect-ratio: 1 / 2;
 }
 
 .ii1-pins__bento .ii1-vault-still--hero {
   grid-column: span 2;
   grid-row: span 2;
+  aspect-ratio: 1;
 }
 
 .ii1-pins__bento .ii1-vault-still__media,
-.ii1-pins__bento .ii1-vault-still__empty {
+.ii1-pins__bento .ii1-vault-still--tall .ii1-vault-still__media,
+.ii1-pins__bento .ii1-vault-still--wide .ii1-vault-still__media,
+.ii1-pins__bento .ii1-vault-still--portrait .ii1-vault-still__media,
+.ii1-pins__bento .ii1-vault-still--square .ii1-vault-still__media,
+.ii1-pins__bento .ii1-vault-still__empty,
+.ii1-pins__bento .ii1-vault-still--tall .ii1-vault-still__empty,
+.ii1-pins__bento .ii1-vault-still--wide .ii1-vault-still__empty {
   aspect-ratio: auto;
   flex: 1 1 auto;
   min-height: 0;
@@ -6255,6 +6264,16 @@ a.ii1-follow-btn--inline {
 .ii1-vault-still--tall .ii1-vault-still__empty {
   aspect-ratio: 2 / 3;
   min-height: 8.5rem;
+}
+
+.ii1-pins__bento .ii1-vault-still--tall .ii1-vault-still__media,
+.ii1-pins__bento .ii1-vault-still--tall .ii1-vault-still__empty,
+.ii1-pins__bento .ii1-vault-still--portrait .ii1-vault-still__media,
+.ii1-pins__bento .ii1-vault-still--portrait .ii1-vault-still__empty,
+.ii1-pins__bento .ii1-vault-still--wide .ii1-vault-still__media,
+.ii1-pins__bento .ii1-vault-still--wide .ii1-vault-still__empty {
+  aspect-ratio: auto;
+  min-height: 0;
 }
 
 .ii1-vault-still--portrait .ii1-vault-still__media,
@@ -7435,12 +7454,6 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   border-bottom-color: var(--esi-accent, var(--ii1-accent));
 }
 
-@media (min-width: 1101px) {
-  .ii1-profile--side .ii1-profile__tab--pin {
-    display: none;
-  }
-}
-
 .ii1-profile__feed {
   display: flex;
   flex-direction: column;
@@ -7461,6 +7474,10 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
   grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
   gap: 1.75rem;
   align-items: start;
+}
+
+.ii1-profile--side .ii1-profile__split--grid {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ii1-profile--side .ii1-profile__ig {
@@ -10154,17 +10171,16 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
  */
 .ii1-post-grid.ii1-post-grid--bento {
   --ii1-mine-bento-gutter: 0.4rem;
-  container-type: inline-size;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-flow: dense;
-  grid-auto-rows: calc((100cqi - 2 * var(--ii1-mine-bento-gutter)) / 3);
+  grid-auto-rows: auto;
   gap: var(--ii1-mine-bento-gutter);
   background: transparent;
 }
 
 .ii1-post-grid--bento .ii1-post-grid__cell {
-  aspect-ratio: auto;
-  height: 100%;
+  aspect-ratio: 1;
+  height: auto;
   min-height: 0;
   border: none;
   border-radius: 0.75rem;
@@ -10173,15 +10189,18 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 
 .ii1-post-grid--bento .ii1-post-grid__cell--wide {
   grid-column: span 2;
+  aspect-ratio: 2 / 1;
 }
 
 .ii1-post-grid--bento .ii1-post-grid__cell--tall {
   grid-row: span 2;
+  aspect-ratio: 1 / 2;
 }
 
 .ii1-post-grid--bento .ii1-post-grid__cell--hero {
   grid-column: span 2;
   grid-row: span 2;
+  aspect-ratio: 1;
 }
 
 .ii1-post-grid__cell {
