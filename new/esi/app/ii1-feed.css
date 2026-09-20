@@ -3139,9 +3139,8 @@
   }
 
   /*
-   * Do not paint html/body with --esi-bg under the status bar. That fill is
-   * what WebKit samples for the frosted top wash (Search has no phone-top,
-   * so a header overlay tweak cannot fix it).
+   * Opaque page fill so iOS samples a solid status color instead of expanding
+   * a frosted toolbar. Overlay icons stay on top; no full-width glass bar.
    */
   html:has(.ii1-app),
   html:has(.ii1-app) body,
@@ -3149,8 +3148,8 @@
   html[data-esi-theme="dark"]:has(.ii1-app) body,
   body:has(.ii1-app) {
     overscroll-behavior-y: none;
-    background: transparent !important;
-    background-color: transparent !important;
+    background: var(--esi-bg, var(--ii1-bg));
+    background-color: var(--esi-bg, var(--ii1-bg));
   }
 
   .ii1-app[data-ii1-tab="home"] .ii1-post,
@@ -3158,11 +3157,34 @@
   .ii1-app[data-ii1-tab="home"] .ii1-post__attrib,
   .ii1-app[data-ii1-tab="home"] .ii1-feed,
   .ii1-app[data-ii1-tab="home"] .ii1-feed__list,
-  .ii1-app[data-ii1-tab="home"] .ii1-feed__pull {
+  .ii1-app[data-ii1-tab="home"] .ii1-feed__pull,
+  .ii1-app[data-ii1-tab="home"] .ii1-post__stage,
+  .ii1-app[data-ii1-tab="home"] .ii1-post__main,
+  .ii1-app[data-ii1-tab="home"] .ii1-post__visual,
+  .ii1-app[data-ii1-tab="home"] .ii1-process,
+  .ii1-app[data-ii1-tab="home"] .ii1-process__media,
+  .ii1-app[data-ii1-tab="home"] .ii1-process__viewport,
+  .ii1-app[data-ii1-tab="home"] .ii1-process__xbar,
+  .ii1-app[data-ii1-tab="home"] .ii1-carousel,
+  .ii1-app[data-ii1-tab="home"] .ii1-carousel__stage,
+  .ii1-app[data-ii1-tab="home"] .ii1-post__main img,
+  .ii1-app[data-ii1-tab="home"] .ii1-post__main video {
     border: none !important;
     border-top: none !important;
     border-bottom: none !important;
-    box-shadow: none;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .ii1-app[data-ii1-tab="home"] .ii1-post__main,
+  .ii1-app[data-ii1-tab="home"] .ii1-post__stage,
+  .ii1-app[data-ii1-tab="home"] .ii1-process__media {
+    line-height: 0;
+  }
+
+  .ii1-app[data-ii1-tab="home"] .ii1-process:focus,
+  .ii1-app[data-ii1-tab="home"] .ii1-process:focus-visible {
+    box-shadow: none !important;
   }
 
   .ii1-phone-tabs[hidden] {
