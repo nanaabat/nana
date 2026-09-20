@@ -26,10 +26,13 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   /*
-   * 8-digit hex, not the keyword "transparent". Browsers ignore invalid
-   * theme-color values and fall back to a white/frosted status wash.
+   * Match the page fill. Transparent / #00000000 makes iOS expand a frosted
+   * status toolbar over the feed (taller than the old solid bar).
    */
-  themeColor: "#00000000",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1a1c" },
+  ],
 };
 
 /**
