@@ -75,11 +75,17 @@ export function phonePagerTabIdFromSearch(
   ).get("tab");
   if (!raw) return null;
   const key = raw.trim().toLowerCase();
-  if (key === "home" || key === "here" || key === "ladder") return "home";
+  if (key === "home" || key === "here" || key === "now" || key === "ladder") return "home";
   if (key === "profile" || key === "mine") return "profile";
   if (key === "line" || key === "messages" || key === "inbox") return "messages";
   if (key === "search" || key === "ours") return "search";
-  if (key === "how" || key === "chronicle" || key === "discover" || key === "explore") {
+  if (
+    key === "how" ||
+    key === "then" ||
+    key === "chronicle" ||
+    key === "discover" ||
+    key === "explore"
+  ) {
     return "explore";
   }
   return null;

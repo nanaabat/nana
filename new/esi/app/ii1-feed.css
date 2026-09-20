@@ -2972,16 +2972,33 @@
     display: none;
   }
 
+  /*
+   * Opaque status fill (no chrome, no glass). Photos / II.I / + stay below
+   * env(safe-area-inset-top). iOS frosts any toolbar parked in that strip.
+   */
+  .ii1-app:not(.ii1-app--phone-preview)::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--esi-bg, var(--ii1-bg));
+    z-index: 80;
+    pointer-events: none;
+  }
+
   .ii1-phone-top {
     display: flex;
     flex-shrink: 0;
     position: fixed;
     left: 0;
     right: 0;
-    top: 0;
+    top: env(safe-area-inset-top, 0px) !important;
     z-index: 70;
-    background: none !important;
-    background-color: transparent !important;
+    padding-top: 0.45rem !important;
+    background: var(--esi-bg, var(--ii1-bg)) !important;
+    background-color: var(--esi-bg, var(--ii1-bg)) !important;
     background-image: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -2991,32 +3008,6 @@
     isolation: auto;
     contain: none;
     pointer-events: none;
-  }
-
-  /*
-   * Home: do not keep a full-width fixed bar in the status-bar region.
-   * iOS 26 Liquid Glass frosts any toolbar-sized overlay even when CSS
-   * background is transparent. display:contents leaves only the icons.
-   */
-  .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) {
-    display: contents;
-    padding: 0;
-  }
-
-  .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) .ii1-phone-top__brand {
-    position: fixed;
-    top: max(0.35rem, env(safe-area-inset-top, 0px));
-    left: max(0.55rem, env(safe-area-inset-left, 0px));
-    z-index: 70;
-    pointer-events: auto;
-  }
-
-  .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) .ii1-phone-top__actions {
-    position: fixed;
-    top: max(0.35rem, env(safe-area-inset-top, 0px));
-    right: max(0.55rem, env(safe-area-inset-right, 0px));
-    z-index: 70;
-    pointer-events: auto;
   }
 
   .ii1-phone-top a,
@@ -3077,12 +3068,28 @@
   }
 
   /*
-   * When brand chrome is hidden, keep content clear of the status bar.
-   * Search owns safe-area inside its sticky header (do not double-pad the body).
+   * Search / Line / How: keep titles and grids below the status bar.
+   * Drawing media into the unsafe area is what frosts those rooms.
    */
   .ii1-app[data-ii1-tab="explore"] .ii1-app__body,
-  .ii1-app[data-ii1-tab="messages"] .ii1-app__body {
+  .ii1-app[data-ii1-tab="messages"] .ii1-app__body,
+  .ii1-app[data-ii1-tab="search"] .ii1-app__body {
     padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .ii1-app[data-ii1-tab="search"] .ii1-search--floating-dock .ii1-search__stage,
+  .ii1-app[data-ii1-tab="search"] .ii1-search--bleed .ii1-search__grid {
+    padding-top: 0.35rem;
+  }
+
+  .ii1-app[data-ii1-tab="messages"] .ii1-line-surface__head {
+    padding-top: 0.65rem;
+  }
+
+  .ii1-app[data-ii1-tab="profile"] .ii1-phone-top,
+  .ii1-phone-top--profile {
+    top: env(safe-area-inset-top, 0px) !important;
+    padding-top: 0.45rem !important;
   }
 
   .ii1-app:has(.ii1-phone-keepalive__panel.is-active .ii1-immersive) .ii1-phone-tabs,
@@ -3115,7 +3122,8 @@
     padding-bottom: 0;
   }
 
-  html.ii1-immersive-open .ii1-phone-top {
+  html.ii1-immersive-open .ii1-phone-top,
+  html.ii1-immersive-open .ii1-app:not(.ii1-app--phone-preview)::before {
     display: none !important;
   }
 
@@ -3139,8 +3147,8 @@
   }
 
   /*
-   * Opaque page fill so iOS samples a solid status color instead of expanding
-   * a frosted toolbar. Overlay icons stay on top; no full-width glass bar.
+   * Opaque page fill so iOS samples a solid status color. Top chrome sits
+   * below the status strip; no glass bar in the unsafe area.
    */
   html:has(.ii1-app),
   html:has(.ii1-app) body,
@@ -3200,7 +3208,7 @@
   }
 
   .ii1-app[data-ii1-tab="home"] .ii1-app__body {
-    padding-top: 0;
+    padding-top: calc(3.15rem + env(safe-area-inset-top, 0px));
   }
 
   .ii1-app[data-ii1-tab="profile"] .ii1-app__body {
@@ -3840,16 +3848,16 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.55rem 0.85rem;
-  padding-top: max(0.55rem, env(safe-area-inset-top, 0px));
+  padding-top: 0.45rem;
   border: none;
   border-bottom: none;
-  background: none;
-  background-color: transparent;
+  background: var(--esi-bg, var(--ii1-bg));
+  background-color: var(--esi-bg, var(--ii1-bg));
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: none;
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 30;
 }
 
@@ -5763,7 +5771,7 @@ html.ii1-phone-pager-swiping body {
 .ii1-profile__avatar {
   width: 5.5rem;
   height: 5.5rem;
-  border-radius: 1.05rem;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--ii1-pill);
@@ -13598,7 +13606,7 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 }
 
 .ii1-search--floating-dock .ii1-search__stage {
-  padding-top: max(0.35rem, env(safe-area-inset-top, 0px));
+  padding-top: 0.35rem;
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }
 
