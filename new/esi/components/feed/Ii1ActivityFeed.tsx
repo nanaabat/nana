@@ -107,7 +107,6 @@ function filterItems(items: ActivityFeedItem[], filter: FilterId): ActivityFeedI
   return items.filter((i) => i.kind !== "line" && i.kind !== "collab_invite");
 }
 
-/**
 function targetLabel(item: ActivityFeedItem): string {
   if (item.targetTitle?.trim()) return item.targetTitle.trim();
   if (item.kind === "message" || item.kind === "line") return "Line";
@@ -116,9 +115,7 @@ function targetLabel(item: ActivityFeedItem): string {
   return "Post";
 }
 
-/**
- * Engagement list: who, which post, and when. Circular avatars. Orange time pills.
- */
+/** Engagement list: who, which post, and when. Circular avatars. Orange time pills. */
 function applyFaces(items: ActivityFeedItem[], faces?: FaceHint[]): ActivityFeedItem[] {
   if (!faces?.length) return items;
   return items.map((item) => {
