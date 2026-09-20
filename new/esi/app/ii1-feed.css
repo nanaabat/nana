@@ -3022,9 +3022,14 @@
   }
 
   /*
-   * Home: no full-width bar in the status-bar region. display:contents
-   * leaves only overlay icons on the media. Media starts at y=0.
+   * Home: icons sit on the first media and scroll off with the document.
+   * display:contents avoids a full-width bar (iOS frosts that). Absolute
+   * (not fixed, not sticky) ties marks to .ii1-app, which scrolls.
    */
+  .ii1-app[data-ii1-tab="home"] {
+    position: relative;
+  }
+
   .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) {
     display: contents;
     padding: 0;
@@ -3033,7 +3038,7 @@
   }
 
   .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) .ii1-phone-top__brand {
-    position: fixed;
+    position: absolute;
     top: max(0.35rem, env(safe-area-inset-top, 0px));
     left: max(0.55rem, env(safe-area-inset-left, 0px));
     z-index: 70;
@@ -3041,7 +3046,7 @@
   }
 
   .ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile) .ii1-phone-top__actions {
-    position: fixed;
+    position: absolute;
     top: max(0.35rem, env(safe-area-inset-top, 0px));
     right: max(0.55rem, env(safe-area-inset-right, 0px));
     z-index: 70;
