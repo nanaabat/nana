@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { Ii1ExploreSearch } from "@/components/explore/Ii1ExploreSearch";
 import { Ii1ChronicleReels } from "@/components/feed/Ii1ChronicleReels";
@@ -49,6 +50,7 @@ type VaultPill = {
 type HomeChip = "vaults" | "ladder" | "pulse";
 
 export function Ii1PhoneHomePanel() {
+  const router = useRouter();
   const [items, setItems] = useState<ExploreFeedItem[] | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
@@ -141,18 +143,31 @@ export function Ii1PhoneHomePanel() {
                     key={v.id}
                     className={`ii1-phone-home__pill ii1-phone-home__pill--h${(i % 3) + 1}`}
                   >
-                    <Link href={href} className="ii1-phone-home__pill-cover" aria-label={v.title}>
+                    <div
+                      className="ii1-phone-home__pill-cover"
+                      role="link"
+                      tabIndex={0}
+                      aria-label={v.title}
+                      onClick={() => router.push(href)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          router.push(href);
+                        }
+                      }}
+                    >
                       {v.cover_preview_url ? (
                         <VaultFaceMedia
                           src={v.cover_preview_url}
                           kind={v.cover_media_kind}
                           className="ii1-phone-home__pill-media"
                           videoClassName="ii1-phone-home__pill-media"
+                          playInView
                         />
                       ) : (
                         <span className="ii1-phone-home__pill-empty">Seal</span>
                       )}
-                    </Link>
+                    </div>
                     <div className="ii1-phone-home__pill-row">
                       <Link href={href} className="ii1-phone-home__pill-title">
                         {v.title}
@@ -375,7 +390,7 @@ export function Ii1PhoneProfilePanel() {
           Sign in to see your posts, pulse, and pins here, without leaving Explore.
         </p>
         <Link
-          href={ii1WelcomeHref({ tab: "signin", next: "/explore?tab=profile" })}
+          href={ii1WelcomeHref({ tab: "signin", next: "/explore?tab=mine" })}
           className="ii1-profile__btn ii1-profile__btn--primary"
         >
           Sign in
