@@ -114,11 +114,11 @@ const ICONS = {
 
 /** Desktop left rail: phone-first order plus create/activity */
 const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
-  { id: "home", href: "/explore", label: "Here", icon: ICONS.home },
+  { id: "home", href: "/explore", label: "Wine", icon: ICONS.home },
   { id: "profile", href: "/explore/profile", label: "Mine", icon: ICONS.profile },
   { id: "messages", href: "/explore/line", label: "Line", icon: ICONS.messages },
-  { id: "search", href: "/explore/search", label: "Ours", icon: ICONS.ours },
-  { id: "explore", href: "/explore/discover", label: "How", icon: ICONS.discover },
+  { id: "search", href: "/explore/search", label: "Pine", icon: ICONS.ours },
+  { id: "explore", href: "/explore/discover", label: "Dine", icon: ICONS.discover },
   { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
   { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
 ];
@@ -142,7 +142,7 @@ function OursVennMark({ faces }: { faces: string[] }) {
   );
 }
 
-/** Phone bottom tabs: Here · Mine · Line · Ours · How */
+/** Phone bottom tabs: Wine, Mine, Line, Pine, Dine */
 const PHONE_TAB_ICONS = {
   home: ICONS.home,
   profile: ICONS.profile,

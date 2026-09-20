@@ -21,14 +21,18 @@ describe("pickOursDockFaces", () => {
 });
 
 describe("II.I phone Instagram dock", () => {
-  it("names Here Mine Line Ours How and does not shrink on scroll", () => {
+  it("names Wine Mine Line Pine Dine and does not shrink on scroll", () => {
     const shell = readFileSync(join(root, "components/feed/Ii1DesktopShell.tsx"), "utf8");
     const css = readFileSync(join(root, "app/ii1-feed.css"), "utf8");
     expect(shell).toContain("OursVennMark");
     expect(shell).toContain("ii1-phone-tabs__label");
     expect(shell).toContain('className="ii1-phone-tabs__ours"');
-    expect(shell).toContain('label: "Here"');
-    expect(shell).toContain('label: "How"');
+    expect(shell).toContain('label: "Wine"');
+    expect(shell).toContain('label: "Pine"');
+    expect(shell).toContain('label: "Dine"');
+    expect(shell).not.toContain('label: "Here"');
+    expect(shell).not.toContain('label: "How"');
+    expect(shell).not.toContain('label: "Ours"');
     expect(shell).not.toContain('label: "Now"');
     expect(shell).not.toContain('label: "Then"');
     expect(shell).toMatch(/M12 3\.1s-5\.7 6\.6-5\.7 10\.6/);
@@ -39,7 +43,7 @@ describe("II.I phone Instagram dock", () => {
     expect(css).not.toContain("ii1-phone-tabs.is-compact");
     expect(css).toMatch(/\.ii1-phone-tabs__avatar\s*\{[^}]*border-radius:\s*50%/);
     expect(css).toMatch(/\.ii1-phone-tabs__item\.is-active \.ii1-phone-tabs__icon\s*\{[^}]*background:\s*var\(--esi-accent/);
-    expect(css).toMatch(/\.ii1-phone-tabs__item\.is-active \.ii1-phone-tabs__label\s*\{[^}]*color:\s*var\(--esi-text/);
+    expect(css).toMatch(/\.ii1-phone-tabs__item\.is-active \.ii1-phone-tabs__label\s*\{[^}]*opacity:\s*0/);
     expect(css).toMatch(
       /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*backdrop-filter:\s*none\s*!important/,
     );
