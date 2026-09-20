@@ -31,12 +31,12 @@ public static class ConnectService
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            if (!quiet) RhinoApp.WriteLine("OOO client not initialized.");
+            if (!quiet) OooLog.Line("OOO client not initialized.");
             return Result.Failure;
         }
 
         if (!quiet)
-            RhinoApp.WriteLine("OOO: connecting...");
+            OooLog.Line("OOO: connecting...");
 
         var oooApi = Environment.GetEnvironmentVariable("OOO_API");
         var localDevBypass = CoreEndpointPolicy.AllowsLocalDevBypass(
@@ -48,7 +48,7 @@ public static class ConnectService
         {
             if (!quiet)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     "OOO beta: Sign in at Esi → Get OOO → Set up this PC (installs plugin + authorizes).");
             }
             return Result.Failure;
@@ -60,7 +60,7 @@ public static class ConnectService
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
             if (!gate.Ok)
             {
-                if (!quiet) RhinoApp.WriteLine($"OOO: {gate.Message}");
+                if (!quiet) OooLog.Line($"OOO: {gate.Message}");
                 return Result.Failure;
             }
 
@@ -73,7 +73,7 @@ public static class ConnectService
                     StringComparison.OrdinalIgnoreCase))
             {
                 plugin.ResetClient(gate.OooEndpoint!);
-                if (!quiet) RhinoApp.WriteLine($"OOO: using Esi Core endpoint → {gate.OooEndpoint}");
+                if (!quiet) OooLog.Line($"OOO: using Esi Core endpoint → {gate.OooEndpoint}");
             }
 
             // Hosted Core requires the short-lived token minted for this (active) subscription.
@@ -89,7 +89,7 @@ public static class ConnectService
             : TimeSpan.FromSeconds(45);
         if (!quiet)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 wakeBudget <= TimeSpan.FromSeconds(5)
                     ? "OOO: Core warm from earlier check."
                     : $"OOO: checking Core ({plugin.Client.BaseAddress.ToString().TrimEnd('/')})...");
@@ -99,14 +99,14 @@ public static class ConnectService
         {
             if (!quiet)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     "OOO: Core did not answer within 45s. "
                     + "Check Echo cloud URL in Dood, then retry OooConnect.");
             }
             return Result.Failure;
         }
         if (!quiet)
-            RhinoApp.WriteLine("OOO: Core ready.");
+            OooLog.Line("OOO: Core ready.");
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         var envProject = Environment.GetEnvironmentVariable("OOO_PROJECT_ID");
@@ -148,7 +148,7 @@ public static class ConnectService
             {
                 var rebind = hasEmbedded
                     && !string.Equals(embeddedId, pathAnchor.VaultId, StringComparison.Ordinal);
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     rebind
                         ? $"OOO: vault bind beside this file → {BranchService.ShortVaultId(projectId)} "
                           + "(Fork / Download rebind; tip stamp was a different vault)."
@@ -157,7 +157,7 @@ public static class ConnectService
                     $"OOO: anchor file → {VaultAnchor.ConfigPathForDocument(doc.Path) ?? VaultAnchor.LegacyConfigPathForDocument(doc.Path)}");
                 if (session.IsKnifedChild)
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         $"OOO Knife: soft-linked from {System.IO.Path.GetFileName(session.KnifeFromHostPath)} "
                         + $"(cut {BranchService.ShortRecordId(session.KnifeFromRecordId ?? "")}). "
                         + "Compare Looking = parent tip; Zip marries back.");
@@ -168,7 +168,7 @@ public static class ConnectService
         {
             projectId = embeddedId;
             if (!quiet)
-                RhinoApp.WriteLine($"OOO: identity embedded in this .3dm → {BranchService.ShortVaultId(projectId)}");
+                OooLog.Line($"OOO: identity embedded in this .3dm → {BranchService.ShortVaultId(projectId)}");
         }
         else
         {
@@ -176,7 +176,7 @@ public static class ConnectService
             if (!quiet && hasEmbedded && EmbeddedIdentityAppliesHere(doc, out var staleSource) == false
                 && staleSource is not null)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO: this .3dm looks like a Save-As/copy of '{staleSource}' (which still exists) - "
                     + "creating a separate project so the two files' histories stay isolated.");
             }
@@ -192,7 +192,7 @@ public static class ConnectService
                 if (!string.IsNullOrWhiteSpace(vaultHome.Label))
                     session.VaultDisplayTitle = vaultHome.Label;
                 if (!quiet)
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         $"OOO: vault home folder → {BranchService.ShortVaultId(projectId)}"
                         + (string.IsNullOrWhiteSpace(vaultHome.Label) ? "" : $" \"{vaultHome.Label}\""));
             }
@@ -201,7 +201,7 @@ public static class ConnectService
             {
                 projectId = session.ProjectId;
                 if (!quiet)
-                    RhinoApp.WriteLine($"OOO: reusing session vault {BranchService.ShortVaultId(projectId)}");
+                    OooLog.Line($"OOO: reusing session vault {BranchService.ShortVaultId(projectId)}");
             }
             else if (!hasEmbedded && !string.IsNullOrWhiteSpace(envProject))
             {
@@ -209,7 +209,7 @@ public static class ConnectService
                 // for a Save-As/copy that already carries (a stale) embedded id.
                 projectId = envProject!;
                 if (!quiet)
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         $"OOO: using global OOO_PROJECT_ID={BranchService.ShortVaultId(projectId)} "
                         + "(fallback - this file has no identity yet). "
                         + "Each saved file will then keep its own embedded identity.");
@@ -244,14 +244,14 @@ public static class ConnectService
                 }
                 if (!quiet)
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         $"OOO: joining vault from Ooo → {BranchService.ShortVaultId(projectId)}"
                         + (string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
                             ? ""
                             : $" \"{session.VaultDisplayTitle}\""));
                     if (unsaved)
                     {
-                        RhinoApp.WriteLine(
+                        OooLog.Line(
                             $"OOO: still Save As into {pendingFolder} so this sheet stays with the local vault.");
                     }
                 }
@@ -266,16 +266,16 @@ public static class ConnectService
                     session.VaultDisplayTitle = pendingLabel;
                 if (!quiet)
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         $"Dood: joining vault \"{(string.IsNullOrWhiteSpace(pendingLabel) ? BranchService.ShortVaultId(projectId) : pendingLabel)}\".");
                     if (unsaved)
                     {
-                        RhinoApp.WriteLine(
+                        OooLog.Line(
                             $"Dood: save this sheet so the vault home can live next to the file ({pendingFolder}).");
                     }
                     else
                     {
-                        RhinoApp.WriteLine(
+                        OooLog.Line(
                             "Dood: using this folder as the vault home.");
                     }
                 }
@@ -287,16 +287,16 @@ public static class ConnectService
             if (!quiet)
             {
                 var linkedCount = esiSession?.LinkedVaults?.Length ?? 0;
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     "Dood: this file has no vault yet. Creating a new one.");
                 if (linkedCount > 0)
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         $"Dood: to open one of your {linkedCount} existing Esi vault(s), pick it in Dood.");
                 }
                 else
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO: if Rhino crashed on an unsaved file later, use OooRecover.");
                 }
             }
@@ -306,7 +306,7 @@ public static class ConnectService
                 var legacyPath = VaultAnchor.LegacyConfigPathForDocument(doc.Path);
                 if (legacyPath is not null && File.Exists(legacyPath))
                 {
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                         "OOO: folder anchor belongs to another file - creating a new project for this .3dm.");
                 }
             }
@@ -321,19 +321,19 @@ public static class ConnectService
                 createdFreshVault = true;
                 session.VaultDisplayTitle = name;
                 if (!quiet)
-                    RhinoApp.WriteLine(
+                    OooLog.Line(
                     $"Dood: created vault {BranchService.ShortVaultId(projectId)} \"{name}\"");
             }
             catch (Exception ex)
             {
-                if (!quiet) RhinoApp.WriteLine($"OOO create project failed: {ex.Message}");
+                if (!quiet) OooLog.Line($"OOO create project failed: {ex.Message}");
                 return Result.Failure;
             }
         }
 
         if (string.IsNullOrWhiteSpace(projectId))
         {
-            if (!quiet) RhinoApp.WriteLine("OOO connect failed: could not resolve a project id.");
+            if (!quiet) OooLog.Line("OOO connect failed: could not resolve a project id.");
             return Result.Failure;
         }
 
@@ -342,7 +342,7 @@ public static class ConnectService
         if (SandboxGuard.IsSandbox(projectId))
         {
             if (!quiet)
-                RhinoApp.WriteLine("OOO: refusing to connect a live document to a sandbox project.");
+                OooLog.Line("OOO: refusing to connect a live document to a sandbox project.");
             return Result.Failure;
         }
 
@@ -408,7 +408,7 @@ public static class ConnectService
                     {
                         if (!quiet)
                         {
-                            RhinoApp.WriteLine(
+                            OooLog.Line(
                                 $"OOO: vault not on live Core ({liveEp}) - trying anchor Core {anchorEp} to keep History.");
                         }
                         plugin.ResetClient(anchorEp);
@@ -459,10 +459,8 @@ public static class ConnectService
                 {
                     var hint = EsiPlatformClient.LastLinkFailure;
                     throw new InvalidOperationException(
-                    "Dood could not link this vault to Esi (needs an owner grant to write History). "
-                        + (string.IsNullOrWhiteSpace(hint)
-                            ? "Check sign-in, billing, and vault limits at tryesi.com, then Connect again."
-                            : hint));
+                        DoodCopy.ConnectLinkFailed
+                        + (string.IsNullOrWhiteSpace(hint) ? "" : $" ({hint})"));
                 }
 
                 if (needsOwnerGrant && !tokenReady)
@@ -629,7 +627,7 @@ public static class ConnectService
                 {
                     if (!quiet)
                     {
-                        RhinoApp.WriteLine(
+                        OooLog.Line(
                             $"OOO: baseline object repair skipped ({repairEx.Message}). Connected anyway.");
                     }
                 }
@@ -841,8 +839,8 @@ public static class ConnectService
                 OfflineGapGuards.TryAcquireInstanceLock(priorProjectId!, doc.Path);
                 if (!quiet)
                 {
-                    RhinoApp.WriteLine($"OOO connect failed: {ex.Message}");
-                    RhinoApp.WriteLine(
+                    OooLog.Line($"OOO connect failed: {ex.Message}");
+                    OooLog.Line(
                         $"OOO: still on vault {BranchService.ShortVaultId(priorProjectId)} "
                         + "(switch cancelled). Pick another vault or run OooConnect.");
                 }
@@ -856,7 +854,7 @@ public static class ConnectService
                 session.IsNewSheetBind = false;
                 session.SheetHistoryExclusiveAfter = null;
                 session.TimelineHead = null;
-                if (!quiet) RhinoApp.WriteLine($"OOO connect failed: {ex.Message}");
+                if (!quiet) OooLog.Line($"OOO connect failed: {ex.Message}");
             }
             return Result.Failure;
         }
@@ -898,7 +896,7 @@ public static class ConnectService
         var sourceProject = session.ProjectId;
         var newProjectId = "proj_" + Guid.NewGuid().ToString("N");
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: Save-As detected ({Path.GetFileName(sourcePath)} → {(string.IsNullOrWhiteSpace(doc.Name) ? doc.Path : doc.Name)}). "
             + $"Forking new project {newProjectId} so this file keeps its own history "
             + $"(source {sourceProject} untouched).");
@@ -907,7 +905,7 @@ public static class ConnectService
         OooDocumentIdentity.ResetDocUid(doc);
 
         var result = Connect(doc, projectIdOverride: newProjectId, projectNameForCreate: doc.Name, quiet: false);
-        RhinoApp.WriteLine(result == Result.Success
+        OooLog.Line(result == Result.Success
             ? $"OOO: fork complete → {doc.Name} now records to {newProjectId}. "
               + "Save once more to embed this file's identity (isolation already holds via its anchor)."
             : "OOO: Save-As fork did not complete — see messages above.");
@@ -928,7 +926,7 @@ public static class ConnectService
         var result = Connect(doc, quiet: true);
         if (result == Result.Success)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: reconnected on open — {BranchService.ShortVaultId(session.ProjectId)}, "
                 + $"{(string.IsNullOrEmpty(session.TimelineHead) ? "no head" : BranchService.ShortRecordId(session.TimelineHead))} "
                 + (string.IsNullOrEmpty(session.SyncedRecordId)
@@ -964,7 +962,7 @@ public static class ConnectService
                 session.VaultDisplayTitle);
             if (!quiet && result == VaultHome.EnsureResult.Created)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"Dood: local vault home → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
             }
 
@@ -975,7 +973,7 @@ public static class ConnectService
                 webOrigin: null);
             if (!quiet && gos == GosBind.EnsureResult.Created)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO: GOS bind created → {Path.Combine(dir, LocalVaultLayout.GosDirName, LocalVaultLayout.GosConfigFileName)}");
             }
         }
@@ -999,7 +997,7 @@ public static class ConnectService
         {
             if (!quiet)
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     "OOO: save the .3dm to write a per-file vault anchor (.tv/<filename>.json).");
             }
             return;
@@ -1036,12 +1034,12 @@ public static class ConnectService
             if (!quiet)
             {
                 var path = VaultAnchor.ConfigPathForDocument(doc.Path);
-                RhinoApp.WriteLine($"OOO: vault anchor written → {path}");
+                OooLog.Line($"OOO: vault anchor written → {path}");
             }
         }
         catch (Exception ex)
         {
-            if (!quiet) RhinoApp.WriteLine($"OOO: could not write vault anchor: {ex.Message}");
+            if (!quiet) OooLog.Line($"OOO: could not write vault anchor: {ex.Message}");
         }
     }
 
@@ -1093,13 +1091,13 @@ public static class ConnectService
 
             if (string.Equals(recreateReason, "esi_linked", StringComparison.Ordinal))
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     $"OOO: rejoining Chronicle vault {BranchService.ShortVaultId(projectId)} - "
                     + "Core shell missing, recreating same id so History can sync on this PC.");
             }
             else
             {
-                RhinoApp.WriteLine(
+                OooLog.Line(
                     allowEmptyRecreate
                         ? $"OOO: vault {BranchService.ShortVaultId(projectId)} missing on Core - "
                           + "recreating empty shell for this Vault pick (same id)."
@@ -1152,7 +1150,7 @@ public static class ConnectService
             if (string.IsNullOrEmpty(racedHead))
                 throw;
             session.TimelineHead = racedHead;
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: genesis already on Core for {BranchService.ShortVaultId(projectId)} "
                 + $"(reused tip {BranchService.ShortRecordId(racedHead)}).");
         }

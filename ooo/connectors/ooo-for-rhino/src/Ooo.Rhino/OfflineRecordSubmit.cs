@@ -90,7 +90,7 @@ internal static class OfflineRecordSubmit
 
         var from = session.TimelineId;
         session.TimelineId = TimelineFamily.RootTimelineId;
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: returned to main from auto fork {from?.Replace("tl_", "")} ({reason}). "
             + "Ordinary Seal / modeling never creates concurrent branches.");
         EsiPlatformClient.EmitFireAndForget("offline.concurrent_fork_solo_return", new Dictionary<string, object>

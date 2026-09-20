@@ -103,7 +103,7 @@ public static class MistComposition
             }
             catch (Exception ex)
             {
-                RhinoApp.WriteLine($"OOO Mist: link.bind publish soft-failed ({ex.Message})");
+                OooLog.Line($"OOO Mist: link.bind publish soft-failed ({ex.Message})");
             }
         }
 
@@ -122,7 +122,7 @@ public static class MistComposition
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO Mist: composition put soft-failed ({ex.Message})");
+            OooLog.Line($"OOO Mist: composition put soft-failed ({ex.Message})");
         }
 
         EsiPlatformClient.EmitFireAndForget("mist.link_bind", new Dictionary<string, object>
@@ -198,7 +198,7 @@ public static class MistComposition
                 Label = label,
                 Visible = true,
             });
-            RhinoApp.WriteLine($"OOO Mist: teammate linked part '{label}' ({part})");
+            OooLog.Line($"OOO Mist: teammate linked part '{label}' ({part})");
         }
         catch
         {

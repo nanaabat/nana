@@ -160,7 +160,7 @@ public static class TraceGeometryService
                 ["created"] = creates.Count,
             });
 
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO TraceCarry: baked {creates.Count} object(s) into Working (pool refs, no mesh in event).");
             doc.Views.Redraw();
             return creates.Count;

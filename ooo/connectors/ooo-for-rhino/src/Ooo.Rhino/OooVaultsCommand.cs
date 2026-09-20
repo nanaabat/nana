@@ -32,7 +32,7 @@ public class OooVaultsCommand : Command
     {
         if (!EsiPlatformClient.IsConfigured)
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: Esi not configured. Open Esi -> /dood, install Dood, then try OooVaults again.");
             return Result.Failure;
         }
@@ -44,20 +44,20 @@ public class OooVaultsCommand : Command
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: could not load Esi vaults - {ex.Message}");
+            OooLog.Line($"OOO: could not load Esi vaults - {ex.Message}");
             return Result.Failure;
         }
 
         if (!gate.Ok)
         {
-            RhinoApp.WriteLine($"OOO: {gate.Message}");
+            OooLog.Line($"OOO: {gate.Message}");
             return Result.Failure;
         }
 
         var linked = gate.Session?.LinkedVaults;
         if (linked is not { Length: > 0 })
         {
-            RhinoApp.WriteLine("OOO: no Esi-linked vaults yet. Run OooConnect on a file to create one.");
+            OooLog.Line("OOO: no Esi-linked vaults yet. Run OooConnect on a file to create one.");
             return Result.Nothing;
         }
 
@@ -77,13 +77,13 @@ public class OooVaultsCommand : Command
 
         if (rows.Count == 0)
         {
-            RhinoApp.WriteLine("OOO: no Esi-linked vaults yet. Run OooConnect on a file to create one.");
+            OooLog.Line("OOO: no Esi-linked vaults yet. Run OooConnect on a file to create one.");
             return Result.Nothing;
         }
 
-        RhinoApp.WriteLine("OOO Esi vaults:");
+        OooLog.Line("OOO Esi vaults:");
         for (var i = 0; i < rows.Count; i++)
-            RhinoApp.WriteLine($"  [{i + 1}] {rows[i].Label}");
+            OooLog.Line($"  [{i + 1}] {rows[i].Label}");
 
         var index = 1;
         var pick = RhinoGet.GetInteger(
@@ -100,7 +100,7 @@ public class OooVaultsCommand : Command
             chosen.VaultId, nearPath, out var existingSheetPath);
         if (sheetChoice == VaultAreaService.VaultSheetChoice.Cancel)
         {
-            RhinoApp.WriteLine("OOO: vault open cancelled.");
+            OooLog.Line("OOO: vault open cancelled.");
             return Result.Cancel;
         }
 
@@ -109,17 +109,17 @@ public class OooVaultsCommand : Command
             if (string.IsNullOrWhiteSpace(existingSheetPath)
                 || !VaultAreaService.TryLaunchRhinoForSheet(existingSheetPath!))
             {
-                RhinoApp.WriteLine("OOO: could not open existing sheet in a new Rhino.");
+                OooLog.Line("OOO: could not open existing sheet in a new Rhino.");
                 return Result.Failure;
             }
 
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 $"OOO: opened sheet {Path.GetFileName(existingSheetPath)} in a new Rhino for vault "
                 + $"\"{chosen.Title}\". This canvas unchanged.");
             return Result.Success;
         }
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: opening vault \"{chosen.Title}\" ({BranchService.ShortVaultId(chosen.VaultId)}) "
             + "on this sheet…");
 
@@ -131,12 +131,12 @@ public class OooVaultsCommand : Command
             bindAsNewSheet: true);
         if (connect != Result.Success)
         {
-            RhinoApp.WriteLine("OOO: could not open that vault in this document.");
+            OooLog.Line("OOO: could not open that vault in this document.");
             return connect;
         }
 
         HistoryPanelHost.RefreshAll();
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: vault \"{chosen.Title}\" is open on this sheet (new). Save the .3dm to keep the binding.");
 
         if (!string.IsNullOrWhiteSpace(chosen.EsiProjectUrl) && mode == RunMode.Interactive)
@@ -149,11 +149,11 @@ public class OooVaultsCommand : Command
             if (answer == ShowMessageResult.Yes)
                 TryOpenBrowser(chosen.EsiProjectUrl!);
             else
-                RhinoApp.WriteLine($"OOO: Esi page → {chosen.EsiProjectUrl}");
+                OooLog.Line($"OOO: Esi page → {chosen.EsiProjectUrl}");
         }
         else if (!string.IsNullOrWhiteSpace(chosen.EsiProjectUrl))
         {
-            RhinoApp.WriteLine($"OOO: Esi page → {chosen.EsiProjectUrl}");
+            OooLog.Line($"OOO: Esi page → {chosen.EsiProjectUrl}");
         }
 
         return Result.Success;
@@ -168,12 +168,12 @@ public class OooVaultsCommand : Command
                 FileName = url,
                 UseShellExecute = true,
             });
-            RhinoApp.WriteLine($"OOO: opened {url}");
+            OooLog.Line($"OOO: opened {url}");
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: could not open browser - {ex.Message}");
-            RhinoApp.WriteLine($"OOO: Esi page → {url}");
+            OooLog.Line($"OOO: could not open browser - {ex.Message}");
+            OooLog.Line($"OOO: Esi page → {url}");
         }
     }
 }

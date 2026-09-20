@@ -126,28 +126,28 @@ internal static class VaultReachability
             || msg.IndexOf("Not Found", StringComparison.OrdinalIgnoreCase) >= 0;
         if (!looks404 || string.IsNullOrEmpty(session.ProjectId))
         {
-            RhinoApp.WriteLine($"OOO capture error: {msg}");
+            OooLog.Line($"OOO capture error: {msg}");
             return;
         }
 
         var client = OooRhinoPlugin.Instance?.Client;
         if (client is null)
         {
-            RhinoApp.WriteLine($"OOO capture error: {msg}");
+            OooLog.Line($"OOO capture error: {msg}");
             return;
         }
 
         // Attempt one recovery (wrong live Core vs anchor) before pausing.
         if (EnsureReachable(doc, session, client))
         {
-            RhinoApp.WriteLine(
+            OooLog.Line(
                 "OOO: vault is reachable again on Core. Redo the last edit to record it.");
             return;
         }
 
         // EnsureReachable already paused + messaged when vault is missing.
         if (!IsVaultMissing)
-            RhinoApp.WriteLine($"OOO capture error: {msg}");
+            OooLog.Line($"OOO capture error: {msg}");
     }
 
     /// <summary>Probe connected sessions after /health succeeds; pause when vault folders are gone.</summary>
@@ -205,7 +205,7 @@ internal static class VaultReachability
         if (plugin is null) return false;
         if (plugin.LocalDevOverrideActive) return false;
 
-        RhinoApp.WriteLine(
+        OooLog.Line(
             $"OOO: vault not on live Core ({liveEp}) - trying anchor Core {anchorEp} to keep History.");
         plugin.ResetClient(anchorEp);
         if (EsiPlatformClient.IsConfigured)
@@ -233,7 +233,7 @@ internal static class VaultReachability
         DocumentSession.PauseAllAccess(reason);
         if (first)
         {
-            RhinoApp.WriteLine(userLine);
+            OooLog.Line(userLine);
             HistoryPanelHost.RefreshAll();
         }
     }

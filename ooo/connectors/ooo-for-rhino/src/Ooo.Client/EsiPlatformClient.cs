@@ -1397,6 +1397,28 @@ public static class EsiPlatformClient
             LastLinkFailure = "Echo not signed in";
             return null;
         }
+
+        var link = await LinkVaultOnceAsync(vaultId, title, ct).ConfigureAwait(false);
+        if (link != null) return link;
+
+        // Connect often remints Core via lease while link still had a stale Bearer.
+        // One force-fresh session + retry registers the vault on Esi cloud.
+        var remint = await EnsureConnectAllowedAsync(ct, forceFresh: true).ConfigureAwait(false);
+        if (!remint.Ok)
+        {
+            if (string.IsNullOrWhiteSpace(LastLinkFailure))
+                LastLinkFailure = remint.Message ?? "Echo not signed in";
+            return null;
+        }
+
+        return await LinkVaultOnceAsync(vaultId, title, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<VaultLinkResponse?> LinkVaultOnceAsync(
+        string vaultId,
+        string? title,
+        CancellationToken ct)
+    {
         var linkToken = AccessToken ?? "";
         if (HasDeviceLease
             && (string.IsNullOrWhiteSpace(linkToken)
@@ -1425,7 +1447,8 @@ public static class EsiPlatformClient
             return null;
         }
 
-        var link = await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
+        var link = await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct)
+            .ConfigureAwait(false);
         if (link != null)
         {
             RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
