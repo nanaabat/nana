@@ -37,24 +37,6 @@ export function Ii1PwaRegister() {
   }, []);
 
   useEffect(() => {
-    /* Root layout still emits light/dark theme-color. "transparent" is ignored
-     * by Safari/Chrome, which then paint a white frosted status strip. */
-    const CLEAR = "#00000000";
-    const metas = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
-    if (metas.length === 0) {
-      const meta = document.createElement("meta");
-      meta.setAttribute("name", "theme-color");
-      meta.setAttribute("content", CLEAR);
-      document.head.appendChild(meta);
-      return;
-    }
-    const [first, ...rest] = metas;
-    first.setAttribute("content", CLEAR);
-    first.removeAttribute("media");
-    rest.forEach((meta) => meta.remove());
-  }, []);
-
-  useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
 
     let registration: ServiceWorkerRegistration | null = null;
