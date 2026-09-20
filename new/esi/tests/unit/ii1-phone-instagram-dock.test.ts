@@ -76,14 +76,20 @@ describe("II.I phone Instagram dock", () => {
     expect(css).toMatch(
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-post__main img,[\s\S]*?border:\s*none\s*!important/,
     );
-    expect(css).not.toMatch(
+    expect(css).toMatch(
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \{[^}]*display:\s*contents/,
+    );
+    expect(css).toMatch(
+      /\.ii1-app\[data-ii1-tab="home"\]:not\(\.ii1-app--phone-preview\)::before \{[^}]*display:\s*none/,
     );
     expect(css).toMatch(
       /\.ii1-app\[data-ii1-tab="explore"\] \.ii1-app__body,[\s\S]*?\.ii1-app\[data-ii1-tab="messages"\] \.ii1-app__body,[\s\S]*?\.ii1-app\[data-ii1-tab="search"\] \.ii1-app__body \{[^}]*padding-top:\s*env\(safe-area-inset-top/,
     );
     expect(css).toMatch(
-      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-app__body \{[^}]*padding-top:\s*calc\(3\.15rem \+ env\(safe-area-inset-top/,
+      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-app__body \{[^}]*padding-top:\s*0;/,
+    );
+    expect(css).toMatch(
+      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-home,[\s\S]*?\.ii1-app\[data-ii1-tab="home"\] \.ii1-feed \{[^}]*padding-top:\s*0;/,
     );
     expect(css).toMatch(
       /\.ii1-app\[data-ii1-tab="profile"\] \.ii1-app__body \{[^}]*padding-top:\s*calc\(3\.15rem \+ env\(safe-area-inset-top/,
@@ -128,17 +134,22 @@ describe("II.I phone Instagram dock", () => {
     expect(social).not.toMatch(/<span>contributions<\/span>/);
   });
 
-  it("seats Vault phone app bar below the status strip", () => {
+  it("overlays Vault phone app bar on the feed to the physical top", () => {
     const css = readFileSync(join(root, "app/vault-phone.css"), "utf8");
     const appLayout = readFileSync(join(root, "app/(app)/layout.tsx"), "utf8");
     const bar = css.match(/\.esi-workspace--vault-app \.esi-vault-app-bar \{[^}]+\}/);
     expect(bar?.[0]).toBeTruthy();
-    expect(bar![0]).toMatch(/top:\s*env\(safe-area-inset-top/);
-    expect(bar![0]).toMatch(/padding-top:\s*0\.35rem/);
-    expect(bar![0]).not.toMatch(/padding-top:\s*env\(safe-area-inset-top/);
+    expect(bar![0]).toMatch(/position:\s*fixed/);
+    expect(bar![0]).toMatch(/top:\s*0;/);
+    expect(bar![0]).toMatch(/background:\s*transparent/);
+    expect(bar![0]).not.toMatch(/background:\s*var\(--esi-bg\)/);
+    expect(bar![0]).toMatch(/padding-top:\s*max\(0\.35rem,\s*env\(safe-area-inset-top/);
     expect(bar![0]).toMatch(/backdrop-filter:\s*none\s*!important/);
-    expect(css).toMatch(
+    expect(css).not.toMatch(
       /\.esi-workspace\.esi-workspace--vault-app::before \{[\s\S]*?height:\s*env\(safe-area-inset-top/,
+    );
+    expect(css).toMatch(
+      /\.esi-workspace--vault-app \.esi-vault-app-bar__menu,[\s\S]*?background:\s*var\(--esi-surface\)/,
     );
     expect(css).toMatch(
       /\.esi-vaults-dock\.esi-vaults-dock--phone\.is-edge-bottom \{[\s\S]*?backdrop-filter:\s*blur/,

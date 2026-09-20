@@ -13,8 +13,8 @@ export function isIi1StandaloneDisplay(): boolean {
 
 /**
  * Safari browse uses `default` so iOS does not frost the status strip.
- * Standalone PWA may keep black-translucent for the home indicator; top chrome
- * still sits below env(safe-area-inset-top).
+ * Standalone PWA may keep black-translucent for the home indicator. Home
+ * media still paints to the physical top; Search / Mine stay below the strip.
  */
 export function syncAppleStatusBarStyle(standalone: boolean): void {
   if (typeof document === "undefined") return;
