@@ -12,11 +12,13 @@ export function isIi1StandaloneDisplay(): boolean {
 }
 
 /**
- * Safari browse uses `default` so iOS does not frost the status strip.
- * Standalone PWA may keep black-translucent for the home indicator. Home
- * media still paints to the physical top; Search / Mine stay below the strip.
+ * Always `default`. `black-translucent` plus any chrome or media in the
+ * unsafe top is what expands iOS 26 Liquid Glass into a tall milky
+ * status toolbar (taller than Instagram's thin overlay). Opaque
+ * theme-color plus default keeps a short solid strip. Standalone still
+ * uses viewport-fit cover so scrolled media can meet the physical edges.
  */
-export function syncAppleStatusBarStyle(standalone: boolean): void {
+export function syncAppleStatusBarStyle(_standalone: boolean): void {
   if (typeof document === "undefined") return;
   let meta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (!meta) {
@@ -24,5 +26,5 @@ export function syncAppleStatusBarStyle(standalone: boolean): void {
     meta.setAttribute("name", "apple-mobile-web-app-status-bar-style");
     document.head.appendChild(meta);
   }
-  meta.setAttribute("content", standalone ? "black-translucent" : "default");
+  meta.setAttribute("content", "default");
 }
