@@ -47,13 +47,16 @@ describe("II.I phone Instagram dock", () => {
       /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*-webkit-backdrop-filter:\s*none\s*!important/,
     );
     expect(css).toMatch(
-      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*top:\s*env\(safe-area-inset-top/,
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*position:\s*relative/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*padding-top:\s*env\(safe-area-inset-top/,
     );
     expect(css).toMatch(
       /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*background:\s*var\(--esi-bg/,
     );
     expect(css).toMatch(
-      /\.ii1-app:not\(\.ii1-app--phone-preview\)::before \{[\s\S]*?height:\s*env\(safe-area-inset-top/,
+      /\.ii1-app:not\(\.ii1-app--phone-preview\)::before \{[^}]*display:\s*none/,
     );
     expect(css).toMatch(
       /html:has\(\.ii1-app\)[\s\S]*?background:\s*var\(--esi-bg/,
@@ -76,14 +79,8 @@ describe("II.I phone Instagram dock", () => {
     expect(css).toMatch(
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-post__main img,[\s\S]*?border:\s*none\s*!important/,
     );
-    expect(css).toMatch(
+    expect(css).not.toMatch(
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \{[^}]*display:\s*contents/,
-    );
-    expect(css).toMatch(
-      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \.ii1-phone-top__brand \{[^}]*position:\s*absolute/,
-    );
-    expect(css).toMatch(
-      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \.ii1-phone-top__actions \{[^}]*position:\s*absolute/,
     );
     expect(css).not.toMatch(
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \.ii1-phone-top__brand \{[^}]*position:\s*fixed/,
@@ -92,10 +89,10 @@ describe("II.I phone Instagram dock", () => {
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \.ii1-phone-top__actions \{[^}]*position:\s*fixed/,
     );
     expect(css).not.toMatch(
-      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \{[^}]*position:\s*sticky/,
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*position:\s*sticky/,
     );
-    expect(css).toMatch(
-      /\.ii1-app\[data-ii1-tab="home"\]:not\(\.ii1-app--phone-preview\)::before \{[^}]*display:\s*none/,
+    expect(css).not.toMatch(
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*position:\s*fixed;/,
     );
     expect(css).toMatch(
       /\.ii1-app\[data-ii1-tab="explore"\] \.ii1-app__body,[\s\S]*?\.ii1-app\[data-ii1-tab="messages"\] \.ii1-app__body,[\s\S]*?\.ii1-app\[data-ii1-tab="search"\] \.ii1-app__body \{[^}]*padding-top:\s*env\(safe-area-inset-top/,
@@ -107,7 +104,7 @@ describe("II.I phone Instagram dock", () => {
       /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-home,[\s\S]*?\.ii1-app\[data-ii1-tab="home"\] \.ii1-feed \{[^}]*padding-top:\s*0;/,
     );
     expect(css).toMatch(
-      /\.ii1-app\[data-ii1-tab="profile"\] \.ii1-app__body \{[^}]*padding-top:\s*calc\(3\.15rem \+ env\(safe-area-inset-top/,
+      /\.ii1-app\[data-ii1-tab="profile"\] \.ii1-app__body \{[^}]*padding-top:\s*0;/,
     );
     expect(css).toMatch(
       /\.ii1-profile__avatar \{[^}]*border-radius:\s*50%/,
@@ -122,6 +119,9 @@ describe("II.I phone Instagram dock", () => {
     const pwa = readFileSync(join(root, "components/explore/Ii1PwaRegister.tsx"), "utf8");
     expect(pwa).not.toContain("#00000000");
     expect(pwa).toContain("syncAppleStatusBarStyle");
+    const status = readFileSync(join(root, "lib/ii1/standalone-display.ts"), "utf8");
+    expect(status).toContain('meta.setAttribute("content", "default")');
+    expect(status).not.toMatch(/setAttribute\("content",\s*(standalone \? )?"black-translucent"/);
   });
 
   it("keeps phone profile tabs to Posts Vault Line Activity Fork", () => {
@@ -160,14 +160,14 @@ describe("II.I phone Instagram dock", () => {
     const appLayout = readFileSync(join(root, "app/(app)/layout.tsx"), "utf8");
     const bar = css.match(/\.esi-workspace--vault-app \.esi-vault-app-bar \{[^}]+\}/);
     expect(bar?.[0]).toBeTruthy();
-    expect(bar![0]).toMatch(/display:\s*contents/);
+    expect(bar![0]).toMatch(/position:\s*relative/);
+    expect(bar![0]).toMatch(/padding-top:\s*env\(safe-area-inset-top/);
+    expect(bar![0]).toMatch(/background:\s*var\(--esi-bg\)/);
     expect(bar![0]).not.toMatch(/position:\s*fixed/);
     expect(bar![0]).not.toMatch(/position:\s*sticky/);
+    expect(bar![0]).not.toMatch(/display:\s*contents/);
     expect(css).toMatch(
       /\.esi-workspace--vault-app \.esi-vault-phone \{[^}]*position:\s*relative/,
-    );
-    expect(css).toMatch(
-      /\.esi-workspace--vault-app \.esi-vault-app-bar__menu,[\s\S]*?\.esi-vault-app-bar__new \{[^}]*position:\s*absolute/,
     );
     expect(css).toMatch(
       /\.esi-workspace--vault-app \.esi-vault-app-bar__menu,[\s\S]*?backdrop-filter:\s*none\s*!important/,
