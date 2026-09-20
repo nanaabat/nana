@@ -1,11 +1,11 @@
 /** Phone bottom tabs. Order is the Instagram-style horizontal pager. Do not invent extra tabs. */
 
 export const II1_PHONE_PAGER_TABS = [
-  { id: "home", href: "/explore", label: "Here" },
+  { id: "home", href: "/explore", label: "Wine" },
   { id: "profile", href: "/explore/profile", label: "Mine" },
   { id: "messages", href: "/explore/line", label: "Line" },
-  { id: "search", href: "/explore/search", label: "Ours" },
-  { id: "explore", href: "/explore/discover", label: "How" },
+  { id: "search", href: "/explore/search", label: "Pine" },
+  { id: "explore", href: "/explore/discover", label: "Dine" },
 ] as const;
 
 export type Ii1PhonePagerTabId = (typeof II1_PHONE_PAGER_TABS)[number]["id"];
@@ -15,8 +15,8 @@ export const II1_PHONE_TAB_QUERY: Record<Ii1PhonePagerTabId, string | null> = {
   home: null,
   profile: "mine",
   messages: "line",
-  search: "ours",
-  explore: "how",
+  search: "pine",
+  explore: "dine",
 };
 
 function normalizePhonePath(path: string): string {
@@ -30,7 +30,7 @@ function phonePagerTabsLongestFirst() {
 }
 
 /**
- * Exact phone pager root only (Here · Mine · Line · Ours · How).
+ * Exact phone pager root only (Wine, Mine, Line, Pine, Dine).
  * Nested routes return null so soft-nav treats them as hard hops when needed.
  */
 export function phonePagerRootId(
@@ -46,7 +46,7 @@ export function phonePagerRootId(
 
 /**
  * Tab id for keep-alive panels: exact root or nested under that root.
- * Here `/explore` is exact-only so How `/explore/discover` is not Here.
+ * Wine `/explore` is exact-only so Dine `/explore/discover` is not Wine.
  */
 export function phonePagerTabIdFromPath(
   path: string | null | undefined,
@@ -75,11 +75,14 @@ export function phonePagerTabIdFromSearch(
   ).get("tab");
   if (!raw) return null;
   const key = raw.trim().toLowerCase();
-  if (key === "home" || key === "here" || key === "now" || key === "ladder") return "home";
+  if (key === "home" || key === "wine" || key === "here" || key === "now" || key === "ladder") {
+    return "home";
+  }
   if (key === "profile" || key === "mine") return "profile";
   if (key === "line" || key === "messages" || key === "inbox") return "messages";
-  if (key === "search" || key === "ours") return "search";
+  if (key === "search" || key === "pine" || key === "ours") return "search";
   if (
+    key === "dine" ||
     key === "how" ||
     key === "then" ||
     key === "chronicle" ||
