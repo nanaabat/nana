@@ -34,10 +34,45 @@ describe("II.I phone Instagram dock", () => {
     expect(css).toMatch(/\.ii1-phone-tabs__avatar\s*\{[^}]*border-radius:\s*50%/);
     expect(css).toMatch(/\.ii1-phone-tabs__item\.is-active \.ii1-phone-tabs__icon\s*\{[^}]*background:\s*var\(--esi-accent/);
     expect(css).toMatch(/\.ii1-phone-tabs__item\.is-active \.ii1-phone-tabs__label\s*\{[^}]*color:\s*var\(--esi-text/);
-    expect(css).toMatch(/@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*background:\s*transparent\s*!important/);
-    expect(css).toMatch(/@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*backdrop-filter:\s*none\s*!important/);
+    expect(css).toMatch(
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*backdrop-filter:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*-webkit-backdrop-filter:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*background:\s*none\s*!important/,
+    );
+    expect(css).toContain(
+      '.ii1-app[data-ii1-tab="home"] .ii1-phone-top:not(.ii1-phone-top--profile)',
+    );
+    expect(css).toMatch(
+      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-phone-top:not\(\.ii1-phone-top--profile\) \{[^}]*display:\s*contents/,
+    );
+    expect(css).toMatch(
+      /html:has\(\.ii1-app\)[\s\S]*?background:\s*transparent\s*!important/,
+    );
+    expect(css).not.toMatch(
+      /html:has\(\.ii1-app\)\s*\{[^}]*background:\s*var\(--esi-bg/,
+    );
+    expect(css).toMatch(
+      /\.ii1-search__header \{[^}]*backdrop-filter:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 820px\)[\s\S]*?\.ii1-search__header \{[^}]*backdrop-filter:\s*none\s*!important/,
+    );
+    expect(css).not.toMatch(
+      /\.ii1-search__header \{[^}]*background:\s*var\(--esi-bg/,
+    );
+    expect(css).toMatch(
+      /\.ii1-app\[data-ii1-tab="home"\] \.ii1-post,[\s\S]*?border:\s*none\s*!important/,
+    );
     const layout = readFileSync(join(root, "app/(ii1)/layout.tsx"), "utf8");
-    expect(layout).toContain('themeColor: "transparent"');
+    expect(layout).toContain('themeColor: "#00000000"');
+    expect(layout).not.toContain('themeColor: "transparent"');
+    const pwa = readFileSync(join(root, "components/explore/Ii1PwaRegister.tsx"), "utf8");
+    expect(pwa).toContain('meta[name="theme-color"]');
+    expect(pwa).toContain("#00000000");
   });
 
   it("plays vault-area videos outside an anchor", () => {
