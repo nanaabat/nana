@@ -11,6 +11,8 @@ import { onHardNavClick, shouldHardNavIi1PhoneTab } from "@/lib/nav/hard-navigat
 import { II1_PHONE_PAGER_TABS, phoneTabShellHref, type Ii1PhonePagerTabId } from "@/lib/nav/phone-tabs";
 import { switchPhonePagerTab, openPhoneStackRoom, usePhonePagerUi } from "@/lib/nav/phone-pager-ui";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
+import { loadExploreTabFeed } from "@/lib/ii1/explore-tab-data";
+import { pickOursDockFaces } from "@/lib/ii1/ours-dock-faces";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { isPublicVaultIi1Path } from "@/lib/projects/public-vault-path";
@@ -52,23 +54,6 @@ const ICONS = {
       <rect x="13.3" y="14.3" width="7.2" height="7.2" rx="1.2" stroke="currentColor" strokeWidth="2" />
     </svg>
   ),
-  search: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="11" cy="11" r="6.6" stroke="currentColor" strokeWidth="2.15" />
-      <path d="m16.2 16.2 4 4" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
-    </svg>
-  ),
-  explore: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M12 3.2v17.6M8.2 6.4c2.1-1.2 5.5-1.2 7.6 0M8.2 12c2.1-1.2 5.5-1.2 7.6 0M8.2 17.6c2.1-1.2 5.5-1.2 7.6 0"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  ),
   activity: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
@@ -99,9 +84,9 @@ const ICONS = {
   messages: (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M5.5 6.5h13a2.2 2.2 0 0 1 2.2 2.2v6.3a2.2 2.2 0 0 1-2.2 2.2H9.6L5.5 19.5V8.7a2.2 2.2 0 0 1 2-2.2Z"
+        d="M12 3.1s-5.7 6.6-5.7 10.6a5.7 5.7 0 1 0 11.4 0C17.7 9.7 12 3.1 12 3.1Z"
         stroke="currentColor"
-        strokeWidth="2.15"
+        strokeWidth="2.05"
         strokeLinejoin="round"
       />
     </svg>
@@ -118,25 +103,50 @@ const ICONS = {
       />
     </svg>
   ),
+  ours: (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="9.1" cy="12.2" r="5.15" stroke="currentColor" strokeWidth="1.9" />
+      <circle cx="14.9" cy="12.2" r="5.15" stroke="currentColor" strokeWidth="1.9" />
+    </svg>
+  ),
 } as const;
 
 /** Desktop left rail: phone-first order plus create/activity */
 const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
-  { id: "home", href: "/explore", label: "Ladder", icon: ICONS.home },
-  { id: "profile", href: "/explore/profile", label: "Profile", icon: ICONS.profile },
+  { id: "home", href: "/explore", label: "Here", icon: ICONS.home },
+  { id: "profile", href: "/explore/profile", label: "Mine", icon: ICONS.profile },
   { id: "messages", href: "/explore/line", label: "Line", icon: ICONS.messages },
-  { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
-  { id: "explore", href: "/explore/discover", label: "Chronicle", icon: ICONS.discover },
+  { id: "search", href: "/explore/search", label: "Ours", icon: ICONS.ours },
+  { id: "explore", href: "/explore/discover", label: "How", icon: ICONS.discover },
   { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
   { id: "activity", href: "/explore/activity", label: "Activity", icon: ICONS.activity },
 ];
 
-/** Phone bottom tabs: Ladder · Profile · Line · Search · Chronicle */
+function OursVennMark({ faces }: { faces: string[] }) {
+  const shown = faces.slice(0, 3);
+  return (
+    <span className="ii1-phone-tabs__ours" aria-hidden>
+      {shown.length > 0 ? (
+        shown.map((src, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={`${src}-${i}`} src={src} alt="" className="ii1-phone-tabs__ours-face" />
+        ))
+      ) : (
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <circle cx="9.1" cy="12.2" r="5.15" stroke="currentColor" strokeWidth="1.9" />
+          <circle cx="14.9" cy="12.2" r="5.15" stroke="currentColor" strokeWidth="1.9" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** Phone bottom tabs: Here · Mine · Line · Ours · How */
 const PHONE_TAB_ICONS = {
   home: ICONS.home,
   profile: ICONS.profile,
   messages: ICONS.messages,
-  search: ICONS.search,
+  search: ICONS.ours,
   explore: ICONS.discover,
 } as const;
 
@@ -339,6 +349,7 @@ export function Ii1DesktopShell({
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [viewerAvatarUrl, setViewerAvatarUrl] = useState<string | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
+  const [oursFaces, setOursFaces] = useState<string[]>([]);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const phoneMenuRef = useRef<HTMLDivElement>(null);
@@ -388,6 +399,7 @@ export function Ii1DesktopShell({
   useEffect(() => {
     let cancelled = false;
     async function check() {
+      let selfAvatar: string | null = null;
       try {
         const res = await fetch("/api/profile", { credentials: "include" });
         if (!cancelled) setSignedIn(res.ok);
@@ -396,17 +408,17 @@ export function Ii1DesktopShell({
             setViewerAvatarUrl(null);
             setViewerHandle(null);
           }
-          return;
-        }
-        const data = (await res.json().catch(() => ({}))) as {
-          public?: { avatarUrl?: string | null; handle?: string | null };
-        };
-        const url = sanitizeAvatarUrl(data.public?.avatarUrl ?? null);
-        const handle =
-          typeof data.public?.handle === "string" ? data.public.handle.replace(/^@/, "").trim() : "";
-        if (!cancelled) {
-          setViewerAvatarUrl(url);
-          setViewerHandle(handle || null);
+        } else {
+          const data = (await res.json().catch(() => ({}))) as {
+            public?: { avatarUrl?: string | null; handle?: string | null };
+          };
+          selfAvatar = sanitizeAvatarUrl(data.public?.avatarUrl ?? null);
+          const handle =
+            typeof data.public?.handle === "string" ? data.public.handle.replace(/^@/, "").trim() : "";
+          if (!cancelled) {
+            setViewerAvatarUrl(selfAvatar);
+            setViewerHandle(handle || null);
+          }
         }
       } catch {
         if (!cancelled) {
@@ -414,6 +426,19 @@ export function Ii1DesktopShell({
           setViewerAvatarUrl(null);
           setViewerHandle(null);
         }
+      }
+      try {
+        const feed = await loadExploreTabFeed();
+        if (!cancelled) {
+          setOursFaces(
+            pickOursDockFaces(
+              feed.map((item) => item.author?.avatarUrl),
+              selfAvatar,
+            ),
+          );
+        }
+      } catch {
+        if (!cancelled) setOursFaces([]);
       }
     }
     void check();
@@ -755,7 +780,7 @@ export function Ii1DesktopShell({
         </div>
       ) : null}
 
-      {/* iPhone bottom tab bar: stationary fixed chrome (not a draggable dock) */}
+      {/* Instagram-style overlay dock: compact pill, does not shrink on scroll */}
       <nav
         className="ii1-phone-tabs"
         aria-label="II.I tabs"
@@ -772,6 +797,8 @@ export function Ii1DesktopShell({
             prefetch={false}
             className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}${
               tab.id === "profile" && viewerAvatarUrl ? " ii1-phone-tabs__item--avatar" : ""
+            }${tab.id === "search" ? " ii1-phone-tabs__item--ours" : ""}${
+              tab.id === "messages" ? " ii1-phone-tabs__item--line" : ""
             }`}
             aria-label={tab.label}
             aria-current={resolved === tab.id ? "page" : undefined}
@@ -794,12 +821,17 @@ export function Ii1DesktopShell({
               switchPhonePagerTab(tab.id);
             }}
           >
-            {tab.id === "profile" && viewerAvatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={viewerAvatarUrl} alt="" className="ii1-phone-tabs__avatar" />
-            ) : (
-              tab.icon
-            )}
+            <span className="ii1-phone-tabs__icon">
+              {tab.id === "profile" && viewerAvatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={viewerAvatarUrl} alt="" className="ii1-phone-tabs__avatar" />
+              ) : tab.id === "search" ? (
+                <OursVennMark faces={oursFaces} />
+              ) : (
+                tab.icon
+              )}
+            </span>
+            <span className="ii1-phone-tabs__label">{tab.label}</span>
           </Link>
         ))}
       </nav>

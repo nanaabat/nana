@@ -75,16 +75,26 @@ export function VaultFaceMedia(props: {
       }
     };
 
-    const root =
-      el.closest(".esi-workspace__content") ||
-      el.closest("[data-scroll]") ||
-      null;
+    const candidates = [
+      el.closest(".esi-workspace__content"),
+      el.closest("[data-scroll]"),
+      el.closest(".ii1-app__body"),
+    ];
+    let root: Element | null = null;
+    for (const node of candidates) {
+      if (!(node instanceof HTMLElement)) continue;
+      const overflowY = window.getComputedStyle(node).overflowY;
+      if (overflowY === "auto" || overflowY === "scroll") {
+        root = node;
+        break;
+      }
+    }
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) tryPlay();
         else el.pause();
       },
-      { root: root instanceof Element ? root : null, threshold: [0, 0.05, 0.25] },
+      { root, threshold: [0, 0.05, 0.25] },
     );
     io.observe(el);
     tryPlay();
