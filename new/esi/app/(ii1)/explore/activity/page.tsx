@@ -13,6 +13,7 @@ import {
   activityHrefForNotification,
   resolveMomentIdsForNotifications,
 } from "@/lib/social/activity-href";
+import { applyActivityTargetFaces, loadActivityTargetFaces } from "@/lib/social/activity-target-faces";
 import { aggregateSocialNotifications } from "@/lib/social/ii1-activity-feed";
 
 export const dynamic = "force-dynamic";
@@ -42,8 +43,10 @@ export default async function ExploreActivityPage() {
 
   const notifications = await listSocialNotificationsForUser(user.id, 60).catch(() => []);
   const momentByCommentId = await resolveMomentIdsForNotifications(notifications);
+  const faces = await loadActivityTargetFaces(notifications).catch(() => new Map());
+  const faced = applyActivityTargetFaces(notifications, faces);
 
-  const initialItems = aggregateSocialNotifications(notifications, (n) =>
+  const initialItems = aggregateSocialNotifications(faced, (n) =>
     activityHrefForNotification({
       kind: n.kind,
       targetId: n.targetId,

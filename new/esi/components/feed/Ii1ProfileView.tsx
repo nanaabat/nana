@@ -9,6 +9,7 @@ import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { openPhoneStackRoom } from "@/lib/nav/phone-pager-ui";
 import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1ActivityFeed } from "@/components/feed/Ii1ActivityFeed";
+import { Ii1PulseTimePills } from "@/components/feed/Ii1PulseTimePills";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1ProfilePostsFeed } from "@/components/feed/Ii1ProfilePostsFeed";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
@@ -239,8 +240,6 @@ function ProfileTabIcon({ id }: { id: Tab }) {
   }
 }
 
-const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-
 /** Git-fork mark for vault cards and fork tabs. */
 function ProfileForkGlyph({ size = 14 }: { size?: number }) {
   return (
@@ -367,48 +366,6 @@ export type Ii1ProfileViewProps = {
   viewerSignedIn?: boolean;
 };
 
-function Heatmap({
-  contributions,
-  year,
-  heatmap,
-}: {
-  contributions: number;
-  year: number;
-  heatmap: number[][];
-}) {
-  return (
-    <div className="ii1-heat ii1-heat--love" aria-label={`${contributions} contributions in ${year}`}>
-      <div className="ii1-heat__head">
-        <p className="ii1-heat__count">
-          <strong>{contributions}</strong> contributions in {year}
-        </p>
-      </div>
-      <div className="ii1-heat__months" aria-hidden>
-        {MONTHS.map((m) => (
-          <span key={m}>{m}</span>
-        ))}
-      </div>
-      <div className="ii1-heat__grid" role="img" aria-label="Contribution calendar">
-        {heatmap.map((week, wi) => (
-          <div key={wi} className="ii1-heat__week">
-            {week.map((level, di) => (
-              <span key={di} className={`ii1-heat__cell ii1-heat__cell--${level}`} title={`Level ${level}`} />
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="ii1-heat__legend">
-        <span>Less</span>
-        <span className="ii1-heat__cell ii1-heat__cell--0" />
-        <span className="ii1-heat__cell ii1-heat__cell--1" />
-        <span className="ii1-heat__cell ii1-heat__cell--2" />
-        <span className="ii1-heat__cell ii1-heat__cell--3" />
-        <span className="ii1-heat__cell ii1-heat__cell--4" />
-        <span>More</span>
-      </div>
-    </div>
-  );
-}
 
 export function Ii1ProfileView({
   profile: initialProfile,
@@ -1676,13 +1633,9 @@ export function Ii1ProfileView({
               {yearNav("row")}
               {isOwner ? pulseToggle : null}
             </div>
-            <Heatmap
-              contributions={chronicle.contributions}
-              year={chronicle.year}
-              heatmap={chronicle.heatmap}
-            />
+            <Ii1PulseTimePills year={year} days={pulse?.days} moments={moments} />
           </div>
-          {isOwner || demo ? <Ii1ActivityFeed embed /> : activityBlock}
+          {isOwner || demo ? <Ii1ActivityFeed embed faces={ownPosts} /> : activityBlock}
         </div>
       ) : null}
 
@@ -2045,11 +1998,7 @@ export function Ii1ProfileView({
 
                   <div className="ii1-heat-wrap">
                     <div className="ii1-heat__settings-row">{pulseToggle}</div>
-                    <Heatmap
-                      contributions={chronicle.contributions}
-                      year={chronicle.year}
-                      heatmap={chronicle.heatmap}
-                    />
+                    <Ii1PulseTimePills year={year} days={pulse?.days} moments={moments} />
                   </div>
 
                   {activityBlock}
