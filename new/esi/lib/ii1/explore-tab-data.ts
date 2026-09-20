@@ -68,6 +68,11 @@ function mapProjectsPayload(raw: unknown): PublicProjectSummary[] {
       visibility,
       forkParentId: r.fork_parent_id != null ? String(r.fork_parent_id) : null,
       forkCount: r.fork_count != null ? Number(r.fork_count) : 0,
+      fork_count: r.fork_count != null ? Number(r.fork_count) : 0,
+      star_count: r.star_count != null ? Number(r.star_count) : 0,
+      share_count: r.share_count != null ? Number(r.share_count) : 0,
+      trace_count: r.trace_count != null ? Number(r.trace_count) : 0,
+      public_page_visits: r.public_page_visits != null ? Number(r.public_page_visits) : 0,
       cover_preview_url:
         r.cover_preview_url != null ? String(r.cover_preview_url).trim() || null : null,
       cover_media_kind:

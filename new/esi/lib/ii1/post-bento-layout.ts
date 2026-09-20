@@ -24,21 +24,23 @@ export function engagementScore(post: Omit<Ii1PostBentoEngagement, "id">): numbe
 }
 
 /**
- * Keep feed order. In each pack of 5, the unique highest score grows.
+ * Keep list order. In each pack of 5, the unique highest score grows.
  * Tie on the lead: first id wins a wide tile so refresh stays still.
  * Strong lead (2x next, or next is 0 and score >= 2): 2x2 hero.
  * Smaller lead: even pack wide (2x1), odd pack tall (1x2).
  */
-export function assignPostBentoSizes(posts: readonly Ii1PostBentoEngagement[]): Ii1PostBentoSize[] {
-  const sizes: Ii1PostBentoSize[] = posts.map(() => "sm");
-  for (let start = 0, pack = 0; start < posts.length; start += PACK, pack += 1) {
-    const end = Math.min(start + PACK, posts.length);
-    const ranked = posts
+export function assignBentoSizesByScore(
+  items: readonly { id: string; score: number }[],
+): Ii1PostBentoSize[] {
+  const sizes: Ii1PostBentoSize[] = items.map(() => "sm");
+  for (let start = 0, pack = 0; start < items.length; start += PACK, pack += 1) {
+    const end = Math.min(start + PACK, items.length);
+    const ranked = items
       .slice(start, end)
-      .map((post, offset) => ({
+      .map((item, offset) => ({
         index: start + offset,
-        id: post.id,
-        score: engagementScore(post),
+        id: item.id,
+        score: item.score,
       }))
       .sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
@@ -65,6 +67,10 @@ export function assignPostBentoSizes(posts: readonly Ii1PostBentoEngagement[]): 
     }
   }
   return sizes;
+}
+
+export function assignPostBentoSizes(posts: readonly Ii1PostBentoEngagement[]): Ii1PostBentoSize[] {
+  return assignBentoSizesByScore(posts.map((post) => ({ id: post.id, score: engagementScore(post) })));
 }
 
 export function postBentoCellClass(size: Ii1PostBentoSize): string {

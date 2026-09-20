@@ -15,6 +15,12 @@ export type Ii1PinnedProject = {
   /** Vault viewcard still or video URL. */
   cover_preview_url?: string | null;
   cover_media_kind?: "image" | "video" | null;
+  /** Mine Vault bento: views + social counts. */
+  views?: number;
+  likes?: number;
+  comments?: number;
+  forks?: number;
+  saves?: number;
 };
 
 export type Ii1ChronicleActivity =
