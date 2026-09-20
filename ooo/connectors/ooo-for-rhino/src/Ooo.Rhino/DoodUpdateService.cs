@@ -328,16 +328,31 @@ internal static class DoodUpdateService
             return new UpdateResult
             {
                 Ok = false,
-                Message = "Sign in at /dood first, then run du.",
+                Message =
+                    "Esi is not linked on this PC. Open tryesi.com/dood, Download EchoSetup "
+                    + "while Rhino is closed, then reopen and run du.",
             };
         }
 
-        if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken) && !EsiPlatformClient.HasDeviceLease)
+        // Remint JWT / reuse lease before the gate — Connected vault ≠ Esi CAD auth.
+        try
+        {
+            await EsiPlatformClient.EnsureAccessTokenFreshAsync(ct: ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // fall through to HasCadAuth check
+        }
+
+        if (!EsiPlatformClient.HasCadAuth)
         {
             return new UpdateResult
             {
                 Ok = false,
-                Message = "Sign in at /dood first, then run du.",
+                Message =
+                    "Vault Connected, but Esi login is missing for download. "
+                    + "File → Exit Rhino, open tryesi.com/dood → Download (EchoSetup), "
+                    + "then reopen — or sign in at /dood in the browser and Connect again.",
             };
         }
 
@@ -349,7 +364,7 @@ internal static class DoodUpdateService
 
         try
         {
-            // Refresh GoTrue / reuse lease before paid download (avoids stale Bearer 503s).
+            // Refresh again right before the GET (stale Bearer → 503 session_unavailable).
             await EsiPlatformClient.EnsureAccessTokenFreshAsync(ct: ct).ConfigureAwait(false);
 
             var token = EsiPlatformClient.AccessToken ?? "";
