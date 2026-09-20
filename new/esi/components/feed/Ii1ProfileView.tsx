@@ -144,13 +144,13 @@ function ProfileTabIcon({ id }: { id: Tab }) {
         </svg>
       );
     case "pinned":
-      /* Vault: four-cell 2x2 quad. Distinct from the Posts mixed-grid mark. */
+      /* Vault: quiet stroke 2x2. Lighter than the filled Posts mixed-grid. */
       return (
-        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-          <rect x="2" y="2" width="9.2" height="9.2" rx="1.1" />
-          <rect x="12.8" y="2" width="9.2" height="9.2" rx="1.1" />
-          <rect x="2" y="12.8" width="9.2" height="9.2" rx="1.1" />
-          <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1.1" />
+        <svg className={cn} width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <rect x="3.2" y="3.2" width="7.6" height="7.6" rx="1.4" stroke="currentColor" strokeWidth="1.35" />
+          <rect x="13.2" y="3.2" width="7.6" height="7.6" rx="1.4" stroke="currentColor" strokeWidth="1.35" />
+          <rect x="3.2" y="13.2" width="7.6" height="7.6" rx="1.4" stroke="currentColor" strokeWidth="1.35" />
+          <rect x="13.2" y="13.2" width="7.6" height="7.6" rx="1.4" stroke="currentColor" strokeWidth="1.35" />
         </svg>
       );
     case "pulse":

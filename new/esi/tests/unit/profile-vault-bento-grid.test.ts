@@ -79,14 +79,17 @@ describe("Mine Vault 3-col bento", () => {
     expect(vaultBentoCellClass("hero")).toBe("ii1-vault-still ii1-vault-still--hero");
   });
 
-  it("keeps the Vault tab icon as a four-cell 2x2, distinct from Posts", () => {
+  it("keeps the Vault tab icon as a quiet stroke 2x2, distinct from Posts", () => {
     const profile = read("components/feed/Ii1ProfileView.tsx");
     const vault = profile.match(/case "pinned":[\s\S]*?<\/svg>/);
     const posts = profile.match(/case "feed":[\s\S]*?<\/svg>/);
-    expect(vault?.[0]).toContain('width="9.2"');
-    expect(vault?.[0]).toContain('x="12.8"');
-    expect(vault?.[0]).toContain('y="12.8"');
+    expect(vault?.[0]).toContain('fill="none"');
+    expect(vault?.[0]).toContain('strokeWidth="1.35"');
+    expect(vault?.[0]).toContain('x="13.2"');
+    expect(vault?.[0]).toContain('y="13.2"');
     expect(vault?.[0]).not.toContain('width="12.9"');
+    expect(vault?.[0]).not.toContain('fill="currentColor"');
+    expect(posts?.[0]).toContain('fill="currentColor"');
     expect(posts?.[0]).toContain('width="12.9"');
     expect(posts?.[0]).toContain('width="5.9"');
   });
