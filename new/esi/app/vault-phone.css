@@ -148,33 +148,44 @@ html:has(.esi-workspace--vault-app) body {
   min-height: 0;
 }
 
-/* Overlay header: transparent bar, opaque icon buttons. Feed scrolls to the physical top. */
+/*
+ * Home chrome lives in the scrolling phone section. display:contents drops
+ * the full-width bar (no frost). Absolute marks sit on the first card and
+ * leave with the feed. Not fixed, not sticky.
+ */
+.esi-workspace--vault-app .esi-vault-phone {
+  position: relative;
+}
+
 .esi-workspace--vault-app .esi-vault-app-bar {
-  grid-template-columns: 2.75rem 1fr 2.75rem;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  display: contents;
+}
+
+.esi-workspace--vault-app .esi-vault-app-bar__menu,
+.esi-workspace--vault-app .esi-vault-app-bar__brand,
+.esi-workspace--vault-app .esi-vault-app-bar__new {
+  position: absolute;
+  top: max(0.35rem, env(safe-area-inset-top, 0px));
   z-index: 41;
-  margin: 0 !important;
-  padding-top: max(0.35rem, env(safe-area-inset-top, 0px));
-  padding-bottom: 0.35rem;
-  padding-inline: var(--esi-vault-phone-chrome-inline, 0.75rem) var(--esi-vault-phone-chrome-inline-end, 0.75rem);
-  background: transparent;
-  background-color: transparent;
-  color: var(--esi-text);
-  isolation: isolate;
-  filter: none;
+  pointer-events: auto;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  pointer-events: none;
+}
+
+.esi-workspace--vault-app .esi-vault-app-bar__menu {
+  left: var(--esi-vault-phone-chrome-inline, 0.75rem);
 }
 
 .esi-workspace--vault-app .esi-vault-app-bar__brand {
+  left: 50%;
+  transform: translateX(-50%);
   color: var(--esi-text);
   opacity: 1;
   filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--esi-bg) 55%, transparent));
-  pointer-events: auto;
+}
+
+.esi-workspace--vault-app .esi-vault-app-bar__new {
+  right: var(--esi-vault-phone-chrome-inline-end, 0.75rem);
 }
 
 .esi-workspace--vault-app .esi-vault-app-bar__menu,
@@ -187,9 +198,6 @@ html:has(.esi-workspace--vault-app) body {
   border: 1px solid var(--esi-border-subtle);
   opacity: 1;
   filter: none;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  pointer-events: auto;
 }
 
 /* Vault phone shell: Verse cards stay inset. */
