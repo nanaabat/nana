@@ -27,6 +27,7 @@ export type ActivityFeedItem = {
   when: string;
   href: string;
   thumbUrl?: string | null;
+  targetTitle?: string | null;
   targetKind?: string;
   targetId?: string;
 };
@@ -102,6 +103,7 @@ export function aggregateSocialNotifications(
       when: string;
       href: string;
       thumbUrl?: string | null;
+      targetTitle?: string | null;
       ids: string[];
     }
   >();
@@ -119,7 +121,8 @@ export function aggregateSocialNotifications(
         seen: new Set([actor.handle.toLowerCase()]),
         when: n.createdAt,
         href: hrefFor(n),
-        thumbUrl: thumbFor?.(n) ?? null,
+        thumbUrl: thumbFor?.(n) ?? n.targetThumbUrl ?? null,
+        targetTitle: n.targetTitle ?? null,
         ids: [n.id],
       });
       continue;
@@ -130,7 +133,8 @@ export function aggregateSocialNotifications(
       else existing.ids.push(n.id);
     }
     if (n.createdAt > existing.when) existing.when = n.createdAt;
-    if (!existing.thumbUrl && thumbFor) existing.thumbUrl = thumbFor(n) ?? null;
+    if (!existing.thumbUrl) existing.thumbUrl = thumbFor?.(n) ?? n.targetThumbUrl ?? null;
+    if (!existing.targetTitle && n.targetTitle) existing.targetTitle = n.targetTitle;
   }
 
   const items: ActivityFeedItem[] = [];
@@ -146,6 +150,7 @@ export function aggregateSocialNotifications(
       when: b.when,
       href: b.href,
       thumbUrl: b.thumbUrl,
+      targetTitle: b.targetTitle,
       targetKind: b.targetKind,
       targetId: b.targetId,
     });

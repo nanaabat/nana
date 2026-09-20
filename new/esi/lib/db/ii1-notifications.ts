@@ -42,6 +42,8 @@ export type SocialNotificationRow = {
   actorHandle?: string;
   actorDisplayName?: string;
   actorAvatarUrl?: string;
+  targetThumbUrl?: string;
+  targetTitle?: string;
 };
 
 export async function createSocialNotification(input: {

@@ -15,12 +15,16 @@ import type { SocialNotificationRow } from "@/lib/db/ii1-notifications";
 
 type FilterId = "all" | "following" | "comments" | "loves";
 
+type FaceHint = { id: string; projectId?: string; caption: string; main: { url: string } };
+
 type Props = {
   /** Compact embed under phone-home pulse (no page chrome). */
   embed?: boolean;
   /** Optional preloaded rows (SSR activity page). */
   initialItems?: ActivityFeedItem[];
   recipientHandle?: string | null;
+  /** Owner posts used to fill missing thumbs / titles on Mine Activity. */
+  faces?: FaceHint[];
 };
 
 const FILTERS: { id: FilterId; label: string }[] = [
@@ -74,6 +78,8 @@ function mapApiNotifications(raw: unknown[], recipientHandle: string): ActivityF
       actorHandle: r.actorHandle != null ? String(r.actorHandle) : undefined,
       actorDisplayName: r.actorDisplayName != null ? String(r.actorDisplayName) : undefined,
       actorAvatarUrl: r.actorAvatarUrl != null ? String(r.actorAvatarUrl) : undefined,
+      targetThumbUrl: r.targetThumbUrl != null ? String(r.targetThumbUrl) : undefined,
+      targetTitle: r.targetTitle != null ? String(r.targetTitle) : undefined,
     };
   });
 
@@ -101,11 +107,30 @@ function filterItems(items: ActivityFeedItem[], filter: FilterId): ActivityFeedI
   return items.filter((i) => i.kind !== "line" && i.kind !== "collab_invite");
 }
 
-/**
- * Instagram-style activity list: groups, aggregated loves, fillet avatars, thumbnails.
- * Phone home embeds this under Pulse; desktop love button opens /explore/activity.
- */
-export function Ii1ActivityFeed({ embed = false, initialItems, recipientHandle }: Props) {
+function targetLabel(item: ActivityFeedItem): string {
+  if (item.targetTitle?.trim()) return item.targetTitle.trim();
+  if (item.kind === "message" || item.kind === "line") return "Line";
+  if (item.kind === "fork") return "Vault";
+  if (item.targetKind === "project") return "Vault";
+  return "Post";
+}
+
+/** Engagement list: who, which post, and when. Circular avatars. Orange time pills. */
+function applyFaces(items: ActivityFeedItem[], faces?: FaceHint[]): ActivityFeedItem[] {
+  if (!faces?.length) return items;
+  return items.map((item) => {
+    if (item.thumbUrl && item.targetTitle) return item;
+    const face = faces.find((f) => f.id === item.targetId || f.projectId === item.targetId);
+    if (!face) return item;
+    return {
+      ...item,
+      thumbUrl: item.thumbUrl || face.main.url || null,
+      targetTitle: item.targetTitle || face.caption.slice(0, 72) || null,
+    };
+  });
+}
+
+export function Ii1ActivityFeed({ embed = false, initialItems, recipientHandle, faces }: Props) {
   const [items, setItems] = useState<ActivityFeedItem[]>(initialItems ?? []);
   const [loading, setLoading] = useState(!initialItems);
   const [filter, setFilter] = useState<FilterId>("all");
@@ -154,7 +179,7 @@ export function Ii1ActivityFeed({ embed = false, initialItems, recipientHandle }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- boot once unless SSR items change
   }, [initialItems]);
 
-  const filtered = useMemo(() => filterItems(items, filter), [items, filter]);
+  const filtered = useMemo(() => filterItems(applyFaces(items, faces), filter), [items, filter, faces]);
   const groups = useMemo(() => groupActivityFeedItems(filtered), [filtered]);
 
   return (
@@ -209,23 +234,24 @@ export function Ii1ActivityFeed({ embed = false, initialItems, recipientHandle }
                     <p className="ii1-act-feed__text">
                       <Link href={item.href} className="ii1-act-feed__link">
                         {item.text || activityCopyForNotification(item.kind, item.targetKind)}
-                      </Link>{" "}
-                      <time dateTime={item.when} className="ii1-act-feed__when">
-                        {relativeActivityWhen(item.when)}
-                      </time>
+                      </Link>
+                    </p>
+                    <p className="ii1-act-feed__target">
+                      <Link href={item.href}>{targetLabel(item)}</Link>
                     </p>
                   </div>
+                  <time dateTime={item.when} className="ii1-time-pill">
+                    {relativeActivityWhen(item.when)}
+                  </time>
                   {item.thumbUrl ? (
-                    <Link href={item.href} className="ii1-act-feed__thumb" aria-hidden>
+                    <Link href={item.href} className="ii1-act-feed__thumb" aria-label={`Open ${targetLabel(item)}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={item.thumbUrl} alt="" loading="lazy" decoding="async" />
                     </Link>
                   ) : (
-                    <Link
-                      href={item.href}
-                      className="ii1-act-feed__thumb ii1-act-feed__thumb--empty"
-                      aria-hidden
-                    />
+                    <Link href={item.href} className="ii1-act-feed__thumb ii1-act-feed__thumb--empty">
+                      <span>{targetLabel(item).slice(0, 1)}</span>
+                    </Link>
                   )}
                 </li>
               ))}
