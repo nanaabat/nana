@@ -843,11 +843,11 @@ public partial class HistoryPanel : Panel, IPanel
         ApplyCalmDisclosure();
         EsiPanelTheme.ApplyTo(Content);
         ApplyPowerChrome();
-        SoftNative.Apply(card, EsiPanelTheme.CardRadius, EsiPanelTheme.Surface);
-        SoftNative.Apply(_grid, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
-        SoftNative.Apply(_sealName, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
-        SoftNative.Apply(_vault, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
-        SoftNative.Apply(_sheet, EsiPanelTheme.ChipRadius, EsiPanelTheme.Surface);
+        SoftNative.Apply(card, EsiPanelTheme.CardRadius);
+        SoftNative.Apply(_grid, EsiPanelTheme.ChipRadius);
+        SoftNative.Apply(_sealName, EsiPanelTheme.ChipRadius);
+        SoftNative.Apply(_vault, EsiPanelTheme.ChipRadius);
+        SoftNative.Apply(_sheet, EsiPanelTheme.ChipRadius);
         EsiPanelTheme.StylePrimary(_seal);
         EsiPanelTheme.StylePrimary(_land);
         EsiPanelTheme.StyleChip(_modelChip, false);

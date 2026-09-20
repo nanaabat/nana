@@ -86,8 +86,10 @@ internal sealed class EsiSoftCard : Panel
 
     void WireSoftChrome()
     {
-        SoftNative.Apply(this, Radius, CardFill);
-        SoftNative.Apply(_body, Radius, Colors.Transparent);
+        // Fillet only. Never paint WPF Border backgrounds here; stomping every
+        // nested Border filled the panel with a black void on first open.
+        SoftNative.Apply(this, Radius);
+        SoftNative.Apply(_body, Radius);
         if (_wired) return;
         _wired = true;
     }
@@ -237,12 +239,15 @@ internal static class SoftGeometry
 
 /// <summary>
 /// Force filleted WPF chrome: find template Border in the visual tree (Button/TextBox/Panel)
-/// and set CornerRadius; keep a rounded Clip in sync with SizeChanged.
+/// and set CornerRadius only. Never paint Border.Background (that stomped every nested
+/// Border and produced the black-hole Dood panel). Keep a rounded Clip as fallback.
 /// </summary>
 internal static class SoftNative
 {
     public static void Apply(Control control, double radius, Color? fill = null)
     {
+        // fill is intentionally ignored: Eto BackgroundColor + EsiSoftCard paint own fills.
+        _ = fill;
         if (control is null || radius <= 0) return;
         try
         {
@@ -252,7 +257,7 @@ internal static class SoftNative
                 {
                     var native = NativeFrameworkElement(control);
                     if (native is null) return;
-                    if (TryRoundBorders(native, radius, fill)) return;
+                    if (TryRoundBorders(native, radius)) return;
                     ApplyRoundedClip(native, radius);
                 }
                 catch
@@ -285,18 +290,14 @@ internal static class SoftNative
                    ?.GetValue(handler);
     }
 
-    static bool TryRoundBorders(object native, double radius, Color? fill)
+    static bool TryRoundBorders(object native, double radius)
     {
         var found = false;
         WalkVisual(native, node =>
         {
             if (!IsBorder(node)) return;
             if (SetCornerRadius(node, radius))
-            {
                 found = true;
-                if (fill is Color c && c.A > 0)
-                    TrySetBackground(node, c);
-            }
         });
         return found;
     }
@@ -343,32 +344,6 @@ internal static class SoftNative
         return true;
     }
 
-    static void TrySetBackground(object border, Color color)
-    {
-        try
-        {
-            var brushType = Type.GetType("System.Windows.Media.SolidColorBrush, PresentationCore");
-            var colorType = Type.GetType("System.Windows.Media.Color, PresentationCore");
-            if (brushType is null || colorType is null) return;
-            var fromArgb = colorType.GetMethod("FromArgb", BindingFlags.Public | BindingFlags.Static, null,
-                new[] { typeof(byte), typeof(byte), typeof(byte), typeof(byte) }, null);
-            if (fromArgb is null) return;
-            var wpfColor = fromArgb.Invoke(null, new object[]
-            {
-                ChannelByte(color.A),
-                ChannelByte(color.R),
-                ChannelByte(color.G),
-                ChannelByte(color.B),
-            });
-            var brush = Activator.CreateInstance(brushType, wpfColor);
-            border.GetType().GetProperty("Background")?.SetValue(border, brush);
-        }
-        catch
-        {
-            // ignore
-        }
-    }
-
     static void ApplyRoundedClip(object native, double radius)
     {
         var feType = native.GetType();
@@ -387,12 +362,5 @@ internal static class SoftNative
         var rect = Activator.CreateInstance(rectType, 0.0, 0.0, w, h);
         var geo = Activator.CreateInstance(geoType, rect, radius, radius);
         clipProp.SetValue(native, geo);
-    }
-
-    static byte ChannelByte(float channel)
-    {
-        if (channel <= 1.0f)
-            return (byte)Math.Max(0, Math.Min(255, (int)Math.Round(channel * 255f)));
-        return (byte)Math.Max(0, Math.Min(255, (int)Math.Round(channel)));
     }
 }
