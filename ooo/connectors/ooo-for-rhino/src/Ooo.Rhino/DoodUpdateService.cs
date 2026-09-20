@@ -552,11 +552,21 @@ internal static class DoodUpdateService
                 + "    return $false\n"
                 + "  }\n"
                 + "}\n"
+                + "function Wait-RhinoGone {\n"
+                + "  Write-Log \"waiting for Rhino pid=$rhinoPid (and Rhinoceros.exe) to exit\"\n"
+                + "  try { Wait-Process -Id $rhinoPid -Timeout 600 -ErrorAction SilentlyContinue } catch {}\n"
+                + "  for ($w = 0; $w -lt 120; $w++) {\n"
+                + "    $alive = @(Get-Process -Name 'Rhinoceros','Rhino' -ErrorAction SilentlyContinue)\n"
+                + "    if ($alive.Count -eq 0) { Write-Log 'no Rhino process'; return }\n"
+                + "    Start-Sleep -Seconds 1\n"
+                + "  }\n"
+                + "  Write-Log 'Rhino still running after wait; attempting copy anyway'\n"
+                + "}\n"
                 + "Write-Log \"finish-update start pid=$rhinoPid src=$src primary=$primary\"\n"
-                + "try { Wait-Process -Id $rhinoPid -ErrorAction SilentlyContinue } catch {}\n"
-                + "Start-Sleep -Seconds 3\n"
+                + "Wait-RhinoGone\n"
+                + "Start-Sleep -Seconds 2\n"
                 + "$ok = $false\n"
-                + "for ($i = 0; $i -lt 40; $i++) {\n"
+                + "for ($i = 0; $i -lt 60; $i++) {\n"
                 + "  $ok = Copy-BundleTo $primary\n"
                 + "  if ($ok) { break }\n"
                 + "  Start-Sleep -Seconds 1\n"
@@ -585,11 +595,17 @@ internal static class DoodUpdateService
             if (!File.Exists(psExe))
                 psExe = "powershell.exe";
 
+            // Detach via cmd start so the helper is not killed when Rhino's process tree dies.
+            var cmd = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.System),
+                "cmd.exe");
+            var psArgs =
+                $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{ps}\"";
             Process.Start(new ProcessStartInfo
             {
-                FileName = psExe,
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{ps}\"",
-                UseShellExecute = true,
+                FileName = File.Exists(cmd) ? cmd : "cmd.exe",
+                Arguments = $"/c start \"DoodFinishUpdate\" /b \"{psExe}\" {psArgs}",
+                UseShellExecute = false,
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden,
             });
@@ -601,7 +617,7 @@ internal static class DoodUpdateService
                     @"Software\Microsoft\Windows\CurrentVersion\RunOnce");
                 runOnce?.SetValue(
                     "DoodFinishUpdate",
-                    $"\"{psExe}\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{ps}\"");
+                    $"\"{psExe}\" {psArgs}");
             }
             catch (Exception rex)
             {
