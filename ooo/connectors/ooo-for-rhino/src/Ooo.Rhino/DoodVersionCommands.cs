@@ -70,6 +70,8 @@ public class DoodCheckUpdatesCommand : Command
 [Guid("565FBBE1-4F1A-4435-B7FC-F2BCEE80CC13")]
 public class DoodUpdateCommand : Command
 {
+    static EventHandler? _pendingExitIdle;
+
     public override string EnglishName => "DoodUpdate";
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
@@ -82,18 +84,16 @@ public class DoodUpdateCommand : Command
             if (result.Ok && result.NeedsRestart)
             {
                 var quit = global::Rhino.UI.Dialogs.ShowMessage(
-                    "Dood update is ready. Close Rhino now so the new version can load?",
+                    result.NeedsForcedExit
+                        ? "Dood downloaded. Rhino must fully quit so files can be replaced.\n\n"
+                          + "Click Yes, then confirm any Save prompts. "
+                          + "If Rhino stays open, use File → Exit, wait 5 seconds, then reopen."
+                        : "Dood update is ready. Close Rhino now so the new version can load?",
                     "Dood update",
                     global::Rhino.UI.ShowMessageButton.YesNo,
                     global::Rhino.UI.ShowMessageIcon.Question);
                 if (quit == global::Rhino.UI.ShowMessageResult.Yes)
-                {
-                    RhinoApp.InvokeOnUiThread(new Action(() =>
-                    {
-                        try { RhinoApp.RunScript("_Exit", false); }
-                        catch { /* user can exit manually */ }
-                    }));
-                }
+                    ScheduleRhinoExit();
             }
             return result.Ok ? Result.Success : Result.Failure;
         }
@@ -102,5 +102,47 @@ public class DoodUpdateCommand : Command
             OooLog.Info($"Update failed: {ex.Message}");
             return Result.Failure;
         }
+    }
+
+    /// <summary>
+    /// Nested RunScript(_Exit) mid-command is ignored by Rhino. Exit on the next Idle
+    /// after this command returns.
+    /// </summary>
+    static void ScheduleRhinoExit()
+    {
+        if (_pendingExitIdle != null)
+            RhinoApp.Idle -= _pendingExitIdle;
+
+        var attempts = 0;
+        void OnIdle(object? sender, EventArgs e)
+        {
+            attempts++;
+            if (attempts < 2)
+                return; // let the command stack unwind
+
+            RhinoApp.Idle -= OnIdle;
+            _pendingExitIdle = null;
+            try
+            {
+                // Bang cancels any active get; Exit then prompts for unsaved docs.
+                RhinoApp.RunScript("!_Exit", false);
+            }
+            catch
+            {
+                // ignore
+            }
+
+            try
+            {
+                RhinoApp.Exit();
+            }
+            catch
+            {
+                OooLog.Info("Could not auto-close Rhino. Use File → Exit, then reopen.");
+            }
+        }
+
+        _pendingExitIdle = OnIdle;
+        RhinoApp.Idle += OnIdle;
     }
 }

@@ -1,4 +1,5 @@
 /** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.24: du finish-update copies into the loaded plugin folder + RunOnce; Exit deferred on Idle (Yes actually quits). */
 /** 1.8.23: Lease-first plugin download (Apple-style): valid device lease soft-allows du past billing blips. */
 /** 1.8.22: /api/rhino/download uses light beta gate so du is not blocked by session_unavailable. */
 /** 1.8.21: SoftNative fillet-only (no black-hole Border paint); light Chronicle lock; du verifies package marker. */

@@ -39,6 +39,22 @@ internal static class DoodUpdateService
 
     public static string InstallDirectory()
     {
+        // Prefer the folder Rhino actually loaded from (legacy "Ooo Echo (...)" vs "Dood (...)").
+        try
+        {
+            var asm = SafeAssemblyPath();
+            if (!string.IsNullOrWhiteSpace(asm))
+            {
+                var dir = Path.GetDirectoryName(asm);
+                if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+                    return dir!;
+            }
+        }
+        catch
+        {
+            // fall through
+        }
+
         var major = RhinoApp.ExeVersion; // 7 or 8
         if (major < 7) major = 8;
         var guid = OooRhinoPlugin.Instance?.Id.ToString("D")
@@ -259,10 +275,13 @@ internal static class DoodUpdateService
         {
             Ok = true,
             Message =
-                $"Dood v{packageMarker} downloaded. Close Rhino to finish the update "
-                + "(files are locked while this session is open).",
+                $"Dood v{packageMarker} downloaded. Close Rhino completely to finish "
+                + "(File → Exit). A helper will copy into "
+                + installDir
+                + " after Rhino quits. Or re-download from /dood while Rhino is closed.",
             NeedsRestart = true,
             Version = packageMarker,
+            NeedsForcedExit = true,
         };
     }
 
@@ -504,31 +523,90 @@ internal static class DoodUpdateService
         try
         {
             var pid = Process.GetCurrentProcess().Id;
-            var ps = Path.Combine(StagingDirectory(), "finish-update.ps1");
-            Directory.CreateDirectory(StagingDirectory());
+            var stage = StagingDirectory();
+            Directory.CreateDirectory(stage);
+            var ps = Path.Combine(stage, "finish-update.ps1");
+            var log = Path.Combine(stage, "finish-update.log");
+            var primary = installDir.Replace("'", "''");
+            var src = bundleDir.Replace("'", "''");
             var script =
-                "$ErrorActionPreference = 'SilentlyContinue'\n"
+                "$ErrorActionPreference = 'Continue'\n"
                 + $"$rhinoPid = {pid}\n"
-                + $"$src = '{bundleDir.Replace("'", "''")}'\n"
-                + $"$dst = '{installDir.Replace("'", "''")}'\n"
+                + $"$src = '{src}'\n"
+                + $"$primary = '{primary}'\n"
+                + $"$log = '{log.Replace("'", "''")}'\n"
+                + "function Write-Log([string]$m) {\n"
+                + "  $line = ('{0:u} {1}' -f (Get-Date).ToUniversalTime(), $m)\n"
+                + "  Add-Content -LiteralPath $log -Value $line -Encoding UTF8\n"
+                + "}\n"
+                + "function Copy-BundleTo([string]$dst) {\n"
+                + "  if (-not $dst) { return $false }\n"
+                + "  try {\n"
+                + "    New-Item -ItemType Directory -Force -Path $dst | Out-Null\n"
+                + "    Copy-Item -LiteralPath (Join-Path $src 'Ooo.Rhino.rhp') -Destination (Join-Path $dst 'Ooo.Rhino.rhp') -Force\n"
+                + "    Copy-Item -LiteralPath (Join-Path $src 'Ooo.Client.dll') -Destination (Join-Path $dst 'Ooo.Client.dll') -Force\n"
+                + "    Write-Log \"copied -> $dst\"\n"
+                + "    return $true\n"
+                + "  } catch {\n"
+                + "    Write-Log \"copy failed $dst : $($_.Exception.Message)\"\n"
+                + "    return $false\n"
+                + "  }\n"
+                + "}\n"
+                + "Write-Log \"finish-update start pid=$rhinoPid src=$src primary=$primary\"\n"
                 + "try { Wait-Process -Id $rhinoPid -ErrorAction SilentlyContinue } catch {}\n"
-                + "Start-Sleep -Seconds 2\n"
-                + "New-Item -ItemType Directory -Force -Path $dst | Out-Null\n"
-                + "Copy-Item -Force (Join-Path $src 'Ooo.Rhino.rhp') (Join-Path $dst 'Ooo.Rhino.rhp')\n"
-                + "Copy-Item -Force (Join-Path $src 'Ooo.Client.dll') (Join-Path $dst 'Ooo.Client.dll')\n"
+                + "Start-Sleep -Seconds 3\n"
+                + "$ok = $false\n"
+                + "for ($i = 0; $i -lt 40; $i++) {\n"
+                + "  $ok = Copy-BundleTo $primary\n"
+                + "  if ($ok) { break }\n"
+                + "  Start-Sleep -Seconds 1\n"
+                + "}\n"
                 + "$esi = Join-Path $env:USERPROFILE '.esi'\n"
-                + "New-Item -ItemType Directory -Force -Path $esi | Out-Null\n"
-                + "Copy-Item -Force (Join-Path $src 'Ooo.Rhino.rhp') (Join-Path $esi 'Ooo.Rhino.rhp')\n"
-                + "Copy-Item -Force (Join-Path $src 'Ooo.Client.dll') (Join-Path $esi 'Ooo.Client.dll')\n";
-            File.WriteAllText(ps, script, Encoding.UTF8);
+                + "[void](Copy-BundleTo $esi)\n"
+                + "$roots = @(\n"
+                + "  (Join-Path $env:ProgramData 'McNeel\\Rhinoceros\\8.0\\Plug-ins'),\n"
+                + "  (Join-Path $env:ProgramData 'McNeel\\Rhinoceros\\7.0\\Plug-ins')\n"
+                + ")\n"
+                + "foreach ($root in $roots) {\n"
+                + "  if (-not (Test-Path -LiteralPath $root)) { continue }\n"
+                + "  Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | ForEach-Object {\n"
+                + "    $rhp = Join-Path $_.FullName 'Ooo.Rhino.rhp'\n"
+                + "    if (Test-Path -LiteralPath $rhp) { [void](Copy-BundleTo $_.FullName) }\n"
+                + "  }\n"
+                + "}\n"
+                + "if ($ok) { Write-Log 'finish-update OK' } else { Write-Log 'finish-update FAILED primary' }\n";
+            File.WriteAllText(ps, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+            var psExe = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.System),
+                "WindowsPowerShell",
+                "v1.0",
+                "powershell.exe");
+            if (!File.Exists(psExe))
+                psExe = "powershell.exe";
 
             Process.Start(new ProcessStartInfo
             {
-                FileName = "powershell.exe",
+                FileName = psExe,
                 Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{ps}\"",
-                UseShellExecute = false,
+                UseShellExecute = true,
                 CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
             });
+
+            // Also queue for next Windows logon in case the helper dies with Rhino.
+            try
+            {
+                using var runOnce = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\RunOnce");
+                runOnce?.SetValue(
+                    "DoodFinishUpdate",
+                    $"\"{psExe}\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{ps}\"");
+            }
+            catch (Exception rex)
+            {
+                OooLog.Debug($"OOO: RunOnce update helper failed ({rex.Message})");
+            }
         }
         catch (Exception ex)
         {
@@ -609,6 +687,8 @@ internal sealed class UpdateResult
     public bool Ok { get; set; }
     public bool AlreadyCurrent { get; set; }
     public bool NeedsRestart { get; set; }
+    /// <summary>True when files were staged and Rhino must fully quit for the helper to copy.</summary>
+    public bool NeedsForcedExit { get; set; }
     public string Message { get; set; } = "";
     public string? Version { get; set; }
 }
