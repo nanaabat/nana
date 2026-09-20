@@ -28,11 +28,16 @@ describe("II.I phone Instagram dock", () => {
     expect(shell).toContain("ii1-phone-tabs__label");
     expect(shell).toContain('className="ii1-phone-tabs__ours"');
     expect(shell).toMatch(/M12 3\.1s-5\.7 6\.6-5\.7 10\.6/);
-    expect(css).toContain("does not shrink on scroll");
+    expect(css).toContain("Does not shrink on scroll");
+    expect(css).toContain("Same feel as Line dock");
     expect(css).not.toContain("ii1-phone-tabs.is-compact");
     expect(css).toMatch(/\.ii1-phone-tabs__avatar\s*\{[^}]*border-radius:\s*50%/);
-    expect(css).toMatch(/\.ii1-phone-tabs__ours\s*\{[^}]*border-radius:\s*50%/);
-    expect(css).toMatch(/\.ii1-triptych\s*\{[^}]*gap:\s*0;/);
+    expect(css).toMatch(/\.ii1-phone-tabs__item\.is-active \.ii1-phone-tabs__icon\s*\{[^}]*background:\s*var\(--esi-accent/);
+    expect(css).toMatch(/\.ii1-phone-tabs__item\.is-active \.ii1-phone-tabs__label\s*\{[^}]*color:\s*var\(--esi-text/);
+    expect(css).toMatch(/@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*background:\s*transparent\s*!important/);
+    expect(css).toMatch(/@media \(max-width: 820px\)[\s\S]*?\.ii1-phone-top \{[^}]*backdrop-filter:\s*none\s*!important/);
+    const layout = readFileSync(join(root, "app/(ii1)/layout.tsx"), "utf8");
+    expect(layout).toContain('themeColor: "transparent"');
   });
 
   it("plays vault-area videos outside an anchor", () => {
