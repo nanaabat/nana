@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  activityDateLabel,
   aggregateSocialNotifications,
   groupActivityFeedItems,
   relativeActivityWhen,
@@ -92,5 +95,25 @@ describe("ii1-activity-feed", () => {
     const now = Date.parse("2026-09-06T12:00:00.000Z");
     expect(relativeActivityWhen("2026-09-06T11:30:00.000Z", now)).toBe("30m");
     expect(relativeActivityWhen("2026-09-05T12:00:00.000Z", now)).toBe("1d");
+    expect(relativeActivityWhen("2026-08-16T12:00:00.000Z", now)).toBe("3w");
+  });
+
+  it("keeps calendar dates for the orange chip and leaves relative bits muted", () => {
+    expect(activityDateLabel("2026-09-01T12:00:00.000Z", "en-US")).toBe("Sep 1");
+    const feed = readFileSync(join(process.cwd(), "components/feed/Ii1ActivityFeed.tsx"), "utf8");
+    const css = readFileSync(join(process.cwd(), "app/ii1-feed.css"), "utf8");
+    expect(feed).toContain("activityDateLabel");
+    expect(feed).toContain("ii1-act-feed__date");
+    expect(feed).toContain("ii1-act-feed__when");
+    expect(feed).not.toMatch(/<time[^>]*className="ii1-time-pill"/);
+    expect(css).toMatch(
+      /\.ii1-act-feed__date \{[\s\S]*?background:\s*color-mix\(in srgb, #f08a4b/,
+    );
+    expect(css).toMatch(
+      /\.ii1-act-feed__when \{[\s\S]*?color:\s*var\(--esi-text-muted/,
+    );
+    const when = css.match(/\.ii1-act-feed__when \{[\s\S]*?\n\}/);
+    expect(when?.[0]).not.toContain("#f08a4b");
+    expect(when?.[0]).not.toContain("--esi-accent");
   });
 });

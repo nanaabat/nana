@@ -81,39 +81,39 @@ describe("assignPostBentoSizes", () => {
 });
 
 describe("II.I phone Mine Posts bento grid", () => {
-  it("uses a 3-col scaffold with engagement size classes, not a uniform square grid", () => {
+  it("uses a 3-col square-ish scaffold with engagement size classes", () => {
     const css = read("app/ii1-feed.css");
-    const phone = css.match(
-      /@media \(max-width: 820px\) \{[\s\S]*?\.ii1-profile--tight \.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?\n  \}/,
-    );
-    expect(phone?.[0]).toBeTruthy();
-    expect(phone![0]).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
-    expect(phone![0]).toContain("grid-auto-flow: dense");
-    expect(phone![0]).toContain("--ii1-post-bento-gutter: 0.4rem");
-    expect(phone![0]).toContain("* 5 / 4");
-    expect(phone![0]).not.toMatch(/aspect-ratio:\s*1\s*;/);
+    const bento = css.match(/\.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?\n\}/);
+    expect(bento?.[0]).toBeTruthy();
+    expect(bento![0]).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(bento![0]).toContain("grid-auto-flow: dense");
+    expect(bento![0]).toContain("--ii1-mine-bento-gutter: 0.4rem");
+    expect(bento![0]).not.toContain("* 5 / 4");
+    expect(bento![0]).toContain("calc((100cqi - 2 * var(--ii1-mine-bento-gutter)) / 3)");
 
     expect(css).toMatch(
-      /@media \(max-width: 820px\)[\s\S]*?\.ii1-post-grid__cell--hero \{[\s\S]*?grid-column:\s*span 2[\s\S]*?grid-row:\s*span 2/,
+      /\.ii1-post-grid--bento \.ii1-post-grid__cell--hero \{[\s\S]*?grid-column:\s*span 2[\s\S]*?grid-row:\s*span 2/,
     );
+    expect(css).toMatch(/\.ii1-post-grid--bento \.ii1-post-grid__cell--wide \{[\s\S]*?grid-column:\s*span 2/);
+    expect(css).toMatch(/\.ii1-post-grid--bento \.ii1-post-grid__cell--tall \{[\s\S]*?grid-row:\s*span 2/);
     expect(css).toMatch(
-      /@media \(max-width: 820px\)[\s\S]*?\.ii1-post-grid__cell--wide \{[\s\S]*?grid-column:\s*span 2/,
-    );
-    expect(css).toMatch(
-      /@media \(max-width: 820px\)[\s\S]*?\.ii1-post-grid__cell--tall \{[\s\S]*?grid-row:\s*span 2/,
-    );
-    expect(css).toMatch(
-      /@media \(max-width: 820px\)[\s\S]*?\.ii1-post-grid--bento \.ii1-post-grid__cell \{[\s\S]*?border-radius:\s*0\.75rem/,
+      /\.ii1-post-grid--bento \.ii1-post-grid__cell \{[\s\S]*?border-radius:\s*0\.75rem/,
     );
     expect(css).not.toMatch(/\.ii1-post-grid--bento \.ii1-post-grid__cell:nth-child\(10n/);
-    expect(css).toMatch(
-      /\.ii1-app--phone-preview \.ii1-profile--tight \.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?grid-template-columns:\s*repeat\(3/,
-    );
-    expect(css).toMatch(
-      /\.ii1-app--phone-preview \.ii1-profile--tight \.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?\* 5 \/ 4/,
-    );
     expect(css).toMatch(/\.ii1-post-grid \{[\s\S]*?grid-template-columns:\s*repeat\(3,/);
     expect(css).toMatch(/\.ii1-post-grid__media \{[\s\S]*?object-fit:\s*cover/);
+  });
+
+  it("pairs desktop Posts and Vault on the same bento language", () => {
+    const css = read("app/ii1-feed.css");
+    expect(css).toMatch(/\.ii1-post-grid\.ii1-post-grid--bento \{[\s\S]*?--ii1-mine-bento-gutter:\s*0\.4rem/);
+    expect(css).toMatch(/\.ii1-pins__bento \{[\s\S]*?--ii1-mine-bento-gutter:\s*0\.4rem/);
+    expect(css).toMatch(
+      /\.ii1-post-grid--bento \.ii1-post-grid__cell \{[\s\S]*?border-radius:\s*0\.75rem/,
+    );
+    expect(css).toMatch(
+      /\.ii1-pins__bento \.ii1-vault-still__media[\s\S]*?border-radius:\s*0\.75rem/,
+    );
   });
 
   it("wires the Posts tab to bento and keeps other profile grids square", () => {

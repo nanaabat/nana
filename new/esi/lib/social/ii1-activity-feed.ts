@@ -66,8 +66,15 @@ export function relativeActivityWhen(iso: string, now = Date.now()): string {
   if (hours < 24) return `${hours}h`;
   const days = Math.floor(hours / 24);
   if (days < 14) return `${days}d`;
-  if (days < 30) return `${Math.floor(days / 7)}w`;
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (days < 60) return `${Math.floor(days / 7)}w`;
+  return `${Math.floor(days / 30)}mo`;
+}
+
+/** Calendar date for Activity rows. Orange chip only. Relative bits stay muted. */
+export function activityDateLabel(iso: string, locale = "en-US"): string {
+  const dt = new Date(iso);
+  if (!Number.isFinite(dt.getTime())) return "";
+  return dt.toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
 function formatAggregatedText(
