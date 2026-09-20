@@ -27,12 +27,13 @@ const DOWNLOAD_HEADERS: Record<string, string> = {
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
-    // Light gate only (subscription / staff). Full OOO session mint was throwing
-    // session_unavailable 503 and blocking in-app `du` updates.
+    // Lease-first gate (Apple-style): valid device lease soft-allows the zip when
+    // live subscription lookup blips. Setup downloads stay on the strict path.
     const access = await requireOooBetaAccessForDownload(
       request,
       user?.id ?? null,
       user?.email,
+      { leaseGrace: true },
     );
     if (!access.ok) return access.response;
 

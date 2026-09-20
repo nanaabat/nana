@@ -9,6 +9,11 @@ import {
 } from "@/lib/billing/require-subscription";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import {
+  lookupDeviceLease,
+  readDeviceLeaseHeader,
+} from "@/lib/echo/device-lease";
+import {
+  getDeploymentCeilingModules,
   getEffectiveOOOEntitlements,
   isModuleEnabled,
   type OOOEntitlementsPayload,
@@ -18,42 +23,132 @@ export type OooBetaDownloadOk = {
   ok: true;
   userId: string;
   entitlements: OOOEntitlementsPayload;
+  /** True when a valid device lease soft-allowed the download past a billing blip. */
+  leaseGrace?: boolean;
 };
 
 export type OooBetaDownloadDenied = { ok: false; response: Response };
+
+export type OooBetaDownloadOptions = {
+  /**
+   * Apple-style plugin update path: a valid device lease (parking permit) may
+   * download even when live subscription lookup throws or is briefly unavailable.
+   * Setup script downloads should leave this false (strict billing).
+   */
+  leaseGrace?: boolean;
+};
+
+function ceilingEntitlements(): OOOEntitlementsPayload {
+  const { modules, ceiling_source } = getDeploymentCeilingModules();
+  return {
+    modules,
+    bundle_hint: null,
+    source: ceiling_source === "env" ? "env" : "default",
+  };
+}
 
 /**
  * Fast gate for Dood / EchoSetup downloads.
  * Skips full OOO session (mist grants, vault links, host models, Core JWT mint)
  * so Content-Disposition can return without multi-second TTFB.
+ *
+ * With `leaseGrace`, a valid `x-echo-device-lease` is enough to serve the plugin
+ * zip when billing/entitlement reads fail (device trust first, commerce second).
  */
 export async function requireOooBetaAccessForDownload(
   request: Request,
   userId: string | null,
   email?: string | null,
+  opts?: OooBetaDownloadOptions,
 ): Promise<OooBetaDownloadOk | OooBetaDownloadDenied> {
-  if (!userId) {
+  const leaseGrace = Boolean(opts?.leaseGrace);
+  let resolvedUserId = userId?.trim() || null;
+  let resolvedEmail = email?.trim() || null;
+  let leaseValid = false;
+
+  const leaseToken = readDeviceLeaseHeader(request.headers);
+  if (leaseToken) {
+    try {
+      const row = await lookupDeviceLease(leaseToken);
+      if (row?.user_id) {
+        leaseValid = true;
+        if (!resolvedUserId) resolvedUserId = row.user_id;
+        if (!resolvedEmail && row.user_email?.includes("@")) {
+          resolvedEmail = row.user_email.trim();
+        }
+      }
+    } catch (err) {
+      console.error(
+        "[requireOooBetaAccessForDownload] lease lookup",
+        err instanceof Error ? err.message.slice(0, 200) : "error",
+      );
+    }
+  }
+
+  if (!resolvedUserId) {
     return {
       ok: false,
       response: jsonError(request, 401, { code: "unauthorized", message: "Sign in first" }),
     };
   }
 
-  let resolvedEmail = email?.trim() || null;
   if (!resolvedEmail) {
-    const user = await getCurrentUser();
-    if (user?.id === userId) {
-      resolvedEmail = user.email?.trim() || null;
+    try {
+      const user = await getCurrentUser();
+      if (user?.id === resolvedUserId) {
+        resolvedEmail = user.email?.trim() || null;
+      }
+    } catch {
+      // ignore
     }
   }
 
+  const allowLeaseGrace = leaseGrace && leaseValid;
+
   try {
-    const [entitlements, subRow, isStaff, isTempEngineerOoo] = await Promise.all([
-      getEffectiveOOOEntitlements(userId),
-      fetchUserSubscription(userId),
+    const [entitlementsSettled, subSettled, staffSettled, tempSettled] = await Promise.allSettled([
+      getEffectiveOOOEntitlements(resolvedUserId),
+      fetchUserSubscription(resolvedUserId),
       resolvedEmail ? isEmailAdmin(resolvedEmail) : Promise.resolve(false),
       resolvedEmail ? hasTempEngineerOooGrant(resolvedEmail) : Promise.resolve(false),
     ]);
+
+    const billingLookupFailed =
+      entitlementsSettled.status === "rejected" || subSettled.status === "rejected";
+
+    if (billingLookupFailed) {
+      console.error("[requireOooBetaAccessForDownload] billing lookup failed", {
+        entitlements:
+          entitlementsSettled.status === "rejected"
+            ? String(entitlementsSettled.reason).slice(0, 200)
+            : "ok",
+        subscription:
+          subSettled.status === "rejected" ? String(subSettled.reason).slice(0, 200) : "ok",
+      });
+      if (allowLeaseGrace) {
+        return {
+          ok: true,
+          userId: resolvedUserId,
+          entitlements:
+            entitlementsSettled.status === "fulfilled"
+              ? entitlementsSettled.value
+              : ceilingEntitlements(),
+          leaseGrace: true,
+        };
+      }
+      return {
+        ok: false,
+        response: jsonError(request, 503, {
+          code: "session_unavailable",
+          message: "Could not verify your subscription. Try again in a minute.",
+        }),
+      };
+    }
+
+    const entitlements = entitlementsSettled.value;
+    const subRow = subSettled.value;
+    const isStaff = staffSettled.status === "fulfilled" ? staffSettled.value : false;
+    const isTempEngineerOoo = tempSettled.status === "fulfilled" ? tempSettled.value : false;
 
     const subscription = subscriptionSummaryFromRow(subRow);
     const access = resolveOooAccess({
@@ -65,6 +160,19 @@ export async function requireOooBetaAccessForDownload(
     });
 
     if (!access.ready) {
+      // Device already parked (lease): serve plugin updates; billing can catch up later.
+      if (allowLeaseGrace) {
+        console.warn(
+          "[requireOooBetaAccessForDownload] lease grace: billing not ready",
+          access.block_reason ?? "unknown",
+        );
+        return {
+          ok: true,
+          userId: resolvedUserId,
+          entitlements,
+          leaseGrace: true,
+        };
+      }
       const message =
         access.block_reason === "subscription_missing"
           ? "Active Esi beta subscription required. Subscribe at /billing."
@@ -80,9 +188,17 @@ export async function requireOooBetaAccessForDownload(
       };
     }
 
-    return { ok: true, userId, entitlements };
+    return { ok: true, userId: resolvedUserId, entitlements };
   } catch (err) {
     console.error("[requireOooBetaAccessForDownload]", err);
+    if (allowLeaseGrace) {
+      return {
+        ok: true,
+        userId: resolvedUserId,
+        entitlements: ceilingEntitlements(),
+        leaseGrace: true,
+      };
+    }
     return {
       ok: false,
       response: jsonError(request, 503, {
