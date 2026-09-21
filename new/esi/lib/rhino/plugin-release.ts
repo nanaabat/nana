@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
@@ -186,7 +186,7 @@ export async function fetchRhinoPluginZip(
 }
 
 /** Extract first .rhp from a zip buffer (store or deflate). */
-function extractRhpFromZip(zip: Buffer): Buffer | null {
+export function extractRhpFromZip(zip: Buffer): Buffer | null {
   let offset = 0;
   while (offset + 30 <= zip.length) {
     if (zip.readUInt32LE(offset) !== 0x04034b50) break;
@@ -215,6 +215,19 @@ function extractRhpFromZip(zip: Buffer): Buffer | null {
     offset = dataEnd;
   }
   return null;
+}
+
+/** Sync scan of the Windows Rhino 8 bundle stamp (for /setup/version + oneshots). */
+export function readBundledRhino8ZipVersion(): string | null {
+  try {
+    const zipPath = bundledZipPath("8", "windows");
+    if (!existsSync(zipPath)) return null;
+    const body = readFileSync(zipPath);
+    const rhp = extractRhpFromZip(body);
+    return rhp ? readMaxSemverFromRhpBytes(rhp) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Standalone .rhp for double-click install in Rhino (no zip step). */
