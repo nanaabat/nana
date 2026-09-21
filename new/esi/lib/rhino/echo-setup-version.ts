@@ -1,6 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
 /** 1.8.37: Align plugin stamp with Setup; du probes plugin_marker (not setup-only bumps). */
-/** redeploy: include rhino-beta 1.8.37 stamped zips after Assert fix; stop false du bubble. */
+/** redeploy: ship rhino-beta zip stamped [[[OOO_RHP:1.8.37]]] (prior deploy baked 1.8.36). */
 /** 1.8.37 setup: DoodSetup Assert reads [[[OOO_RHP]]] via raw UTF-16; refuse unstamped zip. */
 /** redeploy: ship Assert fix + stamped 1.8.36 bundle to tryesi (mismatch "could not read stamp"). */
 /** 1.8.36: Loud Esi vault URL on Connect; Time Machine shows newly linked vaults; Seal sync failure on command line. */
