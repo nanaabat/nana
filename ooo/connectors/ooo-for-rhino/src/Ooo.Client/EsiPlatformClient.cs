@@ -2158,9 +2158,17 @@ public static class EsiPlatformClient
         CancellationToken ct = default)
     {
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth) return;
+        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth)
+        {
+            LastSealSyncFailure = "not signed in to Esi (run Dood from /dood)";
+            return;
+        }
         var token = CadRequestToken();
-        if (token is null) return;
+        if (token is null)
+        {
+            LastSealSyncFailure = "no Esi auth token";
+            return;
+        }
 
         using var http = CreateAuthedHttp(appUrl, token);
         var body = new Dictionary<string, string?>
