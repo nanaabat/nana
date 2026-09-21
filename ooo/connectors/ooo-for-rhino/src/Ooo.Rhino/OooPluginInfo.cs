@@ -4,7 +4,7 @@ namespace Ooo.Rhino;
 internal static class OooPluginInfo
 {
     /// <summary>readonly (not const) so marker strings are not broken by compile-time folding.</summary>
-    public static readonly string EchoSetupVersion = "1.8.30";
+    public static readonly string EchoSetupVersion = "1.8.31";
 
     /// <summary>UTF-16 stamp in Ooo.Rhino.rhp for DoodSetup Assert + du.</summary>
     public static string PluginBinaryMarker =>
