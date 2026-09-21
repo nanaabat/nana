@@ -1,5 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
 /** 1.8.33: Contiguous [[[OOO_RHP:x.y.z]]] + Dood v stamp in .rhp; odd-align UTF-16 scan; redeploy bundle after rhino-beta sync. */
+/** redeploy: include rhino-beta 1.8.33 zips (bot sync alone does not trigger esi-main). */
 /** 1.8.32: Dood library (Documents\Dood); folder=vault name; Seal/moments without Save; panel soft-rects + Seals|Moments split; hard Esi link. */
 /** 1.8.31: /dood UI — Dood + version + Download only (no DoodSetup / powered-by lines). */
 /** 1.8.30: Serve newest rhino zip (GitHub vs bundle); fix installer semver scan; real OOO_RHP stamp. */
