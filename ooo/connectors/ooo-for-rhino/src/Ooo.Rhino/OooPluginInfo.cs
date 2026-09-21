@@ -3,13 +3,10 @@ namespace Ooo.Rhino;
 /** Keep in sync with new/esi/lib/rhino/echo-setup-version.ts */
 internal static class OooPluginInfo
 {
-    public const string EchoSetupVersion = "1.8.29";
+    /// <summary>readonly (not const) so marker strings are not broken by compile-time folding.</summary>
+    public static readonly string EchoSetupVersion = "1.8.30";
 
-    /// <summary>
-    /// Distinct UTF-16 stamp embedded in Ooo.Rhino.rhp for DoodSetup Assert + du.
-    /// Built at runtime so the full x.y.z is always present (compile-time literal was
-    /// mangled to [[[OOO_RHP:\a]]] in Release builds).
-    /// </summary>
+    /// <summary>UTF-16 stamp in Ooo.Rhino.rhp for DoodSetup Assert + du.</summary>
     public static string PluginBinaryMarker =>
-        "[[[OOO_RHP:" + EchoSetupVersion + "]]]";
+        string.Concat("[[[OOO_RHP:", EchoSetupVersion, "]]]");
 }
