@@ -646,8 +646,8 @@ public static class ConnectService
                     session.EsiProjectId = esiProjectId;
                     session.EsiProjectUrl = esiProjectUrl;
                     if (!quiet)
-                        OooLog.Debug(
-                            $"OOO <-> Esi: linked as \"{linkTitle}\" ({BranchService.ShortVaultId(projectId)})");
+                        OooLog.Info(
+                            $"Dood: on Esi as \"{linkTitle}\" → {esiProjectUrl}");
                 }
                 else if (!string.IsNullOrWhiteSpace(projectId))
                 {
@@ -690,6 +690,9 @@ public static class ConnectService
                         esiProjectUrl = retryLink.EsiProjectUrl ?? esiProjectUrl;
                         session.EsiProjectId = esiProjectId;
                         session.EsiProjectUrl = esiProjectUrl;
+                        if (!quiet && !string.IsNullOrWhiteSpace(esiProjectUrl))
+                            OooLog.Info(
+                                $"Dood: on Esi as \"{retryTitle}\" → {esiProjectUrl}");
                     }
                 }
 
@@ -771,18 +774,19 @@ public static class ConnectService
             DocumentSession.ClearAccessPause();
             if (!quiet)
             {
+                var title = !IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+                    ? session.VaultDisplayTitle!.Trim()
+                    : BranchService.ShortVaultId(projectId);
+                var host = EsiPlatformClient.ActiveProfileId
+                    ?? EsiPlatformClient.AppUrl
+                    ?? "Esi";
                 OooLog.Info(
-                    $"OOO connected: {history.Entries.Length} record(s)"
-                    + $" ({BranchService.ShortVaultId(projectId)}).");
-                if (esiLinkedForVault)
-                {
-                    var hostLabel = EsiPlatformClient.ActiveProfileId
-                        ?? EsiPlatformClient.AppUrl
-                        ?? "Esi";
+                    $"Dood: connected \"{title}\" ({BranchService.ShortVaultId(projectId)}) on {host}.");
+                if (!string.IsNullOrWhiteSpace(session.EsiProjectUrl))
+                    OooLog.Info($"Dood: open on web → {session.EsiProjectUrl}");
+                else if (useHostedEsi)
                     OooLog.Info(
-                        "OOO: this PC is on the same Chronicle vault. Seal / Save here syncs History "
-                        + $"to {hostLabel} and other machines that Connect (dc) the same vault.");
-                }
+                        "Dood: Seals push to Esi via OOO — refresh Time Machine if the vault chip is missing.");
                 OooLog.Debug(
                     $"OOO connected detail: {projectId} head={history.TimelineHead}"
                     + (string.IsNullOrEmpty(session.SyncedRecordId)

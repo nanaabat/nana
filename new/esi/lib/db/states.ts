@@ -1506,11 +1506,9 @@ export async function listStudioChronicleForUser(
     const isFocus = meta.id === focusId;
     const frames = isFocus ? focusFrames : [];
     const branches = isFocus ? focusBranches : ["main"];
-    const hasHistory =
-      frames.length > 0 || meta.event_count > 0 || meta.state_count > 0;
 
-    if (!hasHistory) continue;
-
+    // Always include owned vaults — newly Linked Rhino vaults must show on Time Machine
+    // even before the first Seal/moment lands in ooo_events (genesis alone can lag).
     vaults.push({
       project: meta,
       frames,
