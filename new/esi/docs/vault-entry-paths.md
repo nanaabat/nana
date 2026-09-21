@@ -162,3 +162,94 @@ Seal → Office Hours → Checks → Crit → Fold → Pinup
 ```
 
 Chronicle scrubs visual history. Line carries text (Vault Line, Crit Line).
+
+---
+
+## Dood ↔ Esi playbook (Rhino)
+
+Product rule: **one vault, many sheets.** Seals live on a sheet; Chronicle on the web shows the vault (optionally filtered by sheet). Connect must **join** the vault you mean — never invent a second vault when Esi already has yours.
+
+Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Folder name = vault name (never bare `"Vault"`).
+
+### A. Create a new vault on Dood (Rhino-first)
+
+| Step | What happens |
+|------|----------------|
+| 1 | **Ooo** (or History → New vault) creates Core `proj_*` + local `Documents\Dood\<Name>\` + pending checkout |
+| 2 | **Connect** joins that pending id (does **not** mint a second vault) |
+| 3 | Model → **Seal** (Save not required for Seal/moments) |
+| 4 | Open the **same vault name** on tryesi Studio / Time Machine |
+
+**Edge cases**
+
+- Unsaved sheet after Ooo: Connect still joins; Save As into the Dood folder when you want a sheet file beside the vault.
+- Pressing Connect with **no** Ooo and **no** Esi vaults → mints `Work {MMM d Hmm}` (true first vault only).
+
+### B. Create a new vault on Esi (web-first)
+
+| Step | What happens |
+|------|----------------|
+| 1 | tryesi.com → New vault (gets `proj_*` + `ooo_vault_links`) |
+| 2 | In Rhino Dood: vault list shows that title (from `linked_vaults`) |
+| 3 | **Connect** with no local bind (1.8.34+): joins the sole **named** Esi vault, or asks you to **pick** if several named vaults exist |
+| 4 | Seal → appears on that vault’s Chronicle |
+
+**Edge cases**
+
+- Several named vaults (e.g. LAD + PLUS) → Connect refuses to guess; pick in the vault dropdown, then Connect.
+- Only Untitled / `Work …` orphans on Esi → joins the sole one, or asks to pick if many.
+- **Bug this playbook prevents (pre-1.8.34):** Connect always minted `Work …` and Sealed into an orphan while Studio stayed on the vault you created on the web.
+
+### C. Connect to an old vault on Dood
+
+| Intent | How |
+|--------|-----|
+| Same file, continue work | Open the `.3dm` that already has `.tv/<file>.json` (or folder `.tv/vault.json`) → **Connect** → rejoins that `proj_*` |
+| Pick vault by name | Vault dropdown → choose vault → **NewSheet** or **ExistingSheet** |
+| Existing sheet file | **ExistingSheet** → opens that `.3dm` in a **new** Rhino (this canvas unchanged) |
+| New sheet in old vault | **NewSheet** → this canvas binds as a **new** sheet under the same vault |
+
+### D. New sheet vs continuation of sheet
+
+| | **Continuation** (same sheet) | **New sheet** (same vault) |
+|--|-------------------------------|----------------------------|
+| How | Open prior `.3dm` / sidecar already bound; Connect without NewSheet | Vault pick → NewSheet, or fresh vault mint |
+| History in Dood | **Yes** — Seals/Moments for **this** sheet | **Empty** for this canvas (other sheets’ history stays on those sheets) |
+| Seal after Connect | New Seals append on this sheet | First Seals start this sheet’s timeline |
+| Esi Chronicle | Same vault; seals tagged with this `sheet_key` | Same vault; new `sheet_key` (filename or `unsaved:…` until Save) |
+| Both sides | Seal → Dood Seals list **and** Esi Chronicle for that vault | Same |
+
+**Continuation checklist (history + seals on both Dood and Esi)**
+
+1. Vault name in Dood matches the vault open on Studio.
+2. Sheet is the **same** file (or same registered sheet key), not an accidental NewSheet.
+3. Host matches (tryesi vs esi-test).
+4. Connected (Esi link succeeded — not a soft Connected lie).
+
+### E. Edge-case matrix
+
+| Situation | Expected behavior |
+|-----------|-------------------|
+| Create on Esi, Connect on Untitled | Join named vault (1.8.34+); folder under `Documents\Dood\<Name>` |
+| Create on Dood (Ooo), Connect | Join pending; same name on web after LinkVault |
+| Connect while already on wrong `Work …` vault | Pick correct vault in dropdown → NewSheet or open ExistingSheet |
+| Two Rhino windows, same vault, different sheets | Each sheet has its own Seals; Chronicle is vault-wide |
+| Save As copy of a live `.3dm` | New vault (does not steal the original’s bind) |
+| Unsaved / “This sheet (unsaved / new)” | Does **not** block Seal or moment sync; named sheet registration waits until Save |
+| Seal with empty Name | Defaults to time (`h:mm tt`); still syncs |
+| Looking at past (Land highlighted) | Seal still seals **Working tip** after clearing scrub |
+| Lease / sign-in expired | Local Seal may succeed; Esi mirror no-ops until Connect/auth again — check command line |
+| Dual laptop | Same `proj_*` / Chronicle; Connect uses LinkVault + tip CAD |
+| Knife / explore branch | Child timeline; NewSheet always resets to main Working |
+| Pending Ooo checkout expired (7 days) | Connect may mint if nothing else binds — recreate via Ooo or pick Esi vault |
+
+### F. Do / don’t
+
+| Do | Don’t |
+|----|--------|
+| Create vault once (Dood **or** Esi), then always **join** that id | Press Connect hoping it “finds” the web vault while ignoring the vault list (fixed in 1.8.34) |
+| Open Studio on the **same vault name** as Dood’s dropdown | Scrub LAD on web while Dood is on `Work Sep 21 …` |
+| Use **ExistingSheet** to continue a file’s history | Use **NewSheet** when you meant to continue the same `.3dm` |
+| `du` / re-download after DoodSetup version bumps | Assume “Connected.” alone proves Esi Chronicle will update |
+
+Version notes: join-Esi on Connect → **1.8.34**; Dood library + Seal without Save → **1.8.32**; pending Ooo join → **1.8.6**.
