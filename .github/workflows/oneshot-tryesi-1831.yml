@@ -82,3 +82,5 @@ jobs:
             echo "::error::tryesi.com did not serve 1.8.31 after alias"
             exit 1
           }
+
+# retrigger alias now that esi-main serves 1.8.31
