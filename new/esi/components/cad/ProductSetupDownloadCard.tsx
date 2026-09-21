@@ -99,12 +99,6 @@ export function ProductSetupDownloadCard({
       <Button onClick={onDownload} type="button" disabled={phase === "preparing"}>
         {label}
       </Button>
-      {version ? (
-        <>
-          <p className="text-sm text-[var(--esi-text-muted)] m-0">DoodSetup {version}</p>
-          <p className="text-xs text-[var(--esi-text-muted)] m-0">powered by ooo</p>
-        </>
-      ) : null}
     </div>
   );
 }
