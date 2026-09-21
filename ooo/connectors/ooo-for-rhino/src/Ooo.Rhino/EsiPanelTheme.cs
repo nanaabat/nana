@@ -11,13 +11,13 @@ namespace Ooo.Rhino;
 internal static class EsiPanelTheme
 {
     /// <summary>Inset from the Rhino dock edge.</summary>
-    public const int PanelMargin = 12;
-    public const int CardPadding = 12;
-    /// <summary>Outer panel surface — soft rect, not a floating egg.</summary>
-    public const float CardRadius = 10f;
-    /// <summary>Buttons / fields — quiet soft corners (never full capsule).</summary>
-    public const float ChipRadius = 6f;
-    public const double FilletRadius = 6;
+    public const int PanelMargin = 10;
+    public const int CardPadding = 10;
+    /// <summary>Outer panel — soft fillet, not a capsule.</summary>
+    public const float CardRadius = 8f;
+    /// <summary>Controls — light fillet only (never height/2 pills).</summary>
+    public const float ChipRadius = 4f;
+    public const double FilletRadius = 4;
 
     public static readonly Color DarkBg = Color.FromArgb(26, 26, 28);
     public static readonly Color DarkSurface = Color.FromArgb(36, 36, 40);
@@ -38,11 +38,14 @@ internal static class EsiPanelTheme
     public static readonly Color LightAccent = Color.FromArgb(24, 24, 24);
     /// <summary>Quiet field edge — readable without looking like a sticker.</summary>
     public static readonly Color LightBorder = Color.FromArgb(220, 220, 224);
-    public static readonly Color LightPeekBg = Color.FromArgb(255, 236, 200);
-    public static readonly Color LightPeekFg = Color.FromArgb(120, 64, 0);
-    public static readonly Color LightHereBg = Color.FromArgb(210, 228, 255);
-    public static readonly Color LightHereFg = Color.FromArgb(12, 40, 96);
-    public static readonly Color LightSealRowBg = Color.FromArgb(236, 238, 244);
+    /// <summary>Hover peek — quiet soft fill (sidebar row feel).</summary>
+    public static readonly Color LightPeekBg = Color.FromArgb(236, 236, 238);
+    public static readonly Color LightPeekFg = Color.FromArgb(24, 24, 24);
+    /// <summary>Here / selected — black ink highlight.</summary>
+    public static readonly Color LightHereBg = Color.FromArgb(24, 24, 24);
+    public static readonly Color LightHereFg = Color.FromArgb(255, 255, 255);
+    /// <summary>Seal chapter row — soft fillet fill, not a sticker.</summary>
+    public static readonly Color LightSealRowBg = Color.FromArgb(242, 242, 244);
 
     /// <summary>Chronicle is light-locked so Rhino dark chrome never voids the panel.</summary>
     public static bool IsLight { get; private set; } = true;

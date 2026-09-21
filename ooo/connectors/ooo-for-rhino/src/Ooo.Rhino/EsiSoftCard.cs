@@ -269,8 +269,8 @@ internal static class SoftNative
                     var native = NativeFrameworkElement(control);
                     if (native is null) return;
                     SoftenFrameworkElement(native);
-                    // Soft-rect only — never balloon into a capsule.
-                    var r = Math.Min(radius, 10.0);
+                    // Soft fillet only — never balloon into a capsule.
+                    var r = Math.Min(radius, 6.0);
                     if (TryRoundChrome(native, r, fieldLike)) return;
                     ApplyRoundedClip(native, r);
                 }

@@ -35,6 +35,10 @@ public partial class HistoryPanel : Panel, IPanel
     private readonly uint _docSerial;
 
     private readonly GridView _grid = new() { ShowHeader = false, AllowMultipleSelection = false };
+    /// <summary>Right pane: Moments for the open Seal / Working (or full Moments log).</summary>
+    private readonly GridView _momentsGrid = new() { ShowHeader = false, AllowMultipleSelection = false };
+    private Panel? _momentsPane;
+    private bool _momentsCollapsed;
 
     private readonly Button _refresh = new() { Text = "Refresh" };
 
@@ -206,6 +210,18 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "← Seals",
         ToolTip = DoodCopy.TipBack,
+        Visible = false,
+    };
+    private readonly Button _collapseMomentsBtn = new()
+    {
+        Text = "⟨",
+        ToolTip = "Collapse Moments pane",
+        Width = 28,
+    };
+    private readonly Button _expandMomentsBtn = new()
+    {
+        Text = "Moments ⟩",
+        ToolTip = "Show Moments pane",
         Visible = false,
     };
     private readonly Button _tabThisSeal = new()
@@ -483,7 +499,13 @@ public partial class HistoryPanel : Panel, IPanel
         {
             HeaderText = "",
             DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.ChronicleLine) },
-            Width = 420,
+            Width = 220,
+        });
+        _momentsGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "",
+            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.ChronicleLine) },
+            Width = 220,
         });
 
 
@@ -537,24 +559,11 @@ public partial class HistoryPanel : Panel, IPanel
         _compareLookParent.Click += (_, _) => OnCompareLookParentTip();
         _lookSeal.SelectedKeyChanged += (_, _) => OnLookSealChanged();
 
-        // Hover = amber peek. Click = blue stay (travel). Scrub = peek only (no selection thrash).
-        _grid.MouseMove += OnGridMouseMove;
-        _grid.MouseLeave += OnGridMouseLeave;
-        _grid.CellClick += OnGridCellClick;
-        _grid.CellFormatting += OnGridCellFormatting;
-        _grid.CellDoubleClick += (_, _) =>
-        {
-            if (_grid.SelectedItem is not HistoryRow dbl) return;
-            if (string.IsNullOrEmpty(_sealFocusTipId)
-                && (dbl.Kind == HistoryRowKind.Seal || dbl.Kind == HistoryRowKind.Working))
-            {
-                OpenSealOrWorking(DocumentSession.ForDocument(_docSerial), dbl);
-                return;
-            }
-            LandSelected(force: true);
-        };
-        _grid.MouseUp += OnGridMouseUp;
-        _grid.KeyDown += OnGridKeyDown;
+        // Hover = soft peek. Click = black Here (travel). Scrub = peek only (no selection thrash).
+        WireChronicleGrid(_grid, sealsSide: true);
+        WireChronicleGrid(_momentsGrid, sealsSide: false);
+        _collapseMomentsBtn.Click += (_, _) => SetMomentsCollapsed(true);
+        _expandMomentsBtn.Click += (_, _) => SetMomentsCollapsed(false);
         BuildSealContextMenu();
 
         _branch.SelectedKeyChanged += (_, _) => OnBranchChanged();
@@ -791,17 +800,73 @@ public partial class HistoryPanel : Panel, IPanel
             ApplyCalmDisclosure();
         };
 
-        var historyTabRow = new StackLayout
+        // Pane headers: Seals | Moments (Moments collapses like a Cursor side panel).
+        var sealsHeader = new StackLayout
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 12,
+            Spacing = 8,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _tabSeals, _tabMoments, _backSeals },
+            Items = { _tabSeals, _backSeals, new StackLayoutItem(_expandMomentsBtn, true) },
+        };
+        var momentsHeader = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items =
+            {
+                new StackLayoutItem(_tabMoments, true),
+                _collapseMomentsBtn,
+            },
         };
 
-        // Calm stack: action → status → tabs → list → vault. Soft rect chrome (not pills).
-        // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
-        // sizes it to all rows and Rhino clips the panel with no scrollbar.
+        var sealsPane = new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 4,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            BackgroundColor = Colors.Transparent,
+            Items =
+            {
+                sealsHeader,
+                new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
+            },
+        };
+
+        _momentsPane = new Panel
+        {
+            BackgroundColor = Colors.Transparent,
+            Content = new StackLayout
+            {
+                Orientation = Orientation.Vertical,
+                Spacing = 4,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                BackgroundColor = Colors.Transparent,
+                Items =
+                {
+                    momentsHeader,
+                    new StackLayoutItem(_momentsGrid, VerticalAlignment.Stretch) { Expand = true },
+                },
+            },
+        };
+
+        // Seals left · Moments right (collapsible). Soft fillet chrome — not pill soup.
+        var chronicleSplit = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+            BackgroundColor = Colors.Transparent,
+            Items =
+            {
+                new StackLayoutItem(sealsPane, VerticalAlignment.Stretch) { Expand = true },
+                new StackLayoutItem(_momentsPane, VerticalAlignment.Stretch) { Expand = true },
+            },
+        };
+
+        // Calm stack: action → status → Seals|Moments → vault.
+        // Chronicle split must Expand+Stretch so grids get bounded height.
         var body = new StackLayout
         {
             Orientation = Orientation.Vertical,
@@ -813,7 +878,6 @@ public partial class HistoryPanel : Panel, IPanel
                 composerBar,
                 _updateBubble,
                 statusRow,
-                historyTabRow,
                 _knifeLink,
                 _compareRoles,
                 _optionsSectionRow,
@@ -822,7 +886,7 @@ public partial class HistoryPanel : Panel, IPanel
                 _branchPanel,
                 _mistPanel,
                 _explorePanel,
-                new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
+                new StackLayoutItem(chronicleSplit, VerticalAlignment.Stretch) { Expand = true },
                 vaultSheetRow,
                 _scrubState,
                 _scrub,
@@ -866,7 +930,10 @@ public partial class HistoryPanel : Panel, IPanel
         EsiPanelTheme.StyleTab(_tabSeals, true);
         EsiPanelTheme.StyleTab(_tabMoments, false);
         EsiPanelTheme.StyleTab(_toggleOptions, false);
+        EsiPanelTheme.StyleTab(_collapseMomentsBtn, false);
+        EsiPanelTheme.StyleTab(_expandMomentsBtn, false);
         UpdateHistoryTabChrome();
+        ApplyMomentsPaneChrome();
         _vaultSheetDot.TextColor = EsiPanelTheme.Muted;
         _scrubState.TextColor = EsiPanelTheme.Muted;
         _poweredBy.TextColor = EsiPanelTheme.Muted;
@@ -890,6 +957,66 @@ public partial class HistoryPanel : Panel, IPanel
         ApplyUpdateBubble(DoodUpdateService.BubbleMessage);
         RhinoApp.Idle += OnFirstHistoryPaint;
 
+    }
+
+    private void WireChronicleGrid(GridView grid, bool sealsSide)
+    {
+        grid.MouseMove += OnGridMouseMove;
+        grid.MouseLeave += OnGridMouseLeave;
+        grid.CellClick += OnGridCellClick;
+        grid.CellFormatting += OnGridCellFormatting;
+        grid.CellDoubleClick += (_, _) =>
+        {
+            if (grid.SelectedItem is not HistoryRow dbl) return;
+            if (sealsSide
+                && (dbl.Kind == HistoryRowKind.Seal || dbl.Kind == HistoryRowKind.Working))
+            {
+                OpenSealOrWorking(DocumentSession.ForDocument(_docSerial), dbl);
+                return;
+            }
+            LandSelected(force: true);
+        };
+        grid.MouseUp += OnGridMouseUp;
+        grid.KeyDown += OnGridKeyDown;
+    }
+
+    private void SetMomentsCollapsed(bool collapsed)
+    {
+        _momentsCollapsed = collapsed;
+        ApplyMomentsPaneChrome();
+        if (!collapsed
+            && string.IsNullOrEmpty(_sealFocusTipId)
+            && _historyTab != HistoryTabKind.Moments)
+        {
+            // Expanding with nothing open → show Working / Moments layer.
+            OnMomentsLayer();
+            return;
+        }
+        UpdateHistoryTabChrome();
+    }
+
+    private void ApplyMomentsPaneChrome()
+    {
+        if (_momentsPane is not null)
+            _momentsPane.Visible = !_momentsCollapsed;
+        _collapseMomentsBtn.Visible = !_momentsCollapsed;
+        _expandMomentsBtn.Visible = _momentsCollapsed;
+        EsiPanelTheme.StyleTab(_collapseMomentsBtn, false);
+        EsiPanelTheme.StyleTab(_expandMomentsBtn, false);
+    }
+
+    private bool MomentsContentActive =>
+        !_momentsCollapsed
+        && (_historyTab == HistoryTabKind.Moments || !string.IsNullOrEmpty(_sealFocusTipId));
+
+    private GridView ActiveChronicleGrid() =>
+        MomentsContentActive ? _momentsGrid : _grid;
+
+    private HistoryRow? SelectedHistoryRow()
+    {
+        if (MomentsContentActive && _momentsGrid.SelectedItem is HistoryRow m)
+            return m;
+        return _grid.SelectedItem as HistoryRow;
     }
 
     internal void ApplyUpdateBubble(string? message)
@@ -1084,19 +1211,47 @@ public partial class HistoryPanel : Panel, IPanel
         OpenSealOrWorking(session, working);
     }
 
-    private void BindChronicleRows(IEnumerable<HistoryRow> rows)
+    private void BindSealsRows(IEnumerable<HistoryRow> rows)
     {
         var list = rows as IList<HistoryRow> ?? rows.ToList();
         _grid.DataStore = list;
-        SyncScrubFromGrid();
+        if (!MomentsContentActive)
+            SyncScrubFromGrid();
     }
 
-    private IList<HistoryRow> ChronicleRows()
+    private void BindMomentsRows(IEnumerable<HistoryRow> rows)
+    {
+        var list = rows as IList<HistoryRow> ?? rows.ToList();
+        _momentsGrid.DataStore = list;
+        if (MomentsContentActive)
+            SyncScrubFromGrid();
+    }
+
+    private void BindChronicleRows(IEnumerable<HistoryRow> rows)
+    {
+        // Optimistic / legacy single-bind: prefer Moments pane when it is the active story.
+        if (MomentsContentActive)
+            BindMomentsRows(rows);
+        else
+            BindSealsRows(rows);
+    }
+
+    private IList<HistoryRow> SealsRows()
     {
         if (_grid.DataStore is IList<HistoryRow> list) return list;
         if (_grid.DataStore is IEnumerable<HistoryRow> en) return en.ToList();
         return Array.Empty<HistoryRow>();
     }
+
+    private IList<HistoryRow> MomentsRows()
+    {
+        if (_momentsGrid.DataStore is IList<HistoryRow> list) return list;
+        if (_momentsGrid.DataStore is IEnumerable<HistoryRow> en) return en.ToList();
+        return Array.Empty<HistoryRow>();
+    }
+
+    private IList<HistoryRow> ChronicleRows() =>
+        MomentsContentActive ? MomentsRows() : SealsRows();
 
     private void SyncScrubFromGrid()
     {
@@ -1115,7 +1270,7 @@ public partial class HistoryPanel : Panel, IPanel
             }
 
             var idx = 0;
-            if (_grid.SelectedItem is HistoryRow sel)
+            if (ActiveChronicleGrid().SelectedItem is HistoryRow sel)
             {
                 var found = -1;
                 for (var i = 0; i < n; i++)
@@ -1276,7 +1431,7 @@ public partial class HistoryPanel : Panel, IPanel
 
 
 
-    /// <summary>Hover a Seal/Moment → amber peek (viewport). Click commits blue stay.</summary>
+    /// <summary>Hover a Seal/Moment → soft peek. Click commits black Here.</summary>
     private void OnGridMouseMove(object? sender, MouseEventArgs e)
     {
         if (!OooRhinoFeature.LandEnabled || _suppressPreview) return;
@@ -1284,7 +1439,8 @@ public partial class HistoryPanel : Panel, IPanel
         HistoryRow? row = null;
         try
         {
-            var cell = _grid.GetCellAt(e.Location);
+            var grid = sender as GridView ?? _grid;
+            var cell = grid.GetCellAt(e.Location);
             row = cell?.Item as HistoryRow;
         }
         catch
@@ -1351,12 +1507,13 @@ public partial class HistoryPanel : Panel, IPanel
             e.ForegroundColor = EsiPanelTheme.Muted;
     }
 
-    /// <summary>Primary click on a Seal opens the moments layer (peek only). Click a moment to stay.</summary>
+    /// <summary>Seal (left) opens Moments (right). Moment click commits black Here.</summary>
     private void OnGridCellClick(object? sender, GridCellMouseEventArgs e)
     {
         if (e.Buttons != MouseButtons.Primary) return;
         if (e.Item is not HistoryRow row) return;
-        if (string.IsNullOrEmpty(_sealFocusTipId)
+        var fromMoments = ReferenceEquals(sender, _momentsGrid);
+        if (!fromMoments
             && (row.Kind == HistoryRowKind.Seal || row.Kind == HistoryRowKind.Working)
             && !row.Nested)
         {
@@ -1371,7 +1528,7 @@ public partial class HistoryPanel : Panel, IPanel
     /// <summary>↑↓ scrub → preview only (same as hover).</summary>
     private void OnRowSelected()
     {
-        if (_grid.SelectedItem is not HistoryRow row) return;
+        if (SelectedHistoryRow() is not HistoryRow row) return;
         PreviewHistoryRow(row, fromHover: false);
         UpdateHistoryTabChrome();
     }
@@ -1557,6 +1714,8 @@ public partial class HistoryPanel : Panel, IPanel
     {
         try { _grid.Invalidate(); }
         catch { /* Eto host */ }
+        try { _momentsGrid.Invalidate(); }
+        catch { /* Eto host */ }
     }
 
     private static bool IsAlreadyShowing(DocumentSession session, string recordId)
@@ -1614,7 +1773,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (e.Key == Keys.Enter)
         {
-            if (_grid.SelectedItem is HistoryRow commitRow)
+            if (SelectedHistoryRow() is HistoryRow commitRow)
             {
                 e.Handled = true;
                 CommitHistoryRow(commitRow);
@@ -1662,11 +1821,12 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         if (e.Key != Keys.Up && e.Key != Keys.Down) return;
-        if (_grid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> store) return;
+        var grid = sender as GridView ?? ActiveChronicleGrid();
+        if (grid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> store) return;
         var list = store.ToList();
         if (list.Count == 0) return;
 
-        var idx = _grid.SelectedItem is HistoryRow sel
+        var idx = grid.SelectedItem is HistoryRow sel
             ? list.FindIndex(r => string.Equals(r.RecordId, sel.RecordId, StringComparison.Ordinal))
             : -1;
         if (e.Key == Keys.Up)
@@ -1676,7 +1836,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         e.Handled = true;
         _suppressPreview = true;
-        _grid.SelectRow(idx);
+        grid.SelectRow(idx);
         _suppressPreview = false;
         OnRowSelected();
         SyncScrubFromGrid();
@@ -1685,11 +1845,11 @@ public partial class HistoryPanel : Panel, IPanel
     /// <summary>Focus the History Switcher list and show keyboard chrome.</summary>
     internal void EnterSwitcherMode(bool flash = false)
     {
-        try { _grid.Focus(); }
+        try { ActiveChronicleGrid().Focus(); }
         catch { /* Eto host may not focus */ }
         UpdateHistoryTabChrome();
         _ = flash;
-        _status.Text = "Seals · click a Seal for moments · click a moment to stay";
+        _status.Text = "Seals left · Moments right · ⟨ collapses Moments";
     }
 
     private void UpdateSealContextMenuEnabled()
@@ -1859,17 +2019,26 @@ public partial class HistoryPanel : Panel, IPanel
         _tabSeals.Visible = true;
         _tabMoments.Visible = true;
         _tabSeals.Text = "Seals";
-        _tabMoments.Text = "Moments";
-        var sealsOn = _historyTab == HistoryTabKind.Seals && !open;
-        var momentsOn = _historyTab == HistoryTabKind.Moments;
-        EsiPanelTheme.StyleTab(_tabSeals, sealsOn);
-        EsiPanelTheme.StyleTab(_tabMoments, momentsOn);
+        if (_historyTab == HistoryTabKind.Moments)
+            _tabMoments.Text = "Moments";
+        else if (open && string.Equals(_sealFocusTipId, WorkingFocusKey, StringComparison.Ordinal))
+            _tabMoments.Text = "Working";
+        else if (open)
+            _tabMoments.Text = "Moments";
+        else
+            _tabMoments.Text = "Moments";
+
+        // Left pane is always Seals; right pane ink when Moments content is active.
+        EsiPanelTheme.StyleTab(_tabSeals, true);
+        EsiPanelTheme.StyleTab(_tabMoments, MomentsContentActive);
+        ApplyMomentsPaneChrome();
 
         _tabThisSeal.Visible = false;
         _openSpan.Visible = false;
 
-        _backSeals.Text = "← Seals";
-        _backSeals.Visible = open;
+        // Split keeps Seals visible — back only clears the Moments focus.
+        _backSeals.Text = "Clear";
+        _backSeals.Visible = open && !_momentsCollapsed;
         EsiPanelTheme.StyleTab(_backSeals, false);
         UpdateComposerChrome();
     }
@@ -1885,8 +2054,9 @@ public partial class HistoryPanel : Panel, IPanel
 
         var isWorking = row.Kind == HistoryRowKind.Working;
         _sealFocusTipId = isWorking ? WorkingFocusKey : row.RecordId;
-        // Drill-in under Seals chrome (breadcrumb ← Seals · name). Moments tab stays available.
+        // Seals stay on the left; Moments open on the right (expand if collapsed).
         _historyTab = HistoryTabKind.Seals;
+        _momentsCollapsed = false;
         UpdateHistoryTabChrome();
 
         RefreshHistory();
@@ -1899,7 +2069,7 @@ public partial class HistoryPanel : Panel, IPanel
         // Never cold Land here (that misplaced tip geometry between Seals). Click travels.
         TravelToRecord(landId, label, previewOnly: true, cacheOnly: true);
 
-        var gridCount = (_grid.DataStore as System.Collections.ICollection)?.Count ?? 0;
+        var gridCount = (_momentsGrid.DataStore as System.Collections.ICollection)?.Count ?? 0;
         _status.Text = isWorking
             ? $"Working · {gridCount} moments · hover to peek · click to stay"
             : $"{label} · {gridCount} moments · hover to peek · click to stay";
@@ -2179,11 +2349,6 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         if (!string.Equals(session.ProjectId, projectId, StringComparison.Ordinal)) return;
 
-        if (_grid.DataStore is not IEnumerable<HistoryRow> store) return;
-        var rows = store.ToList();
-        if (rows.Any(r => string.Equals(r.RecordId, recordId, StringComparison.Ordinal))) return;
-        if (!_optimisticMomentIds.Add(recordId)) return;
-
         var moment = new HistoryRow
         {
             RecordId = recordId,
@@ -2200,22 +2365,32 @@ public partial class HistoryPanel : Panel, IPanel
             StringComparison.Ordinal);
         if (showingFullMoments || showingWorkingSpan)
         {
-            rows.RemoveAll(r => string.IsNullOrEmpty(r.RecordId));
-            rows.Add(moment);
+            var momentRows = MomentsRows().ToList();
+            if (momentRows.Any(r => string.Equals(r.RecordId, recordId, StringComparison.Ordinal)))
+                return;
+            if (!_optimisticMomentIds.Add(recordId)) return;
+            momentRows.RemoveAll(r => string.IsNullOrEmpty(r.RecordId));
+            momentRows.Add(moment);
             _suppressPreview = true;
-            try { BindChronicleRows(rows); }
+            try { BindMomentsRows(momentRows); }
             finally { _suppressPreview = false; }
             _status.Text = $"Moment captured: {moment.Label} · ready locally; cloud sync continues in background.";
             return;
         }
 
-        // On the top-level Seals list, expose new work immediately without inventing a Seal.
+        // On the Seals list (left), expose new work immediately without inventing a Seal.
         if (_historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId))
         {
-            var prior = rows.FirstOrDefault(r => r.Kind == HistoryRowKind.Working);
+            var sealRows = SealsRows().ToList();
+            if (sealRows.Any(r =>
+                    r.Kind == HistoryRowKind.Working
+                    && string.Equals(r.RecordId, recordId, StringComparison.Ordinal)))
+                return;
+            if (!_optimisticMomentIds.Add(recordId)) return;
+            var prior = sealRows.FirstOrDefault(r => r.Kind == HistoryRowKind.Working);
             var count = prior is null ? 0 : WorkingMomentCount(prior.Label);
-            rows.RemoveAll(r => r.Kind == HistoryRowKind.Working);
-            rows.Add(new HistoryRow
+            sealRows.RemoveAll(r => r.Kind == HistoryRowKind.Working);
+            sealRows.Add(new HistoryRow
             {
                 RecordId = recordId,
                 Time = timestamp,
@@ -2226,7 +2401,7 @@ public partial class HistoryPanel : Panel, IPanel
                 Kind = HistoryRowKind.Working,
             });
             _suppressPreview = true;
-            try { BindChronicleRows(rows); }
+            try { BindSealsRows(sealRows); }
             finally { _suppressPreview = false; }
             _status.Text = "New Moment captured locally · Seal names it; sync continues in background.";
         }
@@ -2842,7 +3017,7 @@ public partial class HistoryPanel : Panel, IPanel
 
 
 
-        if (_grid.SelectedItem is not HistoryRow row)
+        if (SelectedHistoryRow() is not HistoryRow row)
 
         {
 
@@ -3527,7 +3702,7 @@ public partial class HistoryPanel : Panel, IPanel
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
 
         string? label = null;
-        if (_grid.SelectedItem is HistoryRow row)
+        if (SelectedHistoryRow() is HistoryRow row)
         {
             // Selected History row becomes the page source (moment underlay).
             var stackFromRow = TraceService.Push(
@@ -3677,7 +3852,7 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         string? cutId = null;
-        if (_grid.SelectedItem is HistoryRow row)
+        if (SelectedHistoryRow() is HistoryRow row)
             cutId = row.RecordId;
         cutId ??= session.ViewingRecordId ?? session.LandedRecordId ?? session.TimelineHead;
         if (string.IsNullOrEmpty(cutId))
@@ -3789,7 +3964,7 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
-        var selectedRecordId = (_grid.SelectedItem as HistoryRow)?.RecordId;
+        var selectedRecordId = SelectedHistoryRow()?.RecordId;
         var defaultTitle = $"{ConnectService.VaultTitleFromDocument(doc) ?? "vault"}-fork";
 
         string title;
@@ -4066,24 +4241,25 @@ public partial class HistoryPanel : Panel, IPanel
 
 
     private void HighlightRow(string recordId)
-
     {
+        if (TryHighlightOnGrid(_momentsGrid, recordId))
+            return;
+        TryHighlightOnGrid(_grid, recordId);
+    }
 
-        if (_grid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> rows) return;
-
+    private bool TryHighlightOnGrid(GridView grid, string recordId)
+    {
+        if (grid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> rows)
+            return false;
         var list = rows.ToList();
-
         var idx = list.FindIndex(r => r.RecordId == recordId);
-
-        if (idx >= 0)
-        {
-            _hereRecordId = recordId;
-            _peekRecordId = recordId;
-            _grid.SelectRow(idx);
-            SyncScrubFromGrid();
-            InvalidateHistoryChrome();
-        }
-
+        if (idx < 0) return false;
+        _hereRecordId = recordId;
+        _peekRecordId = recordId;
+        grid.SelectRow(idx);
+        SyncScrubFromGrid();
+        InvalidateHistoryChrome();
+        return true;
     }
 
 
@@ -4425,107 +4601,38 @@ public partial class HistoryPanel : Panel, IPanel
             try
             {
                 UpdateHistoryTabChrome();
-                List<HistoryRow> rows;
-                // Seals tab list = named Seals. Moments tab = full capture log.
-                // Drill-in (_sealFocusTipId) = moments that led to that Seal.
-                if (_historyTab == HistoryTabKind.Seals && string.IsNullOrEmpty(_sealFocusTipId))
+
+                // Left pane: always Seals. Right pane: Moments for open Seal / full log.
+                var seals = BuildSealListRows(session, history);
+                BindSealsRows(seals);
+
+                if (!_momentsCollapsed && MomentsContentActive)
                 {
-                    rows = BuildSealListRows(session, history);
+                    var moments = BuildMomentListRows(
+                        session,
+                        history,
+                        forkRecordId,
+                        firstBranchRecordId);
+                    BindMomentsRows(moments);
+                }
+                else if (!_momentsCollapsed)
+                {
+                    BindMomentsRows(new[]
+                    {
+                        new HistoryRow
+                        {
+                            RecordId = "",
+                            Time = "",
+                            Label = "Pick a Seal · or open Moments",
+                            Actor = "",
+                            Kind = HistoryRowKind.Moment,
+                        },
+                    });
                 }
                 else
                 {
-                    IReadOnlyList<string>? sealSpan = null;
-                    var tipForSpan = _sealFocusTipId;
-                    var workingOpen = string.Equals(tipForSpan, WorkingFocusKey, StringComparison.Ordinal);
-                    if (!string.IsNullOrEmpty(tipForSpan) && !string.IsNullOrEmpty(session.ProjectId))
-                    {
-                        if (workingOpen)
-                        {
-                            var tip = history.TimelineHead ?? session.TimelineHead ?? "";
-                            var docForSpan = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
-                            sealSpan = string.IsNullOrEmpty(tip)
-                                ? Array.Empty<string>()
-                                : SealSpan.RecordIdsUnsealedWorking(
-                                    session.ProjectId!,
-                                    session.TimelineId,
-                                    tip,
-                                    history.Entries,
-                                    sheetScoped: true,
-                                    session,
-                                    docForSpan);
-                        }
-                        else
-                        {
-                            sealSpan = SealSpan.RecordIdsLeadingToTip(
-                                session.ProjectId!,
-                                tipForSpan!,
-                                history.Entries,
-                                sheetScoped: true,
-                                session,
-                                RhinoDoc.FromRuntimeSerialNumber(_docSerial));
-                        }
-                    }
-
-                    rows = history.Entries
-                        .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
-                        .Where(e => sealSpan is null || SealSpan.IsInSpan(sealSpan, e.RecordId))
-                        .Select(e =>
-                    {
-                        var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
-                        var isSaved = !string.IsNullOrEmpty(session.SyncedRecordId)
-                            && string.Equals(e.RecordId, session.SyncedRecordId, StringComparison.Ordinal);
-                        if (isSaved)
-                            label = "[saved] " + label;
-
-                        if (firstBranchRecordId is not null
-                            && string.Equals(e.RecordId, firstBranchRecordId, StringComparison.Ordinal))
-                            label = "[branch start] " + label;
-
-                        if (!string.IsNullOrEmpty(forkRecordId)
-                            && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
-                            label = "[fork] " + label;
-
-                        if (OfflineQueueStatus.IsLocalOnlyRecord(session.ProjectId, e.RecordId))
-                            label = "[local-only] " + label;
-
-                        var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
-                        if (!string.IsNullOrEmpty(sealName))
-                            label = $"◆ {sealName} · {label}";
-                        else if (sealSpan is not null
-                            && !workingOpen
-                            && string.Equals(e.RecordId, tipForSpan, StringComparison.Ordinal))
-                            label = "◆ tip · " + label;
-                        else if (sealSpan is not null)
-                            label = "· " + label;
-
-                        return new HistoryRow
-                        {
-                            RecordId = e.RecordId,
-                            Time = e.Timestamp,
-                            Label = label,
-                            Actor = e.Actor,
-                            Kind = HistoryRowKind.Moment,
-                        };
-                    }).ToList();
-
-                    if (rows.Count == 0 && sealSpan is not null)
-                    {
-                        rows.Add(new HistoryRow
-                        {
-                            RecordId = workingOpen
-                                ? (history.TimelineHead ?? session.TimelineHead ?? "")
-                                : (tipForSpan ?? ""),
-                            Time = "",
-                            Label = workingOpen
-                                ? "(no unsealed moments yet - keep modeling)"
-                                : "(no moments in this Seal span)",
-                            Actor = "",
-                            Kind = HistoryRowKind.Moment,
-                        });
-                    }
+                    BindMomentsRows(Array.Empty<HistoryRow>());
                 }
-
-                BindChronicleRows(rows);
 
                 if (OooRhinoFeature.ForwardEnabled)
                     RefreshOrwdSuggestions();
@@ -5193,6 +5300,107 @@ public partial class HistoryPanel : Panel, IPanel
         return raw.Trim();
     }
 
+    private List<HistoryRow> BuildMomentListRows(
+        DocumentSession session,
+        HistoryResponse history,
+        string? forkRecordId,
+        string? firstBranchRecordId)
+    {
+        IReadOnlyList<string>? sealSpan = null;
+        var tipForSpan = _sealFocusTipId;
+        var workingOpen = string.Equals(tipForSpan, WorkingFocusKey, StringComparison.Ordinal);
+        var fullMoments = _historyTab == HistoryTabKind.Moments && string.IsNullOrEmpty(tipForSpan);
+
+        if (!fullMoments && !string.IsNullOrEmpty(tipForSpan) && !string.IsNullOrEmpty(session.ProjectId))
+        {
+            if (workingOpen)
+            {
+                var tip = history.TimelineHead ?? session.TimelineHead ?? "";
+                var docForSpan = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+                sealSpan = string.IsNullOrEmpty(tip)
+                    ? Array.Empty<string>()
+                    : SealSpan.RecordIdsUnsealedWorking(
+                        session.ProjectId!,
+                        session.TimelineId,
+                        tip,
+                        history.Entries,
+                        sheetScoped: true,
+                        session,
+                        docForSpan);
+            }
+            else
+            {
+                sealSpan = SealSpan.RecordIdsLeadingToTip(
+                    session.ProjectId!,
+                    tipForSpan!,
+                    history.Entries,
+                    sheetScoped: true,
+                    session,
+                    RhinoDoc.FromRuntimeSerialNumber(_docSerial));
+            }
+        }
+
+        var rows = history.Entries
+            .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
+            .Where(e => sealSpan is null || SealSpan.IsInSpan(sealSpan, e.RecordId))
+            .Select(e =>
+            {
+                var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
+                var isSaved = !string.IsNullOrEmpty(session.SyncedRecordId)
+                    && string.Equals(e.RecordId, session.SyncedRecordId, StringComparison.Ordinal);
+                if (isSaved)
+                    label = "[saved] " + label;
+
+                if (firstBranchRecordId is not null
+                    && string.Equals(e.RecordId, firstBranchRecordId, StringComparison.Ordinal))
+                    label = "[branch start] " + label;
+
+                if (!string.IsNullOrEmpty(forkRecordId)
+                    && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
+                    label = "[fork] " + label;
+
+                if (OfflineQueueStatus.IsLocalOnlyRecord(session.ProjectId, e.RecordId))
+                    label = "[local-only] " + label;
+
+                var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
+                if (!string.IsNullOrEmpty(sealName))
+                    label = $"◆ {sealName} · {label}";
+                else if (sealSpan is not null
+                    && !workingOpen
+                    && string.Equals(e.RecordId, tipForSpan, StringComparison.Ordinal))
+                    label = "◆ tip · " + label;
+                else if (sealSpan is not null)
+                    label = "· " + label;
+
+                return new HistoryRow
+                {
+                    RecordId = e.RecordId,
+                    Time = e.Timestamp,
+                    Label = label,
+                    Actor = e.Actor,
+                    Kind = HistoryRowKind.Moment,
+                };
+            }).ToList();
+
+        if (rows.Count == 0 && sealSpan is not null)
+        {
+            rows.Add(new HistoryRow
+            {
+                RecordId = workingOpen
+                    ? (history.TimelineHead ?? session.TimelineHead ?? "")
+                    : (tipForSpan ?? ""),
+                Time = "",
+                Label = workingOpen
+                    ? "(no unsealed moments yet - keep modeling)"
+                    : "(no moments in this Seal span)",
+                Actor = "",
+                Kind = HistoryRowKind.Moment,
+            });
+        }
+
+        return rows;
+    }
+
     private List<HistoryRow> BuildSealListRows(DocumentSession session, HistoryResponse history)
     {
         var rows = new List<HistoryRow>();
@@ -5268,25 +5476,10 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         if (workingRow is not null)
-        {
             rows.Add(workingRow);
-            AppendNestedMoments(rows, workingIds, byId, skipRecordId: null);
-        }
 
         foreach (var chapter in chapters)
-        {
             rows.Add(chapter);
-            if (string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(chapter.RecordId))
-                continue;
-            var span = SealSpan.RecordIdsLeadingToTip(
-                session.ProjectId!,
-                chapter.RecordId,
-                history.Entries ?? Array.Empty<HistoryEntry>(),
-                sheetScoped: true,
-                session,
-                doc);
-            AppendNestedMoments(rows, span, byId, skipRecordId: chapter.RecordId);
-        }
 
         if (rows.Count == 0)
         {
