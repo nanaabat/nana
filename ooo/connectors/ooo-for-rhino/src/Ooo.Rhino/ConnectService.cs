@@ -676,7 +676,36 @@ public static class ConnectService
                 esiProjectId = EsiPlatformClient.ResolveEsiProjectId(
                     projectId,
                     esiProjectId ?? session.EsiProjectId);
-                if (!string.IsNullOrWhiteSpace(esiProjectId))
+                if (string.IsNullOrWhiteSpace(esiProjectId))
+                {
+                    // Soft "Connected" with no Esi link is the persistent Dood lie —
+                    // remint once more, then fail Connect so the panel cannot claim success.
+                    var remint = EsiPlatformClient.EnsureConnectAllowedAsync(forceFresh: true)
+                        .GetAwaiter().GetResult();
+                    if (remint.Ok && !string.IsNullOrWhiteSpace(remint.CoreToken))
+                        plugin.Client.SetBearerToken(remint.CoreToken);
+                    var retryTitle = !IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+                        ? session.VaultDisplayTitle!.Trim()
+                        : (FolderNameForVault(doc.Path) ?? VaultTitleFromDocument(doc));
+                    var retryLink = EsiPlatformClient.LinkVaultAsync(projectId, retryTitle)
+                        .GetAwaiter().GetResult();
+                    if (retryLink != null && !string.IsNullOrWhiteSpace(retryLink.EsiProjectId))
+                    {
+                        esiProjectId = retryLink.EsiProjectId;
+                        esiProjectUrl = retryLink.EsiProjectUrl ?? esiProjectUrl;
+                        session.EsiProjectId = esiProjectId;
+                        session.EsiProjectUrl = esiProjectUrl;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(esiProjectId))
+                {
+                    var hint = EsiPlatformClient.LastLinkFailure;
+                    throw new InvalidOperationException(
+                        DoodCopy.ConnectLinkFailed
+                        + (string.IsNullOrWhiteSpace(hint) ? "" : $" ({hint})"));
+                }
+
                 {
                     session.EsiProjectId = esiProjectId;
                     if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
@@ -737,10 +766,6 @@ public static class ConnectService
                     }
 
                     OooLog.Debug($"OOO: viewport + title sync -> {esiProjectId}");
-                }
-                else if (!quiet)
-                {
-                    OooLog.Info("OOO: vault link missing. Re-download Dood, then Connect (dc).");
                 }
             }
 

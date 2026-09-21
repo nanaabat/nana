@@ -21,12 +21,14 @@ internal static class DoodCopy
     public const string ConnectFailed = "Could not connect. Sign in at /dood, then try again.";
     public const string ConnectLinkFailed =
         "Could not register this vault on Esi. Sign in at /dood, then Connect again.";
+    public const string ConnectEsiRequired =
+        "Esi link failed — Chronicle will not sync until Connect succeeds.";
     public const string ConnectCoreDown =
         "Cloud is waking up slowly. Check the URL in Dood, then Connect again.";
     public const string NotConnectedHint = "Not connected";
     public const string Connect = "Connect";
     public const string TipConnect = "Bind this sheet to a vault.";
-    public const string TipConnected = "This sheet is on a vault. Click to reconnect.";
+    public const string TipConnected = "This sheet is on a vault and linked to Esi. Click to reconnect.";
     public const string LinePrefix = "Dood:";
 
     /// <summary>Name used when Seal is clicked with an empty name field.</summary>

@@ -1171,7 +1171,10 @@ public partial class HistoryPanel : Panel, IPanel
         var result = ConnectService.Connect(doc, quiet: false);
         if (result != Result.Success)
         {
-            _status.Text = DoodCopy.ConnectFailed;
+            var hint = EsiPlatformClient.LastLinkFailure;
+            _status.Text = string.IsNullOrWhiteSpace(hint)
+                ? DoodCopy.ConnectFailed
+                : $"{DoodCopy.ConnectEsiRequired} ({hint})";
             ApplyPowerChrome();
             return;
         }
