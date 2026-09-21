@@ -304,7 +304,7 @@ public static class ConnectService
                         OooLog.Line(
                             $"Dood: joining Esi vault \"{homeName}\" ({BranchService.ShortVaultId(projectId)}).");
                         OooLog.Line(
-                            "Dood: Seals and moments sync to that vault — same Chronicle as on the web.");
+                            "Dood: Seals and moments push to that vault via OOO — same Chronicle as on the web.");
                     }
                 }
                 else
