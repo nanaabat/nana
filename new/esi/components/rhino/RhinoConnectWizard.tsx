@@ -165,7 +165,6 @@ export function RhinoConnectWizard({ session }: Props) {
       <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
         {loading ? "Preparing…" : `Download DoodSetup v${displayVersion}`}
       </Button>
-      <p className="text-xs text-[var(--esi-text-muted)] m-0">powered by ooo</p>
       <p className="text-xs text-[var(--esi-text-muted)]">
         Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>
         {isMac ? " (never a Windows .cmd on Mac)" : null}
