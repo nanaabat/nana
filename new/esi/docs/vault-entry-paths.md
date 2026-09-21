@@ -167,9 +167,9 @@ Chronicle scrubs visual history. Line carries text (Vault Line, Crit Line).
 
 ## Dood ↔ Esi playbook (Rhino)
 
-Product rule: **one vault, many sheets.** Seals live on a sheet; Chronicle on the web shows the vault (optionally filtered by sheet). Connect must **join** the vault you mean — never invent a second vault when Esi already has yours.
+Product rule: **one vault, many sheets.** Seals live on a sheet; Chronicle on the web shows the vault (optionally filtered by sheet). Pick an existing vault in the dropdown when you mean to join; Connect with no bind may mint a new vault even if Esi already has others.
 
-**Locked surface (1.8.34):** Connect · Seals · Moments · push to cloud via **OOO**. Knife / Explore / Fork / Zip are off until Seals+Moments are solid (`OOO_ECHO_BRANCH=1` to re-enable).
+**Locked surface (1.8.35):** Connect · Seals · Moments · push to cloud via **OOO**. Knife / Explore / Fork / Zip are off until Seals+Moments are solid (`OOO_ECHO_BRANCH=1` to re-enable).
 
 Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Folder name = vault name (never bare `"Vault"`).
 
@@ -185,7 +185,7 @@ Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Fo
 **Edge cases**
 
 - Unsaved sheet after Ooo: Connect still joins; Save As into the Dood folder when you want a sheet file beside the vault.
-- Pressing Connect with **no** Ooo and **no** Esi vaults → mints `Work {MMM d Hmm}` (true first vault only).
+- Pressing Connect with **no** Ooo and **no** local bind → mints `Work {MMM d Hmm}` (allowed even when Esi already has other vaults — pick the dropdown to join an old one instead).
 
 ### B. Create a new vault on Esi (web-first)
 
@@ -193,14 +193,14 @@ Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Fo
 |------|----------------|
 | 1 | tryesi.com → New vault (gets `proj_*` + `ooo_vault_links`) |
 | 2 | In Rhino Dood: vault list shows that title (from `linked_vaults`) |
-| 3 | **Connect** with no local bind (1.8.34+): joins the sole **named** Esi vault, or asks you to **pick** if several named vaults exist |
+| 3 | **Pick** that vault in the dropdown → NewSheet / ExistingSheet (1.8.35+: Connect alone does not auto-join when several vaults exist) |
 | 4 | Seal → appears on that vault’s Chronicle |
 
 **Edge cases**
 
-- Several named vaults (e.g. LAD + PLUS) → Connect refuses to guess; pick in the vault dropdown, then Connect.
-- Only Untitled / `Work …` orphans on Esi → joins the sole one, or asks to pick if many.
-- **Bug this playbook prevents (pre-1.8.34):** Connect always minted `Work …` and Sealed into an orphan while Studio stayed on the vault you created on the web.
+- Several named vaults (e.g. LAD + PLUS) → pick in the vault dropdown to join; bare Connect mints a new vault.
+- Only Untitled / `Work …` orphans on Esi → still pick if you mean an old one; Connect may mint otherwise.
+- **Pre-1.8.35:** Connect refused to mint when Esi already had vaults (“will not invent a second vault”). That block is removed — pick to join, Connect to create.
 
 ### C. Connect to an old vault on Dood
 
@@ -232,7 +232,7 @@ Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Fo
 
 | Situation | Expected behavior |
 |-----------|-------------------|
-| Create on Esi, Connect on Untitled | Join named vault (1.8.34+); folder under `Documents\Dood\<Name>` |
+| Create on Esi, Connect on Untitled | Pick named vault in dropdown to join; bare Connect may mint new |
 | Create on Dood (Ooo), Connect | Join pending; same name on web after LinkVault |
 | Connect while already on wrong `Work …` vault | Pick correct vault in dropdown → NewSheet or open ExistingSheet |
 | Two Rhino windows, same vault, different sheets | Each sheet has its own Seals; Chronicle is vault-wide |
@@ -250,9 +250,9 @@ Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Fo
 
 | Do | Don’t |
 |----|--------|
-| Create vault once (Dood **or** Esi), then always **join** that id | Press Connect hoping it “finds” the web vault while ignoring the vault list (fixed in 1.8.34) |
+| Create vault once (Dood **or** Esi), then join that id when continuing | Assume bare Connect always finds the web vault you meant — pick it in the list |
 | Open Studio on the **same vault name** as Dood’s dropdown | Scrub LAD on web while Dood is on `Work Sep 21 …` |
 | Use **ExistingSheet** to continue a file’s history | Use **NewSheet** when you meant to continue the same `.3dm` |
 | `du` / re-download after DoodSetup version bumps | Assume “Connected.” alone proves Esi Chronicle will update |
 
-Version notes: join-Esi on Connect → **1.8.34**; Dood library + Seal without Save → **1.8.32**; pending Ooo join → **1.8.6**.
+Version notes: Connect may mint even when Esi has vaults → **1.8.35**; join-Esi PreferLinked (1.8.34, relaxed); Dood library + Seal without Save → **1.8.32**; pending Ooo join → **1.8.6**.
