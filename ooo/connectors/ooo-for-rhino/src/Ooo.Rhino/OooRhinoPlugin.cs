@@ -58,6 +58,8 @@ public class OooRhinoPlugin : PlugIn
             // RegisterPanel / starting watchers inside OnLoad can trigger nested LoadPlugIn and
             // fail with: "LoadPlugIn cannot be called while a plug-in is being loaded."
             RhinoApp.Idle += OnFirstIdleAfterLoad;
+            // Keep PluginBinaryMarker referenced so the UTF-16 stamp is emitted into the .rhp.
+            _ = OooPluginInfo.PluginBinaryMarker;
             RhinoApp.WriteLine($"Dood v{OooPluginInfo.EchoSetupVersion} loaded.");
         }
         catch (Exception ex)
