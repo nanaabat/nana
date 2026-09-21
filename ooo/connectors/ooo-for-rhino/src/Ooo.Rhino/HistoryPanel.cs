@@ -1048,10 +1048,8 @@ public partial class HistoryPanel : Panel, IPanel
     private void ApplyCalmDisclosure()
     {
         var mist = OooRhinoFeature.MistEnabled;
-        var explore =
-            OooRhinoFeature.EchoBranchEnabled
-            || OooRhinoFeature.ForwardEnabled
-            || OooRhinoFeature.TraceEnabled;
+        // Knife / Explore / ORWD-next chrome locked off (ExploreEnabled). Seals + Moments only.
+        var explore = OooRhinoFeature.ExploreEnabled;
 
         _toggleOptions.Text = "Options";
         EsiPanelTheme.StyleTab(_toggleOptions, _optionsOpen);
@@ -1071,13 +1069,13 @@ public partial class HistoryPanel : Panel, IPanel
 
         _toggleSetup.Visible = _optionsOpen;
         _toggleMore.Visible = _optionsOpen;
-        _toggleBranch.Visible = _optionsOpen && _branchSectionAvailable;
+        _toggleBranch.Visible = _optionsOpen && _branchSectionAvailable && OooRhinoFeature.EchoBranchEnabled;
         _toggleLive.Visible = _optionsOpen && mist;
         _toggleExplore.Visible = _optionsOpen && explore;
 
         var showSetup = _optionsOpen && _setupOpen;
         var showTools = _optionsOpen && _moreOpen;
-        var showBranch = _optionsOpen && _branchOpen && _branchSectionAvailable;
+        var showBranch = _optionsOpen && _branchOpen && _branchSectionAvailable && OooRhinoFeature.EchoBranchEnabled;
         var showLive = _optionsOpen && _liveOpen && mist;
         var showExplore = _optionsOpen && _exploreOpen && explore;
 
@@ -1168,13 +1166,24 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         _status.Text = DoodCopy.Connecting;
+        ClearLinkedVaultCache();
         var result = ConnectService.Connect(doc, quiet: false);
         if (result != Result.Success)
         {
             var hint = EsiPlatformClient.LastLinkFailure;
-            _status.Text = string.IsNullOrWhiteSpace(hint)
-                ? DoodCopy.ConnectFailed
-                : $"{DoodCopy.ConnectEsiRequired} ({hint})";
+            if (string.IsNullOrWhiteSpace(hint)
+                && string.IsNullOrEmpty(DocumentSession.ForDocument(_docSerial).ProjectId))
+            {
+                // Fresh session often means "pick existing Esi vault" rather than auth failure.
+                PopulateVaultAndSheets(DocumentSession.ForDocument(_docSerial));
+                _status.Text = DoodCopy.ConnectPickVault;
+            }
+            else
+            {
+                _status.Text = string.IsNullOrWhiteSpace(hint)
+                    ? DoodCopy.ConnectFailed
+                    : $"{DoodCopy.ConnectEsiRequired} ({hint})";
+            }
             ApplyPowerChrome();
             return;
         }
