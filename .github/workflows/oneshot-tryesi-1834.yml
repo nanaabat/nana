@@ -1,5 +1,6 @@
 # One-shot: alias tryesi.com once esi-main serves DoodSetup 1.8.34
 # (Connect joins Esi vault; Seals+Moments only; stamped OOO_RHP).
+# Retrigger: re-alias tryesi onto #792 stamped-zip esi-main deploy (first oneshot hit pre-stamp #791).
 name: One-shot alias tryesi 1.8.34
 
 on:
