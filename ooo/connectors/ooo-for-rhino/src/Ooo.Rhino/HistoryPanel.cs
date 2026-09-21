@@ -194,7 +194,7 @@ public partial class HistoryPanel : Panel, IPanel
     private int _orwdPreviewSkipped;
     private readonly Button _tabSeals = new()
     {
-        Text = "● Seals",
+        Text = "Seals",
         ToolTip = DoodCopy.TipSeals,
     };
     private readonly Button _tabMoments = new()
@@ -672,7 +672,7 @@ public partial class HistoryPanel : Panel, IPanel
             Items = { _tracePad, _tracePush, _traceFlipOlder, _traceFlipNewer, _traceCarry },
         };
 
-        // Power row: Connect and Seal. Name is optional. Land only when looking at the past.
+        // Action row: one filled verb + optional name. Land only when looking at the past.
         var composerBar = new StackLayout
         {
             Orientation = Orientation.Horizontal,
@@ -682,6 +682,18 @@ public partial class HistoryPanel : Panel, IPanel
         };
         if (OooRhinoFeature.LandEnabled)
             composerBar.Items.Add(_land);
+
+        var statusRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items =
+            {
+                new StackLayoutItem(_status, true),
+                _toggleOptions,
+            },
+        };
 
         _morePanel = new StackLayout
         {
@@ -745,13 +757,8 @@ public partial class HistoryPanel : Panel, IPanel
             Visible = false,
             Items = { _toggleSetup, _toggleMore, _toggleBranch, _toggleLive, _toggleExplore },
         };
-        _disclosureRow = new StackLayout
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { _toggleOptions },
-        };
+        // Options lives on the status row.
+        _disclosureRow = null;
 
         _toggleOptions.Click += (_, _) =>
         {
@@ -787,31 +794,30 @@ public partial class HistoryPanel : Panel, IPanel
         var historyTabRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 6,
+            Spacing = 12,
             VerticalContentAlignment = VerticalAlignment.Center,
             Items = { _tabSeals, _tabMoments, _backSeals },
         };
 
-        // Soft floating card (Pinterest radius + Cursor gutter). Paint + WPF Border chrome.
+        // Calm stack: action → status → tabs → list → vault. Soft rect chrome (not pills).
         // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
         // sizes it to all rows and Rhino clips the panel with no scrollbar.
         var body = new StackLayout
         {
             Orientation = Orientation.Vertical,
-            Spacing = 10,
+            Spacing = 8,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             BackgroundColor = Colors.Transparent,
             Items =
             {
                 composerBar,
                 _updateBubble,
+                statusRow,
                 historyTabRow,
                 _knifeLink,
                 _compareRoles,
-                _status,
-                _disclosureRow,
                 _optionsSectionRow,
-                _setupPanel,
+                _setupStack,
                 _morePanel,
                 _branchPanel,
                 _mistPanel,
@@ -851,20 +857,27 @@ public partial class HistoryPanel : Panel, IPanel
         EsiPanelTheme.ApplyTo(Content);
         ApplyPowerChrome();
         SoftNative.Apply(card, EsiPanelTheme.CardRadius);
-        SoftNative.Apply(_grid, EsiPanelTheme.ChipRadius);
-        SoftNative.Apply(_sealName, EsiPanelTheme.ChipRadius);
-        SoftNative.Apply(_vault, EsiPanelTheme.ChipRadius);
-        SoftNative.Apply(_sheet, EsiPanelTheme.ChipRadius);
+        SoftNative.Apply(_sealName, EsiPanelTheme.ChipRadius, outlined: true);
+        SoftNative.Apply(_vault, EsiPanelTheme.ChipRadius, outlined: true);
+        SoftNative.Apply(_sheet, EsiPanelTheme.ChipRadius, outlined: true);
         EsiPanelTheme.StylePrimary(_seal);
         EsiPanelTheme.StylePrimary(_land);
         EsiPanelTheme.StyleChip(_modelChip, false);
-        EsiPanelTheme.StyleChip(_tabSeals, true);
-        EsiPanelTheme.StyleChip(_tabMoments, false);
-        EsiPanelTheme.StyleChip(_toggleOptions, false);
+        EsiPanelTheme.StyleTab(_tabSeals, true);
+        EsiPanelTheme.StyleTab(_tabMoments, false);
+        EsiPanelTheme.StyleTab(_toggleOptions, false);
         UpdateHistoryTabChrome();
         _vaultSheetDot.TextColor = EsiPanelTheme.Muted;
         _scrubState.TextColor = EsiPanelTheme.Muted;
         _poweredBy.TextColor = EsiPanelTheme.Muted;
+        try
+        {
+            _poweredBy.Font = new Font(SystemFonts.Default().Family, 8f);
+        }
+        catch
+        {
+            // ignore
+        }
         SyncModelChip();
 
         HistoryPanelHost.Register(this);
@@ -914,7 +927,7 @@ public partial class HistoryPanel : Panel, IPanel
             || OooRhinoFeature.TraceEnabled;
 
         _toggleOptions.Text = "Options";
-        EsiPanelTheme.StyleChip(_toggleOptions, _optionsOpen);
+        EsiPanelTheme.StyleTab(_toggleOptions, _optionsOpen);
         if (_optionsSectionRow is not null)
             _optionsSectionRow.Visible = _optionsOpen;
 
@@ -923,11 +936,11 @@ public partial class HistoryPanel : Panel, IPanel
         _toggleBranch.Text = "Branch";
         _toggleLive.Text = "Live";
         _toggleExplore.Text = "Explore";
-        EsiPanelTheme.StyleChip(_toggleSetup, _setupOpen);
-        EsiPanelTheme.StyleChip(_toggleMore, _moreOpen);
-        EsiPanelTheme.StyleChip(_toggleBranch, _branchOpen);
-        EsiPanelTheme.StyleChip(_toggleLive, _liveOpen);
-        EsiPanelTheme.StyleChip(_toggleExplore, _exploreOpen);
+        EsiPanelTheme.StyleTab(_toggleSetup, _setupOpen);
+        EsiPanelTheme.StyleTab(_toggleMore, _moreOpen);
+        EsiPanelTheme.StyleTab(_toggleBranch, _branchOpen);
+        EsiPanelTheme.StyleTab(_toggleLive, _liveOpen);
+        EsiPanelTheme.StyleTab(_toggleExplore, _exploreOpen);
 
         _toggleSetup.Visible = _optionsOpen;
         _toggleMore.Visible = _optionsOpen;
@@ -1843,21 +1856,21 @@ public partial class HistoryPanel : Panel, IPanel
     private void UpdateHistoryTabChrome()
     {
         var open = !string.IsNullOrEmpty(_sealFocusTipId);
-        var onSealsList = !open;
         _tabSeals.Visible = true;
         _tabMoments.Visible = true;
         _tabSeals.Text = "Seals";
         _tabMoments.Text = "Moments";
-        EsiPanelTheme.StyleQuiet(_tabSeals);
-        EsiPanelTheme.StyleQuiet(_tabMoments);
-        _tabSeals.TextColor = onSealsList ? EsiPanelTheme.Text : EsiPanelTheme.Muted;
-        _tabMoments.TextColor = open ? EsiPanelTheme.Text : EsiPanelTheme.Muted;
+        var sealsOn = _historyTab == HistoryTabKind.Seals && !open;
+        var momentsOn = _historyTab == HistoryTabKind.Moments;
+        EsiPanelTheme.StyleTab(_tabSeals, sealsOn);
+        EsiPanelTheme.StyleTab(_tabMoments, momentsOn);
 
         _tabThisSeal.Visible = false;
         _openSpan.Visible = false;
 
         _backSeals.Text = "← Seals";
         _backSeals.Visible = open;
+        EsiPanelTheme.StyleTab(_backSeals, false);
         UpdateComposerChrome();
     }
 

@@ -5,10 +5,7 @@ using Eto.Forms;
 
 namespace Ooo.Rhino;
 
-/// <summary>
-/// Soft floating card (Pinterest / Cursor-sidebar feel): inset margins + heavy fillets.
-/// Rhino Eto ignores plain CornerRadius on most controls; we paint + force WPF Border chrome.
-/// </summary>
+/// <summary>Soft floating card: light surface, quiet radius — not a Pinterest egg.</summary>
 internal sealed class EsiSoftCard : Panel
 {
     public float Radius { get; set; } = EsiPanelTheme.CardRadius;
@@ -87,16 +84,14 @@ internal sealed class EsiSoftCard : Panel
 
     void WireSoftChrome()
     {
-        // Fillet only. Never paint WPF Border backgrounds here; stomping every
-        // nested Border filled the panel with a black void on first open.
+        // Outer card chrome only — never SoftNative the body (nested content).
         SoftNative.Apply(this, Radius);
-        SoftNative.Apply(_body, Radius);
         if (_wired) return;
         _wired = true;
     }
 }
 
-/// <summary>Soft pill / chip drawn by Eto (Cursor sidebar highlight feel).</summary>
+/// <summary>Soft rect chip (update bubble, etc.). Uses theme radius — not a capsule.</summary>
 internal sealed class SoftChipButton : Drawable
 {
     string _text = "";
@@ -149,12 +144,11 @@ internal sealed class SoftChipButton : Drawable
     {
         var g = e.Graphics;
         g.AntiAlias = true;
-        // Match Connect bubble: full pill, AA fringe inside bounds (no clipped hard edge).
         var pad = 1f;
         var rect = new RectangleF(pad, pad, Math.Max(0, Width - 2f), Math.Max(0, Height - 2f));
         if (rect.Width < 2 || rect.Height < 2) return;
 
-        var r = rect.Height / 2f; // Connect-style capsule
+        var r = Math.Min(Radius, Math.Min(rect.Width, rect.Height) / 2f);
         Color fill;
         Color ink;
         if (_primary)
@@ -180,7 +174,6 @@ internal sealed class SoftChipButton : Drawable
 
         using var path = SoftGeometry.RoundRect(rect, r);
         g.FillPath(fill, path);
-        // Filled Connect/Seal/On pills: no stroke (Connect bubble). Quiet chips: soft hairline.
         if (!_primary && !_on)
             SoftGeometry.DrawSoftStroke(g, path, EsiPanelTheme.Border);
 
@@ -253,19 +246,21 @@ internal static class SoftGeometry
 }
 
 /// <summary>
-/// Force Connect-style bubble chrome on WPF: full-pill CornerRadius, soft/no border,
-/// no pixel snapping (hard edges). Never paint Border.Background (black-hole Dood).
+/// Soft WPF chrome for a single control.
+/// Apply only to that control's chrome Border — never walk nested children
+/// (SoftNative.Apply(card) used to capsule every button inside the panel).
+/// Never force height/2. Never paint Border.Background (black-hole Dood).
 /// </summary>
 internal static class SoftNative
 {
-    public static void Apply(Control control, double radius, Color? fill = null)
+    public static void Apply(Control control, double radius, Color? fill = null, bool outlined = false)
     {
         // fill is intentionally ignored: Eto BackgroundColor + EsiSoftCard paint own fills.
         _ = fill;
         if (control is null || radius <= 0) return;
         try
         {
-            var fieldLike = control is TextBox or DropDown or GridView;
+            var fieldLike = outlined || control is TextBox or DropDown;
 
             void Go()
             {
@@ -274,9 +269,10 @@ internal static class SoftNative
                     var native = NativeFrameworkElement(control);
                     if (native is null) return;
                     SoftenFrameworkElement(native);
-                    var pill = PillRadius(native, radius);
-                    if (TryRoundBorders(native, pill, fieldLike)) return;
-                    ApplyRoundedClip(native, pill);
+                    // Soft-rect only — never balloon into a capsule.
+                    var r = Math.Min(radius, 10.0);
+                    if (TryRoundChrome(native, r, fieldLike)) return;
+                    ApplyRoundedClip(native, r);
                 }
                 catch
                 {
@@ -308,25 +304,9 @@ internal static class SoftNative
                    ?.GetValue(handler);
     }
 
-    static double PillRadius(object native, double fallback)
-    {
-        try
-        {
-            var h = Convert.ToDouble(
-                native.GetType().GetProperty("ActualHeight")?.GetValue(native) ?? 0.0);
-            if (h >= 8)
-                return Math.Max(fallback, h / 2.0);
-        }
-        catch
-        {
-            // ignore
-        }
-        return fallback;
-    }
-
     static void SoftenFrameworkElement(object native)
     {
-        // Let WPF anti-alias capsule curves (SnapsToDevicePixels makes "sharp" stairs).
+        // Soft edges without stair-stepping.
         TrySetBool(native, "SnapsToDevicePixels", false);
         TrySetBool(native, "UseLayoutRounding", false);
         try
@@ -344,48 +324,47 @@ internal static class SoftNative
         }
     }
 
-    static bool TryRoundBorders(object native, double radius, bool fieldLike)
+    /// <summary>
+    /// Round only this control's chrome Border (self or first Border child).
+    /// Do not recurse into nested content — that recreated pill soup.
+    /// </summary>
+    static bool TryRoundChrome(object native, double radius, bool fieldLike)
     {
-        var found = false;
-        WalkVisual(native, node =>
+        var chrome = IsBorder(native) ? native : FirstBorderChild(native);
+        if (chrome is null) return false;
+        SoftenFrameworkElement(chrome);
+        if (!SetCornerRadius(chrome, radius)) return false;
+        if (fieldLike)
         {
-            if (!IsBorder(node)) return;
-            SoftenFrameworkElement(node);
-            if (SetCornerRadius(node, radius))
-                found = true;
-            // Buttons/chips: no stroke (Connect bubble). Fields: soft hairline only.
-            if (fieldLike)
-            {
-                SetThickness(node, "BorderThickness", 1.0);
-                SetBrush(node, "BorderBrush", EsiPanelTheme.Border);
-            }
-            else
-            {
-                SetThickness(node, "BorderThickness", 0.0);
-            }
-        });
-        return found;
+            SetThickness(chrome, "BorderThickness", 1.0);
+            SetBrush(chrome, "BorderBrush", EsiPanelTheme.Border);
+        }
+        else
+        {
+            SetThickness(chrome, "BorderThickness", 0.0);
+        }
+        return true;
     }
 
-    static void WalkVisual(object node, Action<object> visit)
+    static object? FirstBorderChild(object native)
     {
-        visit(node);
         var vth = Type.GetType("System.Windows.Media.VisualTreeHelper, PresentationCore");
-        if (vth is null) return;
+        if (vth is null) return null;
         var countM = vth.GetMethod("GetChildrenCount", BindingFlags.Public | BindingFlags.Static);
         var childM = vth.GetMethod("GetChild", BindingFlags.Public | BindingFlags.Static);
-        if (countM is null || childM is null) return;
+        if (countM is null || childM is null) return null;
         int count;
-        try { count = (int)countM.Invoke(null, new[] { node })!; }
-        catch { return; }
+        try { count = (int)countM.Invoke(null, new[] { native })!; }
+        catch { return null; }
         for (var i = 0; i < count; i++)
         {
             object? child;
-            try { child = childM.Invoke(null, new object[] { node, i }); }
+            try { child = childM.Invoke(null, new object[] { native, i }); }
             catch { continue; }
-            if (child is not null)
-                WalkVisual(child, visit);
+            if (child is not null && IsBorder(child))
+                return child;
         }
+        return null;
     }
 
     static bool IsBorder(object node)

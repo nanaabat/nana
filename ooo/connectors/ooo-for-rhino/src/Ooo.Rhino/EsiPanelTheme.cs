@@ -5,21 +5,19 @@ using Eto.Forms;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Esi workspace tokens mirrored into Rhino Eto (see new/esi app/globals.css).
-/// Soft card / chip radii match Pinterest cards + Cursor sidebar pills.
-/// Dood Chronicle always uses the light tokens so first-open stays readable
-/// (Rhino dark command-prompt chroma used to flip the whole panel into a void).
+/// Esi workspace tokens for the Dood Rhino panel.
+/// Soft rectangles (not capsules). One filled action. Light Chronicle only.
 /// </summary>
 internal static class EsiPanelTheme
 {
-    /// <summary>Inset from the Rhino dock edge (Cursor sidebar gutter feel).</summary>
-    public const int PanelMargin = 16;
-    public const int CardPadding = 14;
-    /// <summary>Outer floating card (Pinterest-like).</summary>
-    public const float CardRadius = 22f;
-    /// <summary>Buttons / chips / fields — Connect-style full capsule.</summary>
-    public const float ChipRadius = 16f;
-    public const double FilletRadius = 16;
+    /// <summary>Inset from the Rhino dock edge.</summary>
+    public const int PanelMargin = 12;
+    public const int CardPadding = 12;
+    /// <summary>Outer panel surface — soft rect, not a floating egg.</summary>
+    public const float CardRadius = 10f;
+    /// <summary>Buttons / fields — quiet soft corners (never full capsule).</summary>
+    public const float ChipRadius = 6f;
+    public const double FilletRadius = 6;
 
     public static readonly Color DarkBg = Color.FromArgb(26, 26, 28);
     public static readonly Color DarkSurface = Color.FromArgb(36, 36, 40);
@@ -33,13 +31,13 @@ internal static class EsiPanelTheme
     public static readonly Color DarkHereFg = Color.FromArgb(232, 240, 255);
     public static readonly Color DarkSealRowBg = Color.FromArgb(32, 34, 42);
 
-    public static readonly Color LightBg = Color.FromArgb(245, 245, 245);
+    public static readonly Color LightBg = Color.FromArgb(250, 250, 250);
     public static readonly Color LightSurface = Color.FromArgb(255, 255, 255);
-    public static readonly Color LightText = Color.FromArgb(20, 20, 20);
-    public static readonly Color LightMuted = Color.FromArgb(72, 72, 74);
-    public static readonly Color LightAccent = Color.FromArgb(20, 20, 20);
-    /// <summary>Softer than zinc-200 so field hairlines match the Connect bubble edge.</summary>
-    public static readonly Color LightBorder = Color.FromArgb(236, 236, 239);
+    public static readonly Color LightText = Color.FromArgb(24, 24, 24);
+    public static readonly Color LightMuted = Color.FromArgb(110, 110, 115);
+    public static readonly Color LightAccent = Color.FromArgb(24, 24, 24);
+    /// <summary>Quiet field edge — readable without looking like a sticker.</summary>
+    public static readonly Color LightBorder = Color.FromArgb(220, 220, 224);
     public static readonly Color LightPeekBg = Color.FromArgb(255, 236, 200);
     public static readonly Color LightPeekFg = Color.FromArgb(120, 64, 0);
     public static readonly Color LightHereBg = Color.FromArgb(210, 228, 255);
@@ -77,7 +75,7 @@ internal static class EsiPanelTheme
         SoftNative.Apply(button, ChipRadius);
     }
 
-    /// <summary>Quiet control. Never competes with the one filled action.</summary>
+    /// <summary>Quiet outlined soft-rect. Never competes with the one filled action.</summary>
     public static void StyleQuiet(Button button)
     {
         if (button is null) return;
@@ -90,10 +88,26 @@ internal static class EsiPanelTheme
         {
             button.TextColor = Muted;
         }
-        SoftNative.Apply(button, ChipRadius);
+        SoftNative.Apply(button, ChipRadius, outlined: true);
     }
 
-    /// <summary>II.I profile outline chip. <paramref name="on"/> inverts like a selected pill.</summary>
+    /// <summary>Text tab: selected = ink, idle = muted. No SoftNative chrome.</summary>
+    public static void StyleTab(Button button, bool on)
+    {
+        if (button is null) return;
+        try
+        {
+            button.BackgroundColor = Colors.Transparent;
+            button.TextColor = on ? Text : Muted;
+        }
+        catch
+        {
+            button.TextColor = on ? Text : Muted;
+        }
+        // No SoftNative — tabs stay words, not chips.
+    }
+
+    /// <summary>II.I profile outline chip. Soft rect — selected inverts fill.</summary>
     public static void StyleChip(Button button, bool on)
     {
         if (button is null) return;
@@ -103,18 +117,19 @@ internal static class EsiPanelTheme
             {
                 button.BackgroundColor = Accent;
                 button.TextColor = OnAccent;
+                SoftNative.Apply(button, ChipRadius);
             }
             else
             {
                 button.BackgroundColor = Surface;
                 button.TextColor = Text;
+                SoftNative.Apply(button, ChipRadius, outlined: true);
             }
         }
         catch
         {
             button.TextColor = Text;
         }
-        SoftNative.Apply(button, ChipRadius);
     }
 
     public static void StyleField(TextBox textBox)
@@ -191,16 +206,17 @@ internal static class EsiPanelTheme
         }
         if (root is Button button)
         {
+            // Default ink only. SoftNative comes from StylePrimary/Quiet/Chip —
+            // not here, so StyleTab text stays chrome-free.
             button.TextColor = Text;
-            SoftNative.Apply(button, ChipRadius);
         }
         if (root is TextBox textBox)
             StyleField(textBox);
         if (root is GridView grid)
         {
+            // Flat list surface — never a floated capsule.
             grid.BackgroundColor = Surface;
             grid.Border = BorderType.None;
-            SoftNative.Apply(grid, ChipRadius);
         }
         if (root is DropDown drop)
             StyleDrop(drop);
