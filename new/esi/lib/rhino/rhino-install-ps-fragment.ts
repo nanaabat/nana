@@ -97,13 +97,22 @@ function Get-EchoRhpMaxVersion([string]$RhpPath) {
   if (-not (Test-Path -LiteralPath $RhpPath)) { return $null }
   try {
     $bytes = [IO.File]::ReadAllBytes($RhpPath)
-    $text = [Text.Encoding]::Unicode.GetString($bytes)
     $best = $null
-    foreach ($pattern in @('Dood v(1\.\d+\.\d+)', '\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]', '(1\.\d+\.\d+)')) {
-      foreach ($m in [regex]::Matches($text, $pattern)) {
-        $v = $m.Groups[1].Value
-        if ($v -eq '1.0.0') { continue }
-        if (-not $best -or (Compare-EchoSemver $v $best) -gt 0) { $best = $v }
+    # PE string heaps are often odd-aligned; decode both alignments.
+    foreach ($align in @(0, 1)) {
+      if ($bytes.Length -le $align) { continue }
+      $len = $bytes.Length - $align
+      if (($len % 2) -ne 0) { $len -= 1 }
+      if ($len -lt 2) { continue }
+      $slice = New-Object byte[] $len
+      [Array]::Copy($bytes, $align, $slice, 0, $len)
+      $text = [Text.Encoding]::Unicode.GetString($slice)
+      foreach ($pattern in @('Dood v(1\.\d+\.\d+)', '\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]', '(1\.\d+\.\d+)')) {
+        foreach ($m in [regex]::Matches($text, $pattern)) {
+          $v = $m.Groups[1].Value
+          if ($v -eq '1.0.0') { continue }
+          if (-not $best -or (Compare-EchoSemver $v $best) -gt 0) { $best = $v }
+        }
       }
     }
     return $best
