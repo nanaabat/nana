@@ -58,18 +58,45 @@ function Test-EchoRhpContainsVersion([string]$RhpPath, [string]$Expected) {
   if ([string]::IsNullOrWhiteSpace($Expected)) { return $false }
   try {
     $bytes = [IO.File]::ReadAllBytes($RhpPath)
-    $needle = [Text.Encoding]::Unicode.GetBytes($Expected)
-    if ($needle.Length -eq 0 -or $bytes.Length -lt $needle.Length) { return $false }
-    $limit = $bytes.Length - $needle.Length
-    for ($i = 0; $i -le $limit; $i++) {
-      $ok = $true
-      for ($j = 0; $j -lt $needle.Length; $j++) {
-        if ($bytes[$i + $j] -ne $needle[$j]) { $ok = $false; break }
+    foreach ($needleText in @(
+      ("[[[OOO_RHP:" + $Expected + "]]]"),
+      $Expected
+    )) {
+      $needle = [Text.Encoding]::Unicode.GetBytes($needleText)
+      if ($needle.Length -eq 0 -or $bytes.Length -lt $needle.Length) { continue }
+      $limit = $bytes.Length - $needle.Length
+      for ($i = 0; $i -le $limit; $i++) {
+        $ok = $true
+        for ($j = 0; $j -lt $needle.Length; $j++) {
+          if ($bytes[$i + $j] -ne $needle[$j]) { $ok = $false; break }
+        }
+        if ($ok) { return $true }
       }
-      if ($ok) { return $true }
     }
   } catch {}
   return $false
+}
+
+function Get-EchoRhpMaxVersion([string]$RhpPath) {
+  if (-not (Test-Path -LiteralPath $RhpPath)) { return $null }
+  try {
+    $bytes = [IO.File]::ReadAllBytes($RhpPath)
+    $text = [Text.Encoding]::Unicode.GetString($bytes)
+    $best = $null
+    foreach ($m in [regex]::Matches($text, '(?<![0-9])(1\.\d+\.\d+)(?![0-9])')) {
+      $v = $m.Groups[1].Value
+      if ($v -eq '1.0.0') { continue }
+      if (-not $best) { $best = $v; continue }
+      $a = $v.Split('.'); $b = $best.Split('.')
+      $newer = $false
+      for ($k = 0; $k -lt 3; $k++) {
+        $ai = [int]$a[$k]; $bi = [int]$b[$k]
+        if ($ai -ne $bi) { $newer = ($ai -gt $bi); break }
+      }
+      if ($newer) { $best = $v }
+    }
+    return $best
+  } catch { return $null }
 }
 
 function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
@@ -80,7 +107,21 @@ function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
   if ($Expected -ne $marker -and (Test-EchoRhpContainsVersion $RhpPath $Expected)) {
     return $true
   }
+  # Fallback: max 1.x.y in the .rhp (skips protocol 1.0.0-mvp) must be >= expected.
+  $found = Get-EchoRhpMaxVersion $RhpPath
+  if ($found -and $Expected) {
+    $a = $found.Split('.'); $b = $Expected.Split('.')
+    $ok = $true
+    for ($k = 0; $k -lt 3; $k++) {
+      $ai = 0; $bi = 0
+      [void][int]::TryParse($a[$k], [ref]$ai)
+      [void][int]::TryParse($b[$k], [ref]$bi)
+      if ($ai -ne $bi) { $ok = ($ai -gt $bi); break }
+    }
+    if ($ok) { return $true }
+  }
   Write-Host "  Plugin version mismatch. Re-download Dood from $AppUrl${hub}." -ForegroundColor Red
+  if ($found) { Write-Host "  (zip marker v$found, want v$Expected)" -ForegroundColor DarkYellow }
   return $false
 }
 

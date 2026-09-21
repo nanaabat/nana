@@ -651,12 +651,34 @@ internal static class DoodUpdateService
         try
         {
             var bytes = File.ReadAllBytes(rhpPath);
+
+            // Prefer dedicated stamp [[[OOO_RHP:x.y.z]]] (avoids v1.8.x / 1.0.0-mvp confusion).
+            var stamp = FindUtf16Ascii(bytes, "[[[OOO_RHP:");
+            if (stamp >= 0)
+            {
+                var end = FindUtf16Ascii(bytes, "]]]", stamp);
+                if (end > stamp)
+                {
+                    var slice = Encoding.Unicode.GetString(
+                        bytes,
+                        stamp,
+                        end - stamp);
+                    var m = Regex.Match(slice, @"OOO_RHP:(\d+\.\d+\.\d+)");
+                    if (m.Success)
+                        return m.Groups[1].Value;
+                }
+            }
+
+            // Fallback: scan all 1.x.y — do NOT use \b (misses "v1.8.26" and can prefer "1.0.0-mvp").
             var text = Encoding.Unicode.GetString(bytes);
-            var matches = Regex.Matches(text, @"\b(1\.\d+\.\d+)\b");
+            var matches = Regex.Matches(text, @"(?<![0-9])(1\.\d+\.\d+)(?![0-9])");
             string? best = null;
             foreach (Match m in matches)
             {
                 var v = m.Groups[1].Value;
+                // Ignore the Core protocol default "1.0.0" when a real EchoSetup stamp exists.
+                if (v == "1.0.0")
+                    continue;
                 if (best is null || IsNewer(v, best))
                     best = v;
             }
@@ -666,6 +688,27 @@ internal static class DoodUpdateService
         {
             return null;
         }
+    }
+
+    static int FindUtf16Ascii(byte[] haystack, string ascii, int startByte = 0)
+    {
+        var needle = Encoding.Unicode.GetBytes(ascii);
+        if (needle.Length == 0 || haystack.Length < needle.Length) return -1;
+        var start = Math.Max(0, startByte);
+        for (var i = start; i <= haystack.Length - needle.Length; i++)
+        {
+            var ok = true;
+            for (var j = 0; j < needle.Length; j++)
+            {
+                if (haystack[i + j] != needle[j])
+                {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) return i;
+        }
+        return -1;
     }
 
     public static bool IsNewer(string candidate, string current)

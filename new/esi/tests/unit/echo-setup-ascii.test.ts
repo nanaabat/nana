@@ -30,10 +30,13 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("cmd.exe /c ('reg delete \"' + $base + '\\CommandList\" /f >nul 2>&1')");
     expect(ps1).not.toContain('CommandList" /v OooConnect');
     expect(ps1).toContain("Assert-EchoRhpVersion");
+    expect(ps1).toContain("Get-EchoRhpMaxVersion");
+    expect(ps1).toContain("[[[OOO_RHP:");
     expect(ps1).toContain("Wait-EchoFileWritable");
     expect(ps1).toContain("dood-stage-");
     expect(ps1).toContain("Install-OooRhinoIfDetected");
     expect(ps1).toContain("RhinoPluginMarkerVersion");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.27");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
     expect(ps1).not.toContain("OOO_MVP1B=1");
@@ -78,7 +81,7 @@ describe("EchoSetup payload ASCII safety", () => {
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.8.26");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.27");
     expect(echoSetupFilename("8")).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
