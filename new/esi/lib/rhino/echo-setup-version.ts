@@ -1,5 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
 /** 1.8.36: Loud Esi vault URL on Connect; Time Machine shows newly linked vaults; Seal sync failure on command line. */
+/** redeploy: include rhino-beta 1.8.36 stamped zips (bot sync alone does not trigger esi-main). */
 /** 1.8.35: Connect may mint a new vault even when Esi already has vaults; pick dropdown to join old. */
 /** redeploy: include rhino-beta 1.8.35 stamped zips (bot sync alone does not trigger esi-main). */
 /** 1.8.34: Connect joins Esi-created vault; Knife/Explore off (Seals+Moments push via OOO first). */
