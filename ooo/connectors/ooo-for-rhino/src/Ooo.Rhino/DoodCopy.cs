@@ -19,10 +19,12 @@ internal static class DoodCopy
     public const string Connecting = "Connecting…";
     public const string Connected = "Connected.";
     public const string ConnectFailed = "Could not connect. Sign in at /dood, then try again.";
+    public const string ConnectPickVault =
+        "Pick the vault you created on Esi (vault list), then Connect.";
     public const string ConnectLinkFailed =
         "Could not register this vault on Esi. Sign in at /dood, then Connect again.";
     public const string ConnectEsiRequired =
-        "Esi link failed — Chronicle will not sync until Connect succeeds.";
+        "Esi link failed — Chronicle will not get Seals until Connect succeeds.";
     public const string ConnectCoreDown =
         "Cloud is waking up slowly. Check the URL in Dood, then Connect again.";
     public const string NotConnectedHint = "Not connected";
@@ -35,9 +37,9 @@ internal static class DoodCopy
     public static string DefaultSealName() => DateTime.Now.ToString("h:mm tt");
 
     public const string TipSeal = "Name this moment (Save not required).";
-    public const string TipName = "Name, then Seal. Moments already sync as you work.";
+    public const string TipName = "Name, then Seal. Moments already push as you work.";
     public const string TipSeals = "Named moments on this sheet.";
-    public const string TipMoments = "Every change — syncs without waiting for Seal.";
+    public const string TipMoments = "Every change — pushed via OOO without waiting for Seal.";
     public const string TipThisSeal = "The changes that led here.";
     public const string TipOpen = "See the changes that led here.";
     public const string TipBack = "Back to Seals.";

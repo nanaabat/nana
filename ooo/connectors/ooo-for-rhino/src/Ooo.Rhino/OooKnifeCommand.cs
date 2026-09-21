@@ -22,6 +22,12 @@ public class OooKnifeCommand : Command
             return Result.Nothing;
         }
 
+        if (!OooRhinoFeature.EchoBranchEnabled)
+        {
+            OooLog.Line("Dood: Knife is off for now — Seal and Moments first.");
+            return Result.Nothing;
+        }
+
         if (!OooRhinoFeature.LandEnabled)
         {
             OooLog.Line("OOO: Knife needs Land (timeline travel).");
