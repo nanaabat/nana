@@ -4,6 +4,7 @@ import {
   listStoredStudioViewportClientEventIds,
   listStoredViewportClientEventIds,
   previewUrlForViewportPayload,
+  viewportMeshApiUrl,
   viewportClientEventIdMatchesStorage,
   viewportPreviewApiUrl,
   viewportStudioPreviewApiUrl,
@@ -346,6 +347,9 @@ export async function listOooChronicleTimeline(
 
     let previewUrl: string | null = null;
     let previewKind: PublicChronicleFrame["previewKind"] = "none";
+    const meshPath =
+      typeof payload.mesh_storage_path === "string" ? payload.mesh_storage_path.trim() : "";
+    const modelUrl = meshPath && clientEventId ? viewportMeshApiUrl(projectId, clientEventId) : null;
     let filename: string | undefined;
     let ext: string | undefined;
     let fileKind: string | undefined;
@@ -394,6 +398,7 @@ export async function listOooChronicleTimeline(
       label,
       previewUrl,
       previewKind,
+      modelUrl,
       createdAt: String(row.happened_at),
       index: i + 1,
       filename,

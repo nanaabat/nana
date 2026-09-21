@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
-import { ChronicleOrbitPreview } from "@/components/chronicle/ChronicleOrbitPreview";
+import { ChronicleModelOrbit } from "@/components/chronicle/ChronicleModelOrbit";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
@@ -139,12 +139,26 @@ function ViewportContent({
     );
   }
 
+  if (frame.modelUrl) {
+    return (
+      <ChronicleModelOrbit
+        key={`${frame.stateId}-mesh`}
+        modelUrl={frame.modelUrl}
+        stillSrc={previewSrc}
+        alt={frame.label}
+      />
+    );
+  }
+
   if (previewSrc && frame.previewKind !== "video") {
     return (
-      <ChronicleOrbitPreview
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
         key={frame.stateId}
         src={previewSrc}
         alt={frame.label}
+        className="esi-tm-machine__project-img"
+        draggable={false}
         onError={() => setPreviewFailed(true)}
       />
     );

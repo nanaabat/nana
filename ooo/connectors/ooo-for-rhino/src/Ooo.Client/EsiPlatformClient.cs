@@ -1702,7 +1702,8 @@ public static class EsiPlatformClient
         byte[] pngBytes,
         string? label = null,
         CancellationToken ct = default,
-        string? role = null)
+        string? role = null,
+        byte[]? meshBytes = null)
     {
         var appUrl = AppUrl;
         // Throw (do not silent-return): ViewportCaptureService must surface the failure.
@@ -1734,6 +1735,8 @@ public static class EsiPlatformClient
             body["label"] = label;
         if (!string.IsNullOrWhiteSpace(role))
             body["role"] = role.Trim();
+        if (meshBytes != null && meshBytes.Length >= 16 && meshBytes.Length <= 1_800_000)
+            body["mesh_base64"] = Convert.ToBase64String(meshBytes);
 
         var resp = await http
             .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/viewport", body, JsonOptions, ct)

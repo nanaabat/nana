@@ -9,6 +9,8 @@ export type PublicChronicleFrame = {
   label: string;
   previewUrl: string | null;
   previewKind: "image" | "video" | "none";
+  /** Lightweight display mesh (not the .3dm) so Time Machine can orbit the model. */
+  modelUrl?: string | null;
   createdAt: string;
   index: number;
   filename?: string;

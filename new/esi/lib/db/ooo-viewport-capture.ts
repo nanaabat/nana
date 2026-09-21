@@ -1,4 +1,4 @@
-import { readChronicleObject, writeChroniclePng } from "@/lib/db/chronicle-storage";
+import { readChronicleObject, writeChronicleBytes, writeChroniclePng } from "@/lib/db/chronicle-storage";
 import { createHash } from "node:crypto";
 import { ingestOooHistoryRows } from "@/lib/db/ooo-chronicle";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -46,6 +46,19 @@ export function oooStudioViewportStoragePath(
   return `${projectId}/ooo-viewports/${safe}.studio.png`;
 }
 
+/** Display mesh for orbit. Not the .3dm. */
+export function oooViewportMeshStoragePath(
+  projectId: string,
+  clientEventId: string,
+): string {
+  const safe = sanitizeViewportClientEventId(clientEventId);
+  return `${projectId}/ooo-viewports/${safe}.mesh`;
+}
+
+export function viewportMeshApiUrl(projectId: string, clientEventId: string): string {
+  return `${viewportPreviewApiUrl(projectId, clientEventId)}&part=mesh`;
+}
+
 /** Attach a Rhino viewport PNG to an OOO History row (creates event stub if ingest is still in flight). */
 export async function attachOooViewportCapture(input: {
   projectId: string;
@@ -54,6 +67,8 @@ export async function attachOooViewportCapture(input: {
   pngBytes: Uint8Array;
   label?: string | null;
   role?: "witness" | "studio" | null;
+  /** OOOM display mesh. Optional. The still still uploads if this is absent. */
+  meshBytes?: Uint8Array | null;
 }): Promise<{ storagePath: string; previewUrl: string | null }> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -73,12 +88,22 @@ export async function attachOooViewportCapture(input: {
     .eq("client_event_id", input.clientEventId)
     .maybeSingle();
 
+  let meshStoragePath: string | null = null;
+  if (input.meshBytes && input.meshBytes.length >= 16 && input.meshBytes.length <= 2_000_000) {
+    const meshPath = oooViewportMeshStoragePath(input.projectId, input.clientEventId);
+    meshStoragePath = await writeChronicleBytes(meshPath, input.meshBytes, "application/octet-stream");
+  }
+
   const prior = (existing?.payload as Record<string, unknown> | null) ?? {};
+  const meshFields = meshStoragePath
+    ? { mesh_storage_path: meshStoragePath }
+    : {};
   const mergedPayload = studio
     ? {
         ...prior,
         studio_viewport_storage_path: storagePath,
         studio_viewport_sha256: sha,
+        ...meshFields,
         actor_label:
           typeof prior.actor_label === "string" ? String(prior.actor_label) : "Owner",
       }
@@ -86,6 +111,7 @@ export async function attachOooViewportCapture(input: {
         ...prior,
         viewport_storage_path: storagePath,
         viewport_sha256: sha,
+        ...meshFields,
         preview_kind: "image",
         actor_label:
           typeof prior.actor_label === "string" ? String(prior.actor_label) : "Owner",
@@ -185,6 +211,33 @@ export async function loadOooViewportPng(input: {
   for (const storagePath of candidates) {
     const bytes = await readChronicleObject(storagePath);
     if (!bytes?.length) continue;
+    return { bytes, storagePath };
+  }
+  return null;
+}
+
+/** Load the OOOM display mesh stored beside a viewport still. */
+export async function loadOooViewportMesh(input: {
+  projectId: string;
+  clientEventId: string;
+  payloadStoragePath?: string | null;
+  forkParentProjectId?: string | null;
+}): Promise<{ bytes: Uint8Array; storagePath: string } | null> {
+  const candidates = [
+    input.payloadStoragePath,
+    oooViewportMeshStoragePath(input.projectId, input.clientEventId),
+    input.forkParentProjectId
+      ? oooViewportMeshStoragePath(input.forkParentProjectId, input.clientEventId)
+      : null,
+  ];
+  const seen = new Set<string>();
+  for (const raw of candidates) {
+    const storagePath = String(raw || "").trim();
+    if (!storagePath || seen.has(storagePath)) continue;
+    seen.add(storagePath);
+    const bytes = await readChronicleObject(storagePath);
+    if (!bytes || bytes.length < 16) continue;
+    if (bytes[0] !== 0x4f || bytes[1] !== 0x4f || bytes[2] !== 0x4f || bytes[3] !== 0x4d) continue;
     return { bytes, storagePath };
   }
   return null;

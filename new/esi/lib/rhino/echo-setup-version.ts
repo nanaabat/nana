@@ -1,7 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.38: Seal/moment upload a display mesh so Time Machine orbits the model, not the still. */
 /** 1.8.37: Align plugin stamp with Setup; du probes plugin_marker (not setup-only bumps). */
-/** redeploy: ship rhino-beta zip stamped [[[OOO_RHP:1.8.37]]] (prior deploy baked 1.8.36). */
-/** 1.8.37 setup: DoodSetup Assert reads [[[OOO_RHP]]] via raw UTF-16; refuse unstamped zip. */
 /** redeploy: ship Assert fix + stamped 1.8.36 bundle to tryesi (mismatch "could not read stamp"). */
 /** 1.8.36: Loud Esi vault URL on Connect; Time Machine shows newly linked vaults; Seal sync failure on command line. */
 /** redeploy: include rhino-beta 1.8.36 stamped zips (bot sync alone does not trigger esi-main). */
@@ -50,13 +49,13 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.37";
+export const ECHO_SETUP_VERSION = "1.8.38";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.37";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.38";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
@@ -88,5 +87,7 @@ export function echoSetupVersionPayload() {
     // Connect puts the Rhino vault on the account that already owns Time Machine
     // when the device lease and the GoTrue login are different users.
     owned_vault_list: "adopt-studio-account",
+    // Seal and moment uploads include an OOOM display mesh for orbit (not the .3dm).
+    display_mesh: "seal-orbit",
   };
 }

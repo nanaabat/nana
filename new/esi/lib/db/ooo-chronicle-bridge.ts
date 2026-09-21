@@ -269,6 +269,7 @@ export async function listUnifiedChronicleTimeline(
       ...frame,
       previewUrl: frame.previewUrl || moment.previewUrl,
       previewKind: frame.previewUrl ? frame.previewKind : moment.previewKind,
+      modelUrl: frame.modelUrl || moment.modelUrl,
     } : frame);
   }
   const merged = [...byRecord.values()].sort((a, b) =>
