@@ -881,7 +881,7 @@ public partial class HistoryPanel : Panel, IPanel
                 _knifeLink,
                 _compareRoles,
                 _optionsSectionRow,
-                _setupStack,
+                _setupPanel,
                 _morePanel,
                 _branchPanel,
                 _mistPanel,
