@@ -2098,6 +2098,9 @@ public static class EsiPlatformClient
         resp.EnsureSuccessStatusCode();
     }
 
+    /// <summary>Last Seal→Esi mirror failure for SoftSeal diagnostics.</summary>
+    public static string? LastSealSyncFailure { get; private set; }
+
     /// <summary>Upsert first-class Echo Seal on Esi (/echo/seals).</summary>
     public static void SyncSealFireAndForget(
         string vaultId,
@@ -2113,6 +2116,7 @@ public static class EsiPlatformClient
         string? coreMarkerId)
     {
         if (!IsConfigured) return;
+        LastSealSyncFailure = null;
         _ = Task.Run(async () =>
         {
             try
@@ -2131,9 +2135,10 @@ public static class EsiPlatformClient
                         coreMarkerId)
                     .ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
-                // seal mirror must not break modeling
+                // Seal mirror must not break modeling — SoftSeal reads LastSealSyncFailure.
+                LastSealSyncFailure = ex.Message;
             }
         });
     }

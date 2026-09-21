@@ -6,22 +6,22 @@ import {
 
 describe("readMaxSemverFromRhpBytes", () => {
   it("reads Dood v stamp from UTF-16LE plugin bytes", () => {
-    const text = "noise Dood v1.8.35 · powered by ooo more [[[OOO_RHP:1.8.35]]] end";
+    const text = "noise Dood v1.8.36 · powered by ooo more [[[OOO_RHP:1.8.36]]] end";
     const rhp = Buffer.from(text, "utf16le");
     const v = readMaxSemverFromRhpBytes(rhp);
-    expect(v).toBe("1.8.35");
-    expect(compareSemver(v!, "1.8.34")).toBeGreaterThan(0);
+    expect(v).toBe("1.8.36");
+    expect(compareSemver(v!, "1.8.35")).toBeGreaterThan(0);
   });
 
   it("reads stamp at odd UTF-16 alignment (PE string heap)", () => {
-    const stamp = Buffer.from("[[[OOO_RHP:1.8.35]]]", "utf16le");
+    const stamp = Buffer.from("[[[OOO_RHP:1.8.36]]]", "utf16le");
     const rhp = Buffer.concat([Buffer.from([0x00]), stamp, Buffer.from([0x00, 0x00])]);
-    expect(readMaxSemverFromRhpBytes(rhp)).toBe("1.8.35");
+    expect(readMaxSemverFromRhpBytes(rhp)).toBe("1.8.36");
   });
 
   it("compareSemver orders patches", () => {
-    expect(compareSemver("1.8.35", "1.8.34")).toBe(1);
-    expect(compareSemver("1.8.34", "1.8.34")).toBe(0);
-    expect(compareSemver("1.8.33", "1.8.34")).toBe(-1);
+    expect(compareSemver("1.8.36", "1.8.35")).toBe(1);
+    expect(compareSemver("1.8.35", "1.8.35")).toBe(0);
+    expect(compareSemver("1.8.34", "1.8.35")).toBe(-1);
   });
 });

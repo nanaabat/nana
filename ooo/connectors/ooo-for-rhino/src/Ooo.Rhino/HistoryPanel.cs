@@ -1189,6 +1189,15 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         ApplyPowerChrome();
+        var session = DocumentSession.ForDocument(_docSerial);
+        var title = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+            && !ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+            ? session.VaultDisplayTitle!.Trim()
+            : BranchService.ShortVaultId(session.ProjectId);
+        var host = EsiPlatformClient.ActiveProfileId ?? "Esi";
+        _status.Text = string.IsNullOrWhiteSpace(session.EsiProjectId)
+            ? DoodCopy.Connected
+            : $"Connected · {title} on {host}";
         RefreshHistory();
     }
 
