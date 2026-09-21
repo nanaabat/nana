@@ -176,17 +176,64 @@ export async function syncVaultProjectTitle(
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Move one vault from the other identity presented on this Connect
+ * (device lease or a stale bearer) onto the account Time Machine already lists.
+ * Does not touch any other vault.
+ */
+export async function reassignVaultOwner(
+  projectId: string,
+  fromUserId: string,
+  toUserId: string,
+): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+  const now = new Date().toISOString();
+  const { error: projErr } = await admin
+    .from("projects")
+    .update({ owner_id: toUserId, updated_at: now })
+    .eq("id", projectId)
+    .eq("owner_id", fromUserId);
+  if (projErr) throw new Error(projErr.message);
+
+  const { error: linkErr } = await admin
+    .from("ooo_vault_links")
+    .update({ owner_id: toUserId, updated_at: now })
+    .eq("esi_project_id", projectId)
+    .eq("owner_id", fromUserId);
+  if (linkErr) throw new Error(linkErr.message);
+
+  await admin
+    .from("ooo_events")
+    .update({ actor_user_id: toUserId })
+    .eq("project_id", projectId)
+    .eq("actor_user_id", fromUserId);
+}
+
 /** Bind OOO vault to Esi project creates Esi project on first connect from Rhino. */
 export async function linkVaultToEsiProject(
   user: User,
-  input: { vault_id: string; title?: string; fork_parent_vault_id?: string | null }
+  input: {
+    vault_id: string;
+    title?: string;
+    fork_parent_vault_id?: string | null;
+    /** Other auth user on this same Connect. Only this vault may move onto `user`. */
+    adoptFromUserId?: string | null;
+  }
 ): Promise<OooVaultLink> {
   const vaultId = input.vault_id.trim();
   if (!vaultId) throw new Error("vault_id required");
 
   const existing = await getVaultLinkByVaultId(vaultId);
   if (existing) {
-    if (existing.owner_id !== user.id) throw new Error("Vault linked to another account");
+    if (existing.owner_id !== user.id) {
+      const fromId = input.adoptFromUserId?.trim() || "";
+      if (!fromId || existing.owner_id !== fromId) {
+        throw new Error("Vault linked to another account");
+      }
+      await reassignVaultOwner(existing.esi_project_id, fromId, user.id);
+      existing.owner_id = user.id;
+    }
     // Fill empty/Untitled only - do not stomp BAN with LAND.3dm stem on OooConnect.
     await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title, {
       force: false,
