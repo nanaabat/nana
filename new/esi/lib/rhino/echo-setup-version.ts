@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.31: /dood UI — Dood + version + Download only (no DoodSetup / powered-by lines). */
 /** 1.8.30: Serve newest rhino zip (GitHub vs bundle); fix installer semver scan; real OOO_RHP stamp. */
 /** 1.8.29: Fix corrupted [[[OOO_RHP:x.y.z]]] stamp in Release .rhp; rebuild rhino-beta for DoodSetup 1.8.28. */
 /** 1.8.28: EchoSetup→DoodSetup; user-facing Connect (dc); powered by ooo only. */
@@ -36,13 +37,13 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.30";
+export const ECHO_SETUP_VERSION = "1.8.31";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.30";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.31";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
