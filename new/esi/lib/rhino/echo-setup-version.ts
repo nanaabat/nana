@@ -1,5 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
 /** 1.8.34: Connect joins Esi-created vault; Knife/Explore off (Seals+Moments push via OOO first). */
+/** redeploy: include rhino-beta 1.8.34 stamped zips (bot sync alone does not trigger esi-main). */
 /** 1.8.33: Contiguous [[[OOO_RHP:x.y.z]]] + Dood v stamp in .rhp; odd-align UTF-16 scan; redeploy bundle after rhino-beta sync. */
 /** redeploy: include rhino-beta 1.8.33 zips (bot sync alone does not trigger esi-main). */
 /** 1.8.32: Dood library (Documents\Dood); folder=vault name; Seal/moments without Save; panel soft-rects + Seals|Moments split; hard Esi link. */
