@@ -39,7 +39,7 @@ public static class DisconnectService
         {
             OooLog.Line(
                 $"OOO disconnected from {projectId}. History is saved — vault anchor on disk unchanged. "
-                + "Run OooConnect to resume recording.");
+                + "Connect (dc) to resume recording.");
         }
 
         HistoryPanelHost.RefreshAll();

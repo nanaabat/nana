@@ -25,7 +25,7 @@ public class OooHistoryCommand : Command
         var projectId = session.ProjectId;
         if (string.IsNullOrEmpty(projectId))
         {
-            OooLog.Line("No project linked. Run OooConnect first.");
+            OooLog.Line("No project linked. Connect (dc) first.");
             return Result.Nothing;
         }
 

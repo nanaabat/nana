@@ -18,7 +18,7 @@ public class OooForkCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("OOO: run OooConnect first.");
+            OooLog.Line("OOO: Connect (dc) first.");
             return Result.Nothing;
         }
 

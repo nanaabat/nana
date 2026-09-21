@@ -623,7 +623,7 @@ public static class CaptureService
             return;
         if (string.IsNullOrEmpty(session.TimelineHead))
         {
-            OooLog.Line("OOO: no timeline head — run OooConnect first.");
+            OooLog.Line("OOO: no timeline head — Connect (dc) first.");
             return;
         }
 

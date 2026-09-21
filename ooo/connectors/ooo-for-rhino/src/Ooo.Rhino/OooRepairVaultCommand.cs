@@ -9,6 +9,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Diagnose or safely remove reconnect-era duplicate nodes from the active vault.</summary>
 [Guid("6C7F2031-92E4-4E90-AD6E-36C15147A298")]
+[CommandStyle(Style.Hidden)]
 public class OooRepairVaultCommand : Command
 {
     public override string EnglishName => "OooRepairVault";
@@ -19,7 +20,7 @@ public class OooRepairVaultCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (plugin.Client is null || string.IsNullOrWhiteSpace(session.ProjectId))
         {
-            OooLog.Line("OOO: run OooConnect on the saved file before vault repair.");
+            OooLog.Line("OOO: Connect (dc) on the saved file before vault repair.");
             return Result.Nothing;
         }
 

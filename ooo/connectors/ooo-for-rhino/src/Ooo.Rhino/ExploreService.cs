@@ -41,10 +41,10 @@ public static class ExploreService
         // Echo Memory (Land) can open explore branches; ORWD only adds CAD next-move suggest.
         if (!OooRhinoFeature.EchoBranchEnabled)
             return ExploreResult.Fail(
-                "Echo History is off for this host model. Select Echo 1.5 Memory (or a combo with Echo), then OooConnect.");
+                "Echo History is off for this host model. Select Echo 1.5 Memory (or a combo with Echo), then Connect (dc).");
 
         if (string.IsNullOrEmpty(session.ProjectId))
-            return ExploreResult.Fail("Not connected — run OooConnect.");
+            return ExploreResult.Fail("Not connected — Connect (dc).");
 
         string mainHead;
         try
@@ -90,7 +90,7 @@ public static class ExploreService
         OooHttpClient client)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
-            return ExploreResult.Fail("Not connected — run OooConnect.");
+            return ExploreResult.Fail("Not connected — Connect (dc).");
 
         if (TimelineFamily.IsRoot(session.TimelineId))
             return ExploreResult.Fail("Already on main.");

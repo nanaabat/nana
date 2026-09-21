@@ -14,6 +14,7 @@ namespace Ooo.Rhino;
 /// Uses a sandbox Core project only; does not touch the active document vault.
 /// </summary>
 [Guid("F6A7B8C9-D0E1-4F2A-9B3C-4D5E6F708192")]
+[CommandStyle(Style.Hidden)]
 public class OooMistSelfTestCommand : Command
 {
     public override string EnglishName => "OooMistSelfTest";

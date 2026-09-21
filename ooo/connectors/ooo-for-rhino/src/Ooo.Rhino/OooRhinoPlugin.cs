@@ -60,7 +60,7 @@ public class OooRhinoPlugin : PlugIn
             RhinoApp.Idle += OnFirstIdleAfterLoad;
             // Keep PluginBinaryMarker referenced so the UTF-16 stamp is emitted into the .rhp.
             _ = OooPluginInfo.PluginBinaryMarker;
-            RhinoApp.WriteLine($"Dood v{OooPluginInfo.EchoSetupVersion} loaded.");
+            RhinoApp.WriteLine($"Dood v{OooPluginInfo.EchoSetupVersion} · powered by ooo");
         }
         catch (Exception ex)
         {
@@ -133,7 +133,7 @@ public class OooRhinoPlugin : PlugIn
                 OooLog.Debug($"Dood panel auto-open skipped: {openEx.Message}");
             }
             DoodUpdateService.CheckInBackground(announceBubble: true);
-            // Pre-warm hosted Core on Idle so first OooConnect is not a cold-start wait.
+            // Pre-warm hosted Core on Idle so first Connect (dc) is not a cold-start wait.
             var wakeClient = Client;
             if (wakeClient is not null)
             {

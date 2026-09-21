@@ -12,10 +12,11 @@ namespace Ooo.Rhino;
 /// <summary>
 /// Create a local vault folder + matching cloud vault (like a new project home).
 /// Creates <c>Documents\Echo\&lt;VaultName&gt;</c> when the file sits on Desktop / Downloads / Documents root.
-/// Writes <c>.tv/vault.json</c> so OooConnect joins this vault instead of creating another.
+/// Writes <c>.tv/vault.json</c> so Connect (dc) joins this vault instead of creating another.
 /// Hotkey: Ctrl+Alt+O.
 /// </summary>
 [Guid("A7C4E91B-2D3F-4A18-9B6E-5F8D0C1A2B3C")]
+[CommandStyle(Style.Hidden)]
 public class OooCommand : Command
 {
     public override string EnglishName => "Ooo";
@@ -108,7 +109,7 @@ internal static class VaultMakeService
             $"Dood: local and cloud vault created → {targetFolder}");
         OooLog.Info($"OOO: vault \"{name}\"");
 
-        // Remember this vault for OooConnect on this sheet (even before Save As).
+        // Remember this vault for Connect (dc) on this sheet (even before Save As).
         PendingVaultCheckout.Set(
             projectId,
             targetFolder,

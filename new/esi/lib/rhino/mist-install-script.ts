@@ -158,7 +158,8 @@ $mistConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "${OOO_MIST_
 Write-Host "  [OK] Wrote ~/.esi/${OOO_MIST_SETUP_CONFIG_BASENAME}" -ForegroundColor Green
 
 Write-Host ""
-Write-Host "  Mist enabled. Open Rhino, OooConnect, pick Mist (or a combo if other models are installed)." -ForegroundColor Green
+Write-Host "  Mist enabled. Open Rhino, Connect (dc), pick Mist (or a combo if other models are installed)." -ForegroundColor Green
+Write-Host "  powered by ooo" -ForegroundColor DarkGray
 Write-Host "  Optional: Dood already includes History/Land and suggest when those models are entitled." -ForegroundColor DarkGray
 Write-Host ""
 `;

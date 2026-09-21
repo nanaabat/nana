@@ -9,7 +9,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// When Dood is active but a sheet has no vault binding yet, ask once whether
-/// to run OooConnect before History capture or Seal.
+/// to Connect (dc) before History capture or Seal.
 /// </summary>
 internal static class ConnectPromptService
 {

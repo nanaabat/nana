@@ -260,7 +260,7 @@ public sealed class DocumentSession
 
     /// <summary>
     /// Soft-pause OOO (auth or Core down) without wiping vault identity or geometry.
-    /// History stays bound so OooConnect can resume the same project.
+    /// History stays bound so Connect (dc) can resume the same project.
     /// </summary>
     public static void PauseAllAccess(string reason)
     {

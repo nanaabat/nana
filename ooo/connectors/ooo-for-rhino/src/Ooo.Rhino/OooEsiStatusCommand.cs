@@ -34,7 +34,7 @@ public class OooEsiStatusCommand : Command
         RhinoApp.WriteLine(
             EsiPlatformClient.HasDeviceLease
                 ? $"  Device lease: yes (expires {EsiPlatformClient.DeviceLeaseExpiresAt ?? "unknown"})"
-                : "  Device lease: no (OooConnect after a live sign-in writes the AWS permit)");
+                : "  Device lease: no (Connect (dc) after a live sign-in writes the AWS permit)");
         if (!string.IsNullOrWhiteSpace(EsiPlatformClient.LastRefreshFailure))
             RhinoApp.WriteLine($"  Last refresh failure: {EsiPlatformClient.LastRefreshFailure}");
         RhinoApp.WriteLine($"  Vault id: {vaultId ?? "(not connected)"}");
@@ -45,7 +45,7 @@ public class OooEsiStatusCommand : Command
 
         if (string.IsNullOrWhiteSpace(vaultId))
         {
-            RhinoApp.WriteLine("  → Run OooConnect on a saved file first.");
+            RhinoApp.WriteLine("  → Connect (dc) on a saved file first.");
             return Result.Success;
         }
 
@@ -101,7 +101,7 @@ public class OooEsiStatusCommand : Command
                 else
                 {
                     RhinoApp.InvokeOnUiThread(new Action(() =>
-                        RhinoApp.WriteLine("  Link: missing — run OooConnect")));
+                        RhinoApp.WriteLine("  Link: missing — Connect (dc)")));
                 }
             }
             catch (System.Exception ex)

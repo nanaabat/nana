@@ -73,7 +73,7 @@ internal static class EsiHostSwitchService
         if (!quiet)
         {
             OooLog.Line(
-                $"OOO: Esi host -> {id} ({coreLabel}). Pick a vault or OooConnect on this host.");
+                $"OOO: Esi host -> {id} ({coreLabel}). Pick a vault or Connect (dc) on this host.");
             if (!gate.Ok && !string.IsNullOrWhiteSpace(gate.Message))
                 OooLog.Line($"OOO: session note - {gate.Message}");
         }

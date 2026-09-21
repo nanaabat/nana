@@ -44,7 +44,7 @@ internal static class KnifeService
         string? displayName = null)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
-            return KnifeResult.Fail("Connect first (OooConnect).");
+            return KnifeResult.Fail("Connect first (dc).");
         if (string.IsNullOrWhiteSpace(cutRecordId))
             return KnifeResult.Fail("No cut record (model or select a History row).");
 

@@ -32,7 +32,7 @@ public static class SaveSyncService
                 : $" \"{homeFromFolder.Label.Trim()}\"";
             OooLog.Line(
                 $"OOO: folder vault{label} ({BranchService.ShortVaultId(homeFromFolder.VaultId)}) "
-                + "is nearby. Save does not switch vaults - run OooConnect to join.");
+                + "is nearby. Save does not switch vaults - Connect (dc) to join.");
             return;
         }
 

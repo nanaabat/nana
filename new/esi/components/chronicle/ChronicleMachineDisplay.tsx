@@ -310,7 +310,7 @@ export function ChronicleMachineDisplay({
           {historyMode === "seals" && sealsEmptyCopy
             ? sealsEmptyCopy
             : emptyCopy
-              ?? "Waiting for first History sync. In Rhino, OooConnect binds a sheet to this vault."}
+              ?? "Waiting for first History sync. In Rhino, Connect (dc) binds a sheet to this vault."}
         </p>
         {!demoMode && !hideEmptyOpenVault ? (
           <Link href={`/projects/${projectId}?tab=chronicle`} className="esi-workspace__cta esi-workspace__cta--primary">

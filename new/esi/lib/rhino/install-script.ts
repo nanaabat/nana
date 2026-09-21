@@ -83,6 +83,7 @@ if (-not $installed) {
 }
 
 Write-Host "  Dood ready. Open Rhino and Connect (dc)." -ForegroundColor Green
+Write-Host "  powered by ooo" -ForegroundColor DarkGray
 Write-Host ""
 `;
 }
@@ -99,7 +100,7 @@ export function buildEchoSetupCmd(
   // multi-byte char (em-dash, curly quotes) becomes mojibake and can terminate strings.
   if (/[^\x09\x0A\x0D\x20-\x7E]/.test(ps1)) {
     throw new Error(
-      "EchoSetup PowerShell payload must be ASCII-only (found non-ASCII). Replace em-dashes/smart quotes.",
+      "DoodSetup PowerShell payload must be ASCII-only (found non-ASCII). Replace em-dashes/smart quotes.",
     );
   }
   const payload = Buffer.from(ps1, "utf8").toString("base64");
@@ -113,7 +114,7 @@ echo.
 echo   Dood v${ECHO_SETUP_VERSION}
 echo   Installing...
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt DoodSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/dood and download Dood again.
@@ -123,6 +124,7 @@ if errorlevel 1 (
 )
 echo.
 echo   Success! Open Rhino and Connect (dc).
+echo   powered by ooo
 echo.
 pause
 exit /b 0

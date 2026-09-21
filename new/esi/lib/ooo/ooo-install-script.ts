@@ -217,6 +217,7 @@ if ($EnableProducts.Count -eq 1 -and $EnableProducts[0] -eq 'echo') {
 } else {
   Write-Host "  Dood ready. Open your CAD app and Connect." -ForegroundColor Green
 }
+Write-Host "  powered by ooo" -ForegroundColor DarkGray
 Write-Host ""
 `;
 }
@@ -260,7 +261,8 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Open Rhino and run OooConnect.
+echo   Success! Open Rhino and Connect (dc).
+echo   powered by ooo
 echo.
 pause
 exit /b 0

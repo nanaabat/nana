@@ -18,7 +18,7 @@ namespace Ooo.Rhino;
 [Guid("A7C3E91F-2B4D-4F68-9E1A-0C5D8B7A6F42")]
 public class OooVaultsCommand : Command
 {
-    public override string EnglishName => "OooVaults";
+    public override string EnglishName => "Vaults";
 
     private sealed class Row
     {
@@ -57,7 +57,7 @@ public class OooVaultsCommand : Command
         var linked = gate.Session?.LinkedVaults;
         if (linked is not { Length: > 0 })
         {
-            OooLog.Line("OOO: no Esi-linked vaults yet. Run OooConnect on a file to create one.");
+            OooLog.Line("OOO: no Esi-linked vaults yet. Connect (dc) on a file to create one.");
             return Result.Nothing;
         }
 
@@ -77,7 +77,7 @@ public class OooVaultsCommand : Command
 
         if (rows.Count == 0)
         {
-            OooLog.Line("OOO: no Esi-linked vaults yet. Run OooConnect on a file to create one.");
+            OooLog.Line("OOO: no Esi-linked vaults yet. Connect (dc) on a file to create one.");
             return Result.Nothing;
         }
 
@@ -176,4 +176,11 @@ public class OooVaultsCommand : Command
             OooLog.Line($"OOO: Esi page → {url}");
         }
     }
+}
+
+[Guid("A7C3E91F-2B4D-4F68-9E1A-0C5D8B7A6F43")]
+[CommandStyle(Style.Hidden)]
+public class OooVaultsLegacyCommand : OooVaultsCommand
+{
+    public override string EnglishName => "OooVaults";
 }

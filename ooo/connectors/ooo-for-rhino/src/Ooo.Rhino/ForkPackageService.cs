@@ -46,7 +46,7 @@ internal static class ForkPackageService
         string? tipCutoffInclusive = null)
     {
         if (string.IsNullOrWhiteSpace(session.ProjectId))
-            return new CloneResult { Error = "Connect first (OooConnect)." };
+            return new CloneResult { Error = "Connect first (dc)." };
         if (string.IsNullOrWhiteSpace(tipRecordId))
             return new CloneResult { Error = "No tip record to package." };
 
