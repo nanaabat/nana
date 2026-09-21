@@ -345,34 +345,43 @@ export async function createProject(
   throw new Error("Could not allocate a unique project URL slug. Try a different name.");
 }
 
+async function getOwnedProjectWithClient(
+  client: SupabaseClient | null,
+  projectId: string,
+  ownerId: string,
+): Promise<ProjectWithMeta | null> {
+  if (!client) return null;
+  const primary = await client
+    .from("projects")
+    .select(PROJECT_SELECT)
+    .eq("id", projectId)
+    .eq("owner_id", ownerId)
+    .maybeSingle();
+
+  const fallback =
+    primary.error && isMissingForkPackageColumn(primary.error.message)
+      ? await client
+          .from("projects")
+          .select(PROJECT_SELECT_CORE)
+          .eq("id", projectId)
+          .eq("owner_id", ownerId)
+          .maybeSingle()
+      : null;
+
+  const error = fallback?.error ?? primary.error;
+  const data = fallback?.data ?? primary.data;
+  if (error || !data) return null;
+  const base = normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>);
+  const session = await createSupabaseServerClient();
+  return enrichProjectSessionMeta(session, base, ownerId);
+}
+
 export async function getProjectById(
   projectId: string,
   ownerId: string
 ): Promise<ProjectWithMeta | null> {
   const supabase = await createSupabaseServerClient();
-  const primary = await supabase
-    .from("projects")
-    .select(PROJECT_SELECT)
-    .eq("id", projectId)
-    .eq("owner_id", ownerId)
-    .single();
-
-  const fallback =
-    primary.error && isMissingForkPackageColumn(primary.error.message)
-      ? await supabase
-          .from("projects")
-          .select(PROJECT_SELECT_CORE)
-          .eq("id", projectId)
-          .eq("owner_id", ownerId)
-          .single()
-      : null;
-
-  const error = fallback?.error ?? primary.error;
-  const data = fallback?.data ?? primary.data;
-
-  if (error || !data) return null;
-  const base = normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>);
-  return enrichProjectSessionMeta(supabase, base, ownerId);
+  return getOwnedProjectWithClient(supabase, projectId, ownerId);
 }
 
 /**
@@ -390,7 +399,15 @@ export async function getProjectForMember(
 
   if (role === "owner") {
     const owned = await getProjectById(projectId, userId);
-    return owned ? { ...owned, membership_role: "owner" } : null;
+    if (owned) return { ...owned, membership_role: "owner" };
+    // Role came from service role. The session client can miss a row it just
+    // created (RLS / GoTrue ticket). Still only this owner's vault.
+    const adminOwned = await getOwnedProjectWithClient(
+      createSupabaseServiceRoleClient(),
+      projectId,
+      userId,
+    );
+    return adminOwned ? { ...adminOwned, membership_role: "owner" } : null;
   }
 
   const supabase = await createSupabaseServerClient();

@@ -1459,6 +1459,25 @@ export async function listStudioChronicleForUser(
   }
 
   const projects = (projectRows ?? []) as Record<string, unknown>[];
+  // Session RLS can miss a vault Rhino just linked (service-role insert, same owner).
+  // Only rows with this owner_id are added — other accounts stay hidden.
+  const adminList = createSupabaseServiceRoleClient();
+  if (adminList) {
+    const seen = new Set(projects.map((row) => String(row.id)));
+    const { data: ownedRows, error: ownedErr } = await adminList
+      .from("projects")
+      .select("id, title, slug, state_count, last_state_at, visibility, fork_parent_id")
+      .eq("owner_id", user.id)
+      .order("updated_at", { ascending: false });
+    if (!ownedErr) {
+      for (const row of ownedRows ?? []) {
+        const id = String((row as { id?: string }).id ?? "");
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        projects.push(row as Record<string, unknown>);
+      }
+    }
+  }
   if (projects.length === 0) return [];
 
   const projectIds = projects.map((row) => String(row.id));
