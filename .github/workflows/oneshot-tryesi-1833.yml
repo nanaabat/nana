@@ -77,9 +77,19 @@ jobs:
           api_alias "$MAIN_UID" "tryesi.com"
           api_alias "$MAIN_UID" "www.tryesi.com"
 
-          VER=$(curl -fsSL "https://tryesi.com/api/rhino/setup/version")
-          echo "tryesi probe: ${VER}"
+          # CDN / edge can lag a few seconds behind the alias API.
+          VER=""
+          for j in $(seq 1 12); do
+            sleep 5
+            VER=$(curl -fsSL "https://tryesi.com/api/rhino/setup/version" || true)
+            echo "tryesi probe ($j/12): ${VER}"
+            if echo "$VER" | grep -q '"1.8.33"'; then
+              break
+            fi
+          done
           echo "$VER" | grep -q '"1.8.33"' || {
             echo "::error::tryesi.com did not serve 1.8.33 after alias"
             exit 1
           }
+
+# retrigger: alias tryesi to deploy that includes stamped 1.8.33 rhino-beta zips
