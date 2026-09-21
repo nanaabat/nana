@@ -12,7 +12,21 @@ type ParsedViewport = {
   label: string | null;
   bytes: Uint8Array;
   role: "witness" | "studio" | null;
+  meshBytes: Uint8Array | null;
 };
+
+function parseMeshBytes(raw: unknown): Uint8Array | null {
+  const b64 = String(raw ?? "").trim();
+  if (!b64) return null;
+  try {
+    const bytes = Uint8Array.from(Buffer.from(b64, "base64"));
+    if (bytes.length < 16 || bytes.length > 2_000_000) return null;
+    if (bytes[0] !== 0x4f || bytes[1] !== 0x4f || bytes[2] !== 0x4f || bytes[3] !== 0x4d) return null;
+    return bytes;
+  } catch {
+    return null;
+  }
+}
 
 function parseViewportRole(raw: unknown): "witness" | "studio" | null {
   const role = String(raw ?? "").trim().toLowerCase();
@@ -39,7 +53,13 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
       const bytes = Uint8Array.from(Buffer.from(b64, "base64"));
       if (bytes.length <= 0) return { error: "preview_base64 empty" };
       const label = String(body.label ?? "").trim() || null;
-      return { clientEventId, label, bytes, role: parseViewportRole(body.role) };
+      return {
+        clientEventId,
+        label,
+        bytes,
+        role: parseViewportRole(body.role),
+        meshBytes: parseMeshBytes(body.mesh_base64),
+      };
     } catch {
       return { error: "preview_base64 invalid" };
     }
@@ -62,7 +82,13 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
 
   const label = String(form.get("label") ?? "").trim() || null;
   const bytes = new Uint8Array(await previewFile.arrayBuffer());
-  return { clientEventId, label, bytes, role: parseViewportRole(form.get("role")) };
+  return {
+    clientEventId,
+    label,
+    bytes,
+    role: parseViewportRole(form.get("role")),
+    meshBytes: parseMeshBytes(form.get("mesh_base64")),
+  };
 }
 
 /** Rhino viewport PNG lightweight visual for time machine spindle. */
@@ -97,6 +123,7 @@ export async function POST(request: Request, context: RouteContext) {
       pngBytes: parsed.bytes,
       label: parsed.label,
       role: parsed.role,
+      meshBytes: parsed.meshBytes,
     });
     return NextResponse.json({
       ok: true,

@@ -208,7 +208,8 @@ public static class ViewportCaptureService
         DocumentSession session,
         IReadOnlyList<(string RecordId, string? Label)> records,
         byte[] png,
-        string? role = null)
+        string? role = null,
+        byte[]? mesh = null)
     {
         if (!EsiPlatformClient.IsConfigured || OooRhinoPlugin.Instance.LocalDevOverrideActive)
         {
@@ -255,6 +256,7 @@ public static class ViewportCaptureService
         if (recs.Count == 0) return;
 
         var pngCopy = png;
+        var meshCopy = mesh;
         _ = Task.Run(async () =>
         {
             foreach (var rec in recs)
@@ -266,7 +268,7 @@ public static class ViewportCaptureService
                         try
                         {
                             await EsiPlatformClient.UploadViewportAsync(
-                                    esiProjectId, rec.RecordId.Trim(), pngCopy, rec.Label, default, role)
+                                    esiProjectId, rec.RecordId.Trim(), pngCopy, rec.Label, default, role, meshCopy)
                                 .ConfigureAwait(false);
                             break;
                         }
@@ -309,6 +311,15 @@ public static class ViewportCaptureService
         }
 
         var png = CaptureActiveViewportPng(doc);
+        byte[]? mesh = null;
+        try
+        {
+            mesh = SealDisplayMesh.Capture(doc);
+        }
+        catch (Exception ex)
+        {
+            OooLog.Debug($"OOO: display mesh skipped - {ex.Message}");
+        }
         if (png == null || png.Length == 0)
         {
             OooLog.Debug(
@@ -317,7 +328,7 @@ public static class ViewportCaptureService
             return;
         }
 
-        UploadPngForRecords(session, new[] { (recordId, label) }, png);
+        UploadPngForRecords(session, new[] { (recordId, label) }, png, null, mesh);
     }
 }
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { canAccessProjectChronicle } from "@/lib/db/public-chronicle";
-import { loadOooViewportPng } from "@/lib/db/ooo-viewport-capture";
+import { loadOooViewportMesh, loadOooViewportPng } from "@/lib/db/ooo-viewport-capture";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -30,7 +30,9 @@ export async function GET(request: Request, context: RouteContext) {
     return new NextResponse("client_event_id required", { status: 400 });
   }
 
-  const roleRaw = new URL(request.url).searchParams.get("role")?.trim().toLowerCase();
+  const url = new URL(request.url);
+  const part = url.searchParams.get("part")?.trim().toLowerCase();
+  const roleRaw = url.searchParams.get("role")?.trim().toLowerCase();
   const role = roleRaw === "studio" ? "studio" : roleRaw === "witness" ? "witness" : null;
 
   let payloadStoragePath: string | null = null;
@@ -51,11 +53,32 @@ export async function GET(request: Request, context: RouteContext) {
         ? (eventRow.payload as Record<string, unknown>)
         : null;
     const pathKey =
-      role === "studio" ? "studio_viewport_storage_path" : "viewport_storage_path";
+      part === "mesh"
+        ? "mesh_storage_path"
+        : role === "studio"
+          ? "studio_viewport_storage_path"
+          : "viewport_storage_path";
     const path = payload?.[pathKey];
     payloadStoragePath = typeof path === "string" ? path.trim() || null : null;
     const parentId = (projectRow as { fork_parent_id?: string | null } | null)?.fork_parent_id;
     forkParentProjectId = parentId != null ? String(parentId).trim() || null : null;
+  }
+
+  if (part === "mesh") {
+    const mesh = await loadOooViewportMesh({
+      projectId,
+      clientEventId,
+      payloadStoragePath,
+      forkParentProjectId,
+    });
+    if (!mesh) return new NextResponse("Model not found", { status: 404 });
+    return new NextResponse(Buffer.from(mesh.bytes), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Cache-Control": "private, max-age=120",
+      },
+    });
   }
 
   const png = await loadOooViewportPng({

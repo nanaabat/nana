@@ -166,10 +166,21 @@ internal static class ViewportIdleService
             return;
         }
 
+        byte[]? mesh = null;
+        try
+        {
+            mesh = SealDisplayMesh.Capture(activeDoc);
+        }
+        catch (Exception ex)
+        {
+            OooLog.Debug($"OOO: display mesh skipped - {ex.Message}");
+        }
+
         ViewportCaptureService.UploadPngForRecords(
             activeSession,
             recs.Select(p => (p.RecordId, p.Label)).ToList(),
             png,
-            kind == ViewportStillKind.Studio ? "studio" : "witness");
+            kind == ViewportStillKind.Studio ? "studio" : "witness",
+            mesh);
     }
 }
