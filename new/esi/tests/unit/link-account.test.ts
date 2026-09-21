@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { chooseStudioAccount } from "@/lib/db/link-account";
+
+describe("chooseStudioAccount", () => {
+  it("prefers the identity that already owns Time Machine vaults", () => {
+    expect(
+      chooseStudioAccount({
+        ticketUserId: "nana",
+        leaseUserId: "lease",
+        ticketProjectCount: 22,
+        leaseProjectCount: 1,
+      }),
+    ).toEqual({ accountUserId: "nana", adoptFromUserId: "lease" });
+
+    expect(
+      chooseStudioAccount({
+        ticketUserId: "lease",
+        leaseUserId: "nana",
+        ticketProjectCount: 1,
+        leaseProjectCount: 22,
+      }),
+    ).toEqual({ accountUserId: "nana", adoptFromUserId: "lease" });
+  });
+
+  it("does not adopt when the two identities own the same number of vaults", () => {
+    expect(
+      chooseStudioAccount({
+        ticketUserId: "a",
+        leaseUserId: "b",
+        ticketProjectCount: 4,
+        leaseProjectCount: 4,
+      }),
+    ).toEqual({ accountUserId: "a", adoptFromUserId: null });
+  });
+
+  it("uses the only presented identity", () => {
+    expect(
+      chooseStudioAccount({
+        ticketUserId: null,
+        leaseUserId: "lease",
+        ticketProjectCount: 0,
+        leaseProjectCount: 0,
+      }),
+    ).toEqual({ accountUserId: "lease", adoptFromUserId: null });
+  });
+});
