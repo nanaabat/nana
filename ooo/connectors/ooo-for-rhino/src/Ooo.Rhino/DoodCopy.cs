@@ -19,6 +19,8 @@ internal static class DoodCopy
     public const string Connecting = "Connecting…";
     public const string Connected = "Connected.";
     public const string ConnectFailed = "Could not connect. Sign in at /dood, then try again.";
+    public const string ConnectPickVault =
+        "Pick the vault you created on Esi (vault list), then Connect.";
     public const string ConnectLinkFailed =
         "Could not register this vault on Esi. Sign in at /dood, then Connect again.";
     public const string ConnectEsiRequired =

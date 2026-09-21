@@ -1168,13 +1168,24 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         _status.Text = DoodCopy.Connecting;
+        ClearLinkedVaultCache();
         var result = ConnectService.Connect(doc, quiet: false);
         if (result != Result.Success)
         {
             var hint = EsiPlatformClient.LastLinkFailure;
-            _status.Text = string.IsNullOrWhiteSpace(hint)
-                ? DoodCopy.ConnectFailed
-                : $"{DoodCopy.ConnectEsiRequired} ({hint})";
+            if (string.IsNullOrWhiteSpace(hint)
+                && string.IsNullOrEmpty(DocumentSession.ForDocument(_docSerial).ProjectId))
+            {
+                // Fresh session often means "pick existing Esi vault" rather than auth failure.
+                PopulateVaultAndSheets(DocumentSession.ForDocument(_docSerial));
+                _status.Text = DoodCopy.ConnectPickVault;
+            }
+            else
+            {
+                _status.Text = string.IsNullOrWhiteSpace(hint)
+                    ? DoodCopy.ConnectFailed
+                    : $"{DoodCopy.ConnectEsiRequired} ({hint})";
+            }
             ApplyPowerChrome();
             return;
         }

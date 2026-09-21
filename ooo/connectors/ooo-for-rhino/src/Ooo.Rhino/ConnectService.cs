@@ -284,21 +284,53 @@ public static class ConnectService
 
         if (string.IsNullOrWhiteSpace(projectId))
         {
-            if (!quiet)
+            // Web-first: vault already exists on Esi (linked_vaults). Join it — do not mint
+            // another "Work …" vault that never shares Chronicle with the vault they named.
+            var linked = esiSession?.LinkedVaults;
+            if (useHostedEsi && linked is { Length: > 0 })
             {
-                var linkedCount = esiSession?.LinkedVaults?.Length ?? 0;
-                OooLog.Line(
-                    "Dood: this file has no vault yet. Creating a new one.");
-                if (linkedCount > 0)
+                var join = PreferLinkedVaultToJoin(linked);
+                if (join is not null && !string.IsNullOrWhiteSpace(join.VaultId))
                 {
-                    OooLog.Line(
-                        $"Dood: to open one of your {linkedCount} existing Esi vault(s), pick it in Dood.");
+                    projectId = join.VaultId.Trim();
+                    joinedPendingOooVault = true; // needs LinkVault grant before genesis
+                    var homeName = ResolveJoinHomeName(join.Title);
+                    if (!IsPlaceholderVaultTitle(homeName))
+                        session.VaultDisplayTitle = homeName;
+                    PrepareFreshEchoCheckout(
+                        doc, session, plugin.Client, projectId, homeName, quiet);
+                    if (!quiet)
+                    {
+                        OooLog.Line(
+                            $"Dood: joining Esi vault \"{homeName}\" ({BranchService.ShortVaultId(projectId)}).");
+                        OooLog.Line(
+                            "Dood: Seals and moments sync to that vault — same Chronicle as on the web.");
+                    }
                 }
                 else
                 {
-                    OooLog.Line(
-                        "OOO: if Rhino crashed on an unsaved file later, use OooRecover.");
+                    if (!quiet)
+                    {
+                        OooLog.Line(
+                            $"Dood: you already have {linked.Length} vaults on Esi.");
+                        OooLog.Line(
+                            "Dood: pick the vault you created (vault list under Options), then Connect.");
+                        OooLog.Line(
+                            "Dood: Connect will not invent a second vault while Esi already has one.");
+                    }
+                    return Result.Failure;
                 }
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(projectId))
+        {
+            if (!quiet)
+            {
+                OooLog.Line(
+                    "Dood: this file has no vault yet. Creating a new one.");
+                OooLog.Line(
+                    "OOO: if Rhino crashed on an unsaved file later, use OooRecover.");
             }
 
             if (!quiet && !string.IsNullOrWhiteSpace(doc.Path))
@@ -1241,6 +1273,47 @@ public static class ConnectService
             || t.Equals("Pending vault", StringComparison.OrdinalIgnoreCase)
             || t.Equals("rhino-session", StringComparison.OrdinalIgnoreCase)
             || t.Equals("Rhino vault", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Auto-minted Connect titles like "Work Sep 21 1441" — not the vault they named on Esi.</summary>
+    internal static bool IsAutoWorkVaultTitle(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return false;
+        var t = title.Trim();
+        return t.StartsWith("Work ", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// When Connect has no local bind, prefer an Esi linked vault (web New vault / named project)
+    /// instead of minting another Work… orphan.
+    /// </summary>
+    internal static EsiPlatformClient.LinkedVaultPayload? PreferLinkedVaultToJoin(
+        EsiPlatformClient.LinkedVaultPayload[] linked)
+    {
+        var usable = linked
+            .Where(v => !string.IsNullOrWhiteSpace(v?.VaultId))
+            .ToArray();
+        if (usable.Length == 0) return null;
+
+        var named = usable
+            .Where(v => !IsPlaceholderVaultTitle(v.Title) && !IsAutoWorkVaultTitle(v.Title))
+            .ToArray();
+        if (named.Length == 1) return named[0];
+        if (named.Length > 1) return null; // ask them to pick (e.g. LAD vs PLUS)
+
+        // Only Untitled / Work orphans on Esi — safe to join the sole one.
+        if (usable.Length == 1) return usable[0];
+        return null;
+    }
+
+    internal static string ResolveJoinHomeName(string? esiTitle)
+    {
+        if (!IsPlaceholderVaultTitle(esiTitle) && !IsAutoWorkVaultTitle(esiTitle))
+            return LocalVaultLayout.SanitizeFolderName(esiTitle!.Trim(), fallback: "Work");
+        if (!IsPlaceholderVaultTitle(esiTitle))
+            return LocalVaultLayout.SanitizeFolderName(esiTitle!.Trim(), fallback: "Work");
+        var stamp = DateTime.Now.ToString("MMM d Hmm");
+        return LocalVaultLayout.SanitizeFolderName($"Work {stamp}", fallback: "Work");
     }
 
     /// <summary>
