@@ -3,6 +3,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { env } from "@/config/env";
+import { RHINO_PLUGIN_MARKER_VERSION } from "@/lib/rhino/echo-setup-version";
+import {
+  compareSemver,
+  readMaxSemverFromRhpBytes,
+} from "@/lib/rhino/rhp-version-scan";
 
 export const SUPPORTED_RHINO_VERSIONS = ["8", "7"] as const;
 export type SupportedRhinoVersion = (typeof SUPPORTED_RHINO_VERSIONS)[number];
@@ -105,16 +110,72 @@ async function fetchRhinoPluginZipFromBundle(
   });
 }
 
+async function readZipBufferFromResponse(res: Response): Promise<Buffer | null> {
+  try {
+    return Buffer.from(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
+function zipResponse(body: Buffer, source: string, rhpVersion: string | null): Response {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/zip",
+    "Cache-Control": "no-store, no-cache, must-revalidate",
+    Pragma: "no-cache",
+    "X-Dood-Rhp-Source": source,
+  };
+  if (rhpVersion) headers["X-Dood-Rhp-Version"] = rhpVersion;
+  return new Response(new Uint8Array(body), { status: 200, headers });
+}
+
+/** Pick the newest rhino zip that satisfies the published DoodSetup marker. */
 export async function fetchRhinoPluginZip(
   version: SupportedRhinoVersion,
   platform: RhinoPluginPlatform = "windows",
 ): Promise<Response | null> {
-  // Prefer GitHub rhino-beta release (updated every plugin CI). Bundled
-  // data/rhino-beta can lag a deploy that only bumped EchoSetup version text,
-  // which made EchoSetup-v1.6.5.cmd install a stale 1.6.4 .rhp.
+  const required = RHINO_PLUGIN_MARKER_VERSION.trim();
+  const candidates: { body: Buffer; source: string; rhpVersion: string | null }[] = [];
+
   const fromGitHub = await fetchRhinoPluginZipFromGitHub(version, platform);
-  if (fromGitHub) return fromGitHub;
-  return fetchRhinoPluginZipFromBundle(version, platform);
+  if (fromGitHub?.ok) {
+    const body = await readZipBufferFromResponse(fromGitHub);
+    if (body) {
+      const rhp = extractRhpFromZip(body);
+      candidates.push({
+        body,
+        source: "github-rhino-beta",
+        rhpVersion: rhp ? readMaxSemverFromRhpBytes(rhp) : null,
+      });
+    }
+  }
+
+  const bundled = await readBundledZip(version, platform);
+  if (bundled) {
+    const rhp = extractRhpFromZip(bundled);
+    candidates.push({
+      body: bundled,
+      source: "esi-bundle",
+      rhpVersion: rhp ? readMaxSemverFromRhpBytes(rhp) : null,
+    });
+  }
+
+  if (candidates.length === 0) return null;
+
+  const meetsRequired = (v: string | null) =>
+    Boolean(v && required && compareSemver(v, required) >= 0);
+
+  const fresh = candidates.filter((c) => meetsRequired(c.rhpVersion));
+  const pool = fresh.length > 0 ? fresh : candidates;
+
+  pool.sort((a, b) => {
+    const av = a.rhpVersion ?? "0.0.0";
+    const bv = b.rhpVersion ?? "0.0.0";
+    return compareSemver(bv, av);
+  });
+
+  const best = pool[0]!;
+  return zipResponse(best.body, best.source, best.rhpVersion);
 }
 
 /** Extract first .rhp from a zip buffer (store or deflate). */

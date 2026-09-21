@@ -77,51 +77,54 @@ function Test-EchoRhpContainsVersion([string]$RhpPath, [string]$Expected) {
   return $false
 }
 
+function Compare-EchoSemver([string]$A, [string]$B) {
+  if ([string]::IsNullOrWhiteSpace($A)) { return -1 }
+  if ([string]::IsNullOrWhiteSpace($B)) { return 1 }
+  $a = $A.Split('.'); $b = $B.Split('.')
+  for ($k = 0; $k -lt 3; $k++) {
+    $ai = 0; $bi = 0
+    if ($k -lt $a.Length) { [void][int]::TryParse($a[$k], [ref]$ai) }
+    if ($k -lt $b.Length) { [void][int]::TryParse($b[$k], [ref]$bi) }
+    if ($ai -ne $bi) {
+      if ($ai -gt $bi) { return 1 }
+      return -1
+    }
+  }
+  return 0
+}
+
 function Get-EchoRhpMaxVersion([string]$RhpPath) {
   if (-not (Test-Path -LiteralPath $RhpPath)) { return $null }
   try {
     $bytes = [IO.File]::ReadAllBytes($RhpPath)
     $text = [Text.Encoding]::Unicode.GetString($bytes)
     $best = $null
-    foreach ($m in [regex]::Matches($text, '(?<![0-9])(1\.\d+\.\d+)(?![0-9])')) {
-      $v = $m.Groups[1].Value
-      if ($v -eq '1.0.0') { continue }
-      if (-not $best) { $best = $v; continue }
-      $a = $v.Split('.'); $b = $best.Split('.')
-      $newer = $false
-      for ($k = 0; $k -lt 3; $k++) {
-        $ai = [int]$a[$k]; $bi = [int]$b[$k]
-        if ($ai -ne $bi) { $newer = ($ai -gt $bi); break }
+    foreach ($pattern in @('Dood v(1\.\d+\.\d+)', '\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]', '(1\.\d+\.\d+)')) {
+      foreach ($m in [regex]::Matches($text, $pattern)) {
+        $v = $m.Groups[1].Value
+        if ($v -eq '1.0.0') { continue }
+        if (-not $best -or (Compare-EchoSemver $v $best) -gt 0) { $best = $v }
       }
-      if ($newer) { $best = $v }
     }
     return $best
   } catch { return $null }
 }
 
 function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
+  if ([string]::IsNullOrWhiteSpace($Expected)) { return $true }
   $marker = $RhinoPluginMarkerVersion
-  if (Test-EchoRhpContainsVersion $RhpPath $marker) {
-    return $true
+  if ([string]::IsNullOrWhiteSpace($marker)) { $marker = $Expected }
+  foreach ($needle in @($marker, $Expected)) {
+    if (Test-EchoRhpContainsVersion $RhpPath $needle) { return $true }
   }
-  if ($Expected -ne $marker -and (Test-EchoRhpContainsVersion $RhpPath $Expected)) {
-    return $true
-  }
-  # Fallback: max 1.x.y in the .rhp (skips protocol 1.0.0-mvp) must be >= expected.
   $found = Get-EchoRhpMaxVersion $RhpPath
-  if ($found -and $Expected) {
-    $a = $found.Split('.'); $b = $Expected.Split('.')
-    $ok = $true
-    for ($k = 0; $k -lt 3; $k++) {
-      $ai = 0; $bi = 0
-      [void][int]::TryParse($a[$k], [ref]$ai)
-      [void][int]::TryParse($b[$k], [ref]$bi)
-      if ($ai -ne $bi) { $ok = ($ai -gt $bi); break }
-    }
-    if ($ok) { return $true }
-  }
+  if ($found -and (Compare-EchoSemver $found $Expected) -ge 0) { return $true }
   Write-Host "  Plugin version mismatch. Re-download Dood from $AppUrl${hub}." -ForegroundColor Red
-  if ($found) { Write-Host "  (zip marker v$found, want v$Expected)" -ForegroundColor DarkYellow }
+  if ($found) {
+    Write-Host "  (downloaded plugin v$found, DoodSetup wants v$Expected)" -ForegroundColor DarkYellow
+  } else {
+    Write-Host "  (could not read a version stamp inside Ooo.Rhino.rhp)" -ForegroundColor DarkYellow
+  }
   return $false
 }
 
