@@ -1,5 +1,7 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.8.37: DoodSetup Assert reads [[[OOO_RHP]]] via raw UTF-16 (no PE-wide regex); refuse unstamped zip. */
+/** 1.8.37: Align plugin stamp with Setup; du probes plugin_marker (not setup-only bumps). */
+/** redeploy: include rhino-beta 1.8.37 stamped zips after Assert fix; stop false du bubble. */
+/** 1.8.37 setup: DoodSetup Assert reads [[[OOO_RHP]]] via raw UTF-16; refuse unstamped zip. */
 /** redeploy: ship Assert fix + stamped 1.8.36 bundle to tryesi (mismatch "could not read stamp"). */
 /** 1.8.36: Loud Esi vault URL on Connect; Time Machine shows newly linked vaults; Seal sync failure on command line. */
 /** redeploy: include rhino-beta 1.8.36 stamped zips (bot sync alone does not trigger esi-main). */
@@ -53,9 +55,8 @@ export const ECHO_SETUP_VERSION = "1.8.37";
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
- * Setup 1.8.37 keeps marker 1.8.36 — Assert accepts found >= marker.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.36";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.37";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
