@@ -175,8 +175,20 @@ public static class LocalVaultLayout
         }
     }
 
-    /// <summary>Default parent for new vault folders: <c>Documents\Echo</c>.</summary>
-    public static string DefaultEchoVaultsRoot()
+    /// <summary>
+    /// Canonical Dood library root: <c>Documents\Dood</c>.
+    /// New vaults are folders under here; folder leaf name = vault display name.
+    /// </summary>
+    public static string DefaultDoodVaultsRoot()
+    {
+        var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (string.IsNullOrWhiteSpace(docs))
+            docs = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.Combine(docs, "Dood");
+    }
+
+    /// <summary>Legacy Echo library (<c>Documents\Echo</c>) — read for old checkouts only.</summary>
+    public static string LegacyEchoVaultsRoot()
     {
         var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         if (string.IsNullOrWhiteSpace(docs))
@@ -184,14 +196,41 @@ public static class LocalVaultLayout
         return Path.Combine(docs, "Echo");
     }
 
-    /// <summary>Sanitize a vault folder name (no path separators).</summary>
-    public static string SanitizeFolderName(string? raw, string fallback = "Vault")
+    /// <summary>
+    /// Prefer <c>Documents\Dood</c>; keep using <c>Documents\Echo</c> if that library
+    /// already exists and Dood does not (migration). New installs create Dood.
+    /// </summary>
+    public static string ResolveLibraryRoot()
+    {
+        var dood = DefaultDoodVaultsRoot();
+        var echo = LegacyEchoVaultsRoot();
+        try
+        {
+            if (Directory.Exists(dood)) return dood;
+            if (Directory.Exists(echo)) return echo;
+        }
+        catch
+        {
+            // fall through
+        }
+        return dood;
+    }
+
+    /// <summary>Legacy alias — same as <see cref="ResolveLibraryRoot"/>.</summary>
+    public static string DefaultEchoVaultsRoot() => ResolveLibraryRoot();
+
+    /// <summary>Sanitize a vault folder name (no path separators). Never returns empty.</summary>
+    public static string SanitizeFolderName(string? raw, string fallback = "Work")
     {
         var name = (raw ?? "").Trim();
         if (string.IsNullOrEmpty(name)) name = fallback;
         foreach (var c in Path.GetInvalidFileNameChars())
             name = name.Replace(c, '-');
         name = name.Trim('.', ' ', '-');
-        return string.IsNullOrEmpty(name) ? fallback : name;
+        if (string.IsNullOrEmpty(name)
+            || name.Equals("Vault", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase))
+            name = fallback;
+        return string.IsNullOrEmpty(name) ? "Work" : name;
     }
 }
