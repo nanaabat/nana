@@ -137,6 +137,19 @@ export async function fetchRhinoPluginZip(
   const required = RHINO_PLUGIN_MARKER_VERSION.trim();
   const candidates: { body: Buffer; source: string; rhpVersion: string | null }[] = [];
 
+  // Prefer the deploy bundle when it meets the marker — GitHub can 401/ lag
+  // from Vercel and previously caused Assert "could not read a version stamp"
+  // when a stale/empty candidate slipped through.
+  const bundled = await readBundledZip(version, platform);
+  if (bundled) {
+    const rhp = extractRhpFromZip(bundled);
+    candidates.push({
+      body: bundled,
+      source: "esi-bundle",
+      rhpVersion: rhp ? readMaxSemverFromRhpBytes(rhp) : null,
+    });
+  }
+
   const fromGitHub = await fetchRhinoPluginZipFromGitHub(version, platform);
   if (fromGitHub?.ok) {
     const body = await readZipBufferFromResponse(fromGitHub);
@@ -150,31 +163,25 @@ export async function fetchRhinoPluginZip(
     }
   }
 
-  const bundled = await readBundledZip(version, platform);
-  if (bundled) {
-    const rhp = extractRhpFromZip(bundled);
-    candidates.push({
-      body: bundled,
-      source: "esi-bundle",
-      rhpVersion: rhp ? readMaxSemverFromRhpBytes(rhp) : null,
-    });
-  }
-
   if (candidates.length === 0) return null;
 
   const meetsRequired = (v: string | null) =>
     Boolean(v && required && compareSemver(v, required) >= 0);
 
+  // Never serve a zip Assert will reject — no stale fallback.
   const fresh = candidates.filter((c) => meetsRequired(c.rhpVersion));
-  const pool = fresh.length > 0 ? fresh : candidates;
+  if (fresh.length === 0) return null;
 
-  pool.sort((a, b) => {
-    const av = a.rhpVersion ?? "0.0.0";
-    const bv = b.rhpVersion ?? "0.0.0";
-    return compareSemver(bv, av);
+  fresh.sort((a, b) => {
+    const byVer = compareSemver(b.rhpVersion ?? "0.0.0", a.rhpVersion ?? "0.0.0");
+    if (byVer !== 0) return byVer;
+    // Prefer bundle on equal version (deterministic, no GitHub flakiness).
+    if (a.source === "esi-bundle" && b.source !== "esi-bundle") return -1;
+    if (b.source === "esi-bundle" && a.source !== "esi-bundle") return 1;
+    return 0;
   });
 
-  const best = pool[0]!;
+  const best = fresh[0]!;
   return zipResponse(best.body, best.source, best.rhpVersion);
 }
 
