@@ -85,5 +85,7 @@ export function echoSetupVersionPayload() {
       rhino7: `/api/rhino/setup?download=auto&version=7`,
       rhino8Mac: `/api/rhino/setup?download=auto&version=8&platform=mac`,
     },
+    // Time Machine + vault page read owned rows even when session RLS misses a fresh link.
+    owned_vault_list: "service-role-fallback",
   };
 }
