@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.33: Contiguous [[[OOO_RHP:x.y.z]]] + Dood v stamp in .rhp; odd-align UTF-16 scan; redeploy bundle after rhino-beta sync. */
 /** 1.8.32: Dood library (Documents\Dood); folder=vault name; Seal/moments without Save; panel soft-rects + Seals|Moments split; hard Esi link. */
 /** 1.8.31: /dood UI — Dood + version + Download only (no DoodSetup / powered-by lines). */
 /** 1.8.30: Serve newest rhino zip (GitHub vs bundle); fix installer semver scan; real OOO_RHP stamp. */
@@ -21,7 +22,7 @@
 /** 1.8.13: Calm Dood chrome (Options, Name+Seal; Land only when looking at past; This Seal child). */
 /** 1.8.12: Quiet OooVersion + Dood page (Download only). */
 /** 1.8.11: Fast Dood download (light access + Preparing); OooConnect links pending Ooo vaults before genesis. */
-/** 1.8.10: Chronicle panel (vault/sheet, Seals+Moments, OS/OC/OSH, stills + Seal CAD blob). */
+/** 1.8.10: Chronicle panel (vault/sheet, Seals+Moments, OS/OC/OSH, stills + Seal tip CAD blob). */
 /** 1.8.9: Registry install accepts Dood folder (stop false fail that opens Rhino mid-install). */
 /** 1.8.8: Quiet installer logs; tryesi Dood enables Echo only (host SKU filter on setup). */
 /** 1.8.7: AWS device lease parking permit (Desk + Dood + all CAD hosts). */
@@ -38,13 +39,13 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.32";
+export const ECHO_SETUP_VERSION = "1.8.33";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.32";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.33";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
