@@ -320,6 +320,7 @@ public static class ConnectService
                 projectId = created.ProjectId;
                 createdFreshVault = true;
                 session.VaultDisplayTitle = name;
+                PrepareFreshEchoCheckout(doc, session, plugin.Client, projectId, name, quiet);
                 if (!quiet)
                     OooLog.Line(
                     $"Dood: created vault {BranchService.ShortVaultId(projectId)} \"{name}\"");
@@ -675,7 +676,36 @@ public static class ConnectService
                 esiProjectId = EsiPlatformClient.ResolveEsiProjectId(
                     projectId,
                     esiProjectId ?? session.EsiProjectId);
-                if (!string.IsNullOrWhiteSpace(esiProjectId))
+                if (string.IsNullOrWhiteSpace(esiProjectId))
+                {
+                    // Soft "Connected" with no Esi link is the persistent Dood lie —
+                    // remint once more, then fail Connect so the panel cannot claim success.
+                    var remint = EsiPlatformClient.EnsureConnectAllowedAsync(forceFresh: true)
+                        .GetAwaiter().GetResult();
+                    if (remint.Ok && !string.IsNullOrWhiteSpace(remint.CoreToken))
+                        plugin.Client.SetBearerToken(remint.CoreToken);
+                    var retryTitle = !IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+                        ? session.VaultDisplayTitle!.Trim()
+                        : (FolderNameForVault(doc.Path) ?? VaultTitleFromDocument(doc));
+                    var retryLink = EsiPlatformClient.LinkVaultAsync(projectId, retryTitle)
+                        .GetAwaiter().GetResult();
+                    if (retryLink != null && !string.IsNullOrWhiteSpace(retryLink.EsiProjectId))
+                    {
+                        esiProjectId = retryLink.EsiProjectId;
+                        esiProjectUrl = retryLink.EsiProjectUrl ?? esiProjectUrl;
+                        session.EsiProjectId = esiProjectId;
+                        session.EsiProjectUrl = esiProjectUrl;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(esiProjectId))
+                {
+                    var hint = EsiPlatformClient.LastLinkFailure;
+                    throw new InvalidOperationException(
+                        DoodCopy.ConnectLinkFailed
+                        + (string.IsNullOrWhiteSpace(hint) ? "" : $" ({hint})"));
+                }
+
                 {
                     session.EsiProjectId = esiProjectId;
                     if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
@@ -683,16 +713,20 @@ public static class ConnectService
 
                     // Only push an intentional vault display title. Never stomp Desk/web names
                     // with the open .3dm filename stem (vault naming was finicky because of this).
-                    if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+                    // Never push placeholder "Vault" / "Untitled vault" to Esi.
+                    if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                        && !IsPlaceholderVaultTitle(session.VaultDisplayTitle))
                     {
-                        var displayTitle = session.VaultDisplayTitle!.Trim();
-                        if (!displayTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase)
-                            && !displayTitle.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
-                            EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, displayTitle);
+                        EsiPlatformClient.SyncVaultTitleFireAndForget(
+                            projectId, session.VaultDisplayTitle!.Trim());
                     }
-                    var docTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
+                    else
+                    {
+                        TryLearnVaultTitleFromFolder(session, doc, syncEsi: true);
+                    }
+                    var docTitle = !IsPlaceholderVaultTitle(session.VaultDisplayTitle)
                         ? session.VaultDisplayTitle!.Trim()
-                        : VaultTitleFromDocument(doc);
+                        : (FolderNameForVault(doc.Path) ?? VaultTitleFromDocument(doc));
 
                     var branchLabel = BranchService.ChronicleBranchLabel(projectId, session.TimelineId);
                     EsiPlatformClient.SyncChronicleHistoryFireAndForget(
@@ -733,14 +767,11 @@ public static class ConnectService
 
                     OooLog.Debug($"OOO: viewport + title sync -> {esiProjectId}");
                 }
-                else if (!quiet)
-                {
-                    OooLog.Info("OOO: vault link missing. Re-download Dood, then Connect (dc).");
-                }
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
             EnsureVaultHomeOnConnect(doc, session, plugin.Client, quiet);
+            TryLearnVaultTitleFromFolder(session, doc, syncEsi: true);
             VaultReachability.MarkReachableOk(projectId);
             DocumentSession.ClearAccessPause();
             if (!quiet)
@@ -1197,34 +1228,254 @@ public static class ConnectService
     }
 
     /// <summary>
+    /// Placeholder titles we must not treat as real vault identity
+    /// (minted when Connect had no folder name yet).
+    /// </summary>
+    internal static bool IsPlaceholderVaultTitle(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return true;
+        var t = title.Trim();
+        return t.Equals("Vault", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("This vault", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("Pending vault", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("rhino-session", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("Rhino vault", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Folder name beside a saved .3dm when that folder is a real project checkout
+    /// (not Desktop / Documents / Downloads root).
+    /// </summary>
+    internal static string? FolderNameForVault(string? documentPath)
+    {
+        if (string.IsNullOrWhiteSpace(documentPath)) return null;
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(documentPath));
+            if (string.IsNullOrEmpty(dir) || LocalVaultLayout.IsLooseUserFolder(dir))
+                return null;
+            var folderName = Path.GetFileName(
+                dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (string.IsNullOrWhiteSpace(folderName) || IsPlaceholderVaultTitle(folderName))
+                return null;
+            return LocalVaultLayout.SanitizeFolderName(folderName, fallback: "Vault");
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Name for a brand-new cloud vault. Prefer an explicit title or the project folder name;
     /// never default to the sheet (.3dm) filename (that is sheet identity, not vault identity).
+    /// Unsaved / loose Desktop sheets get a unique Work… name — never bare "Vault".
     /// </summary>
     private static string ResolveFreshVaultName(RhinoDoc doc, string? projectNameForCreate)
     {
-        if (!string.IsNullOrWhiteSpace(projectNameForCreate))
-            return LocalVaultLayout.SanitizeFolderName(projectNameForCreate.Trim(), fallback: "Vault");
+        if (!string.IsNullOrWhiteSpace(projectNameForCreate)
+            && !IsPlaceholderVaultTitle(projectNameForCreate))
+        {
+            return LocalVaultLayout.SanitizeFolderName(
+                projectNameForCreate.Trim(), fallback: "Work");
+        }
 
+        var fromFolder = FolderNameForVault(doc.Path);
+        if (!string.IsNullOrWhiteSpace(fromFolder))
+            return fromFolder!;
+
+        // No meaningful folder yet → unique name (Echo checkout prepared after Core create).
+        var stamp = DateTime.Now.ToString("MMM d Hmm");
+        return LocalVaultLayout.SanitizeFolderName($"Work {stamp}", fallback: "Work");
+    }
+
+    /// <summary>
+    /// After minting a fresh vault for an unsaved / loose sheet: create
+    /// <c>Documents\Dood\&lt;Name&gt;</c>, write vault.json, and remember pending Save As.
+    /// Seal / moments still sync without Save; the folder is local identity only.
+    /// </summary>
+    private static void PrepareFreshEchoCheckout(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string projectId,
+        string vaultName,
+        bool quiet)
+    {
+        if (IsPlaceholderVaultTitle(vaultName)) return;
+
+        // Already saved into a real project folder — EnsureVaultHomeOnConnect handles it.
         if (!string.IsNullOrWhiteSpace(doc.Path))
         {
             try
             {
                 var dir = Path.GetDirectoryName(Path.GetFullPath(doc.Path));
-                if (!string.IsNullOrEmpty(dir) && !LocalVaultLayout.IsLooseUserFolder(dir))
+                if (!LocalVaultLayout.IsLooseUserFolder(dir))
+                    return;
+            }
+            catch
+            {
+                // treat as needing Dood checkout
+            }
+        }
+
+        var root = LocalVaultLayout.ResolveLibraryRoot();
+        try { Directory.CreateDirectory(root); }
+        catch (Exception ex)
+        {
+            if (!quiet)
+                OooLog.Line($"Dood: could not create library root ({ex.Message}).");
+            return;
+        }
+
+        var folder = AllocateEchoVaultFolder(root, vaultName);
+        try { Directory.CreateDirectory(folder); }
+        catch (Exception ex)
+        {
+            if (!quiet)
+                OooLog.Line($"Dood: could not create vault folder ({ex.Message}).");
+            return;
+        }
+
+        var endpoint = client.BaseAddress.ToString().TrimEnd('/');
+        VaultHome.EnsureForFolder(
+            folder,
+            projectId,
+            endpoint,
+            session.EsiProjectUrl ?? EsiPlatformClient.ResolveEsiProjectUrl(projectId),
+            vaultName);
+        PendingVaultCheckout.Set(
+            projectId,
+            folder,
+            vaultName,
+            endpoint,
+            doc.RuntimeSerialNumber);
+
+        if (!quiet)
+        {
+            OooLog.Line($"Dood: vault home ready → {folder}");
+            OooLog.Line(
+                $"Dood: Save As into that folder when you want a sheet file — "
+                + "Seal and moments already sync without Save.");
+        }
+    }
+
+    private static string AllocateEchoVaultFolder(string root, string name)
+    {
+        var candidate = Path.Combine(root, name);
+        if (!Directory.Exists(candidate))
+            return candidate;
+        if (!VaultHome.TryLoadFolder(candidate, out _))
+            return candidate;
+
+        for (var i = 2; i < 1000; i++)
+        {
+            var next = Path.Combine(root, $"{name}-{i}");
+            if (!Directory.Exists(next))
+                return next;
+            if (!VaultHome.TryLoadFolder(next, out _))
+                return next;
+        }
+
+        return Path.Combine(root, name + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+    }
+
+    /// <summary>
+    /// When the session still shows a placeholder title, adopt the folder name (or vault.json
+    /// label) and push that title to Esi. Called on Connect refresh and Save.
+    /// </summary>
+    internal static bool TryLearnVaultTitleFromFolder(DocumentSession session, RhinoDoc doc, bool syncEsi)
+    {
+        if (session is null || string.IsNullOrWhiteSpace(session.ProjectId))
+            return false;
+        if (!IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+            && !string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+            return false;
+
+        string? learned = null;
+        if (PendingVaultCheckout.TryGet(out var pendingId, out var pendingFolder, out var pendingLabel, out _)
+            && string.Equals(pendingId, session.ProjectId, StringComparison.Ordinal)
+            && !IsPlaceholderVaultTitle(pendingLabel))
+        {
+            learned = pendingLabel!.Trim();
+            if (string.IsNullOrWhiteSpace(doc.Path)
+                && !string.IsNullOrWhiteSpace(pendingFolder))
+            {
+                // Keep nudging Save As into the prepared Echo folder.
+                try
                 {
-                    var folderName = Path.GetFileName(
-                        dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-                    if (!string.IsNullOrWhiteSpace(folderName))
-                        return LocalVaultLayout.SanitizeFolderName(folderName, fallback: "Vault");
+                    var plugin = OooRhinoPlugin.Instance;
+                    var endpoint = plugin.Client?.BaseAddress.ToString().TrimEnd('/') ?? "";
+                    VaultHome.EnsureForFolder(
+                        pendingFolder,
+                        session.ProjectId!,
+                        endpoint,
+                        session.EsiProjectUrl
+                            ?? EsiPlatformClient.ResolveEsiProjectUrl(session.ProjectId),
+                        learned);
+                }
+                catch { /* ignore */ }
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(learned)
+            && VaultHome.TryLoadNearDocument(doc.Path, out var home)
+            && string.Equals(home.VaultId, session.ProjectId, StringComparison.Ordinal)
+            && !IsPlaceholderVaultTitle(home.Label))
+        {
+            learned = home.Label!.Trim();
+        }
+        learned ??= FolderNameForVault(doc.Path);
+
+        // Still stuck on "Vault" with an unsaved sheet: mint Dood home + real title once.
+        if ((string.IsNullOrWhiteSpace(learned) || IsPlaceholderVaultTitle(learned))
+            && string.IsNullOrWhiteSpace(doc.Path)
+            && OooRhinoPlugin.Instance.Client is { } client)
+        {
+            var stamp = DateTime.Now.ToString("MMM d Hmm");
+            learned = LocalVaultLayout.SanitizeFolderName($"Work {stamp}", fallback: "Work");
+            session.VaultDisplayTitle = learned;
+            PrepareFreshEchoCheckout(doc, session, client, session.ProjectId!, learned, quiet: true);
+            if (syncEsi && EsiPlatformClient.IsConfigured)
+                EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId!, learned);
+            OooLog.Line($"Dood: vault title → \"{learned}\" (new Dood home)");
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(learned) || IsPlaceholderVaultTitle(learned))
+            return false;
+
+        session.VaultDisplayTitle = learned;
+        if (!string.IsNullOrWhiteSpace(doc.Path))
+        {
+            try
+            {
+                var dir = Path.GetDirectoryName(doc.Path);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    var plugin = OooRhinoPlugin.Instance;
+                    var endpoint = plugin.Client?.BaseAddress.ToString().TrimEnd('/') ?? "";
+                    VaultHome.EnsureForFolder(
+                        dir,
+                        session.ProjectId!,
+                        endpoint,
+                        session.EsiProjectUrl
+                            ?? EsiPlatformClient.ResolveEsiProjectUrl(session.ProjectId),
+                        learned);
                 }
             }
             catch
             {
-                // fall through
+                // learn must not break Save / Connect
             }
         }
 
-        return "Vault";
+        if (syncEsi && EsiPlatformClient.IsConfigured)
+            EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId!, learned);
+
+        OooLog.Line($"Dood: vault title → \"{learned}\" (from folder)");
+        return true;
     }
 
     private static string? ExistingSheetPath(params string?[] candidates)

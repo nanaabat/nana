@@ -457,7 +457,12 @@ internal static class TipCadUploadService
         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsi);
         if (string.IsNullOrWhiteSpace(esiProjectId))
         {
-            var link = await EsiPlatformClient.LinkVaultAsync(vaultId, docTitle)
+            // Prefer vault display / folder name — never .3dm stem. Works unsaved.
+            var linkTitle = !ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+                ? session.VaultDisplayTitle!.Trim()
+                : (ConnectService.FolderNameForVault(session.ConnectedDocumentPath)
+                   ?? docTitle);
+            var link = await EsiPlatformClient.LinkVaultAsync(vaultId, linkTitle)
                 .ConfigureAwait(false);
             esiProjectId = link?.EsiProjectId
                 ?? EsiPlatformClient.ResolveEsiProjectId(vaultId, null);
@@ -467,7 +472,7 @@ internal static class TipCadUploadService
         {
             WriteLine(
                 "OOO: tip CAD skipped - vault not linked to Esi yet. "
-                + "Connect (dc), then Save or Seal again.");
+                + "Connect (dc), then Seal again (Save not required).");
             SealChroniclePackage.ReportTipFailed("vault not linked (dc)", record);
             return;
         }

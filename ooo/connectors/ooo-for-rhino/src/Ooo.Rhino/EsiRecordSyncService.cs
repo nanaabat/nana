@@ -30,7 +30,7 @@ internal static class EsiRecordSyncService
         }
 
         if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
-            && !EsiPlatformClient.HasRefreshToken)
+            && !EsiPlatformClient.HasCadAuth)
         {
             OooLog.Debug("OOO: Esi sync skipped - not signed in (run Dood from /dood)");
             return;
@@ -45,7 +45,11 @@ internal static class EsiRecordSyncService
         var command = string.IsNullOrWhiteSpace(commandName) ? "rhino_action" : commandName;
         var label = string.IsNullOrWhiteSpace(recordLabel) ? command : recordLabel;
         var capturedRecordId = recordId;
-        var docTitle = ConnectService.VaultTitleFromDocument(doc);
+        // Vault title — never the .3dm stem. Moments sync without Save or Seal.
+        var docTitle = !ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+            ? session.VaultDisplayTitle!.Trim()
+            : (ConnectService.FolderNameForVault(doc.Path)
+               ?? ConnectService.VaultTitleFromDocument(doc));
         var timelineId = session.TimelineId;
         var sessionEsiProjectId = session.EsiProjectId;
         var docSerial = doc.RuntimeSerialNumber;

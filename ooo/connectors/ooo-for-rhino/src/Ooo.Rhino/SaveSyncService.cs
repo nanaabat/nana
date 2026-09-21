@@ -133,11 +133,14 @@ public static class SaveSyncService
             || OooRhinoPlugin.Instance.LocalDevOverrideActive
             || string.IsNullOrEmpty(session.ProjectId))
             return;
+
+        // Learn folder name when Connect left a placeholder "Vault" title.
+        ConnectService.TryLearnVaultTitleFromFolder(session, doc, syncEsi: true);
+
         // Sheet filename must never rename the vault. Only explicit display title
-        // (Rename / New vault / vault.json label mirrored into VaultDisplayTitle).
-        if (string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+        // (Rename / New vault / vault.json label / learned folder name).
+        if (ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle))
             return;
-        _ = doc;
         EsiPlatformClient.SyncVaultTitleFireAndForget(
             session.ProjectId, session.VaultDisplayTitle!);
     }

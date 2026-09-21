@@ -6,16 +6,16 @@ import {
 
 describe("readMaxSemverFromRhpBytes", () => {
   it("reads Dood v stamp from UTF-16LE plugin bytes", () => {
-    const text = "noise Dood v1.8.31 · powered by ooo more [[[OOO_RHP:1.8.31]]] end";
+    const text = "noise Dood v1.8.32 · powered by ooo more [[[OOO_RHP:1.8.32]]] end";
     const rhp = Buffer.from(text, "utf16le");
     const v = readMaxSemverFromRhpBytes(rhp);
-    expect(v).toBe("1.8.31");
-    expect(compareSemver(v!, "1.8.30")).toBeGreaterThan(0);
+    expect(v).toBe("1.8.32");
+    expect(compareSemver(v!, "1.8.31")).toBeGreaterThan(0);
   });
 
   it("compareSemver orders patches", () => {
-    expect(compareSemver("1.8.31", "1.8.30")).toBe(1);
-    expect(compareSemver("1.8.30", "1.8.30")).toBe(0);
-    expect(compareSemver("1.8.29", "1.8.30")).toBe(-1);
+    expect(compareSemver("1.8.32", "1.8.31")).toBe(1);
+    expect(compareSemver("1.8.31", "1.8.31")).toBe(0);
+    expect(compareSemver("1.8.30", "1.8.31")).toBe(-1);
   });
 });

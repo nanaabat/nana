@@ -273,7 +273,8 @@ public partial class HistoryPanel
                 if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) return;
                 var shortId = BranchService.ShortVaultId(id);
                 var name = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
-                if (string.Equals(name, "Untitled vault", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(name, "Untitled vault", StringComparison.OrdinalIgnoreCase)
+                    || ConnectService.IsPlaceholderVaultTitle(name))
                     name = null;
                 // Name only in the dropdown; full proj_* id stays on ListItem.Key (backend).
                 // Append short id only when there is no title or two vaults share the same name.
@@ -417,24 +418,40 @@ public partial class HistoryPanel
     private static string ResolveVaultDisplayTitle(
         DocumentSession session, RhinoDoc? doc, string? docPath)
     {
-        if (!string.IsNullOrWhiteSpace(session.VaultDisplayTitle))
+        // Placeholder "Vault" from an unsaved Connect must not stick — learn folder / Esi name.
+        if (!ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle))
             return session.VaultDisplayTitle!;
+
+        if (doc is not null
+            && ConnectService.TryLearnVaultTitleFromFolder(session, doc, syncEsi: true)
+            && !ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle))
+            return session.VaultDisplayTitle!;
+
         if (VaultHome.TryLoadNearDocument(docPath, out var home)
-            && !string.IsNullOrWhiteSpace(home.Label)
+            && !ConnectService.IsPlaceholderVaultTitle(home.Label)
             && (string.IsNullOrEmpty(session.ProjectId)
                 || string.Equals(home.VaultId, session.ProjectId, StringComparison.Ordinal)))
             return home.Label!;
+
+        var folderName = ConnectService.FolderNameForVault(docPath);
+        if (!string.IsNullOrWhiteSpace(folderName))
+            return folderName!;
+
         // Prefer Desk/web vault title from linked_vaults (do not fall back to .3dm stem first).
         if (!string.IsNullOrWhiteSpace(session.ProjectId))
         {
             foreach (var (id, title) in GetLinkedVaultChoices())
             {
                 if (!string.Equals(id, session.ProjectId, StringComparison.Ordinal)) continue;
-                if (!string.IsNullOrWhiteSpace(title)) return title.Trim();
+                if (!ConnectService.IsPlaceholderVaultTitle(title)) return title.Trim();
             }
         }
         if (doc is not null)
-            return ConnectService.VaultTitleFromDocument(doc);
+        {
+            var fromDoc = ConnectService.VaultTitleFromDocument(doc);
+            if (!ConnectService.IsPlaceholderVaultTitle(fromDoc))
+                return fromDoc;
+        }
         var stem = Path.GetFileNameWithoutExtension(docPath ?? "");
         return string.IsNullOrWhiteSpace(stem) ? "This vault" : stem;
     }
@@ -635,7 +652,7 @@ public partial class HistoryPanel
         }
 
         if (!string.IsNullOrWhiteSpace(pickTitle)
-            && !pickTitle.Equals("Untitled vault", StringComparison.OrdinalIgnoreCase))
+            && !ConnectService.IsPlaceholderVaultTitle(pickTitle))
             session.VaultDisplayTitle = pickTitle;
 
         var shown = ResolveVaultDisplayTitle(session, doc, doc?.Path);
