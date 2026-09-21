@@ -34,13 +34,13 @@ internal static class DoodCopy
     /// <summary>Name used when Seal is clicked with an empty name field.</summary>
     public static string DefaultSealName() => DateTime.Now.ToString("h:mm tt");
 
+    public const string TipSeal = "Name this moment (Save not required).";
+    public const string TipName = "Name, then Seal. Moments already sync as you work.";
     public const string TipSeals = "Named moments on this sheet.";
-    public const string TipMoments = "Every change on this sheet.";
+    public const string TipMoments = "Every change — syncs without waiting for Seal.";
     public const string TipThisSeal = "The changes that led here.";
     public const string TipOpen = "See the changes that led here.";
     public const string TipBack = "Back to Seals.";
-    public const string TipSeal = "Name this moment.";
-    public const string TipName = "Name, then Seal.";
     public const string TipLand = "Stay at this moment.";
     public const string TipLatest = "Return to now.";
     public const string TipOptions = "More.";

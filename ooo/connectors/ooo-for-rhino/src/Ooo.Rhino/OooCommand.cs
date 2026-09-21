@@ -54,11 +54,12 @@ internal static class VaultMakeService
         }
 
         // Vault name is independent of the sheet filename (sheet name comes from Save As / Connect).
-        var name = "Vault";
+        // Unsaved sheets can still Seal / capture moments — folder is local identity only.
+        var name = $"Work {DateTime.Now:MMM d Hmm}";
         if (mode == RunMode.Interactive)
         {
             var gs = new GetString();
-            gs.SetCommandPrompt("Vault name (local folder + cloud)");
+            gs.SetCommandPrompt("Vault name (Dood folder + cloud)");
             gs.SetDefaultString(name);
             var get = gs.Get();
             if (get == GetResult.Cancel) return Result.Cancel;
@@ -70,21 +71,21 @@ internal static class VaultMakeService
             }
         }
 
-        name = LocalVaultLayout.SanitizeFolderName(name, fallback: "Vault");
+        name = LocalVaultLayout.SanitizeFolderName(name, fallback: "Work");
 
         string targetFolder;
         if (currentDir is not null && !LocalVaultLayout.IsLooseUserFolder(currentDir))
         {
             targetFolder = currentDir;
-            OooLog.Line($"OOO: using this folder as the vault home → {targetFolder}");
+            OooLog.Line($"Dood: using this folder as the vault home → {targetFolder}");
         }
         else
         {
-            var root = LocalVaultLayout.DefaultEchoVaultsRoot();
+            var root = LocalVaultLayout.ResolveLibraryRoot();
             try { Directory.CreateDirectory(root); }
             catch (Exception ex)
             {
-                OooLog.Line($"OOO: could not create Echo vaults root ({ex.Message}).");
+                OooLog.Line($"Dood: could not create library root ({ex.Message}).");
                 return Result.Failure;
             }
 
@@ -95,7 +96,7 @@ internal static class VaultMakeService
             }
             catch (Exception ex)
             {
-                OooLog.Line($"OOO: could not create folder ({ex.Message}).");
+                OooLog.Line($"Dood: could not create folder ({ex.Message}).");
                 return Result.Failure;
             }
         }

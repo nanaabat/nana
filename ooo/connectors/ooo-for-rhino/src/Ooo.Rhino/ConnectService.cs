@@ -1292,7 +1292,8 @@ public static class ConnectService
 
     /// <summary>
     /// After minting a fresh vault for an unsaved / loose sheet: create
-    /// <c>Documents\Echo\&lt;Name&gt;</c>, write vault.json, and remember pending Save As.
+    /// <c>Documents\Dood\&lt;Name&gt;</c>, write vault.json, and remember pending Save As.
+    /// Seal / moments still sync without Save; the folder is local identity only.
     /// </summary>
     private static void PrepareFreshEchoCheckout(
         RhinoDoc doc,
@@ -1315,16 +1316,16 @@ public static class ConnectService
             }
             catch
             {
-                // treat as needing Echo checkout
+                // treat as needing Dood checkout
             }
         }
 
-        var root = LocalVaultLayout.DefaultEchoVaultsRoot();
+        var root = LocalVaultLayout.ResolveLibraryRoot();
         try { Directory.CreateDirectory(root); }
         catch (Exception ex)
         {
             if (!quiet)
-                OooLog.Line($"Dood: could not create Echo vaults root ({ex.Message}).");
+                OooLog.Line($"Dood: could not create library root ({ex.Message}).");
             return;
         }
 
@@ -1354,7 +1355,9 @@ public static class ConnectService
         if (!quiet)
         {
             OooLog.Line($"Dood: vault home ready → {folder}");
-            OooLog.Line($"Dood: Save As into that folder so this sheet stays with \"{vaultName}\".");
+            OooLog.Line(
+                $"Dood: Save As into that folder when you want a sheet file — "
+                + "Seal and moments already sync without Save.");
         }
     }
 
@@ -1425,7 +1428,7 @@ public static class ConnectService
         }
         learned ??= FolderNameForVault(doc.Path);
 
-        // Still stuck on "Vault" with an unsaved sheet: mint Echo home + real title once.
+        // Still stuck on "Vault" with an unsaved sheet: mint Dood home + real title once.
         if ((string.IsNullOrWhiteSpace(learned) || IsPlaceholderVaultTitle(learned))
             && string.IsNullOrWhiteSpace(doc.Path)
             && OooRhinoPlugin.Instance.Client is { } client)
@@ -1436,7 +1439,7 @@ public static class ConnectService
             PrepareFreshEchoCheckout(doc, session, client, session.ProjectId!, learned, quiet: true);
             if (syncEsi && EsiPlatformClient.IsConfigured)
                 EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId!, learned);
-            OooLog.Line($"Dood: vault title → \"{learned}\" (new Echo home)");
+            OooLog.Line($"Dood: vault title → \"{learned}\" (new Dood home)");
             return true;
         }
 
