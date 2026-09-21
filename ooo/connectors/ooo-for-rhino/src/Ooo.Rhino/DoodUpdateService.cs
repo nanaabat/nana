@@ -134,9 +134,10 @@ internal static class DoodUpdateService
     {
         var local = InstalledVersion;
 
-        // Prefer the newer of setup version + plugin_marker (either may lead briefly).
-        var remote = await FetchRemoteAdvertisedAsync("/api/rhino/setup/version", ct).ConfigureAwait(false)
-                     ?? await FetchRemoteAdvertisedAsync("/api/ooo/setup/version", ct).ConfigureAwait(false);
+        // Advertise the downloadable .rhp stamp (plugin_marker_version), not DoodSetup
+        // version alone — a setup-only bump used to loop "vX+1 ready" forever (du).
+        var remote = await FetchRemotePluginVersionAsync("/api/rhino/setup/version", ct).ConfigureAwait(false)
+                     ?? await FetchRemotePluginVersionAsync("/api/ooo/setup/version", ct).ConfigureAwait(false);
 
         // Local staged build (dev / copied ~/.esi) can be ahead of ESI publish.
         var staged = FindNewerLocalBundle(local);
@@ -286,9 +287,12 @@ internal static class DoodUpdateService
     }
 
     /// <summary>
-    /// Newest of <c>version</c> and <c>plugin_marker_version</c> from a setup/version JSON.
+    /// Remote .rhp target from setup/version JSON.
+    /// Prefer <c>plugin_marker_version</c> (stamp inside the zip). Fall back to <c>version</c>
+    /// only when the marker is missing — never take max(setup, marker), or a setup-only bump
+    /// advertises an update the zip cannot satisfy.
     /// </summary>
-    static async Task<string?> FetchRemoteAdvertisedAsync(string path, CancellationToken ct)
+    static async Task<string?> FetchRemotePluginVersionAsync(string path, CancellationToken ct)
     {
         var appUrl = EsiPlatformClient.AppUrl?.TrimEnd('/');
         if (string.IsNullOrWhiteSpace(appUrl)) return null;
@@ -304,11 +308,9 @@ internal static class DoodUpdateService
             if (doc.RootElement.TryGetProperty("version", out var v))
                 version = v.GetString()?.Trim();
 
-            if (string.IsNullOrWhiteSpace(marker) && string.IsNullOrWhiteSpace(version))
-                return null;
-            if (string.IsNullOrWhiteSpace(marker)) return version;
-            if (string.IsNullOrWhiteSpace(version)) return marker;
-            return IsNewer(marker!, version!) ? marker : version;
+            if (!string.IsNullOrWhiteSpace(marker)) return marker;
+            if (!string.IsNullOrWhiteSpace(version)) return version;
+            return null;
         }
         catch
         {

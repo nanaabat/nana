@@ -39,7 +39,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("RhinoPluginMarkerVersion");
     expect(ECHO_SETUP_VERSION).toBe("1.8.37");
     expect(ps1).toContain("$EchoSetupVersion = '1.8.37'");
-    expect(ps1).toContain("$RhinoPluginMarkerVersion = '1.8.36'");
+    expect(ps1).toContain("$RhinoPluginMarkerVersion = '1.8.37'");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
     expect(ps1).not.toContain("OOO_MVP1B=1");
@@ -94,7 +94,7 @@ describe("EchoSetup Mac version payload", () => {
     expect(echoSetupFilename("8")).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
-    expect(payload.plugin_marker_version).toBe("1.8.36");
+    expect(payload.plugin_marker_version).toBe("1.8.37");
     expect(payload.filenames.rhino8Mac).toBe(echoSetupFilenameMac());
     expect(payload.download_urls.rhino8Mac).toContain("platform=mac");
   });
