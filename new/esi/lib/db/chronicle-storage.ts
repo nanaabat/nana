@@ -44,17 +44,25 @@ export async function readChronicleObject(path: string): Promise<Uint8Array | nu
 }
 
 /** New captures use the configured AWS store; existing Supabase records remain readable. */
-export async function writeChroniclePng(path: string, bytes: Uint8Array): Promise<string> {
+export async function writeChronicleBytes(
+  path: string,
+  bytes: Uint8Array,
+  contentType: string,
+): Promise<string> {
   if (ii1MediaS3Configured()) {
     const key = `state-files/${path}`;
     try {
-      await putIi1S3MediaObject({ objectKey: key, body: Buffer.from(bytes), contentType: "image/png" });
+      await putIi1S3MediaObject({ objectKey: key, body: Buffer.from(bytes), contentType });
       return `s3m:${key}`;
     } catch { console.warn("Chronicle AWS capture unavailable; trying legacy storage"); }
   }
   const client = createSupabaseServiceRoleClient();
   if (!client) throw new Error("Capture storage is not configured");
-  const { error } = await client.storage.from("state-files").upload(path, bytes, { contentType: "image/png", upsert: true });
+  const { error } = await client.storage.from("state-files").upload(path, bytes, { contentType, upsert: true });
   if (error) throw new Error(`Capture upload failed: ${error.message}`);
   return path;
+}
+
+export async function writeChroniclePng(path: string, bytes: Uint8Array): Promise<string> {
+  return writeChronicleBytes(path, bytes, "image/png");
 }
