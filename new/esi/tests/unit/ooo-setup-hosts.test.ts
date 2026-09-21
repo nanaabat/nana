@@ -88,8 +88,8 @@ describe("ooo setup filenames and urls", () => {
   });
 
   it("names downloads Dood-v{version}-*.cmd", () => {
-    expect(oooSetupFilename("all")).toMatch(/^Dood-v.+-all\.cmd$/);
-    expect(oooSetupFilename("rhino")).toMatch(/^Dood-v.+-rhino\.cmd$/);
+    expect(oooSetupFilename("all")).toMatch(/^DoodSetup-v.+-all\.cmd$/);
+    expect(oooSetupFilename("rhino")).toMatch(/^DoodSetup-v.+-rhino\.cmd$/);
   });
 });
 

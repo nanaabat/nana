@@ -9,7 +9,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Flushes <see cref="EsiChronicleOutbox"/> when Esi is reachable.
-/// Backoff: 2s / 5s / 10s / 30s. Tick on timer, Core recover, and OooConnect.
+/// Backoff: 2s / 5s / 10s / 30s. Tick on timer, Core recover, and Connect (dc).
 /// </summary>
 internal static class EsiOutboxFlushService
 {

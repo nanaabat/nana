@@ -6,6 +6,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Marriage — fold the active branch into a chosen ancestor (merge back).</summary>
 [Guid("C8D9E0F1-A2B3-4C5D-8E9F-0A1B2C3D4E5F")]
+[CommandStyle(Style.Hidden)]
 public class OooMergeBranchCommand : Command
 {
     public override string EnglishName => "OooMergeBranch";

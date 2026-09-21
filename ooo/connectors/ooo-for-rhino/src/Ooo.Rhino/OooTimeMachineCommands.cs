@@ -9,6 +9,7 @@ namespace Ooo.Rhino;
 /// Travel to a past Seal/Moment, run one of these, then edit.
 /// </summary>
 [Guid("A1B2C3D4-E5F6-4789-A012-3456789ABC01")]
+[CommandStyle(Style.Hidden)]
 public class OooStayOnMainCommand : Command
 {
     public override string EnglishName => "OooStayOnMain";
@@ -18,6 +19,7 @@ public class OooStayOnMainCommand : Command
 }
 
 [Guid("A1B2C3D4-E5F6-4789-A012-3456789ABC02")]
+[CommandStyle(Style.Hidden)]
 public class OooBranchMergeCommand : Command
 {
     public override string EnglishName => "OooBranchMerge";
@@ -27,6 +29,7 @@ public class OooBranchMergeCommand : Command
 }
 
 [Guid("A1B2C3D4-E5F6-4789-A012-3456789ABC03")]
+[CommandStyle(Style.Hidden)]
 public class OooBranchExploreCommand : Command
 {
     public override string EnglishName => "OooBranchExplore";
@@ -42,7 +45,7 @@ internal static class TimeMachineCommands
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("OOO: Connect first (OooConnect).");
+            OooLog.Line("OOO: Connect first (dc).");
             return Result.Nothing;
         }
 

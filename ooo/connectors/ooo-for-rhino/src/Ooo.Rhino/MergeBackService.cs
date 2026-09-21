@@ -41,7 +41,7 @@ public static class MergeBackService
             return Fail("Land is disabled — set OOO_MVP1B=1.");
 
         if (string.IsNullOrEmpty(session.ProjectId))
-            return Fail("Not connected — run OooConnect.");
+            return Fail("Not connected — Connect (dc).");
 
         if (MistCollabService.HasOpenLive(session))
             return Fail("Live session is open. Leave live (or Snap / Checkpoint), then marry. Marriage folds durable history, not the ephemeral canvas.");

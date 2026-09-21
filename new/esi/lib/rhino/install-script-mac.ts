@@ -10,7 +10,7 @@ function shellSingleQuote(value: string): string {
 }
 
 /**
- * Bash body for EchoSetup-v*-rh8.command on macOS.
+ * Bash body for DoodSetup-v*-rh8.command on macOS.
  * Downloads rhino8-mac.zip and installs into McNeel Plug-ins (same GUID as Windows).
  */
 export function buildEchoSetupCommand(
@@ -215,7 +215,7 @@ if [ -d "\$LegacyInstallDir" ] && [ "\$LegacyInstallDir" != "\$InstallDir" ]; th
   rm -rf "\$LegacyInstallDir"
 fi
 
-# Fail loudly if the downloaded .rhp is not this EchoSetup version (stale zip / lock skip).
+# Fail loudly if the downloaded .rhp is not this DoodSetup version (stale zip / lock skip).
 if command -v python3 >/dev/null 2>&1; then
   if ! python3 - "\$InstallDir/Ooo.Rhino.rhp" "\$EchoSetupVersion" <<'PY'
 import pathlib, sys
@@ -257,12 +257,13 @@ stamp = {
 open(os.path.join(esi, "dood-setup.json"), "w").write(json.dumps(stamp, indent=2) + "\\n")
 PY
 echo "  Dood ready. Open Rhino and Connect (dc)."
+echo "  powered by ooo"
 echo ""
 `;
 
   if (/[^\x09\x0A\x0D\x20-\x7E]/.test(script)) {
     throw new Error(
-      "EchoSetup Mac bash payload must be ASCII-only (found non-ASCII). Replace em-dashes/smart quotes.",
+      "DoodSetup Mac bash payload must be ASCII-only (found non-ASCII). Replace em-dashes/smart quotes.",
     );
   }
   return script;

@@ -73,6 +73,12 @@ public partial class HistoryPanel : Panel, IPanel
     private readonly Label _hint;
 
         private readonly Label _status = new() { Text = "Connect" };
+    private readonly Label _poweredBy = new()
+    {
+        Text = "powered by ooo",
+        TextColor = EsiPanelTheme.Muted,
+        ToolTip = "OOO runs under Dood. Type Connect (dc), Seal (ds), or Dood.",
+    };
 
     private readonly DropDown _branch = new() { ToolTip = "Active branch — switch futures or rename with the button beside it." };
 
@@ -100,7 +106,7 @@ public partial class HistoryPanel : Panel, IPanel
     private readonly Button _liveStart = new()
     {
         Text = "Open canvas",
-        ToolTip = "Open shared Mist canvas as editor (max 2). Ambient join also runs after OooConnect.",
+        ToolTip = "Open shared Mist canvas as editor (max 2). Ambient join also runs after Connect (dc).",
     };
     private readonly Button _liveJoin = new()
     {
@@ -814,6 +820,7 @@ public partial class HistoryPanel : Panel, IPanel
                 vaultSheetRow,
                 _scrubState,
                 _scrub,
+                _poweredBy,
             },
         };
 
@@ -857,6 +864,7 @@ public partial class HistoryPanel : Panel, IPanel
         UpdateHistoryTabChrome();
         _vaultSheetDot.TextColor = EsiPanelTheme.Muted;
         _scrubState.TextColor = EsiPanelTheme.Muted;
+        _poweredBy.TextColor = EsiPanelTheme.Muted;
         SyncModelChip();
 
         HistoryPanelHost.Register(this);
@@ -3714,7 +3722,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (string.IsNullOrWhiteSpace(esiProjectId))
         {
-            _status.Text = "No Esi project linked - run OooEsiStatus / OooConnect.";
+            _status.Text = "No Esi project linked - Connect (dc).";
             return;
         }
 
@@ -3863,7 +3871,7 @@ public partial class HistoryPanel : Panel, IPanel
             var plugin = OooRhinoPlugin.Instance;
             if (plugin.Client is null)
             {
-                _status.Text = "OOO Core client missing. Run OooConnect.";
+                _status.Text = "OOO Core client missing. Connect (dc).";
                 return;
             }
 
@@ -3942,7 +3950,7 @@ public partial class HistoryPanel : Panel, IPanel
             var copied = result.Fork;
             _status.Text = connect == Result.Success
                 ? $"Forked Open Exact → {result.Project.Title} ({copied?.EventsCopied ?? 0} events, {copied?.MomentsCopied ?? 0} moments)."
-                : $"Fork created on Esi ({newProjectId}) but reconnect failed — run OooConnect to {newVaultId}.";
+                : $"Fork created on Esi ({newProjectId}) but reconnect failed — Connect (dc) to {newVaultId}.";
             OooLog.Line(
                 $"OOO: forked Esi vault {esiProjectId} → {newProjectId}, Core {pkg.ParentVaultId} → {newVaultId}.");
             RefreshHistory();

@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   if (!issued) {
     return jsonError(request, 503, {
       code: "lease_unavailable",
-      message: "Could not write Echo device lease on AWS. Retry OooConnect.",
+      message: "Could not write Echo device lease on AWS. Retry Connect (dc).",
     });
   }
 

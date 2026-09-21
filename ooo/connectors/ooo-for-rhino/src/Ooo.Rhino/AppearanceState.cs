@@ -463,7 +463,7 @@ public static class AppearanceState
         if (baseline.TryGetValue(Color, out var baseJson)
             && ParseJsonLiteral(baseJson) is { Length: > 0 } baseHex
             && IsStrongColor(baseHex))
-            causes.Add($"baseline was already {baseHex} at first registration (re-run OooConnect before coloring)");
+            causes.Add($"baseline was already {baseHex} at first registration (re-Connect (dc) before coloring)");
 
         if (obj.Attributes.ColorSource == ObjectColorSource.ColorFromLayer
             && obj.Document is not null
@@ -487,7 +487,7 @@ public static class AppearanceState
         }
 
         if (causes.Count == 0)
-            causes.Add("unknown — run OooTraceAppearance on this object");
+            causes.Add("unknown — Connect (dc), then inspect this object in Dood");
 
         return $"expected ~{expected} but document shows {actual} ({obj.Attributes.ColorSource}): {string.Join("; ", causes)}";
     }
@@ -519,7 +519,7 @@ public static class AppearanceState
             var layer = doc.Layers[obj.Attributes.LayerIndex];
             lines.Add($"  layer \"{layer.Name}\": color={ToHex(layer.Color)} renderMat={layer.RenderMaterial?.Name ?? "(none)"}");
             var layerJson = session.GetLayerJson(layer.Id);
-            lines.Add(layerJson is not null ? $"  layer baseline json: {layerJson}" : "  layer baseline json: (not seeded — run OooConnect)");
+            lines.Add(layerJson is not null ? $"  layer baseline json: {layerJson}" : "  layer baseline json: (not seeded — Connect (dc))");
         }
 
         lines.Add(baseline is not null

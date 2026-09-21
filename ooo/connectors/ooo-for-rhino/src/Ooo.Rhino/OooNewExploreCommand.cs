@@ -6,6 +6,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Echo / ORWD — explore branch from main Now (Zip / Merge ↑ marries back).</summary>
 [Guid("A0B1C2D3-E4F5-4678-9012-3456789ABCDE")]
+[CommandStyle(Style.Hidden)]
 public class OooNewExploreCommand : Command
 {
     public override string EnglishName => "OooNewExplore";
@@ -15,7 +16,7 @@ public class OooNewExploreCommand : Command
         if (!OooRhinoFeature.EchoBranchEnabled)
         {
             OooLog.Line(
-                "OOO explore needs Echo History (Echo 1.5 Memory or a combo with Echo). Select that host model, then OooConnect.");
+                "OOO explore needs Echo History (Echo 1.5 Memory or a combo with Echo). Select that host model, then Connect (dc).");
             return Result.Nothing;
         }
 

@@ -96,7 +96,7 @@ export function VaultQuickSetup({
   const existingFolderSnippet = useMemo(
     () =>
       [
-        `# Existing folder: prefer OooConnect in Rhino`,
+        `# Existing folder: prefer Connect (dc) in Rhino`,
         `cd path/to/your/folder`,
         `# Manual fallback: set vault.id in .ooo/config.json`,
         `"id": "${vaultId}"`,

@@ -16,6 +16,7 @@ namespace Ooo.Rhino;
 /// Run with Core up: OooManualSessionTest
 /// </summary>
 [Guid("8F3C1A9E-6B2D-4E70-A4C8-1D5E9B7F2036")]
+[CommandStyle(Style.Hidden)]
 public class OooManualSessionTestCommand : Command
 {
     public override string EnglishName => "OooManualSessionTest";
@@ -236,7 +237,7 @@ public class OooManualSessionTestCommand : Command
         {
             return "Core 401 (Unauthorized). Echo session expired or has no Core token. "
                 + "Open Esi -> /dood, run Dood, then retry SessionTest "
-                + "(or OooConnect on this file first).";
+                + "(or Connect (dc) on this file first).";
         }
 
         return text;

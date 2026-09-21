@@ -268,7 +268,7 @@ export async function openChronicleInCad(
 
   return (
     `Opening in Desk for ${host}. If Desk did not come forward, install or update Desk, ` +
-    `then use Download exact and open the .3dm (OooConnect after).`
+    `then use Download exact and open the .3dm (Connect (dc) after).`
   );
 }
 

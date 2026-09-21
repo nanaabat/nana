@@ -1288,7 +1288,7 @@ public static class EsiPlatformClient
         if (!IsConfigured || !HasCadAuth)
             return new ForkProjectResponse { Error = "Esi sign-in required - open Dood from /dood." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
-            return new ForkProjectResponse { Error = "No Esi project linked - run OooConnect / OooEsiStatus." };
+            return new ForkProjectResponse { Error = "No Esi project linked - Connect (dc)." };
 
         var token = CadRequestToken();
         if (token is null)
@@ -1710,7 +1710,7 @@ public static class EsiPlatformClient
             throw new InvalidOperationException("Esi AppUrl not configured. Sign in / Connect first.");
         if (!HasCadAuth)
             throw new InvalidOperationException(
-                "Esi session missing. Sign in (OooConnect / Dood from /dood), then Seal or pause modeling.");
+                "Esi session missing. Sign in at /dood, then Connect (dc), then Seal or pause modeling.");
         if (string.IsNullOrWhiteSpace(esiProjectId))
             throw new InvalidOperationException("Esi project id missing for viewport upload.");
         if (pngBytes is null || pngBytes.Length == 0)
@@ -1720,7 +1720,7 @@ public static class EsiPlatformClient
         var token = CadRequestToken();
         if (token is null)
             throw new InvalidOperationException(
-                "Esi session missing. Sign in (OooConnect / Dood from /dood), then Seal or pause modeling.");
+                "Esi session missing. Sign in at /dood, then Connect (dc), then Seal or pause modeling.");
 
         using var http = CreateAuthedHttp(appUrl!, token);
 
@@ -1818,14 +1818,14 @@ public static class EsiPlatformClient
             if (!gate.Ok)
             {
                 throw new InvalidOperationException(
-                    gate.Message ?? "Esi session expired. Run OooConnect or Dood from /dood, then Seal again.");
+                    gate.Message ?? "Esi session expired. Connect (dc) or sign in at /dood, then Seal again.");
             }
         }
 
         var token = CadRequestToken();
         if (token is null)
             throw new InvalidOperationException(
-                "Esi session missing. Sign in (OooConnect / Dood from /dood), then Save or Seal again.");
+                "Esi session missing. Sign in at /dood, then Connect (dc), then Save or Seal again.");
 
         var safeName = string.IsNullOrWhiteSpace(filename) ? "tip.3dm" : filename.Trim();
         var msg = string.IsNullOrWhiteSpace(commitMessage)
@@ -2767,28 +2767,28 @@ public static class EsiPlatformClient
                         + "Open Esi -> /dood, download Dood while signed in, and double-click it ("
                         + doodUrl + "). Geometry stays in the file.",
                     "persist_failed" =>
-                        "Esi signed in but could not save keys to ~/.esi. Retry OooConnect. Dood only if it keeps failing.",
+                        "Esi signed in but could not save keys to ~/.esi. Retry Connect (dc). Dood only if it keeps failing.",
                     "refresh_token_already_used" =>
                         "Esi refresh token was already used (another Esi client rotated it). "
-                        + "Retry OooConnect once. If it still fails, open Esi -> /dood, download Dood once ("
-                        + doodUrl + "). Then OooConnect resumes History on this .3dm.",
+                        + "Retry Connect (dc) once. If it still fails, open Esi -> /dood, download Dood once ("
+                        + doodUrl + "). Then Connect (dc) resumes History on this .3dm.",
                     "refresh_lock_timeout" =>
-                        "Esi sign-in was busy (another Dood app refreshing). Retry OooConnect - no Setup needed.",
+                        "Esi sign-in was busy (another Dood app refreshing). Retry Connect (dc) - no Setup needed.",
                     "refresh_timeout" or "refresh_network" =>
-                        "Could not renew Esi sign-in briefly. Retry OooConnect - no Dood reinstall needed.",
+                        "Could not renew Esi sign-in briefly. Retry Connect (dc) - no Dood reinstall needed.",
                     "refresh_empty_token" =>
-                        "Esi renew returned an empty token. Retry OooConnect - no Dood reinstall unless it keeps failing.",
+                        "Esi renew returned an empty token. Retry Connect (dc) - no Dood reinstall unless it keeps failing.",
                     "refresh_failed" =>
                         "Esi website sign-in could not renew (GoTrue refresh rejected). "
                         + "If this PC has no AWS device lease yet, open Esi -> /dood, run Dood once ("
                         + doodUrl + "). After that, Rhino remints from the lease and stays signed in.",
                     _ when failure.StartsWith("refresh_http_", StringComparison.Ordinal) =>
-                        "Could not renew Esi sign-in (" + failure + "). Retry OooConnect. "
+                        "Could not renew Esi sign-in (" + failure + "). Retry Connect (dc). "
                         + "Dood only if retries keep failing (" + doodUrl + ").",
                     _ =>
-                        "Esi session expired. Retry OooConnect first (silent renew). "
+                        "Esi session expired. Retry Connect (dc) first (silent renew). "
                         + "Only if that fails: open Esi -> /dood, download Dood again ("
-                        + doodUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
+                        + doodUrl + "). Geometry stays; Connect (dc) resumes History after re-auth.",
                 };
                 return new ConnectGateResult
                 {

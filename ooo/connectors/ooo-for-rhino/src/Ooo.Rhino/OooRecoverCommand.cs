@@ -13,6 +13,7 @@ namespace Ooo.Rhino;
 /// use <see cref="OooVaultsCommand"/>.
 /// </summary>
 [Guid("2F6A9C44-7B11-4D8E-9A2F-1B3C5D7E9F00")]
+[CommandStyle(Style.Hidden)]
 public class OooRecoverCommand : Command
 {
     public override string EnglishName => "OooRecover";
@@ -30,7 +31,7 @@ public class OooRecoverCommand : Command
         {
             OooLog.Line("OOO: no recoverable crash sessions on this PC.");
             OooLog.Line(
-                "OOO: to open an existing Esi vault, run OooVaults. To start fresh, run OooConnect.");
+                "OOO: to open an existing Esi vault, run Vaults. To start fresh, Connect (dc).");
             return Result.Nothing;
         }
 

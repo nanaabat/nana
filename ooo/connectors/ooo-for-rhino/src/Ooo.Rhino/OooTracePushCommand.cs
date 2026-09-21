@@ -6,6 +6,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Push a new Trace page on top (classic new sheet of trace paper).</summary>
 [Guid("B8D4F2A3-9C5E-4F01-AD2B-3E4F50617283")]
+[CommandStyle(Style.Hidden)]
 public class OooTracePushCommand : Command
 {
     public override string EnglishName => "OooTracePush";
@@ -28,7 +29,7 @@ public class OooTracePushCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("OOO: run OooConnect first.");
+            OooLog.Line("OOO: Connect (dc) first.");
             return Result.Nothing;
         }
 

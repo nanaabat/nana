@@ -75,9 +75,9 @@ export const OOO_CONNECT_COPY = {
   offline: "Actions queue locally when offline; flush on reconnect using the same client_event_id.",
   genesis: "Project genesis",
   /** Primary path — no separate folder pairing step. */
-  bind: "OooConnect writes .ooo/config.json in your project folder. That is the bind — History syncs to this vault automatically.",
+  bind: "Connect (dc) in Rhino writes .ooo/config.json in your project folder. That is the bind — History syncs to this vault automatically.",
   viewport: "Each Rhino action uploads a viewport PNG — scrub the time machine to see how the model looked.",
   /** Only when the work never had OOO History (e.g. importing old files on web). */
   legacyUpload:
-    "No OOO History yet? Upload a file below to seed the vault. Otherwise use OooConnect in Rhino — it handles folder binding.",
+    "No OOO History yet? Upload a file below to seed the vault. Otherwise Connect (dc) in Rhino — it handles folder binding.",
 } as const;
