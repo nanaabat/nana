@@ -85,7 +85,8 @@ export function echoSetupVersionPayload() {
       rhino7: `/api/rhino/setup?download=auto&version=7`,
       rhino8Mac: `/api/rhino/setup?download=auto&version=8&platform=mac`,
     },
-    // Time Machine + vault page read owned rows even when session RLS misses a fresh link.
-    owned_vault_list: "service-role-fallback",
+    // Connect puts the Rhino vault on the account that already owns Time Machine
+    // when the device lease and the GoTrue login are different users.
+    owned_vault_list: "adopt-studio-account",
   };
 }

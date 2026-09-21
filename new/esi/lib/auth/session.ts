@@ -24,6 +24,31 @@ function bearerTokenFromAuthHeader(authHeader: string | null): string | null {
   return token.length > 0 ? token : null;
 }
 
+/**
+ * CAD requests can present both a GoTrue bearer and a device lease.
+ * They are not always the same auth user. Callers that create vaults
+ * (OooConnect link) need both so the vault lands on the tryesi account.
+ */
+export async function resolvePresentedUsers(): Promise<{
+  ticketUser: User | null;
+  leaseUser: User | null;
+}> {
+  if (!isSupabaseConfigured()) return { ticketUser: null, leaseUser: null };
+  try {
+    const headers = await nextHeaders();
+    const bearerToken = bearerTokenFromAuthHeader(headers.get("authorization"));
+    let ticketUser: User | null = null;
+    if (bearerToken && !isIncompatibleSupabaseAccessToken(bearerToken)) {
+      const ticket = await trustLocalAccessToken(bearerToken, { hasRefresh: true });
+      if (ticket.ok && ticket.user) ticketUser = ticket.user;
+    }
+    const leaseUser = await resolveUserFromDeviceLeaseHeaders(headers);
+    return { ticketUser, leaseUser };
+  } catch {
+    return { ticketUser: null, leaseUser: null };
+  }
+}
+
 /** Server-only: get current user. Returns null if not authenticated or Supabase not configured. */
 export async function getCurrentUser(): Promise<User | null> {
   if (!isSupabaseConfigured()) return null;
