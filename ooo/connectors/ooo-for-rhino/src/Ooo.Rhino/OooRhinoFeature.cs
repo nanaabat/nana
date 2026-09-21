@@ -32,14 +32,25 @@ public static class OooRhinoFeature
 
     /// <summary>
     /// Echo Memory branch marriage: Knife / Zip / Merge ↑ / rename on Echo sheets.
+    /// Locked off for now — Seals + Moments push via OOO first; set OOO_ECHO_BRANCH=1 to re-enable.
     /// </summary>
-    public static bool EchoBranchEnabled => LandEnabled;
+    public static bool EchoBranchEnabled
+    {
+        get
+        {
+            var v = Environment.GetEnvironmentVariable("OOO_ECHO_BRANCH");
+            if (string.Equals(v, "1", StringComparison.Ordinal)
+                || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
+                return LandEnabled;
+            return false;
+        }
+    }
 
     /// <summary>
-    /// New explore / Return to main sandbox. Echo Memory <b>or</b> Solo ORWD
-    /// (Cursor-for-geometry). Knife / Zip stay behind <see cref="EchoBranchEnabled"/>.
+    /// New explore / Return to main sandbox. Locked off with Knife until Seals/Moments are solid.
+    /// Escape: OOO_ECHO_BRANCH=1 (and Forward for ORWD-only explore).
     /// </summary>
-    public static bool ExploreEnabled => EchoBranchEnabled || ForwardEnabled;
+    public static bool ExploreEnabled => EchoBranchEnabled;
 
     /// <summary>Reconnect from .ooo/config.json when a saved document opens.</summary>
     public static bool AutoConnectOnOpen =>

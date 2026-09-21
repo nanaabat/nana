@@ -15,6 +15,12 @@ public class OooForkCommand : Command
 
     internal static Result Run(RhinoDoc doc, RunMode mode)
     {
+        if (!OooRhinoFeature.EchoBranchEnabled)
+        {
+            OooLog.Line("Dood: Fork is off for now — Seal and Moments first.");
+            return Result.Nothing;
+        }
+
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {

@@ -169,6 +169,8 @@ Chronicle scrubs visual history. Line carries text (Vault Line, Crit Line).
 
 Product rule: **one vault, many sheets.** Seals live on a sheet; Chronicle on the web shows the vault (optionally filtered by sheet). Connect must **join** the vault you mean — never invent a second vault when Esi already has yours.
 
+**Locked surface (1.8.34):** Connect · Seals · Moments · push to cloud via **OOO**. Knife / Explore / Fork / Zip are off until Seals+Moments are solid (`OOO_ECHO_BRANCH=1` to re-enable).
+
 Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Folder name = vault name (never bare `"Vault"`).
 
 ### A. Create a new vault on Dood (Rhino-first)
@@ -240,8 +242,9 @@ Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Fo
 | Looking at past (Land highlighted) | Seal still seals **Working tip** after clearing scrub |
 | Lease / sign-in expired | Local Seal may succeed; Esi mirror no-ops until Connect/auth again — check command line |
 | Dual laptop | Same `proj_*` / Chronicle; Connect uses LinkVault + tip CAD |
-| Knife / explore branch | Child timeline; NewSheet always resets to main Working |
-| Pending Ooo checkout expired (7 days) | Connect may mint if nothing else binds — recreate via Ooo or pick Esi vault |
+| Knife / explore / Fork | Off for now — Seals + Moments first |
+| Dual laptop | Same `proj_*` / Chronicle; Connect uses LinkVault + tip CAD |
+| Auth/lease dropped | Local Seal may succeed; OOO push to Esi skips until Connect/auth again — check command line |
 
 ### F. Do / don’t
 
