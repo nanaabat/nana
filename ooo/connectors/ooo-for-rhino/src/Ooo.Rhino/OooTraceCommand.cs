@@ -7,6 +7,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Trace pad status. Ensures a starter pad (underlay + working) when empty.</summary>
 [Guid("A7C3E1F2-8B4D-4E90-9C1A-2D3E4F506172")]
+[CommandStyle(Style.Hidden)]
 public class OooTraceCommand : Command
 {
     public override string EnglishName => "OooTrace";
@@ -29,7 +30,7 @@ public class OooTraceCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("OOO: run OooConnect first.");
+            OooLog.Line("OOO: Connect (dc) first.");
             return Result.Nothing;
         }
 

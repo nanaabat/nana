@@ -228,7 +228,8 @@ internal static class EchoHotkeys
         if (string.Equals(b, "DoodConnect", StringComparison.OrdinalIgnoreCase)
             && (string.Equals(a, "OooConnect", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(a, "dc", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a, "OC", StringComparison.OrdinalIgnoreCase)))
+                || string.Equals(a, "OC", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "Connect", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (string.Equals(b, "Ooo", StringComparison.OrdinalIgnoreCase))
             return true;

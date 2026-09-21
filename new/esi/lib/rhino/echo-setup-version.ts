@@ -1,4 +1,5 @@
-/** Bump when EchoSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.28: EchoSetup→DoodSetup; user-facing Connect (dc); powered by ooo only. */
 /** 1.8.27: Fix stale zip marker false-negative (v1.0.0); dedicated [[[OOO_RHP:x.y.z]]] stamp for Assert/du. */
 /** 1.8.26: SoftNative Connect-bubble edges (full pill, no hard 1px stroke on chips; soft field hairline). */
 /** 1.8.25: Yes escalates to Environment.Exit; finish-update detaches via cmd start + waits for all Rhino processes. */
@@ -33,24 +34,24 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.27";
+export const ECHO_SETUP_VERSION = "1.8.28";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.27";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.28";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
-/** e.g. EchoSetup-v1.4.0-rh8.cmd (Windows) */
+/** e.g. DoodSetup-v1.8.28-rh8.cmd (Windows) */
 export function echoSetupFilename(rhinoVersion: "7" | "8"): string {
-  return `EchoSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}.cmd`;
+  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}.cmd`;
 }
 
-/** e.g. EchoSetup-v1.7.1-rh8.command (macOS Rhino 8 only) */
+/** e.g. DoodSetup-v1.8.28-rh8.command (macOS Rhino 8 only) */
 export function echoSetupFilenameMac(): string {
-  return `EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`;
+  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh8.command`;
 }
 
 export function echoSetupVersionPayload() {

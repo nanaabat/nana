@@ -25,7 +25,7 @@ public class OooSelectHostModelCommand : Command
         if (models.Count == 0)
         {
             OooLog.Line(
-                "Dood: no models yet. Run OooConnect so Esi can load entitlements.");
+                "Dood: no models yet. Connect (dc) so Esi can load entitlements.");
             return Result.Nothing;
         }
 

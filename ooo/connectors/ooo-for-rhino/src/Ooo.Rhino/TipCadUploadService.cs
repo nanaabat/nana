@@ -67,8 +67,8 @@ internal static class TipCadUploadService
 
         if (string.IsNullOrWhiteSpace(session.ProjectId))
         {
-            WriteLine("OOO: tip CAD skipped - no vault id on session (OooConnect first).");
-            SealChroniclePackage.ReportTipFailed("no vault id (OooConnect first)", recordId);
+            WriteLine("OOO: tip CAD skipped - no vault id on session (Connect first (dc)).");
+            SealChroniclePackage.ReportTipFailed("no vault id (Connect first (dc))", recordId);
             return;
         }
 
@@ -77,7 +77,7 @@ internal static class TipCadUploadService
             doc?.Path,
             session.ConnectedDocumentPath);
 
-        // Dual-laptop: tip .3dm must carry embedded vault_id so Download → OooConnect rejoins.
+        // Dual-laptop: tip .3dm must carry embedded vault_id so Download → Connect (dc) rejoins.
         if (doc is not null)
             StampVaultIdentity(doc, session);
 
@@ -467,8 +467,8 @@ internal static class TipCadUploadService
         {
             WriteLine(
                 "OOO: tip CAD skipped - vault not linked to Esi yet. "
-                + "Run OooConnect, then Save or Seal again.");
-            SealChroniclePackage.ReportTipFailed("vault not linked (OooConnect)", record);
+                + "Connect (dc), then Save or Seal again.");
+            SealChroniclePackage.ReportTipFailed("vault not linked (dc)", record);
             return;
         }
 

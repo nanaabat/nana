@@ -1,11 +1,11 @@
-# One-shot: alias tryesi.com once esi-main serves EchoSetup 1.8.27.
-name: One-shot alias tryesi 1.8.27
+# One-shot: alias tryesi.com once esi-main serves EchoSetup/DoodSetup 1.8.28.
+name: One-shot alias tryesi 1.8.28
 
 on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/oneshot-tryesi-1827.yml"
+      - ".github/workflows/oneshot-tryesi-1828.yml"
 
 concurrency:
   group: esi-attach-stage-domains
@@ -13,12 +13,12 @@ concurrency:
 
 jobs:
   attach:
-    name: Alias tryesi.com to 1.8.27
+    name: Alias tryesi.com to 1.8.28
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Wait for 1.8.27 on esi-main, then alias tryesi
+      - name: Wait for 1.8.28 on esi-main, then alias tryesi
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -55,16 +55,16 @@ jobs:
           READY=0
           for i in $(seq 1 48); do
             CODE=$(curl -sS -o /tmp/ver.json -w "%{http_code}" -L "https://esi-main.vercel.app/api/rhino/setup/version" || true)
-            if [ "$CODE" = "200" ] && grep -q '"1.8.27"' /tmp/ver.json; then
+            if [ "$CODE" = "200" ] && grep -q '"1.8.28"' /tmp/ver.json; then
               echo "esi-main ready: $(cat /tmp/ver.json)"
               READY=1
               break
             fi
-            echo "waiting for esi-main 1.8.27 ($i/48) HTTP ${CODE}"
+            echo "waiting for esi-main 1.8.28 ($i/48) HTTP ${CODE}"
             sleep 10
           done
           if [ "$READY" != "1" ]; then
-            echo "::error::Timed out waiting for EchoSetup 1.8.27 on esi-main.vercel.app"
+            echo "::error::Timed out waiting for DoodSetup 1.8.28 on esi-main.vercel.app"
             exit 1
           fi
 
@@ -78,7 +78,7 @@ jobs:
 
           VER=$(curl -fsSL "https://tryesi.com/api/rhino/setup/version")
           echo "tryesi probe: ${VER}"
-          echo "$VER" | grep -q '"1.8.27"' || {
-            echo "::error::tryesi.com did not serve 1.8.27 after alias"
+          echo "$VER" | grep -q '"1.8.28"' || {
+            echo "::error::tryesi.com did not serve 1.8.28 after alias"
             exit 1
           }

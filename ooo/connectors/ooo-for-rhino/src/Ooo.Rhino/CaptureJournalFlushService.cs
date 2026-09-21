@@ -143,7 +143,7 @@ internal static class CaptureJournalFlushService
                 if (OfflineGapGuards.IsOrphanFlushPaused(vaultId))
                     continue;
 
-                // Soft-paused vaults stay journal-only until Retry sync / OooConnect.
+                // Soft-paused vaults stay journal-only until Retry sync / Connect (dc).
                 if (DocumentSession.ConnectedSessions().Any(s =>
                         string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal)
                         && s.AccessPaused))

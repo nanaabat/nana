@@ -8,7 +8,7 @@ using Rhino;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Live host-model sync without OooConnect: watch ~/.esi/host-model.json (Desk)
+/// Live host-model sync without Connect: watch ~/.esi/host-model.json (Desk)
 /// and soft-poll Esi session so Web account switches land in Rhino UI/gates.
 /// </summary>
 public static class HostModelLiveSyncService

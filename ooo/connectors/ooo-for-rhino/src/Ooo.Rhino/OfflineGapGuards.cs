@@ -105,7 +105,7 @@ internal static class OfflineGapGuards
         var msg =
             "OOO: this .3dm looks cloud-synced (OneDrive/Dropbox/Google Drive). "
             + "File sync is not OOO memory sync - teammates will not get History from the cloud file alone. "
-            + "Use OooConnect + Core/Esi sync.";
+            + "Use Connect (dc) + Core/Esi sync.";
         OooLog.Line(msg);
         EsiPlatformClient.EmitFireAndForget("offline.cloud_path_warn", new Dictionary<string, object>
         {
@@ -140,7 +140,7 @@ internal static class OfflineGapGuards
 
         OooLog.Line(
             "OOO: this Windows profile has no local OOO cache. "
-            + "History comes from Core/Esi after OooConnect (expected on a new laptop/user).");
+            + "History comes from Core/Esi after Connect (dc) (expected on a new laptop/user).");
         EsiPlatformClient.EmitFireAndForget("offline.appdata_fresh_profile", new Dictionary<string, object>
         {
             ["vault_id"] = session.ProjectId ?? "",
@@ -191,7 +191,7 @@ internal static class OfflineGapGuards
             DocumentSession.PauseAllAccess("access revoked");
             OooLog.Line(
                 "OOO: vault access revoked or forbidden. Capture paused. "
-                + "Re-run Dood / check invite, then OooConnect.");
+                + "Re-run Dood / check invite, then Connect (dc).");
             EsiPlatformClient.EmitFireAndForget("offline.access_revoked", new Dictionary<string, object>
             {
                 ["vault_id"] = vaultId,
@@ -255,7 +255,7 @@ internal static class OfflineGapGuards
             Interlocked.Exchange(ref _authStuckWarnedUtcTicks, stuckNow);
             Interlocked.Exchange(ref _authStuckWarned, 1);
             OooLog.Line(
-                "OOO: queue cannot flush - auth expired. Run OooConnect (or Retry sync), "
+                "OOO: queue cannot flush - auth expired. Connect (dc) (or Retry sync), "
                 + "or re-run Dood from Esi -> /dood if that fails.");
         }
         EsiPlatformClient.EmitFireAndForget("offline.auth_stuck", new Dictionary<string, object>
@@ -309,7 +309,7 @@ internal static class OfflineGapGuards
         {
             OooLog.Line(
                 "OOO: could not write offline queue (disk full or AppData cleaned?). "
-                + "Free space under %LOCALAPPDATA%\\Ooo or recover History from Core via OooConnect.");
+                + "Free space under %LOCALAPPDATA%\\Ooo or recover History from Core via Connect (dc).");
             EsiPlatformClient.EmitFireAndForget("offline.disk_full", new Dictionary<string, object>
             {
                 ["error"] = Truncate(CaptureJournal.LastDiskError, 120),

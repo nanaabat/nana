@@ -81,7 +81,7 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
         <div className="esi-studio-chronicle__empty">
           <p className="esi-studio-chronicle__empty-title">No commits yet</p>
           <p className="esi-studio-chronicle__empty-copy">
-            Create a vault, OooConnect in Rhino, and bind a sheet. History appears here automatically.
+            Create a vault, Connect (dc) in Rhino, and bind a sheet. History appears here automatically.
             Use web upload only if the work never had OOO History.
           </p>
           {projects.length > 0 ? (

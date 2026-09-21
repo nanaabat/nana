@@ -329,7 +329,7 @@ internal static class DoodUpdateService
             {
                 Ok = false,
                 Message =
-                    "Esi is not linked on this PC. Open tryesi.com/dood, Download EchoSetup "
+                    "Esi is not linked on this PC. Open tryesi.com/dood, Download DoodSetup "
                     + "while Rhino is closed, then reopen and run du.",
             };
         }
@@ -351,7 +351,7 @@ internal static class DoodUpdateService
                 Ok = false,
                 Message =
                     "Vault Connected, but Esi login is missing for download. "
-                    + "File → Exit Rhino, open tryesi.com/dood → Download (EchoSetup), "
+                    + "File → Exit Rhino, open tryesi.com/dood → Download (DoodSetup), "
                     + "then reopen — or sign in at /dood in the browser and Connect again.",
             };
         }

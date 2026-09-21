@@ -9,6 +9,7 @@ namespace Ooo.Rhino;
 /// Phase A marks intent in Core; geometry bake ships Phase B.
 /// </summary>
 [Guid("D0F6B4C5-1E70-4123-CF4D-5061728394A5")]
+[CommandStyle(Style.Hidden)]
 public class OooTraceCarryCommand : Command
 {
     public override string EnglishName => "OooTraceCarry";
@@ -31,7 +32,7 @@ public class OooTraceCarryCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("OOO: run OooConnect first.");
+            OooLog.Line("OOO: Connect (dc) first.");
             return Result.Nothing;
         }
 

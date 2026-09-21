@@ -25,7 +25,7 @@ internal static class VaultReachability
         IsVaultMissing = false;
     }
 
-    /// <summary>Call after OooConnect so EndCommand never needs a vault probe RTT.</summary>
+    /// <summary>Call after Connect (dc) so EndCommand never needs a vault probe RTT.</summary>
     public static void MarkReachableOk(string projectId)
     {
         if (string.IsNullOrEmpty(projectId)) return;
@@ -85,7 +85,7 @@ internal static class VaultReachability
         {
             PauseVault(
                 "sync paused (Core auth)",
-                "OOO: Core rejected auth for this vault. Re-run Dood from Esi -> /dood, then OooConnect.");
+                "OOO: Core rejected auth for this vault. Re-run Dood from Esi -> /dood, then Connect (dc).");
             return false;
         }
 
@@ -113,7 +113,7 @@ internal static class VaultReachability
             "vault missing on Core",
             $"OOO: vault '{projectId}' not found on {endpoint}. "
             + "Core sync paused (local History + Seal still work). Confirm this PC uses the same Core "
-            + "(tryesi.com -> ooo-esi-main, staging -> ooo-esi-test), run OooConnect, "
+            + "(tryesi.com -> ooo-esi-main, staging -> ooo-esi-test), Connect (dc), "
             + "or set OOO_ALLOW_EMPTY_RECREATE=1 once if Core disk was intentionally wiped.");
         return false;
     }
@@ -185,7 +185,7 @@ internal static class VaultReachability
         PauseVault(
             "vault missing on Core",
             $"OOO: vault '{missingId}' not found on {endpoint}. "
-            + "Core sync paused (local capture + Seal still work). Run OooConnect "
+            + "Core sync paused (local capture + Seal still work). Connect (dc) "
             + "(or set OOO_ALLOW_EMPTY_RECREATE=1 after a Core wipe).");
     }
 

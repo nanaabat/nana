@@ -110,18 +110,18 @@ export function RhinoConnectWizard({ session }: Props) {
     <Card className="flex max-w-xl flex-col gap-4 p-6">
       <div>
         <h2 className="text-lg font-semibold">
-          {isMac ? "Install Echo on this Mac" : "Install Echo on this PC"}
+          {isMac ? "Install Dood on this Mac" : "Install Dood on this PC"}
         </h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
           {isMac
-            ? "One download, one double-click. Echo authorizes this Mac, installs the Rhino 8 plugin, and connects to Esi cloud so your timeline syncs across computers."
-            : "One download, one double-click. Echo authorizes this PC, installs into Rhino, and connects to Esi cloud so your timeline syncs across computers."}
+            ? "One download, one double-click. DoodSetup authorizes this Mac, installs the Rhino 8 plugin, and connects to Esi cloud so your timeline syncs across computers."
+            : "One download, one double-click. DoodSetup authorizes this PC, installs into Rhino, and connects to Esi cloud so your timeline syncs across computers."}
         </p>
       </div>
 
       <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
         Setup version:{" "}
-        <code className="text-[var(--esi-text)]">EchoSetup v{displayVersion}</code>
+        <code className="text-[var(--esi-text)]">DoodSetup v{displayVersion}</code>
         {isMac ? (
           <span className="text-[var(--esi-text-muted)]"> · macOS · Rhino 8</span>
         ) : null}
@@ -163,8 +163,9 @@ export function RhinoConnectWizard({ session }: Props) {
       )}
 
       <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
-        {loading ? "Preparing…" : `Download EchoSetup v${displayVersion}`}
+        {loading ? "Preparing…" : `Download DoodSetup v${displayVersion}`}
       </Button>
+      <p className="text-xs text-[var(--esi-text-muted)] m-0">powered by ooo</p>
       <p className="text-xs text-[var(--esi-text-muted)]">
         Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>
         {isMac ? " (never a Windows .cmd on Mac)" : null}
@@ -199,8 +200,9 @@ export function RhinoConnectWizard({ session }: Props) {
                 Wait until it says <strong>Done</strong>, then restart Rhino 8
               </li>
               <li>
-                In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
-                <code className="text-xs">OooConnect</code>
+                In Rhino: open a saved <code className="text-xs">.3dm</code> →{" "}
+                <code className="text-xs">Connect</code> or type{" "}
+                <code className="text-xs">dc</code>
               </li>
             </ol>
           ) : (
@@ -233,8 +235,9 @@ export function RhinoConnectWizard({ session }: Props) {
                 closes
               </li>
               <li>
-                In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
-                <code className="text-xs">OooConnect</code>
+                In Rhino: open a saved <code className="text-xs">.3dm</code> →{" "}
+                <code className="text-xs">Connect</code> or type{" "}
+                <code className="text-xs">dc</code>
               </li>
             </ol>
           )}

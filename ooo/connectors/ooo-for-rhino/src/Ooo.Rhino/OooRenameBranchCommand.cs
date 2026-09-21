@@ -7,6 +7,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Rename the active timeline branch (creative display name in the History panel).</summary>
 [Guid("A4B5C6D7-E8F9-4012-A3B4-C5D6E7F8091A")]
+[CommandStyle(Style.Hidden)]
 public class OooRenameBranchCommand : Command
 {
     public override string EnglishName => "OooRenameBranch";
@@ -23,7 +24,7 @@ public class OooRenameBranchCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("Run OooConnect first.");
+            OooLog.Line("Connect (dc) first.");
             return Result.Nothing;
         }
 

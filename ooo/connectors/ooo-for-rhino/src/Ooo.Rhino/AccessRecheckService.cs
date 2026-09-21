@@ -113,8 +113,8 @@ public static class AccessRecheckService
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
                     var line = EsiPlatformClient.HasDeviceLease
-                        ? "OOO: sync paused (subscription or Core). Local History still works. Retry OooConnect."
-                        : "Dood: sync paused. Sign in at Esi -> /dood once to write this PC's parking permit, then OooConnect.";
+                        ? "OOO: sync paused (subscription or Core). Local History still works. Retry Connect (dc)."
+                        : "Dood: sync paused. Sign in at Esi -> /dood once to write this PC's parking permit, then Connect (dc).";
                     OooLog.Info(line);
                     OooLog.Debug($"OOO: auth detail - {gate.Message}");
                     HistoryPanelHost.RefreshAll();

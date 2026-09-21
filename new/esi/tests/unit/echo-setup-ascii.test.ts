@@ -36,7 +36,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("dood-stage-");
     expect(ps1).toContain("Install-OooRhinoIfDetected");
     expect(ps1).toContain("RhinoPluginMarkerVersion");
-    expect(ECHO_SETUP_VERSION).toBe("1.8.27");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.28");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
     expect(ps1).not.toContain("OOO_MVP1B=1");
@@ -51,6 +51,9 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(cmd).toMatch(/[A-Za-z0-9+/=]{80,}\s*$/);
     expect(cmd).toMatch(ASCII_ONLY);
     expect(cmd).not.toMatch(/Ooo Echo \(/);
+    expect(cmd).toContain("Connect (dc)");
+    expect(cmd).toContain("powered by ooo");
+    expect(cmd).not.toContain("OooConnect");
     const failBlock = cmd.slice(cmd.indexOf("if errorlevel 1"), cmd.indexOf("Success!"));
     expect(failBlock).not.toMatch(/drag was unexpected/);
     expect(failBlock.split("\n").some((line) => /^\s+echo\s+.*\(/.test(line))).toBe(false);
@@ -75,15 +78,18 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(sh).toContain("dood-setup.json");
     expect(sh).toContain("Gatekeeper");
     expect(sh).toContain("xattr");
+    expect(sh).toContain("Connect (dc)");
+    expect(sh).toContain("powered by ooo");
+    expect(sh).not.toContain("OooConnect");
     expect(sh).not.toContain("—");
   });
 });
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.8.27");
-    expect(echoSetupFilename("8")).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
-    expect(echoSetupFilenameMac()).toBe(`EchoSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
+    expect(ECHO_SETUP_VERSION).toBe("1.8.28");
+    expect(echoSetupFilename("8")).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
+    expect(echoSetupFilenameMac()).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
     expect(payload.filenames.rhino8Mac).toBe(echoSetupFilenameMac());
     expect(payload.download_urls.rhino8Mac).toContain("platform=mac");

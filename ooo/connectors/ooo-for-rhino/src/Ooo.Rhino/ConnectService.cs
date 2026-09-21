@@ -101,7 +101,7 @@ public static class ConnectService
             {
                 OooLog.Line(
                     "OOO: Core did not answer within 45s. "
-                    + "Check Echo cloud URL in Dood, then retry OooConnect.");
+                    + "Check Echo cloud URL in Dood, then retry Connect (dc).");
             }
             return Result.Failure;
         }
@@ -467,7 +467,7 @@ public static class ConnectService
                 {
                     throw new InvalidOperationException(
                         "OOO Core token did not refresh after linking this vault. "
-                        + "Retry OooConnect once. If it persists, re-download Dood from /dood.");
+                        + "Retry Connect (dc) once. If it persists, re-download Dood from /dood.");
                 }
             }
 
@@ -483,7 +483,7 @@ public static class ConnectService
                 : session.TimelineId;
 
             // Dual-laptop / Core wipe: if Esi still has this vault linked (Chronicle + tip CAD),
-            // recreate the same Core shell so OooConnect / recover can rejoin History.
+            // recreate the same Core shell so Connect (dc) / recover can rejoin History.
             var esiLinkedForVault = useHostedEsi
                 && (!string.IsNullOrWhiteSpace(session.EsiProjectId)
                     || !string.IsNullOrWhiteSpace(
@@ -735,7 +735,7 @@ public static class ConnectService
                 }
                 else if (!quiet)
                 {
-                    OooLog.Info("OOO: vault link missing. Re-download Dood, then OooConnect.");
+                    OooLog.Info("OOO: vault link missing. Re-download Dood, then Connect (dc).");
                 }
             }
 
@@ -755,7 +755,7 @@ public static class ConnectService
                         ?? "Esi";
                     OooLog.Info(
                         "OOO: this PC is on the same Chronicle vault. Seal / Save here syncs History "
-                        + $"to {hostLabel} and other machines that OooConnect the same vault.");
+                        + $"to {hostLabel} and other machines that Connect (dc) the same vault.");
                 }
                 OooLog.Debug(
                     $"OOO connected detail: {projectId} head={history.TimelineHead}"
@@ -842,7 +842,7 @@ public static class ConnectService
                     OooLog.Line($"OOO connect failed: {ex.Message}");
                     OooLog.Line(
                         $"OOO: still on vault {BranchService.ShortVaultId(priorProjectId)} "
-                        + "(switch cancelled). Pick another vault or run OooConnect.");
+                        + "(switch cancelled). Pick another vault or Connect (dc).");
                 }
             }
             else

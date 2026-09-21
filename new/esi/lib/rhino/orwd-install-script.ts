@@ -183,7 +183,8 @@ $legacyPath = Join-Path $esiDir "forward-setup.json"
 if (Test-Path $legacyPath) { Remove-Item -LiteralPath $legacyPath -Force -ErrorAction SilentlyContinue }
 
 Write-Host ""
-Write-Host "  ORWD enabled. Open Rhino, OooConnect, pick an OOO model, then New explore." -ForegroundColor Green
+Write-Host "  ORWD enabled. Open Rhino, Connect (dc), pick an OOO model, then New explore." -ForegroundColor Green
+Write-Host "  powered by ooo" -ForegroundColor DarkGray
 Write-Host ""
 `;
 }

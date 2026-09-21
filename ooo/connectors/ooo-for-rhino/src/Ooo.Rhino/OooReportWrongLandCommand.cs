@@ -8,6 +8,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Report a wrong Land result — paid beta trust metric (1F).</summary>
 [Guid("A1B2C3D4-E5F6-7890-ABCD-EF1234567890")]
+[CommandStyle(Style.Hidden)]
 public class OooReportWrongLandCommand : Command
 {
     public override string EnglishName => "OooReportWrongLand";
@@ -17,7 +18,7 @@ public class OooReportWrongLandCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("Run OooConnect first.");
+            OooLog.Line("Connect (dc) first.");
             return Result.Nothing;
         }
 
