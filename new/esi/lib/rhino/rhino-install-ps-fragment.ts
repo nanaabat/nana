@@ -53,6 +53,22 @@ function Wait-EchoFileWritable([string]$Path, [int]$TimeoutSec = 20) {
   return $false
 }
 
+function Find-EchoUtf16Ascii([byte[]]$Haystack, [string]$Ascii, [int]$StartByte = 0) {
+  if ($null -eq $Haystack -or [string]::IsNullOrEmpty($Ascii)) { return -1 }
+  $needle = [Text.Encoding]::Unicode.GetBytes($Ascii)
+  if ($needle.Length -eq 0 -or $Haystack.Length -lt $needle.Length) { return -1 }
+  $start = [Math]::Max(0, $StartByte)
+  $limit = $Haystack.Length - $needle.Length
+  for ($i = $start; $i -le $limit; $i++) {
+    $ok = $true
+    for ($j = 0; $j -lt $needle.Length; $j++) {
+      if ($Haystack[$i + $j] -ne $needle[$j]) { $ok = $false; break }
+    }
+    if ($ok) { return $i }
+  }
+  return -1
+}
+
 function Test-EchoRhpContainsVersion([string]$RhpPath, [string]$Expected) {
   if (-not (Test-Path -LiteralPath $RhpPath)) { return $false }
   if ([string]::IsNullOrWhiteSpace($Expected)) { return $false }
@@ -60,18 +76,10 @@ function Test-EchoRhpContainsVersion([string]$RhpPath, [string]$Expected) {
     $bytes = [IO.File]::ReadAllBytes($RhpPath)
     foreach ($needleText in @(
       ("[[[OOO_RHP:" + $Expected + "]]]"),
+      ("Dood v" + $Expected),
       $Expected
     )) {
-      $needle = [Text.Encoding]::Unicode.GetBytes($needleText)
-      if ($needle.Length -eq 0 -or $bytes.Length -lt $needle.Length) { continue }
-      $limit = $bytes.Length - $needle.Length
-      for ($i = 0; $i -le $limit; $i++) {
-        $ok = $true
-        for ($j = 0; $j -lt $needle.Length; $j++) {
-          if ($bytes[$i + $j] -ne $needle[$j]) { $ok = $false; break }
-        }
-        if ($ok) { return $true }
-      }
+      if ((Find-EchoUtf16Ascii $bytes $needleText) -ge 0) { return $true }
     }
   } catch {}
   return $false
@@ -98,7 +106,43 @@ function Get-EchoRhpMaxVersion([string]$RhpPath) {
   try {
     $bytes = [IO.File]::ReadAllBytes($RhpPath)
     $best = $null
-    # PE string heaps are often odd-aligned; decode both alignments.
+
+    # Fast path: raw UTF-16LE [[[OOO_RHP:x.y.z]]] (same as du / server scan).
+    # Avoid decoding the whole PE as Unicode + broad regex - that can throw/OOM on Windows.
+    $from = 0
+    while ($from -le ($bytes.Length - 22)) {
+      $stamp = Find-EchoUtf16Ascii $bytes "[[[OOO_RHP:" $from
+      if ($stamp -lt 0) { break }
+      $end = Find-EchoUtf16Ascii $bytes "]]]" $stamp
+      if ($end -gt $stamp) {
+        $slice = [Text.Encoding]::Unicode.GetString($bytes, $stamp, ($end - $stamp))
+        $m = [regex]::Match($slice, 'OOO_RHP:(\d+\.\d+\.\d+)')
+        if ($m.Success) {
+          $v = $m.Groups[1].Value
+          if ($v -ne '1.0.0' -and (-not $best -or (Compare-EchoSemver $v $best) -gt 0)) { $best = $v }
+        }
+      }
+      $from = $stamp + 2
+    }
+
+    # Dood v1.x.y boot banner
+    $from = 0
+    while ($from -le ($bytes.Length - 14)) {
+      $dv = Find-EchoUtf16Ascii $bytes "Dood v" $from
+      if ($dv -lt 0) { break }
+      $tailLen = [Math]::Min(24, $bytes.Length - $dv)
+      $tail = [Text.Encoding]::Unicode.GetString($bytes, $dv, $tailLen)
+      $m = [regex]::Match($tail, 'Dood v(1\.\d+\.\d+)')
+      if ($m.Success) {
+        $v = $m.Groups[1].Value
+        if ($v -ne '1.0.0' -and (-not $best -or (Compare-EchoSemver $v $best) -gt 0)) { $best = $v }
+      }
+      $from = $dv + 2
+    }
+
+    if ($best) { return $best }
+
+    # Last resort: odd/even align decode for Dood / OOO_RHP only (no broad 1.x.y sweep).
     foreach ($align in @(0, 1)) {
       if ($bytes.Length -le $align) { continue }
       $len = $bytes.Length - $align
@@ -107,7 +151,7 @@ function Get-EchoRhpMaxVersion([string]$RhpPath) {
       $slice = New-Object byte[] $len
       [Array]::Copy($bytes, $align, $slice, 0, $len)
       $text = [Text.Encoding]::Unicode.GetString($slice)
-      foreach ($pattern in @('Dood v(1\.\d+\.\d+)', '\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]', '(1\.\d+\.\d+)')) {
+      foreach ($pattern in @('Dood v(1\.\d+\.\d+)', '\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]')) {
         foreach ($m in [regex]::Matches($text, $pattern)) {
           $v = $m.Groups[1].Value
           if ($v -eq '1.0.0') { continue }
@@ -123,16 +167,22 @@ function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
   if ([string]::IsNullOrWhiteSpace($Expected)) { return $true }
   $marker = $RhinoPluginMarkerVersion
   if ([string]::IsNullOrWhiteSpace($marker)) { $marker = $Expected }
+  # Read stamp first (raw scan), then exact needles.
+  $found = Get-EchoRhpMaxVersion $RhpPath
+  if ($found) {
+    if ((Compare-EchoSemver $found $marker) -ge 0) { return $true }
+    if ((Compare-EchoSemver $found $Expected) -ge 0) { return $true }
+  }
   foreach ($needle in @($marker, $Expected)) {
     if (Test-EchoRhpContainsVersion $RhpPath $needle) { return $true }
   }
-  $found = Get-EchoRhpMaxVersion $RhpPath
-  if ($found -and (Compare-EchoSemver $found $Expected) -ge 0) { return $true }
   Write-Host "  Plugin version mismatch. Re-download Dood from $AppUrl${hub}." -ForegroundColor Red
   if ($found) {
     Write-Host "  (downloaded plugin v$found, DoodSetup wants v$Expected)" -ForegroundColor DarkYellow
   } else {
-    Write-Host "  (could not read a version stamp inside Ooo.Rhino.rhp)" -ForegroundColor DarkYellow
+    $size = 0
+    try { if (Test-Path -LiteralPath $RhpPath) { $size = (Get-Item -LiteralPath $RhpPath).Length } } catch {}
+    Write-Host "  (could not read a version stamp inside Ooo.Rhino.rhp, size=$size)" -ForegroundColor DarkYellow
   }
   return $false
 }

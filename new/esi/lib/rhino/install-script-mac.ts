@@ -1,7 +1,10 @@
 /** One-click Echo setup for Rhino 8 on macOS (authorize + install net8.0 plugin). */
 
 import { buildEchoProfilePersistBashFragment } from "@/lib/echo/echo-host-profiles";
-import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
+import {
+  ECHO_SETUP_VERSION,
+  RHINO_PLUGIN_MARKER_VERSION,
+} from "@/lib/rhino/echo-setup-version";
 
 const ECHO_PLUGIN_GUID = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b";
 
@@ -27,6 +30,7 @@ export function buildEchoSetupCommand(
 # Dood - Esi (auto-install for Rhino 8 on macOS)
 set -euo pipefail
 EchoSetupVersion='${ECHO_SETUP_VERSION}'
+RhinoPluginMarkerVersion='${RHINO_PLUGIN_MARKER_VERSION}'
 APP_URL='${safeUrl}'
 TOKEN='${safeToken}'
 REFRESH_TOKEN='${safeRefresh}'
@@ -215,15 +219,32 @@ if [ -d "\$LegacyInstallDir" ] && [ "\$LegacyInstallDir" != "\$InstallDir" ]; th
   rm -rf "\$LegacyInstallDir"
 fi
 
-# Fail loudly if the downloaded .rhp is not this DoodSetup version (stale zip / lock skip).
+# Fail loudly if the downloaded .rhp is below this DoodSetup marker (stale zip).
 if command -v python3 >/dev/null 2>&1; then
-  if ! python3 - "\$InstallDir/Ooo.Rhino.rhp" "\$EchoSetupVersion" <<'PY'
-import pathlib, sys
-path, expected = sys.argv[1], sys.argv[2]
+  if ! python3 - "\$InstallDir/Ooo.Rhino.rhp" "\$RhinoPluginMarkerVersion" "\$EchoSetupVersion" <<'PY'
+import pathlib, re, sys
+path, marker, expected = sys.argv[1], sys.argv[2], sys.argv[3]
 b = pathlib.Path(path).read_bytes()
-needle = expected.encode("utf-16le")
-if needle not in b:
-    raise SystemExit(1)
+# Prefer [[[OOO_RHP:x.y.z]]] / Dood v; accept marker or setup version.
+needles = [
+    f"[[[OOO_RHP:{marker}]]]".encode("utf-16le"),
+    f"[[[OOO_RHP:{expected}]]]".encode("utf-16le"),
+    f"Dood v{marker}".encode("utf-16le"),
+    f"Dood v{expected}".encode("utf-16le"),
+    marker.encode("utf-16le"),
+]
+if any(n in b for n in needles if n):
+    raise SystemExit(0)
+# Raw prefix parse (odd/even align not required for contiguous stamp).
+prefix = "[[[OOO_RHP:".encode("utf-16le")
+i = b.find(prefix)
+while i >= 0:
+    chunk = b[i:i+64].decode("utf-16le", errors="ignore")
+    m = re.match(r"\[\[\[OOO_RHP:(\d+\.\d+\.\d+)\]\]\]", chunk)
+    if m and m.group(1) != "1.0.0":
+        raise SystemExit(0)
+    i = b.find(prefix, i + 2)
+raise SystemExit(1)
 PY
   then
     echo "  Installed plugin version mismatch."

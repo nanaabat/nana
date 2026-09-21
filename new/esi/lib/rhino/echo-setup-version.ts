@@ -1,4 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.37: DoodSetup Assert reads [[[OOO_RHP]]] via raw UTF-16 (no PE-wide regex); refuse unstamped zip. */
+/** redeploy: ship Assert fix + stamped 1.8.36 bundle to tryesi (mismatch "could not read stamp"). */
 /** 1.8.36: Loud Esi vault URL on Connect; Time Machine shows newly linked vaults; Seal sync failure on command line. */
 /** redeploy: include rhino-beta 1.8.36 stamped zips (bot sync alone does not trigger esi-main). */
 /** 1.8.35: Connect may mint a new vault even when Esi already has vaults; pick dropdown to join old. */
@@ -46,11 +48,12 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.36";
+export const ECHO_SETUP_VERSION = "1.8.37";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
+ * Setup 1.8.37 keeps marker 1.8.36 — Assert accepts found >= marker.
  */
 export const RHINO_PLUGIN_MARKER_VERSION = "1.8.36";
 
