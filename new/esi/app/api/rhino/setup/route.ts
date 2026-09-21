@@ -160,7 +160,7 @@ export async function GET(request: Request) {
           status: 200,
           headers: {
             "Content-Type": "text/plain; charset=utf-8",
-            "Content-Disposition": 'attachment; filename="EchoSetup.command"',
+            "Content-Disposition": 'attachment; filename="DoodSetup.command"',
             "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
             "X-Echo-Setup-Platform": "mac",
           },
@@ -170,7 +170,7 @@ export async function GET(request: Request) {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="EchoSetup.ps1"',
+          "Content-Disposition": 'attachment; filename="DoodSetup.ps1"',
         },
       });
     }

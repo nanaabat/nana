@@ -120,7 +120,7 @@ internal static class ViewportIdleService
             || !string.Equals(activeSession.ProjectId, last.VaultId, StringComparison.Ordinal))
         {
             OooLog.Debug(
-                "OOO: viewport still skipped - sheet not connected (OooConnect), then Seal again.");
+                "OOO: viewport still skipped - sheet not connected (dc), then Seal again.");
             foreach (var pending in batch)
                 SealChroniclePackage.ReportStillFailed("sheet not connected", pending.RecordId);
             return;

@@ -6,6 +6,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Echo: exit explore and show main latest (does not merge; use Zip / Merge ↑).</summary>
 [Guid("B2C3D4E5-F6A7-4890-B123-456789ABCDEF")]
+[CommandStyle(Style.Hidden)]
 public class OooReturnToMainCommand : Command
 {
     public override string EnglishName => "OooReturnToMain";

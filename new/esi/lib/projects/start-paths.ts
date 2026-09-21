@@ -95,7 +95,7 @@ export function rhinoConnectRequiresSavedDocument(docPath: string | null | undef
 } {
   const p = String(docPath || "").trim();
   if (!p || /^untitled/i.test(p)) {
-    return { ok: false, message: "Save the .3dm before OooConnect. An unsaved canvas is not a sheet." };
+    return { ok: false, message: "Save the .3dm before Connect (dc). An unsaved canvas is not a sheet." };
   }
   return { ok: true };
 }

@@ -35,7 +35,7 @@ internal static class CrashRecoveryService
             + $"  {candidate.RecordCount} record(s), last active {candidate.UpdatedAt}\n"
             + $"  vault {BranchService.ShortVaultId(candidate.ProjectId)}\n\n"
             + "Recover this timeline into the current document?\n"
-            + "(Choose No to start a new vault - you can still run OooRecover later.)";
+            + "(Choose No to start a new vault - you can still run Recover later.)";
 
         var answer = Dialogs.ShowMessage(
             message,
@@ -50,8 +50,8 @@ internal static class CrashRecoveryService
         if (connect != Result.Success)
         {
             OooLog.Line(
-                "OOO: recovery connect failed. Stay signed in (Dood), run OooConnect or OooVaults "
-                + "to rejoin the Chronicle vault on this PC, or try OooRecover for other sessions.");
+                "OOO: recovery connect failed. Stay signed in (Dood), Connect (dc) or Vaults "
+                + "to rejoin the Chronicle vault on this PC, or try Recover for other sessions.");
             return;
         }
 
@@ -64,7 +64,7 @@ internal static class CrashRecoveryService
         if (string.IsNullOrEmpty(target))
         {
             OooLog.Line(
-                "OOO: session found but no geometry-backed recover head on this machine — try OooRecover.");
+                "OOO: session found but no geometry-backed recover head on this machine — try Recover.");
             return;
         }
 
@@ -74,7 +74,7 @@ internal static class CrashRecoveryService
         if (!land.Ok)
         {
             OooLog.Line($"OOO: connected to recovered vault, but land failed — {land.Error}");
-            OooLog.Line("OOO: open OOO History and pick a row → Land here, or run OooLand.");
+            OooLog.Line("OOO: open Dood History and pick a row → Land here, or type Land.");
             return;
         }
 

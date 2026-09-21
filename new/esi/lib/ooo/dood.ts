@@ -36,5 +36,5 @@ export function doodDownloadUrl(hosts: "all" | string): string | null {
 }
 
 export function doodFallbackFilename(hosts: "all" | string): string {
-  return hosts === "all" ? "Dood-all.cmd" : `Dood-${hosts}.cmd`;
+  return hosts === "all" ? "DoodSetup-all.cmd" : `DoodSetup-${hosts}.cmd`;
 }

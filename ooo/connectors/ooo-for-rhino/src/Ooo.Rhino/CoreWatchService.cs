@@ -119,7 +119,7 @@ public static class CoreWatchService
                     });
                 }
 
-                // Refresh Core bearer so capture resumes without OooConnect.
+                // Refresh Core bearer so capture resumes without Connect (dc).
                 if (EsiPlatformClient.IsConfigured && !plugin.LocalDevOverrideActive)
                 {
                     try

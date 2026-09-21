@@ -13,6 +13,7 @@ namespace Ooo.Rhino;
 /// currently previewed record. Use when a color (e.g. sudden green) appears before any Appearance row.
 /// </summary>
 [Guid("E7A3B2C1-4D5E-6F70-8192-A3B4C5D6E7F8")]
+[CommandStyle(Style.Hidden)]
 public class OooTraceAppearanceCommand : Command
 {
     public override string EnglishName => "OooTraceAppearance";
@@ -29,7 +30,7 @@ public class OooTraceAppearanceCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("Run OooConnect first.");
+            OooLog.Line("Connect (dc) first.");
             return Result.Nothing;
         }
 

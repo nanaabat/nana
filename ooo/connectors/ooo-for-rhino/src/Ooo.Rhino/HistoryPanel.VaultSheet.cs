@@ -18,7 +18,7 @@ public partial class HistoryPanel
     {
         ToolTip =
             "Esi host profile. Keep esi-test and tryesi signed in side by side. "
-            + "Switching does not move vaults across Cores - OooConnect on the new host.",
+            + "Switching does not move vaults across Cores - Connect (dc) on the new host.",
         Width = 120,
     };
     private readonly DropDown _vault = new()
@@ -213,7 +213,7 @@ public partial class HistoryPanel
                 host = core ?? host;
             }
 
-            _status.Text = $"Esi host → {key} ({host}). Pick a vault or OooConnect.";
+            _status.Text = $"Esi host → {key} ({host}). Pick a vault or Connect (dc).";
             PopulateVaultAndSheets(
                 DocumentSession.ForDocument(RhinoDoc.ActiveDoc?.RuntimeSerialNumber ?? 0));
         }
@@ -628,7 +628,7 @@ public partial class HistoryPanel
             _status.Text =
                 $"Could not switch to {BranchService.ShortVaultId(vaultId)}. "
                 + (string.IsNullOrEmpty(session.ProjectId)
-                    ? "Run OooConnect."
+                    ? "Connect (dc)."
                     : $"Still on {BranchService.ShortVaultId(session.ProjectId)}. See command line.");
             PopulateVaultAndSheets(session);
             return;

@@ -6,7 +6,7 @@ using Rhino;
 
 namespace Ooo.Rhino;
 
-/// <summary>ADR-005 push/pull against canonical Core after journal flush / OooConnect.</summary>
+/// <summary>ADR-005 push/pull against canonical Core after journal flush / Connect (dc).</summary>
 internal static class CoreSyncService
 {
     private static int _running;

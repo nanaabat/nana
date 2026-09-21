@@ -8,6 +8,7 @@ namespace Ooo.Rhino;
 
 /// <summary>Flip Trace focus (-1 older/dimmer side, +1 newer).</summary>
 [Guid("C9E5A3B4-0D6F-4012-BE3C-4F5061728394")]
+[CommandStyle(Style.Hidden)]
 public class OooTraceFlipCommand : Command
 {
     public override string EnglishName => "OooTraceFlip";
@@ -30,7 +31,7 @@ public class OooTraceFlipCommand : Command
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (string.IsNullOrEmpty(session.ProjectId))
         {
-            OooLog.Line("OOO: run OooConnect first.");
+            OooLog.Line("OOO: Connect (dc) first.");
             return Result.Nothing;
         }
 

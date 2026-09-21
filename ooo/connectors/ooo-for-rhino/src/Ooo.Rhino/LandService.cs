@@ -20,7 +20,7 @@ public static class LandService
         bool previewOnly = false)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
-            return LandResult.Fail("Not connected - run OooConnect.");
+            return LandResult.Fail("Not connected - Connect (dc).");
 
         // Never rebuild mid-command (Rhino "Creating meshes…" freeze + geometry risk).
         if (session.CommandCaptureDepth > 0)
@@ -722,7 +722,7 @@ public static class LandService
         OooHttpClient client)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
-            return LandResult.Fail("Not connected — run OooConnect.");
+            return LandResult.Fail("Not connected — Connect (dc).");
 
         string? target = null;
         try
@@ -740,7 +740,7 @@ public static class LandService
             target = session.TimelineHead;
 
         if (string.IsNullOrEmpty(target))
-            return LandResult.Fail("No timeline head — run OooConnect first.");
+            return LandResult.Fail("No timeline head — Connect (dc) first.");
 
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
@@ -756,7 +756,7 @@ public static class LandService
         OooHttpClient client)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
-            return LandResult.Fail("Not connected — run OooConnect.");
+            return LandResult.Fail("Not connected — Connect (dc).");
 
         if (string.IsNullOrEmpty(session.SyncedRecordId))
             return LandResult.Fail("No saved sync point — save the .3dm while connected to OOO.");

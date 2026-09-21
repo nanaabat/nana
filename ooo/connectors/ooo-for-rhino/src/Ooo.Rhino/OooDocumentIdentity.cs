@@ -73,7 +73,7 @@ internal static class OooDocumentIdentity
 
     /// <summary>
     /// Stamp the document with its OOO identity. This marks the doc modified, so only call it from an
-    /// explicit user action (OooConnect / first save / Save-As fork) — never from auto-connect — to avoid
+    /// explicit user action (Connect (dc) / first save / Save-As fork) — never from auto-connect — to avoid
     /// surprise dirty flags. The strings persist on the next save and from then on travel with the file.
     /// </summary>
     internal static void Stamp(RhinoDoc doc, string vaultId, string endpoint, string? boundPath = null)
