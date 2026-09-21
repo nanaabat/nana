@@ -188,7 +188,7 @@ export async function POST(request: Request) {
     });
   }
 
-  try {
+    try {
     const seal = await upsertEchoSeal({
       user_id: user!.id,
       vault_id: vaultId,
@@ -205,6 +205,9 @@ export async function POST(request: Request) {
       pin_status: body.pin_status,
       core_marker_id: body.core_marker_id ?? null,
     });
+    // Ensure Time Machine vault chip sees history (moments → ooo_events).
+    const { syncMomentsToChronicle } = await import("@/lib/db/ooo-chronicle-bridge");
+    await syncMomentsToChronicle(link.esi_project_id, user!.id).catch(() => 0);
     return jsonOk(request, {
       ok: true,
       seal,

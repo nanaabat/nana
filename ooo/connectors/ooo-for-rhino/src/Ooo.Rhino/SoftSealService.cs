@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
 
@@ -120,6 +121,28 @@ internal static class SoftSealService
             session.Actor,
             pinStatus,
             coreMarkerId);
+
+        // Surface Seal→Esi failures after a short delay (fire-and-forget must not block Seal).
+        if (!quiet && kind == SealKind.Manual)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(2500).ConfigureAwait(false);
+                    var fail = EsiPlatformClient.LastSealSyncFailure;
+                    if (string.IsNullOrWhiteSpace(fail)) return;
+                    RhinoApp.InvokeOnUiThread(new Action(() =>
+                        OooLog.Info(
+                            $"Dood: Seal stayed local — Esi did not get it ({fail}). "
+                            + "Confirm host is tryesi in Options, Connect again, then Seal.")));
+                }
+                catch
+                {
+                    // ignore
+                }
+            });
+        }
 
         // Seal = Chronicle package: tip CAD file + viewport still → one "Chronicle ready" line.
         SealChroniclePackage.Arm(recordId, entry.Name, session.ProjectId);
