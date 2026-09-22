@@ -94,7 +94,7 @@ export function DashboardOverview({ usage, subscription }: Props) {
               </div>
             </li>
           </ul>
-          <p className="esi-dash__note">Work burns Mnems. Seals stay free.</p>
+          <p className="esi-dash__note">Work burns Mnems. Capture and scrub stay free.</p>
         </article>
       </section>
     </div>

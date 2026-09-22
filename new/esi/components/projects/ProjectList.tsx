@@ -18,9 +18,7 @@ import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import {
   buildVaultsPulseFromBurnDays,
-  buildVaultsPulseFromProjects,
   formatMnemPulseHover,
-  formatVaultsPulseHover,
   vaultsPulseYearOptions,
   type VaultsPulseCell,
 } from "@/lib/projects/vaults-pulse";
@@ -180,20 +178,29 @@ function RecordsLine({
   const line = pts.length ? `M${pts.join(" L")}` : "";
   const first = series[0]?.label || "";
   const last = series[series.length - 1]?.label || "Today";
+  const unit = total === 1 ? "Mnem" : "Mnems";
 
   return (
     <div className="esi-vaurs-records">
-      <p className="esi-vaurs-records__label">All-time seals</p>
-      <p className="esi-vaurs-records__total">{total.toLocaleString()} seals</p>
+      <p className="esi-vaurs-records__label">All-time Mnems</p>
+      <p className="esi-vaurs-records__total">
+        {total.toLocaleString()} {unit}
+      </p>
       <svg
         className="esi-vaurs-records__chart"
         viewBox={`0 0 ${w} ${h}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label="Seal records over time"
+        aria-label="Mnem burns over time"
       >
         <path className="esi-vaurs-records__area" d={area} />
-        <path className="esi-vaurs-records__line" d={line} fill="none" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
+        <path
+          className="esi-vaurs-records__line"
+          d={line}
+          fill="none"
+          strokeWidth="2.2"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
       <div className="esi-vaurs-records__axis">
         <span>{first}</span>
@@ -309,11 +316,9 @@ export function ProjectList({
   }, [pulseYears, pulseYear]);
 
   const pulse = useMemo(() => {
-    if (burnDays.length > 0) {
-      return buildVaultsPulseFromBurnDays(burnDays, new Date(), pulseYear);
-    }
-    return buildVaultsPulseFromProjects(ownedList, new Date(), pulseYear);
-  }, [burnDays, ownedList, pulseYear]);
+    // Pride pulse is Mnem burns only. Never fall back to Seal days.
+    return buildVaultsPulseFromBurnDays(burnDays, new Date(), pulseYear);
+  }, [burnDays, pulseYear]);
 
   const copyShareLink = useCallback(async () => {
     if (typeof window === "undefined") return;
@@ -353,10 +358,8 @@ export function ProjectList({
   }, [displayName, handle, mnemUsed, pride.currentStreakDays, pride.longestStreakDays, vaultCount]);
 
   const onPulseCellEnter = useCallback((cell: VaultsPulseCell) => {
-    setPulseHover(
-      burnDays.length > 0 ? formatMnemPulseHover(cell) : formatVaultsPulseHover(cell),
-    );
-  }, [burnDays.length]);
+    setPulseHover(formatMnemPulseHover(cell));
+  }, []);
 
   const onPulseCellLeave = useCallback(() => {
     setPulseHover(null);
@@ -500,7 +503,7 @@ export function ProjectList({
               <span>Vaults</span>
               <strong>{vaultCount}</strong>
             </li>
-            <li title="Longest run of days with Seal / pulse activity">
+            <li title="Longest run of days with Mnem burns">
               <span>Best streak</span>
               <strong>{pride.longestStreakDays}d</strong>
             </li>
@@ -647,8 +650,8 @@ export function ProjectList({
                       className={`esi-vaurs-pulse__cell esi-vaurs-pulse__cell--${cell.level}${
                         cell.inYear ? "" : " is-pad"
                       }`}
-                      title={formatVaultsPulseHover(cell)}
-                      aria-label={formatVaultsPulseHover(cell)}
+                      title={formatMnemPulseHover(cell)}
+                      aria-label={formatMnemPulseHover(cell)}
                       onMouseEnter={() => onPulseCellEnter(cell)}
                       onFocus={() => onPulseCellEnter(cell)}
                       onBlur={onPulseCellLeave}
@@ -668,7 +671,7 @@ export function ProjectList({
                 <span>More</span>
               </div>
               <p className={`esi-vaurs-pulse__tip${pulseHover ? " is-on" : ""}`} aria-live="polite">
-                {pulseHover || "Hover a day for Seal activity"}
+                {pulseHover || "Hover a day for Mnem burns"}
               </p>
             </div>
           </div>
