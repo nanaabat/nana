@@ -303,11 +303,17 @@ export function ChronicleMachineDisplay({
       setSheetFilter("");
       return;
     }
+    // Prefer explicit sheetKey from URL; otherwise keep "all sheets" when many exist
+    // so Moments are not filtered empty by a forced first-sheet pick.
+    if (sheetKey && sheetOptions.includes(sheetKey)) {
+      setSheetFilter(sheetKey);
+      return;
+    }
     if (sheetOptions.length === 1) {
       setSheetFilter(sheetOptions[0]!);
       return;
     }
-    setSheetFilter((prev) => (prev && sheetOptions.includes(prev) ? prev : sheetOptions[0]!));
+    setSheetFilter((prev) => (prev && sheetOptions.includes(prev) ? prev : ""));
   }, [projectId, sheetKey, sheetOptions]);
 
   const visibleFrames = useMemo(() => {
