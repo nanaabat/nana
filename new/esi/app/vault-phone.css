@@ -35,9 +35,32 @@
 .esi-vault-phone .esi-vault-app-bar { width: 100%; margin-inline: auto; }
 .esi-vault-phone .esi-vaults-tabs__quiet--float { top: 3.6rem; right: 0; pointer-events: none; }
 .esi-vaurs-records__chart { height: 8rem; width: 100%; }
-.esi-vaurs-pulse__grid { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 3px; }
-.esi-vaurs-pulse__week { gap: 3px; min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(7, auto); }
-.esi-vaurs-pulse__week .esi-vaurs-pulse__cell { width: 100%; height: auto; aspect-ratio: 1; }
+/* Keep week-column flex (not 53-col grid): phone override was drifting August cells. */
+.esi-vault-phone .esi-vaurs-pulse__grid {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.25rem;
+}
+.esi-vault-phone .esi-vaurs-pulse__week {
+  display: grid;
+  grid-template-rows: repeat(7, 0.55rem);
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.esi-vault-phone .esi-vaurs-pulse__week .esi-vaurs-pulse__cell {
+  width: 0.55rem;
+  height: 0.55rem;
+  aspect-ratio: auto;
+}
+.esi-vault-phone .esi-vaults-hero__stats--pride {
+  gap: 0.65rem 0.9rem;
+}
+.esi-vault-phone .esi-vaurs {
+  padding-inline: 0.15rem;
+  padding-bottom: calc(var(--esi-vault-phone-dock-clearance, 4rem) + 0.75rem);
+}
 .esi-vault-phone .esi-vaultverse__search { width: 100%; max-width: none; }
 .esi-vault-phone .esi-vaultverse__pile { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.5rem; scrollbar-width: none; }
 .esi-vault-phone .esi-vaultverse__pile::-webkit-scrollbar { display: none; }
@@ -77,7 +100,8 @@
   .esi-trace-paper { place-items: end center; padding: 0.4rem; }
   .esi-trace-paper__sheet { padding: 0.75rem; }
   .esi-trace-paper__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .esi-vaurs-pulse__grid, .esi-vaurs-pulse__week { gap: 2px; }
+  .esi-vault-phone .esi-vaurs-pulse__grid,
+  .esi-vault-phone .esi-vaurs-pulse__week { gap: 2px; }
 }
 /*
  * Nested scroller stays (that is what actually scrolls). Size it to the
