@@ -5043,14 +5043,14 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   color: var(--esi-text-muted);
 }
 
-/* Vaurs pride: number up, label centered below (II.I profile style). */
+/* Vaurs pride: II.I followers / following / forks feel. */
 .esi-vaults-hero__stats--pride {
   list-style: none;
   margin: 0.45rem 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem 1rem;
+  gap: 0.55rem 1.15rem;
   grid-template-columns: none;
   align-items: flex-start;
 }
@@ -5058,11 +5058,11 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 .esi-vaults-hero__stats--pride li {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
-  gap: 0.15rem;
-  min-width: 3.4rem;
-  text-align: center;
+  gap: 0.08rem;
+  min-width: 0;
+  text-align: left;
 }
 
 .esi-vaults-hero__stats--pride li.is-quiet strong {
@@ -5070,21 +5070,22 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 .esi-vaults-hero__stats--pride strong {
-  font-size: 1.1rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--esi-text);
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .esi-vaults-hero__stats--pride span {
-  font-size: 0.68rem;
-  font-weight: 550;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--esi-text-muted);
   letter-spacing: 0.01em;
   line-height: 1.2;
-  max-width: 5rem;
+  max-width: none;
+  text-transform: lowercase;
 }
 
 /* II.I-like Vaurs hero: standout avatar | name+tick + stats, actions under stats. */
@@ -5137,36 +5138,36 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 .esi-vaults-hero--vaurs .esi-vaults-hero__actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.45rem;
   margin-top: 0.7rem;
-  width: 100%;
+  width: auto;
 }
 
-.esi-vaults-hero--vaurs .esi-vaults-hero__btn--tile {
+.esi-vaults-hero--vaurs .esi-vaults-hero__btn--icon {
   flex: none;
-  width: 100%;
-  min-width: 0;
-  height: 2.55rem;
-  padding: 0.2rem 0.35rem;
-  border-radius: 0.65rem;
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1.1;
-}
-
-.esi-vaults-hero--vaurs .esi-vaults-hero__btn--tile.esi-vaults-hero__btn--plus {
   width: 2.55rem;
   min-width: 2.55rem;
   height: 2.55rem;
+  padding: 0;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.esi-vaults-hero--vaurs .esi-vaults-hero__btn--icon.esi-vaults-hero__btn--plus {
   background: var(--esi-accent);
   color: var(--esi-on-accent);
   border-color: var(--esi-accent);
 }
 
-.esi-vaults-hero--vaurs .esi-vaults-hero__btn--tile.esi-vaults-hero__btn--plus:hover:not(:disabled) {
+.esi-vaults-hero--vaurs .esi-vaults-hero__btn--icon.esi-vaults-hero__btn--plus:hover:not(:disabled) {
   background: color-mix(in srgb, var(--esi-accent) 88%, var(--esi-text));
   border-color: color-mix(in srgb, var(--esi-accent) 88%, var(--esi-text));
   color: var(--esi-on-accent);
@@ -5176,34 +5177,9 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   margin-top: 0.25rem;
 }
 
-.esi-vaurs-pulse__meu {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.85rem;
-  min-width: 0;
-}
-
-.esi-vaurs-pulse__meu-value {
-  margin: 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-  color: var(--esi-text-muted);
-}
-
-.esi-vaurs-pulse__meu-value strong {
-  font-size: 1.35rem;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  color: var(--esi-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.esi-vaurs-pulse__meu-value span {
-  font-size: 0.78rem;
-  font-weight: 550;
+.esi-vaurs-pulse__sep {
+  margin: 0 0.35rem;
+  opacity: 0.55;
 }
 
 /* Vaurs identity trio: Vaults · Seals · Trace */
@@ -5713,52 +5689,62 @@ html.esi-vault-standalone .esi-workspace__vault-rail-tools {
   cursor: not-allowed;
 }
 
-/* Vaurs: Cursor-style pulse (orange) + records line (orange) */
+/* Vaurs: II.I-style contribution pulse (orange Less → More) */
 .esi-vaurs {
   --esi-vaurs-pulse: var(--esi-signature, #ff5722);
   max-width: 52rem;
 }
 
 .esi-vaurs-pulse {
-  margin: 1.1rem 0 1.35rem;
+  margin: 0.85rem 0 1rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
 }
 
 .esi-vaurs-pulse__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.55rem 1rem;
-  margin-bottom: 0.55rem;
+  gap: 0.4rem 0.85rem;
+  margin-bottom: 0.45rem;
 }
 
 .esi-vaurs-pulse__count {
   margin: 0;
-  font-size: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0;
+  font-size: 0.82rem;
   color: var(--esi-text-muted);
 }
 
 .esi-vaurs-pulse__count strong {
   color: var(--esi-text);
   font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .esi-vaurs-pulse__years {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.28rem;
+  gap: 0.2rem;
 }
 
 .esi-vaurs-pulse__year {
-  border: 1px solid transparent;
-  border-radius: 0.4rem;
-  padding: 0.2rem 0.5rem;
+  border: none;
+  border-radius: 0.35rem;
+  padding: 0.15rem 0.4rem;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--esi-text-muted);
   background: transparent;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 
 .esi-vaurs-pulse__year:hover {
@@ -5769,41 +5755,40 @@ html.esi-vault-standalone .esi-workspace__vault-rail-tools {
 .esi-vaurs-pulse__year.is-active {
   color: var(--esi-on-accent);
   background: var(--esi-accent);
-  border-color: var(--esi-accent);
 }
 
 .esi-vaurs-pulse__months {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 0.15rem;
-  margin: 0 0 0.35rem;
-  padding-inline: 0.15rem;
-  font-size: 0.62rem;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0;
+  margin: 0 0 0.2rem;
+  font-size: 0.58rem;
   color: var(--esi-text-muted);
 }
 
 .esi-vaurs-pulse__grid {
   display: flex;
-  gap: 0.18rem;
+  gap: 3px;
+  min-width: max-content;
   overflow-x: auto;
-  padding: 0.2rem 0.15rem 0.35rem;
+  padding: 0;
 }
 
 .esi-vaurs-pulse__week {
-  display: grid;
-  grid-template-rows: repeat(7, 0.62rem);
-  gap: 0.18rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .esi-vaurs-pulse__cell {
-  width: 0.62rem;
-  height: 0.62rem;
-  border-radius: 999px;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
   border: none;
   padding: 0;
   margin: 0;
   display: block;
-  background: color-mix(in srgb, var(--esi-text) 12%, transparent);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
   cursor: default;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
 }
@@ -5814,27 +5799,27 @@ button.esi-vaurs-pulse__cell {
 
 button.esi-vaurs-pulse__cell:hover,
 button.esi-vaurs-pulse__cell:focus-visible {
-  transform: scale(1.35);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--esi-text) 28%, transparent);
+  transform: scale(1.25);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--esi-text) 35%, transparent);
   outline: none;
   z-index: 1;
   position: relative;
 }
 
 .esi-vaurs-pulse__cell--0 {
-  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  background: color-mix(in srgb, var(--esi-text) 9%, transparent);
 }
 
 .esi-vaurs-pulse__cell--1 {
-  background: color-mix(in srgb, var(--esi-vaurs-pulse) 35%, transparent);
+  background: color-mix(in srgb, var(--esi-vaurs-pulse) 28%, transparent);
 }
 
 .esi-vaurs-pulse__cell--2 {
-  background: color-mix(in srgb, var(--esi-vaurs-pulse) 55%, transparent);
+  background: color-mix(in srgb, var(--esi-vaurs-pulse) 48%, transparent);
 }
 
 .esi-vaurs-pulse__cell--3 {
-  background: color-mix(in srgb, var(--esi-vaurs-pulse) 78%, transparent);
+  background: color-mix(in srgb, var(--esi-vaurs-pulse) 72%, transparent);
 }
 
 .esi-vaurs-pulse__cell--4 {
@@ -5850,19 +5835,21 @@ button.esi-vaurs-pulse__cell:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.45rem 1rem;
-  margin-top: 0.55rem;
+  gap: 0.35rem 0.85rem;
+  margin-top: 0.45rem;
 }
 
 .esi-vaurs-pulse__legend {
   display: flex;
   align-items: center;
-  gap: 0.28rem;
-  font-size: 0.68rem;
+  gap: 0.22rem;
+  font-size: 0.62rem;
   color: var(--esi-text-muted);
 }
 
 .esi-vaurs-pulse__legend .esi-vaurs-pulse__cell {
+  width: 9px;
+  height: 9px;
   cursor: default;
   pointer-events: none;
 }
@@ -5870,7 +5857,7 @@ button.esi-vaurs-pulse__cell:focus-visible {
 .esi-vaurs-pulse__tip {
   margin: 0;
   min-height: 1.1em;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--esi-text-muted);
   opacity: 0.75;
   transition: opacity 0.15s ease, color 0.15s ease;
@@ -5882,44 +5869,7 @@ button.esi-vaurs-pulse__cell:focus-visible {
 }
 
 .esi-vaurs-records {
-  margin: 0 0 1.5rem;
-}
-
-.esi-vaurs-records__label {
-  margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--esi-text-muted);
-}
-
-.esi-vaurs-records__total {
-  margin: 0.2rem 0 0.55rem;
-  font-size: 1.35rem;
-  font-weight: 650;
-  color: var(--esi-text);
-}
-
-.esi-vaurs-records__chart {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.esi-vaurs-records__line {
-  stroke: var(--esi-vaurs-pulse);
-}
-
-.esi-vaurs-records__area {
-  fill: color-mix(in srgb, var(--esi-vaurs-pulse) 22%, transparent);
-}
-
-.esi-vaurs-records__axis {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.25rem;
-  font-size: 0.72rem;
-  color: var(--esi-text-muted);
+  display: none;
 }
 
 .esi-vaurs-models__label {
