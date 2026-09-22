@@ -7,6 +7,7 @@ import { VaultSheetChronicleGrid } from "@/components/chronicle/VaultSheetChroni
 import { VaultChronicleStillsGrid } from "@/components/chronicle/VaultChronicleStillsGrid";
 import { ProjectMemoryPanel } from "@/components/projects/ProjectMemoryPanel";
 import {
+  CHRONICLE_PRIMARY_MODES,
   CHRONICLE_VIEW_MODES,
   chronicleViewModeLabel,
   frameSheetKey,
@@ -395,14 +396,6 @@ export function VaultChroniclePanel({
 
   const depthFrames = depthByMode[viewMode] ?? [];
 
-  const kicker = useMemo(() => {
-    if (viewMode === "sheets") return "Sheets";
-    if (viewMode === "stills") return "Stills";
-    if (viewMode === "seal3d") return "CAD";
-    if (viewMode === "seals") return "Seals";
-    return "Moments";
-  }, [viewMode]);
-
   function onIndexChange(next: number) {
     setIndex(next);
     atTipRef.current = next >= depthFrames.length - 1;
@@ -487,42 +480,21 @@ export function VaultChroniclePanel({
     emptyCopy,
     hideEmptyOpenVault: true,
     iconActions: true,
+    stageMode: true,
+    hideFocusToggle: true,
   };
 
   return (
-    <div className="esi-vault-chronicle">
+    <div className="esi-vault-chronicle esi-vault-stage">
       <div className="esi-vault-chronicle__nav">
-        <p className="esi-vault-desk__kicker">{kicker}</p>
-
-        <div
-          className="esi-vault-chronicle__modes"
-          role="tablist"
-          aria-label="Chronicle mode"
-        >
-          {CHRONICLE_VIEW_MODES.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              role="tab"
-              aria-selected={viewMode === mode}
-              className={`esi-vault-chronicle__mode${viewMode === mode ? " is-active" : ""}`}
-              onClick={() => selectMode(mode)}
-              onMouseEnter={() => onModeIntent(mode)}
-              onFocus={() => onModeIntent(mode)}
-              onPointerDown={() => onModeIntent(mode)}
-            >
-              {chronicleViewModeLabel(mode)}
-            </button>
-          ))}
-        </div>
-
+        {/* Hub owns Moments/Seals segment; keep a quiet sheet crumb here only. */}
         <nav className="esi-vault-chronicle__crumbs" aria-label="Chronicle depth">
           <button
             type="button"
             className={viewMode === "sheets" && !sheetParam ? "is-active" : undefined}
             onClick={() => selectMode("sheets")}
           >
-            Vault
+            Sheets
           </button>
           {sheetParam ? (
             <>
@@ -547,6 +519,12 @@ export function VaultChroniclePanel({
             </>
           ) : null}
         </nav>
+
+        {(CHRONICLE_VIEW_MODES as readonly string[]).includes(viewMode) &&
+        !(CHRONICLE_PRIMARY_MODES as readonly string[]).includes(viewMode) &&
+        viewMode !== "sheets" ? (
+          <p className="esi-vault-chronicle__legacy-mode">{chronicleViewModeLabel(viewMode)}</p>
+        ) : null}
       </div>
 
       <div className="esi-vault-chronicle__keepalive" data-active-view={viewMode}>

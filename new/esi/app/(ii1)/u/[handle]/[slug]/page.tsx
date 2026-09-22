@@ -66,9 +66,11 @@ export default async function PublicUserVaultBySlugPage({ params, searchParams }
 
   const user = await getCurrentUser();
   let canOpenDesk = false;
+  let isOwner = false;
   if (user) {
     const role = await getProjectRole(vault.id, user.id);
     canOpenDesk = canReadProject(role);
+    isOwner = role === "owner" || user.id === vault.owner_id;
   }
 
   const coverPreviewUrl = await resolveVaultViewcardUrl(vault.id, vault.fork_parent_id);
@@ -87,6 +89,7 @@ export default async function PublicUserVaultBySlugPage({ params, searchParams }
           forkParentId={vault.fork_parent_id}
           forkCredit={vault.fork_credit}
           canOpenDesk={canOpenDesk}
+          isOwner={isOwner}
           focusStateId={parseChronicleShareStateId(sp.state)}
           coverPreviewUrl={coverPreviewUrl}
           coverMediaKind={vault.cover_media_kind}

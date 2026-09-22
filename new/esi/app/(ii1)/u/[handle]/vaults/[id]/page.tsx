@@ -54,9 +54,11 @@ export default async function PublicUserVaultByIdPage({ params, searchParams }: 
 
   const user = await getCurrentUser();
   let canOpenDesk = false;
+  let isOwner = false;
   if (user) {
     const role = await getProjectRole(vault.id, user.id);
     canOpenDesk = canReadProject(role);
+    isOwner = role === "owner" || user.id === vault.owner_id;
   }
 
   return (
@@ -73,6 +75,7 @@ export default async function PublicUserVaultByIdPage({ params, searchParams }: 
           forkParentId={vault.fork_parent_id}
           forkCredit={vault.fork_credit}
           canOpenDesk={canOpenDesk}
+          isOwner={isOwner}
           focusStateId={state}
         />
       </div>
