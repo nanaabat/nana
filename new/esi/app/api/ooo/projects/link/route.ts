@@ -29,6 +29,7 @@ export async function POST(request: Request) {
       title: body.title,
       fork_parent_vault_id: body.fork_parent_vault_id ?? null,
       adoptFromUserId: actor.adoptFromUserId,
+      deviceId: actor.deviceId,
     });
     await syncMomentsToChronicle(link.esi_project_id, user!.id).catch(() => 0);
     // Mint after link row exists so Rhino can write tl_main immediately (no stale /session race).

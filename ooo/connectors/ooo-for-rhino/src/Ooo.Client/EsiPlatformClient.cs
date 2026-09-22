@@ -653,10 +653,13 @@ public static class EsiPlatformClient
     }
 
     /// <summary>Renew GoTrue JWT using refresh_token stored by Echo Setup.</summary>
-    public static Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
+    public static Task<bool> TryRefreshAccessTokenAsync(
+        CancellationToken ct = default,
+        bool forVaultLink = false)
     {
-        // AWS device lease is the CAD session. Do not rotate GoTrue while it is live.
-        if (HasDeviceLease)
+        // AWS device lease is the CAD session. Do not rotate GoTrue on capture/poll.
+        // Connect LinkVault may still refresh so Esi project ownership matches tryesi login.
+        if (HasDeviceLease && !forVaultLink)
         {
             LastRefreshFailure = null;
             return Task.FromResult(true);
@@ -1420,8 +1423,10 @@ public static class EsiPlatformClient
         string? title,
         CancellationToken ct)
     {
-        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        await TryRefreshAccessTokenAsync(ct, forVaultLink: true).ConfigureAwait(false);
         var linkToken = AccessToken ?? "";
+        // Prefer a live JWT so LinkVault lands on the tryesi browser account.
+        // Lease-only is fallback when refresh is unavailable (Law 8 parking permit).
         if (HasDeviceLease
             && (string.IsNullOrWhiteSpace(linkToken)
                 || TokenExpiresWithin(linkToken, TimeSpan.Zero)))
