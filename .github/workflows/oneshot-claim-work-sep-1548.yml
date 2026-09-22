@@ -1,0 +1,37 @@
+# One-shot: claim Work Sep 22 1548 (and other Work Sep vaults) onto the LAD account.
+# No alias wait. Re-run via workflow_dispatch anytime ownership drifts.
+name: One-shot claim Work Sep vaults (no alias)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/oneshot-claim-work-sep-1548.yml"
+      - "new/esi/scripts/claim-rhino-work-vault.mjs"
+  workflow_dispatch: {}
+
+jobs:
+  claim:
+    name: Claim Work Sep vaults onto LAD
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install deps
+        run: npm ci --ignore-scripts
+
+      - name: Claim Work Sep vaults onto the LAD account
+        env:
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/claim-rhino-work-vault.mjs
