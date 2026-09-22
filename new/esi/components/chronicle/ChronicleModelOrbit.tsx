@@ -99,8 +99,6 @@ export function ChronicleModelOrbit({ modelUrl, stillSrc, alt }: Props) {
         };
         setReady(true);
         tick();
-
-        return () => observer.disconnect();
       } catch {
         if (!dead) setFailed(true);
       }
