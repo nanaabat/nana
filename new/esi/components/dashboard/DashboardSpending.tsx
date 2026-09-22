@@ -141,7 +141,7 @@ export function DashboardSpending({ usage, subscription }: Props) {
                 style={{ width: mnems.unlimited ? "0%" : `${echoPct}%` }}
               />
             </div>
-            <p className="esi-dash__bar-note">Exact materialize. Capture and Seal stay with the seat.</p>
+            <p className="esi-dash__bar-note">Exact materialize. Capture and scrub stay with the seat.</p>
           </li>
           <li>
             <div className="esi-dash__bar-row">
