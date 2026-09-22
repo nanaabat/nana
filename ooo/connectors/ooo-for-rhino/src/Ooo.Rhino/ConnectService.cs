@@ -844,6 +844,8 @@ public static class ConnectService
             CaptureJournalFlushService.RequestFlush("ooo_connect");
             EsiOutboxFlushService.RequestFlush("ooo_connect");
             TipCadUploadService.FlushOutboxFireAndForget(session);
+            // Recover pre-1.8.43 local Seals/moments that never reached tryesi Chronicle.
+            EsiLocalChronicleBackfill.PushAfterConnectFireAndForget(session, history.Entries);
             CoreSyncService.RequestSync("ooo_connect");
             HistoryPanelHost.RefreshAll();
             PendingVaultCheckout.ClearIfMatches(projectId);
