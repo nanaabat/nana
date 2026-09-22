@@ -77,13 +77,13 @@ export function PublicChronicleScrubber({
   const versionLabel = `v${String(index + 1).padStart(2, "0")}`;
 
   return (
-    <div className="esi-tm-scrub">
+    <div className={`esi-tm-scrub esi-tm-scrub--chrono${playing ? " is-playing" : ""}`}>
       <div className="esi-tm-scrub__labels">
-        <span>v01</span>
+        <span>ORIGIN</span>
         <span className="esi-tm-scrub__now">
-          {index === latestIdx ? "NOW" : versionLabel}
+          {index === latestIdx ? "LIVE TIP" : versionLabel}
         </span>
-        <span>v{String(count).padStart(2, "0")}</span>
+        <span>TIP</span>
       </div>
 
       <div className="esi-tm-scrub__row">
@@ -123,6 +123,12 @@ export function PublicChronicleScrubber({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
+          <div className="esi-tm-scrub__ticks" aria-hidden>
+            {Array.from({ length: Math.min(count, 48) }, (_, i) => {
+              const left = count <= 1 ? 50 : (i / (Math.min(count, 48) - 1 || 1)) * 100;
+              return <span key={i} className="esi-tm-scrub__tick" style={{ left: `${left}%` }} />;
+            })}
+          </div>
           <div className="esi-tm-scrub__rail" aria-hidden />
           <div className="esi-tm-scrub__fill" style={{ width: `${progress * 100}%` }} aria-hidden />
           {frames.map((frame, i) => {
