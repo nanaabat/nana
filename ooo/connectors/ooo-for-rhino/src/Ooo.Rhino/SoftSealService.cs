@@ -109,20 +109,51 @@ internal static class SoftSealService
             pinStatus = "failed";
         }
 
-        EsiPlatformClient.SyncSealFireAndForget(
-            session.ProjectId!,
-            recordId,
-            session.TimelineId,
-            entry.Name,
-            KindWire(kind),
-            PromiseWire(resolvedPromise),
-            sheetId,
-            sheetPath,
-            session.Actor,
-            pinStatus,
-            coreMarkerId);
+        // Link under lease BEFORE Seal/moment mirror (APIs require ooo_vault_links).
+        // Must not race: SyncSeal used to fire before Ensure and 403 vault_not_linked.
+        var sealVaultId = session.ProjectId!;
+        var sealName = entry.Name;
+        var sealTimeline = session.TimelineId;
+        var sealActor = session.Actor;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                EsiPlatformClient.LastSealSyncFailure = null;
+                await EsiVaultLinkEnsure
+                    .EnsureEsiProjectIdAsync(sealVaultId, sealName, session)
+                    .ConfigureAwait(false);
+                await EsiPlatformClient.SyncSealAsync(
+                        sealVaultId,
+                        recordId,
+                        sealTimeline,
+                        sealName,
+                        KindWire(kind),
+                        PromiseWire(resolvedPromise),
+                        sheetId,
+                        sheetPath,
+                        sealActor,
+                        pinStatus,
+                        coreMarkerId)
+                    .ConfigureAwait(false);
+                await EsiPlatformClient.SyncMomentAsync(
+                        sealVaultId,
+                        recordId,
+                        sealTimeline,
+                        $"[seal] {sealName}",
+                        sealActor,
+                        "OooSeal",
+                        BranchService.DisplayLabel(sealVaultId, sealTimeline))
+                    .ConfigureAwait(false);
+                EsiOutboxFlushService.RequestFlush("after-seal-sync");
+            }
+            catch (Exception ex)
+            {
+                EsiPlatformClient.LastSealSyncFailure = ex.Message;
+            }
+        });
 
-        // Surface Seal→Esi failures after a short delay (fire-and-forget must not block Seal).
+        // Surface Seal→Esi failures after a short delay (must not block Seal).
         if (!quiet && kind == SealKind.Manual)
         {
             _ = Task.Run(async () =>
@@ -134,7 +165,7 @@ internal static class SoftSealService
                     if (string.IsNullOrWhiteSpace(fail)) return;
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                         OooLog.Info(
-                            $"Dood: Seal stayed local — Esi did not get it ({fail}). "
+                            $"Dood: Seal stayed local - Esi did not get it ({fail}). "
                             + "Confirm host is tryesi in Options, Connect again, then Seal.")));
                 }
                 catch
@@ -146,11 +177,6 @@ internal static class SoftSealService
 
         // Seal = Chronicle package: tip CAD file + viewport still → one "Chronicle ready" line.
         SealChroniclePackage.Arm(recordId, entry.Name, session.ProjectId);
-
-        // New vaults: force Esi link under lease so outbox / stills / tip don't stick on "not linked".
-        // Save not required (Untitled Idle tip export already works once linked).
-        if (!string.IsNullOrWhiteSpace(session.ProjectId))
-            EsiVaultLinkEnsure.EnsureFireAndForget(session, session.ProjectId!, entry.Name);
 
         // HARD LOCK: Seal never Lands / rebuilds canvas (stage already Cleared above).
         // Capture ground truth on Idle only. LandWarm / SealWarm prefetch for snappy Land/scrub.
@@ -182,16 +208,6 @@ internal static class SoftSealService
             recordId,
             entry.Name,
             preferSavedSheetPath: sheetPath ?? doc?.Path ?? session.ConnectedDocumentPath);
-
-        // Keep Chronicle moment mirror for older surfaces.
-        EsiPlatformClient.SyncMomentFireAndForget(
-            session.ProjectId!,
-            recordId,
-            session.TimelineId,
-            $"[seal] {entry.Name}",
-            session.Actor,
-            "OooSeal",
-            BranchService.DisplayLabel(session.ProjectId!, session.TimelineId));
 
         EsiPlatformClient.EmitFireAndForget("echo.seal", new Dictionary<string, object>
         {
