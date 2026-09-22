@@ -29,8 +29,8 @@ internal static class EsiRecordSyncService
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
-            && !EsiPlatformClient.HasCadAuth)
+        // Law 8: device lease alone is enough after Dood Setup (do not require GoTrue).
+        if (!EsiPlatformClient.HasCadAuth)
         {
             OooLog.Debug("OOO: Esi sync skipped - not signed in (run Dood from /dood)");
             return;
@@ -81,15 +81,16 @@ internal static class EsiRecordSyncService
                 esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsiProjectId);
                 if (string.IsNullOrWhiteSpace(esiProjectId))
                 {
-                    var link = await EsiPlatformClient.LinkVaultAsync(vaultId, docTitle).ConfigureAwait(false);
-                    esiProjectId = link?.EsiProjectId
-                        ?? EsiPlatformClient.ResolveEsiProjectId(vaultId, null);
+                    esiProjectId = await EsiVaultLinkEnsure
+                        .EnsureEsiProjectIdAsync(vaultId, docTitle, session: null)
+                        .ConfigureAwait(false);
                 }
 
                 if (string.IsNullOrWhiteSpace(esiProjectId))
                 {
                     EsiChronicleOutbox.Enqueue(
-                        vaultId, "", docTitle, branchLabel, entry, "vault not linked");
+                        vaultId, "", docTitle, branchLabel, entry,
+                        EsiPlatformClient.LastLinkFailure ?? "vault not linked");
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                         OooLog.Info(
                             "OOO: Esi sync queued - vault not linked yet. "

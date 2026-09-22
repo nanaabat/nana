@@ -147,6 +147,11 @@ internal static class SoftSealService
         // Seal = Chronicle package: tip CAD file + viewport still → one "Chronicle ready" line.
         SealChroniclePackage.Arm(recordId, entry.Name, session.ProjectId);
 
+        // New vaults: force Esi link under lease so outbox / stills / tip don't stick on "not linked".
+        // Save not required (Untitled Idle tip export already works once linked).
+        if (!string.IsNullOrWhiteSpace(session.ProjectId))
+            EsiVaultLinkEnsure.EnsureFireAndForget(session, session.ProjectId!, entry.Name);
+
         // HARD LOCK: Seal never Lands / rebuilds canvas (stage already Cleared above).
         // Capture ground truth on Idle only. LandWarm / SealWarm prefetch for snappy Land/scrub.
         if (doc is not null && OooRhinoPlugin.Instance.Client is not null)
