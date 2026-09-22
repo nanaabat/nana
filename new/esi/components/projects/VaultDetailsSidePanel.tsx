@@ -23,6 +23,7 @@ type Props = {
   vaultTitle: string;
   activeTab: VaultHubTab;
   chronicleView: "moments" | "seals";
+  dockId?: string | null;
   openTabs: VaultOpenTab[];
   toolTabs: VaultHubTab[];
   ohItems: VaultSideOhItem[];
@@ -36,14 +37,16 @@ type Props = {
 };
 
 /**
- * Cursor right column: Open tabs + On owner/vault (OH, Crit, Pinup…).
- * Clicking OH/Crit/Pinup opens the center stage to that surface (Image 5 → 6).
+ * Cursor right column.
+ * Moments / Seals = the main show (like the agent feed).
+ * Office Hours = Pull Requests. Desktop / Browser / Terminal / Files = panels.
  */
 export function VaultDetailsSidePanel({
   ownerSlug,
   vaultTitle,
   activeTab,
   chronicleView,
+  dockId,
   openTabs,
   toolTabs,
   ohItems,
@@ -56,7 +59,8 @@ export function VaultDetailsSidePanel({
   onOpenOh,
 }: Props) {
   const onLabel = `On ${ownerSlug || "you"}/${vaultTitle}`.trim();
-  const showTools = toolTabs.filter((t) => t !== "office_hours");
+  const showTools = toolTabs.filter((t) => t !== "office_hours" && t !== "line");
+  const dockKind = dockId?.startsWith("oh:") ? "office_hours" : dockId;
 
   return (
     <aside className="esi-vault-side" aria-label="Vault context">
@@ -68,10 +72,12 @@ export function VaultDetailsSidePanel({
       <ul className="esi-vault-side__tabs">
         {openTabs.map((t) => {
           const active = t.id.startsWith("oh:")
-            ? activeTab === "office_hours" && activeOhId === t.id.slice(3)
+            ? dockId === t.id || (activeTab === "office_hours" && activeOhId === t.id.slice(3))
             : t.kind === "chronicle"
-              ? activeTab === "chronicle" && chronicleView === (t.chronicleView || "moments")
-              : activeTab === t.kind;
+              ? !dockKind &&
+                activeTab === "chronicle" &&
+                chronicleView === (t.chronicleView || "moments")
+              : dockKind === t.kind || (!dockKind && activeTab === t.kind);
           return (
             <li key={t.id}>
               <button
@@ -98,18 +104,37 @@ export function VaultDetailsSidePanel({
       </p>
 
       <nav className="esi-vault-side__nav" aria-label="Vault work">
+        <p className="esi-vault-side__group">Main</p>
         <button
           type="button"
           className={`esi-vault-side__row${
-            activeTab === "chronicle" && chronicleView === "moments" ? " is-active" : ""
+            chronicleView === "moments" && (!dockKind || activeTab === "chronicle")
+              ? " is-active"
+              : ""
           }`}
           onClick={() => onGoChronicle("moments")}
         >
           <span className="esi-vault-side__ico" aria-hidden>
             <VaultHubIcon name="chronicle" />
           </span>
-          <span className="esi-vault-side__label">Changes</span>
+          <span className="esi-vault-side__label">Moments</span>
         </button>
+        <button
+          type="button"
+          className={`esi-vault-side__row${
+            chronicleView === "seals" && (!dockKind || activeTab === "chronicle")
+              ? " is-active"
+              : ""
+          }`}
+          onClick={() => onGoChronicle("seals")}
+        >
+          <span className="esi-vault-side__ico" aria-hidden>
+            <VaultHubIcon name="chronicle" />
+          </span>
+          <span className="esi-vault-side__label">Seals</span>
+        </button>
+
+        <p className="esi-vault-side__group">Panels</p>
 
         {ohItems.length > 0
           ? ohItems.map((oh) => (
@@ -117,7 +142,10 @@ export function VaultDetailsSidePanel({
                 key={oh.id}
                 type="button"
                 className={`esi-vault-side__row${
-                  activeTab === "office_hours" && activeOhId === oh.id ? " is-active" : ""
+                  dockId === `oh:${oh.id}` ||
+                  (activeTab === "office_hours" && activeOhId === oh.id)
+                    ? " is-active"
+                    : ""
                 }`}
                 onClick={() => onOpenOh(oh.id)}
                 title={oh.title}
@@ -134,7 +162,7 @@ export function VaultDetailsSidePanel({
               <button
                 type="button"
                 className={`esi-vault-side__row${
-                  activeTab === "office_hours" ? " is-active" : ""
+                  dockKind === "office_hours" ? " is-active" : ""
                 }`}
                 onClick={() => onGoTab("office_hours")}
               >
@@ -155,7 +183,7 @@ export function VaultDetailsSidePanel({
             <button
               key={t}
               type="button"
-              className={`esi-vault-side__row${activeTab === t ? " is-active" : ""}`}
+              className={`esi-vault-side__row${dockKind === t ? " is-active" : ""}`}
               onClick={() => onGoTab(t)}
             >
               <span
@@ -188,7 +216,7 @@ export function VaultDetailsSidePanel({
 
         <button
           type="button"
-          className={`esi-vault-side__row${activeTab === "line" ? " is-active" : ""}`}
+          className={`esi-vault-side__row${dockKind === "line" ? " is-active" : ""}`}
           onClick={() => onGoTab("line")}
         >
           <span className="esi-vault-side__glyph" aria-hidden>
@@ -199,7 +227,7 @@ export function VaultDetailsSidePanel({
 
         <button
           type="button"
-          className={`esi-vault-side__row${activeTab === "sheets" ? " is-active" : ""}`}
+          className={`esi-vault-side__row${dockKind === "sheets" ? " is-active" : ""}`}
           onClick={() => onGoTab("sheets")}
         >
           <span className="esi-vault-side__ico" aria-hidden>

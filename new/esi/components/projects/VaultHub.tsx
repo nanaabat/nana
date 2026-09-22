@@ -42,7 +42,6 @@ import {
   type VaultOpenTab,
   type VaultSideOhItem,
 } from "@/components/projects/VaultDetailsSidePanel";
-import { VaultHubIcon } from "@/components/projects/VaultHubIcon";
 
 const TOOL_TABS: VaultHubTab[] = [
   "office_hours",
@@ -140,13 +139,16 @@ export function VaultHub({
   /** Keep Moments (chronicle) mounted after first visit so tab switches stay warm. */
   const [chronicleMounted, setChronicleMounted] = useState(true);
   /**
-   * Cursor surfaces: "feed" is the Moments conversation (Image 2).
-   * "stage" is the tabbed workspace (Image 7–9) opened from the right rail or layout toggle.
+   * Cursor surfaces: "feed" is Moments/Seals alone (the main show).
+   * "stage" docks a secondary panel (OH / Checks / Terminal…) under that feed,
+   * like Cursor opening a PR or terminal without leaving the agent.
    */
   const [surface, setSurface] = useState<"feed" | "stage">("feed");
   const [processTabs, setProcessTabs] = useState<VaultOpenTab[]>([
     { id: "moments", label: "Moments", kind: "chronicle", chronicleView: "moments" },
   ]);
+  /** Non-chronicle process docked under Moments/Seals (Cursor panel). */
+  const [dock, setDock] = useState<VaultOpenTab | null>(null);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
 
   const prefetchMoments = useCallback(() => {
@@ -241,15 +243,53 @@ export function VaultHub({
       q.get("mode") === "stage" ||
       (nextTab !== "chronicle" && !wantChronicle);
     if (deepLink) setSurface("stage");
-    if (pinup || line === "thread") setTab("office_hours");
-    else if (line === "vault" && hubTabs.includes("line")) setTab("line");
-    else if (wantChronicle && hubTabs.includes("chronicle")) {
+    if (pinup || line === "thread") {
+      setTab("office_hours");
+      const ohTab: VaultOpenTab = {
+        id: pinup ? `oh:${pinup}` : "office_hours",
+        label: "Office Hours",
+        kind: "office_hours",
+      };
+      setDock(ohTab);
+      setProcessTabs((prev) => (prev.some((p) => p.id === ohTab.id) ? prev : [...prev, ohTab]));
+    } else if (line === "vault" && hubTabs.includes("line")) {
+      setTab("line");
+      const lineTab: VaultOpenTab = { id: "line", label: "Terminal", kind: "line" };
+      setDock(lineTab);
+      setProcessTabs((prev) => (prev.some((p) => p.id === "line") ? prev : [...prev, lineTab]));
+    } else if (wantChronicle && hubTabs.includes("chronicle")) {
       setChronicleMounted(true);
       setTab("chronicle");
+      setDock(null);
     } else if (hubTabs.includes(nextTab) && nextTab !== "settings") {
-      if (nextTab === "chronicle") setChronicleMounted(true);
-      setTab(nextTab);
-    } else setTab("chronicle");
+      if (nextTab === "chronicle") {
+        setChronicleMounted(true);
+        setTab("chronicle");
+        setDock(null);
+      } else {
+        setTab(nextTab);
+        const label =
+          nextTab === "office_hours"
+            ? "Office Hours"
+            : nextTab === "crit"
+              ? "Crits"
+              : nextTab === "pinups"
+                ? "PinUps"
+                : nextTab === "sheets"
+                  ? "Files"
+                  : nextTab === "line"
+                    ? "Terminal"
+                    : vaultHubTabLabel(nextTab);
+        const toolTab: VaultOpenTab = { id: nextTab, label, kind: nextTab };
+        setDock(toolTab);
+        setProcessTabs((prev) =>
+          prev.some((p) => p.id === toolTab.id) ? prev : [...prev, toolTab],
+        );
+      }
+    } else {
+      setTab("chronicle");
+      setDock(null);
+    }
   }, [hubTabs]);
 
   function writeMode(url: URL, stage: boolean) {
@@ -280,12 +320,12 @@ export function VaultHub({
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
   }
 
-  function goChronicleView(view: "moments" | "seals", opts?: { stage?: boolean }) {
+  function goChronicleView(view: "moments" | "seals", opts?: { stage?: boolean; keepDock?: boolean }) {
     setChronicleMounted(true);
     setChronicleView(view);
     prefetchMoments();
     setTab("chronicle");
-    if (opts?.stage) setSurface("stage");
+    if (opts?.stage || (opts?.keepDock && dock)) setSurface("stage");
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "chronicle");
@@ -294,7 +334,7 @@ export function VaultHub({
     url.searchParams.delete("sheet");
     url.searchParams.delete("depth");
     url.searchParams.delete("seal");
-    if (opts?.stage) writeMode(url, true);
+    if (opts?.stage || dock) writeMode(url, true);
     else writeMode(url, false);
     router.replace(`${url.pathname}${url.search}`, { scroll: false });
   }
@@ -302,9 +342,19 @@ export function VaultHub({
   function openOhDetail(id: string) {
     const next = String(id || "").trim();
     if (!next) {
+      const t: VaultOpenTab = { id: "office_hours", label: "Office Hours", kind: "office_hours" };
+      setDock(t);
+      rememberProcess(t);
       go("office_hours", { stage: true });
       return;
     }
+    const t: VaultOpenTab = {
+      id: `oh:${next}`,
+      label: "Office Hours",
+      kind: "office_hours",
+    };
+    setDock(t);
+    rememberProcess(t);
     setSurface("stage");
     setPinupFromUrl(next);
     setTab("office_hours");
@@ -332,8 +382,6 @@ export function VaultHub({
     visibility: project.visibility,
   });
 
-  const searchTabs: VaultHubTab[] = ["office_hours", "checks", "crit", "pinups"];
-  const showVaultSearch = searchTabs.includes(tab);
   const [vaultHomeHref, setVaultHomeHref] = useState("/projects");
   useEffect(() => {
     if (isVaultProductHost(window.location.hostname)) {
@@ -461,7 +509,7 @@ export function VaultHub({
     return { id: next, label, kind: next };
   }
 
-  /** Side rail or + opens a process as a movable center tab (Image 6 → Image 7/9). */
+  /** Side rail or +: Moments/Seals stay the main show; other processes dock underneath. */
   function activateProcess(t: VaultOpenTab) {
     rememberProcess(t);
     setAddMenuOpen(false);
@@ -470,9 +518,15 @@ export function VaultHub({
       return;
     }
     if (t.kind === "chronicle") {
-      goChronicleView(t.chronicleView || "moments", { stage: true });
+      goChronicleView(t.chronicleView || "moments", {
+        stage: Boolean(dock),
+        keepDock: true,
+      });
+      if (!dock) setSurface("feed");
       return;
     }
+    setDock(t);
+    setSurface("stage");
     go(t.kind, { stage: true });
   }
 
@@ -490,11 +544,23 @@ export function VaultHub({
           },
         ];
     setProcessTabs(list);
+    if (dock && (dock.id === id || (closing && closing.id === dock.id))) {
+      setDock(null);
+      setSurface("feed");
+      goChronicleView("moments");
+      return;
+    }
     if (closing && tabIsActive(closing)) activateProcess(list[list.length - 1]);
   }
 
+  function closeDock() {
+    if (!dock) return;
+    closeProcess(dock.id);
+  }
+
   function toggleSurface() {
-    if (surface === "stage") {
+    if (surface === "stage" || dock) {
+      setDock(null);
       setSurface("feed");
       goChronicleView("moments");
       return;
@@ -523,23 +589,32 @@ export function VaultHub({
   ];
 
   function tabIsActive(t: VaultOpenTab) {
-    if (t.id.startsWith("oh:")) return tab === "office_hours" && pinupFromUrl === t.id.slice(3);
-    if (t.kind === "chronicle") {
-      return tab === "chronicle" && chronicleView === (t.chronicleView || "moments");
+    if (t.id.startsWith("oh:")) {
+      return Boolean(dock && dock.id === t.id);
     }
-    return tab === t.kind;
+    if (t.kind === "chronicle") {
+      return chronicleView === (t.chronicleView || "moments") && (!dock || tab === "chronicle");
+    }
+    return Boolean(dock && dock.kind === t.kind);
   }
+
+  const splitOpen = Boolean(dock) && surface === "stage";
+  const dockKind = dock
+    ? ((dock.id.startsWith("oh:") ? "office_hours" : dock.kind) as VaultHubTab)
+    : null;
+  const searchTabs: VaultHubTab[] = ["office_hours", "checks", "crit", "pinups"];
+  const showVaultSearch = Boolean(dockKind && searchTabs.includes(dockKind));
 
   return (
     <div
       className={`esi-vault-details esi-vault-details--cursor${
-        surface === "stage" ? " is-stage" : " is-feed"
+        splitOpen || surface === "stage" ? " is-stage" : " is-feed"
       }`}
     >
       <VaultDetailsRail
         currentVaultId={project.id}
         currentVaultTitle={project.title}
-        currentOwnerSlug={project.owner_slug}
+        currentUserId={currentUserId}
         vaultHomeHref={vaultHomeHref}
         planLabel={plan}
       />
@@ -558,9 +633,13 @@ export function VaultHub({
           <div className="esi-vault-details__actions">
             <button
               type="button"
-              className={`esi-vault-layout-toggle${surface === "stage" ? " is-on" : ""}`}
-              aria-pressed={surface === "stage"}
-              title={surface === "stage" ? "Back to Moments feed" : "Open workspace tabs"}
+              className={`esi-vault-layout-toggle${splitOpen || surface === "stage" ? " is-on" : ""}`}
+              aria-pressed={splitOpen || surface === "stage"}
+              title={
+                splitOpen || surface === "stage"
+                  ? "Back to Moments feed"
+                  : "Open workspace panels"
+              }
               onClick={toggleSurface}
             >
               <span className="esi-vault-layout-toggle__glyph" aria-hidden />
@@ -584,15 +663,22 @@ export function VaultHub({
           </div>
         </header>
 
-        {surface === "stage" ? (
+        {splitOpen || surface === "stage" ? (
           <div className="esi-vault-process">
             <div className="esi-vault-process__tabs" role="tablist" aria-label="Open processes">
               {processTabs.map((t) => (
                 <div
                   key={t.id}
-                  className={`esi-vault-process__tab${tabIsActive(t) ? " is-active" : ""}`}
+                  className={`esi-vault-process__tab${tabIsActive(t) ? " is-active" : ""}${
+                    dock && dock.id === t.id ? " is-dock" : ""
+                  }`}
                 >
-                  <button type="button" role="tab" aria-selected={tabIsActive(t)} onClick={() => activateProcess(t)}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tabIsActive(t)}
+                    onClick={() => activateProcess(t)}
+                  >
                     {t.label}
                   </button>
                   <button
@@ -611,7 +697,7 @@ export function VaultHub({
                 type="button"
                 className="esi-vault-process__add-btn"
                 aria-expanded={addMenuOpen}
-                title="Open another process"
+                title="Open another panel"
                 onClick={() => setAddMenuOpen((v) => !v)}
               >
                 +
@@ -648,186 +734,250 @@ export function VaultHub({
 
         {loadError ? <p className="esi-vault-hub__warn">{loadError}</p> : null}
 
-        <div className="esi-vault-details__body esi-vault-details__body--feed">
-        {chronicleMounted || tab === "chronicle" ? (
-          <section
-            className={`esi-vault-details__panel esi-vault-desk__keepalive-panel${
-              tab === "chronicle" ? " is-active" : " is-hidden"
-            }`}
-            aria-hidden={tab !== "chronicle"}
-            inert={tab !== "chronicle" || undefined}
-            data-vault-tab="chronicle"
-          >
-            {childrenChronicle}
-          </section>
-        ) : null}
+        <div
+          className={`esi-vault-details__body${
+            splitOpen ? " esi-vault-details__body--split" : " esi-vault-details__body--feed"
+          }`}
+        >
+          <div className="esi-vault-split__main">
+            {chronicleMounted || tab === "chronicle" || splitOpen ? (
+              <section
+                className={`esi-vault-details__panel esi-vault-desk__keepalive-panel${
+                  tab === "chronicle" || splitOpen ? " is-active" : " is-hidden"
+                }`}
+                aria-hidden={tab !== "chronicle" && !splitOpen}
+                inert={tab !== "chronicle" && !splitOpen ? true : undefined}
+                data-vault-tab="chronicle"
+              >
+                {childrenChronicle}
+              </section>
+            ) : null}
+          </div>
 
-        {tab === "sheets" ? (
-          <>
-            <section className="esi-vault-details__panel">
-              <div className="esi-vault-desk__lanebar">
-                <span className="esi-vault-desk__lane">main</span>
-                <span className="esi-vault-desk__muted">{sheetCountCopy(sheets.length)}</span>
-                {sheets.length > 0 ? (
-                  <input
-                    className="esi-vault-hub__input esi-vault-desk__filter"
-                    value={sheetFilter}
-                    onChange={(e) => setSheetFilter(e.target.value)}
-                    placeholder="Go to file"
-                    aria-label="Go to file"
+          {splitOpen && dock ? (
+            <div className="esi-vault-split__dock" data-dock={dockKind || dock.kind}>
+              <div className="esi-vault-split__dock-bar">
+                <span className="esi-vault-split__dock-label">{dock.label}</span>
+                <button
+                  type="button"
+                  className="esi-vault-split__dock-x"
+                  aria-label={`Close ${dock.label}`}
+                  onClick={closeDock}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="esi-vault-split__dock-body">
+                {dockKind === "sheets" ? (
+                  <>
+                    <section className="esi-vault-details__panel">
+                      <div className="esi-vault-desk__lanebar">
+                        <span className="esi-vault-desk__lane">main</span>
+                        <span className="esi-vault-desk__muted">{sheetCountCopy(sheets.length)}</span>
+                        {sheets.length > 0 ? (
+                          <input
+                            className="esi-vault-hub__input esi-vault-desk__filter"
+                            value={sheetFilter}
+                            onChange={(e) => setSheetFilter(e.target.value)}
+                            placeholder="Go to file"
+                            aria-label="Go to file"
+                          />
+                        ) : null}
+                      </div>
+
+                      {sheets.length === 0 ? (
+                        <div className="esi-vault-quest">{emptySetup}</div>
+                      ) : (
+                        <table className="esi-vault-sheets">
+                          <caption className="sr-only">Sheets in this vault</caption>
+                          <thead>
+                            <tr>
+                              <th>Sheet</th>
+                              <th>Kind</th>
+                              <th>Host</th>
+                              <th>Main tip</th>
+                              <th>Office Hours</th>
+                              <th>Open</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredSheets.map((s) => {
+                              const selected = s.sheet_key === (active?.sheet_key || "");
+                              return (
+                                <tr
+                                  key={s.sheet_key}
+                                  className={selected ? "is-selected" : undefined}
+                                  onClick={() => setActiveSheet(s.sheet_key)}
+                                >
+                                  <td>{s.sheet_key}</td>
+                                  <td>
+                                    <span className="esi-vault-sheets__kind">
+                                      {s.ext || s.kind_label}
+                                    </span>
+                                  </td>
+                                  <td>{s.tool || s.open_host}</td>
+                                  <td>{s.main_tip_label || "none yet"}</td>
+                                  <td>{s.open_pinups}</td>
+                                  <td>{openHostLabel(s.open_host)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                      {active ? (
+                        <div className="esi-vault-look">
+                          <h2 className="esi-vault-desk__empty-title">{active.sheet_key}</h2>
+                          <div className="esi-vault-desk__empty-actions">
+                            <button
+                              type="button"
+                              className="esi-vault-desk__btn esi-vault-desk__btn--primary"
+                              onClick={() => {
+                                const url = new URL(window.location.href);
+                                url.searchParams.set("tab", "chronicle");
+                                url.searchParams.set("view", "seals");
+                                url.searchParams.set("sheet", active.sheet_key);
+                                url.searchParams.delete("depth");
+                                url.searchParams.delete("seal");
+                                setChronicleView("seals");
+                                setTab("chronicle");
+                                router.replace(`${url.pathname}${url.search}`, { scroll: false });
+                              }}
+                            >
+                              Seals
+                            </button>
+                            {active.open_pinups > 0 ? (
+                              <button
+                                type="button"
+                                className="esi-vault-desk__btn"
+                                onClick={() =>
+                                  activateProcess({
+                                    id: "office_hours",
+                                    label: "Office Hours",
+                                    kind: "office_hours",
+                                  })
+                                }
+                              >
+                                Hours
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null}
+                    </section>
+
+                    {project.readme ? (
+                      <section className="esi-vault-details__panel">
+                        <p className="esi-vault-desk__kicker">README</p>
+                        <pre className="esi-vault-desk__readme">{project.readme}</pre>
+                      </section>
+                    ) : null}
+
+                    {isOwner || role === "maintainer" ? (
+                      <section className="esi-vault-details__panel">
+                        <p className="esi-vault-desk__kicker">Fork Zip</p>
+                        <ZipInboxPanel projectId={project.id} />
+                      </section>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {dockKind === "office_hours" ? (
+                  <VaultReviewsPanel
+                    projectId={project.id}
+                    role={role}
+                    initialPinupId={pinupFromUrl}
+                    searchQuery={vaultSearch}
                   />
                 ) : null}
+
+                {dockKind === "checks" ? (
+                  <VaultChecksPanel
+                    projectId={project.id}
+                    searchQuery={vaultSearch}
+                    onOpenCrit={() =>
+                      activateProcess({ id: "crit", label: "Crits", kind: "crit" })
+                    }
+                    onOpenOfficeHours={() =>
+                      activateProcess({
+                        id: "office_hours",
+                        label: "Office Hours",
+                        kind: "office_hours",
+                      })
+                    }
+                    onOpenPinup={() =>
+                      activateProcess({ id: "pinups", label: "PinUps", kind: "pinups" })
+                    }
+                  />
+                ) : null}
+
+                {dockKind === "crit" ? (
+                  <CritPanel
+                    projectId={project.id}
+                    searchQuery={vaultSearch}
+                    initialPinupId={pinupFromUrl}
+                    onOpenChronicle={() =>
+                      activateProcess({
+                        id: "moments",
+                        label: "Moments",
+                        kind: "chronicle",
+                        chronicleView: "moments",
+                      })
+                    }
+                    onOpenOfficeHours={() =>
+                      activateProcess({
+                        id: "office_hours",
+                        label: "Office Hours",
+                        kind: "office_hours",
+                      })
+                    }
+                    onOpenChecks={() =>
+                      activateProcess({ id: "checks", label: "Checks", kind: "checks" })
+                    }
+                  />
+                ) : null}
+
+                {dockKind === "pinups" ? (
+                  <VaultPinupProgressPanel
+                    projectId={project.id}
+                    searchQuery={vaultSearch}
+                    onOpenOfficeHours={() =>
+                      activateProcess({
+                        id: "office_hours",
+                        label: "Office Hours",
+                        kind: "office_hours",
+                      })
+                    }
+                    onOpenChecks={() =>
+                      activateProcess({ id: "checks", label: "Checks", kind: "checks" })
+                    }
+                  />
+                ) : null}
+
+                {dockKind === "line" && hubTabs.includes("line") ? (
+                  <VaultLinePanel projectId={project.id} autofocus={focusVaultLine} />
+                ) : null}
+
+                {dockKind === "people" && hubTabs.includes("people") ? (
+                  <section className="esi-vault-details__panel">
+                    <VaultCollaboratorsPanel
+                      projectId={project.id}
+                      plan={plan}
+                      currentUserId={currentUserId}
+                    />
+                  </section>
+                ) : null}
               </div>
+            </div>
+          ) : null}
+        </div>
 
-              {sheets.length === 0 ? (
-                <div className="esi-vault-quest">{emptySetup}</div>
-              ) : (
-                <table className="esi-vault-sheets">
-                  <caption className="sr-only">Sheets in this vault</caption>
-                  <thead>
-                    <tr>
-                      <th>Sheet</th>
-                      <th>Kind</th>
-                      <th>Host</th>
-                      <th>Main tip</th>
-                      <th>Office Hours</th>
-                      <th>Open</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredSheets.map((s) => {
-                      const selected = s.sheet_key === (active?.sheet_key || "");
-                      return (
-                        <tr
-                          key={s.sheet_key}
-                          className={selected ? "is-selected" : undefined}
-                          onClick={() => setActiveSheet(s.sheet_key)}
-                        >
-                          <td>{s.sheet_key}</td>
-                          <td>
-                            <span className="esi-vault-sheets__kind">{s.ext || s.kind_label}</span>
-                          </td>
-                          <td>{s.tool || s.open_host}</td>
-                          <td>{s.main_tip_label || "none yet"}</td>
-                          <td>{s.open_pinups}</td>
-                          <td>{openHostLabel(s.open_host)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-              {active ? (
-                <div className="esi-vault-look">
-                  <h2 className="esi-vault-desk__empty-title">{active.sheet_key}</h2>
-                  <div className="esi-vault-desk__empty-actions">
-                    <button
-                      type="button"
-                      className="esi-vault-desk__btn esi-vault-desk__btn--primary"
-                      onClick={() => {
-                        const url = new URL(window.location.href);
-                        url.searchParams.set("tab", "chronicle");
-                        url.searchParams.set("view", "seals");
-                        url.searchParams.set("sheet", active.sheet_key);
-                        url.searchParams.delete("depth");
-                        url.searchParams.delete("seal");
-                        setChronicleView("seals");
-                        setTab("chronicle");
-                        router.replace(`${url.pathname}${url.search}`, { scroll: false });
-                      }}
-                    >
-                      Seals
-                    </button>
-                    {active.open_pinups > 0 ? (
-                      <button
-                        type="button"
-                        className="esi-vault-desk__btn"
-                        onClick={() => go("office_hours")}
-                      >
-                        Hours
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </section>
-
-            {project.readme ? (
-              <section className="esi-vault-details__panel">
-                <p className="esi-vault-desk__kicker">README</p>
-                <pre className="esi-vault-desk__readme">{project.readme}</pre>
-              </section>
-            ) : null}
-
-            {isOwner || role === "maintainer" ? (
-              <section className="esi-vault-details__panel">
-                <p className="esi-vault-desk__kicker">Fork Zip</p>
-                <ZipInboxPanel projectId={project.id} />
-              </section>
-            ) : null}
-          </>
-        ) : null}
-
-        {tab === "office_hours" ? (
-          <VaultReviewsPanel
-            projectId={project.id}
-            role={role}
-            initialPinupId={pinupFromUrl}
-            searchQuery={vaultSearch}
-          />
-        ) : null}
-
-        {tab === "checks" ? (
-          <VaultChecksPanel
-            projectId={project.id}
-            searchQuery={vaultSearch}
-            onOpenCrit={() => go("crit")}
-            onOpenOfficeHours={() => go("office_hours")}
-            onOpenPinup={() => go("pinups")}
-          />
-        ) : null}
-
-        {tab === "crit" ? (
-          <CritPanel
-            projectId={project.id}
-            searchQuery={vaultSearch}
-            initialPinupId={pinupFromUrl}
-            onOpenChronicle={() => go("chronicle")}
-            onOpenOfficeHours={() => go("office_hours")}
-            onOpenChecks={() => go("checks")}
-          />
-        ) : null}
-
-        {tab === "pinups" ? (
-          <VaultPinupProgressPanel
-            projectId={project.id}
-            searchQuery={vaultSearch}
-            onOpenOfficeHours={() => go("office_hours")}
-            onOpenChecks={() => go("checks")}
-          />
-        ) : null}
-
-        {tab === "line" && hubTabs.includes("line") ? (
-          <VaultLinePanel projectId={project.id} autofocus={focusVaultLine} />
-        ) : null}
-
-        {tab === "people" && hubTabs.includes("people") ? (
-          <section className="esi-vault-details__panel">
-            <VaultCollaboratorsPanel
-              projectId={project.id}
-              plan={plan}
-              currentUserId={currentUserId}
-            />
-          </section>
-        ) : null}
-      </div>
-
-      <ForkVaultModal
-        open={forkOpen}
-        onClose={() => setForkOpen(false)}
-        parentProjectId={project.id}
-        parentTitle={project.title}
-      />
+        <ForkVaultModal
+          open={forkOpen}
+          onClose={() => setForkOpen(false)}
+          parentProjectId={project.id}
+          parentTitle={project.title}
+        />
       </div>
 
       <VaultDetailsSidePanel
@@ -835,6 +985,7 @@ export function VaultHub({
         vaultTitle={project.title}
         activeTab={tab}
         chronicleView={chronicleView}
+        dockId={dock?.id ?? null}
         openTabs={processTabs}
         toolTabs={toolTabs}
         ohItems={ohSideItems}
@@ -863,4 +1014,3 @@ export function VaultHub({
     </div>
   );
 }
-
