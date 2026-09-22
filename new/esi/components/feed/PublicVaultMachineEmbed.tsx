@@ -223,6 +223,7 @@ export function PublicVaultMachineEmbed({
               }}
               emptyCopy="No captured moments yet."
               hideEmptyOpenVault
+              stageMode
               historyMode="moments"
               onHistoryModeChange={(mode) => {
                 onModeIntent(mode);
@@ -257,6 +258,7 @@ export function PublicVaultMachineEmbed({
               }}
               emptyCopy={sealsEmptyCopy}
               hideEmptyOpenVault
+              stageMode
               historyMode="seals"
               onHistoryModeChange={(mode) => {
                 onModeIntent(mode);

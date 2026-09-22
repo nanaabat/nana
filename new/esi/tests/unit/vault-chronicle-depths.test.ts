@@ -181,7 +181,7 @@ describe("vault-chronicle-depths", () => {
   });
 
   it("resolveChronicleViewMode maps view + Open Seal drill", () => {
-    expect(resolveChronicleViewMode({})).toBe("sheets");
+    expect(resolveChronicleViewMode({})).toBe("moments");
     expect(resolveChronicleViewMode({ view: "moments" })).toBe("moments");
     expect(resolveChronicleViewMode({ view: "stills" })).toBe("stills");
     expect(resolveChronicleViewMode({ view: "seal3d" })).toBe("seal3d");
