@@ -4,26 +4,32 @@ import { lookupDeviceLease, readDeviceLeaseHeader } from "@/lib/echo/device-leas
 import {
   chooseStudioAccount,
   countOwnedProjects,
-  preferHeavierOwnerOnDevice,
 } from "@/lib/db/link-account";
 import { getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 import type { OooVaultLink } from "@/types/ooo-moment";
 import type { User } from "@supabase/supabase-js";
 
 /**
- * Same account pick as POST /api/ooo/projects/link.
- * Seal / moment mirrors must use this identity, not raw getCurrentUser (JWT-first),
- * or CAD writes 403 while Connect already linked under the Time Machine account.
+ * CAD Connect / Seal identity for Esi cloud.
+ * Only choose between the presented GoTrue ticket and this device lease.
+ * Never morph onto a third co-tenant (that created "Vault not found" for
+ * tryesi browser sessions while Rhino printed a project URL).
  */
 export async function resolveCadStudioUser(): Promise<{
   user: User | null;
   adoptFromUserId: string | null;
+  deviceId: string | null;
 }> {
   const presented = await resolvePresentedUsers();
   const ticket = presented.ticketUser;
   const lease = presented.leaseUser;
+  const hdrs = await headers();
+  const leaseToken = readDeviceLeaseHeader(hdrs);
+  const leaseRow = leaseToken ? await lookupDeviceLease(leaseToken) : null;
+  const deviceId = leaseRow?.device_id?.trim() || null;
+
   if (!ticket && !lease) {
-    return { user: await getCurrentUser(), adoptFromUserId: null };
+    return { user: await getCurrentUser(), adoptFromUserId: null, deviceId };
   }
   const [ticketProjectCount, leaseProjectCount] = await Promise.all([
     ticket ? countOwnedProjects(ticket.id) : Promise.resolve(0),
@@ -35,20 +41,14 @@ export async function resolveCadStudioUser(): Promise<{
     ticketProjectCount,
     leaseProjectCount,
   });
-  if (!choice) return { user: ticket ?? lease, adoptFromUserId: null };
+  if (!choice) return { user: ticket ?? lease, adoptFromUserId: null, deviceId };
   const picked = choice.accountUserId === lease?.id && lease ? lease : (ticket ?? lease);
-  if (!picked) return { user: null, adoptFromUserId: null };
-  let user: User = picked;
-  let adoptFromUserId = choice.adoptFromUserId;
-  const hdrs = await headers();
-  const leaseToken = readDeviceLeaseHeader(hdrs);
-  const leaseRow = leaseToken ? await lookupDeviceLease(leaseToken) : null;
-  const preferredId = await preferHeavierOwnerOnDevice(user.id, leaseRow?.device_id);
-  if (preferredId !== user.id) {
-    adoptFromUserId = adoptFromUserId ?? user.id;
-    user = { ...user, id: preferredId } as User;
-  }
-  return { user, adoptFromUserId };
+  if (!picked) return { user: null, adoptFromUserId: null, deviceId };
+  return {
+    user: picked,
+    adoptFromUserId: choice.adoptFromUserId,
+    deviceId,
+  };
 }
 
 /**

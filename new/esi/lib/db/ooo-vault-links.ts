@@ -4,6 +4,7 @@ import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { createProject } from "@/lib/db/projects";
 import { projectLimitMessage, resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
+import { listDeviceLeaseUserIds } from "@/lib/db/link-account";
 import { env } from "@/config/env";
 import type { OooVaultLink } from "@/types/ooo-moment";
 import type { User } from "@supabase/supabase-js";
@@ -219,6 +220,8 @@ export async function linkVaultToEsiProject(
     fork_parent_vault_id?: string | null;
     /** Other auth user on this same Connect. Only this vault may move onto `user`. */
     adoptFromUserId?: string | null;
+    /** Echo device id so a mis-owned link on this CAD host can move onto the studio account. */
+    deviceId?: string | null;
   }
 ): Promise<OooVaultLink> {
   const vaultId = input.vault_id.trim();
@@ -228,10 +231,17 @@ export async function linkVaultToEsiProject(
   if (existing) {
     if (existing.owner_id !== user.id) {
       const fromId = input.adoptFromUserId?.trim() || "";
-      if (!fromId || existing.owner_id !== fromId) {
+      const deviceId = input.deviceId?.trim() || "";
+      const canAdoptPresented = Boolean(fromId && existing.owner_id === fromId);
+      const deviceTenants = deviceId ? await listDeviceLeaseUserIds(deviceId) : [];
+      const canAdoptCoTenant =
+        !canAdoptPresented
+        && Boolean(deviceId)
+        && deviceTenants.includes(existing.owner_id);
+      if (!canAdoptPresented && !canAdoptCoTenant) {
         throw new Error("Vault linked to another account");
       }
-      await reassignVaultOwner(existing.esi_project_id, fromId, user.id);
+      await reassignVaultOwner(existing.esi_project_id, existing.owner_id, user.id);
       existing.owner_id = user.id;
     }
     // Fill empty/Untitled only - do not stomp BAN with LAND.3dm stem on OooConnect.
