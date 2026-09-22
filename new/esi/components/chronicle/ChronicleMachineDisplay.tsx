@@ -904,8 +904,8 @@ export function ChronicleMachineDisplay({
                 icon={<VaultColorDiffIcon />}
                 title={
                   colorDiff
-                    ? "Hide color map (green added, red removed)"
-                    : "Show color map of what changed from A to B"
+                    ? "Hide Changes (orbit off)"
+                    : "Show Changes: orange added, slate removed, cream same. Drag to orbit when meshes exist."
                 }
                 showLabel
                 active={colorDiff}

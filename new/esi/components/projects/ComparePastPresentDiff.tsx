@@ -16,80 +16,18 @@ type ComparePastPresentDiffProps = {
 
 type Rgb = { r: number; g: number; b: number };
 
-function parseCssColor(raw: string): Rgb | null {
-  const v = String(raw || "").trim();
-  if (!v) return null;
-  if (v.startsWith("#")) {
-    const hex = v.slice(1);
-    const full =
-      hex.length === 3
-        ? hex
-            .split("")
-            .map((c) => c + c)
-            .join("")
-        : hex.length >= 6
-          ? hex.slice(0, 6)
-          : "";
-    if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
-    return {
-      r: parseInt(full.slice(0, 2), 16),
-      g: parseInt(full.slice(2, 4), 16),
-      b: parseInt(full.slice(4, 6), 16),
-    };
-  }
-  const m = v.match(/rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i);
-  if (!m) return null;
-  return {
-    r: Math.round(Number(m[1])),
-    g: Math.round(Number(m[2])),
-    b: Math.round(Number(m[3])),
-  };
-}
-
-/** Vault / ESI theme tokens so the color map matches light and dark vault chrome. */
-function readVaultDiffPalette(el: HTMLElement): {
-  unchanged: Rgb;
-  add: Rgb;
-  del: Rgb;
-  chg: Rgb;
-} {
-  const cs = getComputedStyle(el);
-  const bg = parseCssColor(cs.getPropertyValue("--esi-bg")) ?? { r: 26, g: 26, b: 28 };
-  const surface =
-    parseCssColor(cs.getPropertyValue("--esi-surface")) ?? { r: 37, g: 37, b: 38 };
-  const add =
-    parseCssColor(cs.getPropertyValue("--esi-success")) ?? { r: 34, g: 197, b: 94 };
-  const del =
-    parseCssColor(cs.getPropertyValue("--esi-error")) ?? { r: 239, g: 68, b: 68 };
-  const chg =
-    parseCssColor(cs.getPropertyValue("--esi-warning")) ?? { r: 234, g: 179, b: 8 };
-  return {
-    unchanged: {
-      r: Math.round(bg.r * 0.55 + surface.r * 0.45),
-      g: Math.round(bg.g * 0.55 + surface.g * 0.45),
-      b: Math.round(bg.b * 0.55 + surface.b * 0.45),
-    },
-    add,
-    del,
-    chg,
-  };
-}
-
-function mix(a: Rgb, b: Rgb, t: number): Rgb {
-  const u = Math.min(1, Math.max(0, t));
-  return {
-    r: Math.round(a.r + (b.r - a.r) * u),
-    g: Math.round(a.g + (b.g - a.g) * u),
-    b: Math.round(a.b + (b.b - a.b) * u),
-  };
-}
+/** Soft-industrial Changes palette (matches ChronicleChangesOrbit). */
+const PALETTE = {
+  /** Present base stays photographic; unused for fill when overlaying. */
+  add: { r: 255, g: 106, b: 61 },
+  del: { r: 120, g: 128, b: 138 },
+  chg: { r: 196, g: 165, b: 116 },
+} as const;
 
 /**
- * Pixel diff between two aligned previews: **past** (older / A) vs **present** (newer / B).
- * Unchanged: vault surface mix
- * Net brighter in present → **addition** (--esi-success)
- * Net darker in present → **deletion** (--esi-error)
- * Similar luminance but color changed → (--esi-warning)
+ * Stills fallback for Changes: keep B's clean shaded still, tint only the
+ * pixels that moved (signature orange add, cool slate remove, warm moved).
+ * Prefer ChronicleChangesOrbit when display meshes exist.
  */
 export function ComparePastPresentDiff({
   pastUrl,
@@ -123,13 +61,11 @@ export function ComparePastPresentDiff({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const shell = shellRef.current;
-    if (!canvas || !shell || !pastUrl || !presentUrl) return;
+    if (!canvas || !pastUrl || !presentUrl) return;
 
     let cancelled = false;
     setStatus("loading");
     setErrorHint(null);
-    const palette = readVaultDiffPalette(shell);
 
     const load = (src: string): Promise<HTMLImageElement> =>
       new Promise((resolve, reject) => {
@@ -181,11 +117,20 @@ export function ComparePastPresentDiff({
         const d1 = x1.getImageData(0, 0, cw, ch);
         const out = ctx.createImageData(w, h);
 
-        const DIST = 28;
-        const LUM = 18;
+        const DIST = 32;
+        const LUM = 16;
         const p0 = d0.data;
         const p1 = d1.data;
         const po = out.data;
+
+        const tint = (base: Rgb, accent: Rgb, amount: number): Rgb => {
+          const t = Math.min(1, Math.max(0, amount));
+          return {
+            r: Math.round(base.r * (1 - t) + accent.r * t),
+            g: Math.round(base.g * (1 - t) + accent.g * t),
+            b: Math.round(base.b * (1 - t) + accent.b * t),
+          };
+        };
 
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
@@ -203,6 +148,7 @@ export function ComparePastPresentDiff({
               b1 = p1[i + 2],
               a1 = p1[i + 3];
 
+            const base: Rgb = { r: r1, g: g1, b: b1 };
             const dr = r1 - r0,
               dg = g1 - g0,
               db = b1 - b0,
@@ -213,22 +159,22 @@ export function ComparePastPresentDiff({
             const l1 = r1 + g1 + b1 + a1 * 0.25;
             const deltaL = l1 - l0;
 
-            let paint = palette.unchanged;
+            let paint = base;
             if (dist >= DIST) {
-              const strength = Math.min(1, dist / 120);
+              const strength = Math.min(1, 0.35 + dist / 160);
               if (deltaL > LUM) {
-                paint = mix(palette.unchanged, palette.add, 0.55 + strength * 0.45);
+                paint = tint(base, PALETTE.add, strength * 0.72);
               } else if (deltaL < -LUM) {
-                paint = mix(palette.unchanged, palette.del, 0.55 + strength * 0.45);
+                paint = tint(base, PALETTE.del, strength * 0.65);
               } else {
-                paint = mix(palette.unchanged, palette.chg, 0.5 + strength * 0.5);
+                paint = tint(base, PALETTE.chg, strength * 0.55);
               }
             }
 
             po[j] = paint.r;
             po[j + 1] = paint.g;
             po[j + 2] = paint.b;
-            po[j + 3] = 255;
+            po[j + 3] = a1 > 0 ? 255 : 255;
           }
         }
 
@@ -271,7 +217,7 @@ export function ComparePastPresentDiff({
       <canvas
         ref={canvasRef}
         className={`esi-tm-color-diff__canvas ${canvasClassName}`}
-        aria-label="A vs B difference map: green added, red removed"
+        aria-label="A vs B changes: orange added, slate removed, on B still"
       />
     </div>
   );
