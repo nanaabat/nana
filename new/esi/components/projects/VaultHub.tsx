@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { VaultCollaboratorsPanel } from "@/components/projects/VaultCollaboratorsPanel";
 import type { PlanSlug } from "@/types/user";
@@ -9,7 +8,6 @@ import type { ProjectWithMeta, Visibility } from "@/types/project";
 import {
   normalizeVaultHubTab,
   openHostLabel,
-  productRoleLabel,
   sheetCountCopy,
   vaultHubTabLabel,
   vaultHubTabsForRole,
@@ -95,7 +93,7 @@ type VaultHubProps = {
 
 /**
  * Vault details: Cursor-style chrome.
- * Header owns visibility + overflow (Delete). Body is Moments/Seals first.
+ * Center is the Moments feed. Visibility, share, and Studio live in overflow.
  */
 export function VaultHub({
   project,
@@ -541,6 +539,7 @@ export function VaultHub({
       <VaultDetailsRail
         currentVaultId={project.id}
         currentVaultTitle={project.title}
+        currentOwnerSlug={project.owner_slug}
         vaultHomeHref={vaultHomeHref}
         planLabel={plan}
       />
@@ -549,41 +548,14 @@ export function VaultHub({
         <header className="esi-vault-details__top">
           <div className="esi-vault-details__identity">
             <div className="esi-vault-details__titles">
-              <p className="esi-vault-details__owner">
-                {project.owner_slug || "you"}
-                {isShared ? <span className="esi-vault-details__shared"> · Shared</span> : null}
-                <span className="esi-vault-details__role"> · {productRoleLabel(role)}</span>
-              </p>
-              <h1 className="esi-vault-details__name">{project.title}</h1>
+              <h1 className="esi-vault-details__name">
+                {project.title}
+                {isShared ? <span className="sr-only">, shared</span> : null}
+              </h1>
             </div>
           </div>
 
           <div className="esi-vault-details__actions">
-            {isOwner ? (
-              <VaultVisibilityControl
-                projectId={project.id}
-                visibility={vis}
-                onUpdated={onVisibilityUpdated}
-              />
-            ) : (
-              <span className={`esi-vault-details__badge esi-vault-details__badge--${vis}`}>
-                {vis.charAt(0).toUpperCase() + vis.slice(1)}
-              </span>
-            )}
-            <button
-              type="button"
-              className="esi-vault-details__share"
-              onClick={() => void copyPublicLink()}
-              title="Copy vault link"
-            >
-              {linkCopied ? "Copied" : "Share"}
-            </button>
-            <Link
-              href={`/studio?vault=${encodeURIComponent(project.id)}`}
-              className="esi-vault-details__studio"
-            >
-              Studio
-            </Link>
             <button
               type="button"
               className={`esi-vault-layout-toggle${surface === "stage" ? " is-on" : ""}`}
@@ -593,7 +565,22 @@ export function VaultHub({
             >
               <span className="esi-vault-layout-toggle__glyph" aria-hidden />
             </button>
-            <VaultOverflowMenu items={overflowItems} />
+            <VaultOverflowMenu
+              items={overflowItems}
+              footer={
+                isOwner ? (
+                  <VaultVisibilityControl
+                    projectId={project.id}
+                    visibility={vis}
+                    onUpdated={onVisibilityUpdated}
+                  />
+                ) : (
+                  <span className={`esi-vault-details__badge esi-vault-details__badge--${vis}`}>
+                    {vis.charAt(0).toUpperCase() + vis.slice(1)}
+                  </span>
+                )
+              }
+            />
           </div>
         </header>
 
