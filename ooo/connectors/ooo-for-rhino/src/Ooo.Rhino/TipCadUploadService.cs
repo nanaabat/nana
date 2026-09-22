@@ -306,7 +306,6 @@ internal static class TipCadUploadService
             return;
         }
 
-        var sessionEsi = session.EsiProjectId;
         var filename = EnsureTipCadFilename(
             string.IsNullOrWhiteSpace(filenameHint)
                 ? Path.GetFileName(sheetPath)
@@ -361,7 +360,6 @@ internal static class TipCadUploadService
                         docTitle,
                         lastHash,
                         lastRecord,
-                        sessionEsi,
                         vaultId!,
                         fingerprintOverride,
                         deleteAfterUpload)
@@ -404,7 +402,6 @@ internal static class TipCadUploadService
         string docTitle,
         string? lastHash,
         string? lastRecord,
-        string? sessionEsi,
         string vaultId,
         string? fingerprintOverride,
         bool deleteAfterUpload = false)
@@ -454,19 +451,14 @@ internal static class TipCadUploadService
 
         await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
 
-        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsi);
-        if (string.IsNullOrWhiteSpace(esiProjectId))
-        {
-            // Prefer vault display / folder name — never .3dm stem. Works unsaved.
-            var linkTitle = !ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle)
-                ? session.VaultDisplayTitle!.Trim()
-                : (ConnectService.FolderNameForVault(session.ConnectedDocumentPath)
-                   ?? docTitle);
-            var link = await EsiPlatformClient.LinkVaultAsync(vaultId, linkTitle)
-                .ConfigureAwait(false);
-            esiProjectId = link?.EsiProjectId
-                ?? EsiPlatformClient.ResolveEsiProjectId(vaultId, null);
-        }
+        // Same LinkVault path as stills + chronicle outbox (lease-only Connect, unsaved sheets).
+        var linkTitle = !ConnectService.IsPlaceholderVaultTitle(session.VaultDisplayTitle)
+            ? session.VaultDisplayTitle!.Trim()
+            : (ConnectService.FolderNameForVault(session.ConnectedDocumentPath)
+               ?? docTitle);
+        var esiProjectId = await EsiVaultLinkEnsure
+            .EnsureEsiProjectIdAsync(vaultId, linkTitle, session)
+            .ConfigureAwait(false);
 
         if (string.IsNullOrWhiteSpace(esiProjectId))
         {
@@ -476,8 +468,6 @@ internal static class TipCadUploadService
             SealChroniclePackage.ReportTipFailed("vault not linked (dc)", record);
             return;
         }
-
-        session.EsiProjectId = esiProjectId;
 
         // Only skip when a prior attempt succeeded AND web still has the tip.
         if (sameFile && sameRecord)

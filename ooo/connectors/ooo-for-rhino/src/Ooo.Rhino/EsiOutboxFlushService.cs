@@ -48,9 +48,8 @@ internal static class EsiOutboxFlushService
         try
         {
             if (!EsiPlatformClient.IsConfigured) return;
-            if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)
-                && !EsiPlatformClient.HasRefreshToken)
-                return;
+            // Law 8: device lease alone is enough (no GoTrue required after Dood).
+            if (!EsiPlatformClient.HasCadAuth) return;
 
             // Tip CAD durable outbox (separate from chronicle history JSON).
             try
@@ -68,7 +67,7 @@ internal static class EsiOutboxFlushService
             if (pending.Count == 0) return;
 
             await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
-            if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)) return;
+            if (!EsiPlatformClient.HasCadAuth) return;
 
             var flushed = 0;
             var failures = 0;
@@ -83,10 +82,24 @@ internal static class EsiOutboxFlushService
                     }
                     if (string.IsNullOrWhiteSpace(esiProjectId))
                     {
+                        // Same path Tip CAD uses: LinkVault under lease so new vaults leave the outbox.
+                        var doc = RhinoDoc.ActiveDoc;
+                        DocumentSession? session = doc is not null
+                            ? DocumentSession.ForDocument(doc.RuntimeSerialNumber)
+                            : null;
+                        esiProjectId = await EsiVaultLinkEnsure
+                            .EnsureEsiProjectIdAsync(
+                                item.VaultId,
+                                item.ProjectTitle,
+                                session)
+                            .ConfigureAwait(false) ?? "";
+                    }
+                    if (string.IsNullOrWhiteSpace(esiProjectId))
+                    {
                         EsiChronicleOutbox.MarkAttempt(
                             item.VaultId,
                             item.Entry.RecordId,
-                            "vault not linked",
+                            EsiPlatformClient.LastLinkFailure ?? "vault not linked",
                             BackoffFor(item.Attempts));
                         failures++;
                         continue;
