@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** redeploy: include rhino-beta 1.8.39 stamped zips (bot sync alone does not trigger esi-main). */
 /** 1.8.39: Seal orbit reuses content-addressed display meshes (hash + matrix), no second copy per step. */
 /** 1.8.38: Seal/moment upload a display mesh so Time Machine orbits the model, not the still. */
 /** 1.8.37: Align plugin stamp with Setup; du probes plugin_marker (not setup-only bumps). */
