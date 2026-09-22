@@ -490,14 +490,40 @@ export function ProjectList({
         </h2>
       </div>
       <div className="esi-vaults-hero__row">
-        <span className="esi-vaults-hero__avatar" aria-hidden>
-          {profileAvatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={profileAvatar} alt="" />
-          ) : (
-            initial
-          )}
-        </span>
+        <div className="esi-vaults-hero__aside">
+          <span className="esi-vaults-hero__avatar" aria-hidden>
+            {profileAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profileAvatar} alt="" />
+            ) : (
+              initial
+            )}
+          </span>
+          <div className="esi-vaults-hero__actions" role="group" aria-label="Profile actions">
+            <button
+              type="button"
+              className="esi-vaults-hero__btn esi-vaults-hero__btn--tile"
+              onClick={() => void copyShareLink()}
+              aria-live="polite"
+              title="Copy your MEU and streak line"
+            >
+              {shareCopied ? "Copied" : "Share"}
+            </button>
+            <Link href="/settings/profile" className="esi-vaults-hero__btn esi-vaults-hero__btn--tile">
+              Edit
+            </Link>
+            <button
+              type="button"
+              className="esi-vaults-hero__btn esi-vaults-hero__btn--plus esi-vaults-hero__btn--tile"
+              onClick={goNewVault}
+              disabled={!canCreateProject}
+              aria-label="New vault"
+              title={canCreateProject ? "New vault" : "Vault limit reached"}
+            >
+              +
+            </button>
+          </div>
+        </div>
         <div className="esi-vaults-hero__id">
           <ul className="esi-vaults-hero__stats esi-vaults-hero__stats--pride" aria-label="Studio pride stats">
             <li title="Memory Engine Units burned while you work">
@@ -529,30 +555,6 @@ export function ProjectList({
             <p className="esi-vaults-hero__joined">{profile.joinedLabel}</p>
           ) : null}
         </div>
-      </div>
-      <div className="esi-vaults-hero__actions" role="group" aria-label="Profile actions">
-        <button
-          type="button"
-          className="esi-vaults-hero__btn esi-vaults-hero__btn--tile"
-          onClick={() => void copyShareLink()}
-          aria-live="polite"
-          title="Copy your MEU and streak line"
-        >
-          {shareCopied ? "Copied" : "Share"}
-        </button>
-        <Link href="/settings/profile" className="esi-vaults-hero__btn esi-vaults-hero__btn--tile">
-          Edit
-        </Link>
-        <button
-          type="button"
-          className="esi-vaults-hero__btn esi-vaults-hero__btn--plus esi-vaults-hero__btn--tile"
-          onClick={goNewVault}
-          disabled={!canCreateProject}
-          aria-label="New vault"
-          title={canCreateProject ? "New vault" : "Vault limit reached"}
-        >
-          +
-        </button>
       </div>
     </header>
   );
