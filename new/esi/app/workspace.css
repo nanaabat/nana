@@ -214,6 +214,34 @@ html:has(.esi-workspace) {
   width: 100%;
 }
 
+/* Vault detail Cursor shell: full-bleed 3-col, no outer rail, no hairlines */
+.esi-workspace--vault-detail .esi-workspace__rail-slot,
+.esi-workspace--vault-detail .esi-workspace__rail-slot--empty {
+  display: none !important;
+}
+
+.esi-workspace--vault-detail .esi-workspace__main {
+  margin-left: 0;
+  width: 100%;
+}
+
+.esi-workspace--vault-detail .esi-workspace__content {
+  padding: 0;
+  overflow: hidden;
+}
+
+.esi-workspace--vault-detail .esi-workspace__canvas {
+  max-width: none;
+  margin-inline: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--esi-bg, #f5f5f7);
+}
+
+.esi-workspace--vault-detail .esi-workspace__vault-rail-tools {
+  display: none;
+}
+
 /* Beta tester hub: centered Echo-style column */
 .esi-workspace--beta .esi-workspace__canvas {
   max-width: 56rem;
