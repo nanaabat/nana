@@ -2,11 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import {
-  formatMnems,
-  mnemBarPercent,
-  type DashboardUsageSnapshot,
-} from "@/lib/dashboard/model-usage";
+import { formatMnems, mnemBarPercent } from "@/lib/billing/mnem-allowance";
+import type { DashboardUsageSnapshot } from "@/lib/dashboard/model-usage-types";
 import {
   buildCumulativeMnemSeries,
   rangeLabel,
