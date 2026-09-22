@@ -26,7 +26,6 @@ import { normalizeLineQuery } from "@/lib/projects/line";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 import type { ProjectRole } from "@/lib/db/project-access-types";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
-import { isVaultProductHost } from "@/lib/config/public-hosts";
 import {
   prefetchProjectChronicle,
   scheduleChronicleIdle,
@@ -36,7 +35,6 @@ import {
   VaultOverflowMenu,
   type VaultOverflowItem,
 } from "@/components/projects/VaultOverflowMenu";
-import { VaultDetailsRail } from "@/components/projects/VaultDetailsRail";
 import {
   VaultDetailsSidePanel,
   type VaultOpenTab,
@@ -382,13 +380,6 @@ export function VaultHub({
     visibility: project.visibility,
   });
 
-  const [vaultHomeHref, setVaultHomeHref] = useState("/projects");
-  useEffect(() => {
-    if (isVaultProductHost(window.location.hostname)) {
-      setVaultHomeHref("/projects?tab=verse");
-    }
-  }, []);
-
   const toolTabs = TOOL_TABS.filter((t) => hubTabs.includes(t));
 
   const copyPublicLink = useCallback(async () => {
@@ -609,25 +600,12 @@ export function VaultHub({
     <div
       className={`esi-vault-details esi-vault-details--cursor${
         splitOpen || surface === "stage" ? " is-stage" : " is-feed"
-      }`}
+      }${isShared ? " is-shared" : ""}`}
     >
-      <VaultDetailsRail
-        currentVaultId={project.id}
-        currentVaultTitle={project.title}
-        currentUserId={currentUserId}
-        vaultHomeHref={vaultHomeHref}
-        planLabel={plan}
-      />
-
       <div className="esi-vault-details__main">
         <header className="esi-vault-details__top">
           <div className="esi-vault-details__identity">
-            <div className="esi-vault-details__titles">
-              <h1 className="esi-vault-details__name">
-                {project.title}
-                {isShared ? <span className="sr-only">, shared</span> : null}
-              </h1>
-            </div>
+            <p className="esi-vault-details__owner">Moments and Seals</p>
           </div>
 
           <div className="esi-vault-details__actions">

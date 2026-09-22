@@ -11,7 +11,7 @@ type WorkspaceFrameProps = {
   children: React.ReactNode;
   /** vault.tryesi.com: fullscreen vault app; rail is dockable, not always-on chrome. */
   vaultApp?: boolean;
-  /** Vault detail Cursor shell — no outer folder rail / no hairline chrome. */
+  /** Vault detail: full-bleed canvas. Folder rail keeps project name + profile. */
   vaultDetail?: boolean;
 };
 
