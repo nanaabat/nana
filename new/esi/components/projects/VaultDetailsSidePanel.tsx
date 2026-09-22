@@ -67,8 +67,9 @@ export function VaultDetailsSidePanel({
       <p className="esi-vault-side__section">Open tabs</p>
       <ul className="esi-vault-side__tabs">
         {openTabs.map((t) => {
-          const active =
-            t.kind === "chronicle"
+          const active = t.id.startsWith("oh:")
+            ? activeTab === "office_hours" && activeOhId === t.id.slice(3)
+            : t.kind === "chronicle"
               ? activeTab === "chronicle" && chronicleView === (t.chronicleView || "moments")
               : activeTab === t.kind;
           return (
