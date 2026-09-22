@@ -1,10 +1,12 @@
+import { headers } from "next/headers";
 import { getCurrentUser, resolvePresentedUsers } from "@/lib/auth/session";
+import { lookupDeviceLease, readDeviceLeaseHeader } from "@/lib/echo/device-lease";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import {
   chooseStudioAccount,
   countOwnedProjects,
-  preferTimeMachineOwner,
+  preferHeavierOwnerOnDevice,
 } from "@/lib/db/link-account";
 import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { linkVaultToEsiProject } from "@/lib/db/ooo-vault-links";
@@ -34,7 +36,10 @@ async function studioLinkActor(): Promise<{ user: User | null; adoptFromUserId: 
   if (!picked) return { user: null, adoptFromUserId: null };
   let user: User = picked;
   let adoptFromUserId = choice.adoptFromUserId;
-  const preferredId = await preferTimeMachineOwner(user.id);
+  const hdrs = await headers();
+  const leaseToken = readDeviceLeaseHeader(hdrs);
+  const leaseRow = leaseToken ? await lookupDeviceLease(leaseToken) : null;
+  const preferredId = await preferHeavierOwnerOnDevice(user.id, leaseRow?.device_id);
   if (preferredId !== user.id) {
     adoptFromUserId = adoptFromUserId ?? user.id;
     user = { ...user, id: preferredId } as User;
