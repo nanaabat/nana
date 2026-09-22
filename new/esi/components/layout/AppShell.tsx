@@ -6,6 +6,7 @@ import { DashboardRail } from "./DashboardRail";
 import { AdminFolderRail } from "./AdminFolderRail";
 import { LoungeFolderRail } from "./LoungeFolderRail";
 import { ProductFolderRail } from "./ProductFolderRail";
+import { VaultFolderRail } from "./VaultFolderRail";
 import type { WorkspaceSectionTab } from "./WorkspaceSectionTabs";
 import type { WorkspaceChromeMode } from "@/lib/workspace/nav";
 
@@ -27,7 +28,7 @@ interface AppShellProps {
   showBetaHub?: boolean;
   /** vault.tryesi.com standalone app shell. */
   vaultApp?: boolean;
-  /** Vault detail: Cursor 3-col shell replaces outer ProductFolderRail. */
+  /** Vault detail: full-bleed canvas, folder rail keeps project name + profile. */
   vaultDetail?: boolean;
 }
 
@@ -68,10 +69,7 @@ export function AppShell({
   const folder = isFolderChrome(chromeMode);
 
   let rail: React.ReactNode = null;
-  if (vaultDetail) {
-    // Left column lives inside VaultHub (Cursor shell) — no outer folder rail.
-    rail = null;
-  } else if (chromeMode === "dashboard") {
+  if (chromeMode === "dashboard") {
     rail = (
       <DashboardRail
         userName={userDisplayName}
@@ -100,9 +98,18 @@ export function AppShell({
         isAdmin={isAdmin}
       />
     );
+  } else if (chromeMode === "vault") {
+    rail = (
+      <VaultFolderRail
+        userName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        appVersion={appVersion}
+        isAdmin={isAdmin}
+      />
+    );
   } else if (
     chromeMode === "chronicle" ||
-    chromeMode === "vault" ||
     chromeMode === "portfolio" ||
     chromeMode === "models" ||
     chromeMode === "dood" ||
