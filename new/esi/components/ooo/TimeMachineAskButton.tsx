@@ -10,19 +10,27 @@ type TimeMachineAskButtonProps = {
   projectId?: string;
   className?: string;
   iconOnly?: boolean;
+  showLabel?: boolean;
 };
 
 export function TimeMachineAskButton({
   projectId = ESI_GLOBAL_VAULT_ID,
   className = "esi-workspace__cta",
   iconOnly = false,
+  showLabel = false,
 }: TimeMachineAskButtonProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
       {iconOnly ? (
-        <VaultIconButton label="Ask" icon={<VaultAskIcon />} title="Ask about this vault" onClick={() => setOpen(true)} />
+        <VaultIconButton
+          label="Ask"
+          icon={<VaultAskIcon />}
+          title="Ask about this vault"
+          showLabel={showLabel}
+          onClick={() => setOpen(true)}
+        />
       ) : (
         <button
           type="button"

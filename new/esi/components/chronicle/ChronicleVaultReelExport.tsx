@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { VaultIconButton } from "@/components/vault/VaultIconButton";
+import { VaultReelIcon } from "@/components/vault/VaultActionIcons";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
   II1_SHARE_EXPORT_MAX_FRAMES,
@@ -15,6 +17,8 @@ type Props = {
   projectTitle: string;
   frames: PublicChronicleFrame[];
   creatorHandle?: string | null;
+  /** Compact icon control for Time Machine toolbar. */
+  iconTrigger?: boolean;
 };
 
 const REEL_WIDTH = 1080;
@@ -74,7 +78,12 @@ function vaultReelFileName(projectTitle: string): string {
 }
 
 /** Export a vertical social reel scrubbing vault viewport captures. */
-export function ChronicleVaultReelExport({ projectTitle, frames, creatorHandle }: Props) {
+export function ChronicleVaultReelExport({
+  projectTitle,
+  frames,
+  creatorHandle,
+  iconTrigger = false,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -273,9 +282,19 @@ export function ChronicleVaultReelExport({ projectTitle, frames, creatorHandle }
 
   return (
     <>
-      <Button variant="secondary" type="button" onClick={openModal}>
-        Share vault reel
-      </Button>
+      {iconTrigger ? (
+        <VaultIconButton
+          label="Reel"
+          icon={<VaultReelIcon />}
+          title="Share a vertical vault reel"
+          showLabel
+          onClick={openModal}
+        />
+      ) : (
+        <Button variant="secondary" type="button" onClick={openModal}>
+          Share vault reel
+        </Button>
+      )}
 
       {open ? (
         <div className="esi-vault-reel-modal" role="dialog" aria-labelledby="esi-vault-reel-title">
