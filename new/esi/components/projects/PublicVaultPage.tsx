@@ -1,10 +1,16 @@
 "use client";
 
 import { VaultFaceMedia } from "./VaultFaceMedia";
-import { useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PublicVaultMachineEmbed } from "@/components/feed/PublicVaultMachineEmbed";
 import { ForkCreditLine } from "@/components/projects/ForkCreditLine";
+import { VaultVisibilityControl } from "@/components/projects/VaultVisibilityControl";
+import {
+  VaultOverflowMenu,
+  type VaultOverflowItem,
+} from "@/components/projects/VaultOverflowMenu";
 import { memberVaultDeskHref } from "@/lib/projects/public-vault-href";
 import { vaultversePersonHref } from "@/lib/vaultverse/profile-href";
 import type { ForkPackageCredit } from "@/lib/ooo/fork-package";
@@ -22,6 +28,8 @@ type Props = {
   forkCredit?: ForkPackageCredit | null;
   /** Signed-in viewer is a member (show Open desk). */
   canOpenDesk?: boolean;
+  /** Signed-in viewer owns this vault (visibility + delete). */
+  isOwner?: boolean;
   /** Shared Chronicle `?state=` so the machine opens that frame. */
   focusStateId?: string | null;
   /** Vault viewcard: last Seal studio still. */
@@ -30,28 +38,35 @@ type Props = {
 };
 
 /**
- * Public vault details: same Time Machine as desk Chronicle, lighter chrome.
- * No People / Settings / Office Hours.
+ * Public vault details: Moments + Seals first.
+ * Owners get the same visibility + ··· Delete chrome as desk.
  */
 export function PublicVaultPage({
   vaultId,
   title,
   slug,
   description,
-  visibility,
+  visibility: initialVisibility,
   ownerHandle,
   ownerSlug,
   forkParentId = null,
   forkCredit = null,
   canOpenDesk = false,
+  isOwner = false,
   focusStateId = null,
   coverPreviewUrl = null,
   coverMediaKind = null,
 }: Props) {
+  const router = useRouter();
   const handle = ownerHandle.replace(/^@/, "");
   const crumbName = slug || title;
-  const visLabel = visibility === "unlisted" ? "Unlisted" : "Public";
   const ownerHref = vaultversePersonHref(handle);
+  const [visibility, setVisibility] = useState<Visibility>(initialVisibility);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setVisibility(initialVisibility);
+  }, [initialVisibility]);
 
   useEffect(() => {
     if (visibility !== "public" && visibility !== "unlisted") return;
@@ -68,57 +83,123 @@ export function PublicVaultPage({
     );
   }, [vaultId, visibility]);
 
+  const handleDelete = useCallback(async () => {
+    if (!isOwner || deleting) return;
+    if (!confirm("Delete this vault? You can create a new one afterward.")) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/projects/${vaultId}`, { method: "DELETE" });
+      if (res.ok) {
+        router.push("/projects");
+        return;
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      setDeleting(false);
+    }
+  }, [isOwner, deleting, vaultId, router]);
+
+  const overflowItems: VaultOverflowItem[] = useMemo(() => {
+    const items: VaultOverflowItem[] = [
+      {
+        kind: "link",
+        id: "studio",
+        label: "Open in Studio",
+        href: `/studio?vault=${encodeURIComponent(vaultId)}`,
+      },
+    ];
+    if (canOpenDesk) {
+      items.push({
+        kind: "link",
+        id: "desk",
+        label: "Open vault desk",
+        href: memberVaultDeskHref(vaultId),
+      });
+    }
+    items.push({
+      kind: "link",
+      id: "profile",
+      label: `View @${handle}`,
+      href: ownerHref,
+    });
+    if (isOwner) {
+      items.push({ kind: "sep", id: "sep-danger" });
+      items.push({
+        kind: "button",
+        id: "delete",
+        label: deleting ? "Deleting…" : "Delete vault",
+        danger: true,
+        disabled: deleting,
+        onClick: () => void handleDelete(),
+      });
+    }
+    return items;
+  }, [vaultId, canOpenDesk, isOwner, deleting, handleDelete, handle, ownerHref]);
+
   return (
-    <div className="esi-public-vault">
-      <header className="esi-public-vault__head">
-        <nav className="esi-public-vault__crumb" aria-label="Vault location">
-          <Link href={ownerHref} className="esi-public-vault__owner">
-            @{handle}
+    <div className="esi-vault-details esi-vault-details--public">
+      <header className="esi-vault-details__top">
+        <div className="esi-vault-details__identity">
+          <Link href={ownerHref} className="esi-vault-details__back" aria-label={`Back to @${handle}`}>
+            ←
           </Link>
-          <span className="esi-public-vault__slash">/</span>
-          <span className="esi-public-vault__name">{crumbName}</span>
-          <span className="esi-public-vault__vis">{visLabel}</span>
-        </nav>
-        <div className="esi-public-vault__actions">
-          <Link href={`/studio?vault=${encodeURIComponent(vaultId)}`} className="esi-public-vault__btn">
-            Open in Studio
+          <div className="esi-vault-details__titles">
+            <p className="esi-vault-details__owner">
+              <Link href={ownerHref}>@{handle}</Link>
+            </p>
+            <h1 className="esi-vault-details__name">{title || crumbName}</h1>
+          </div>
+        </div>
+
+        <div className="esi-vault-details__actions">
+          {isOwner ? (
+            <VaultVisibilityControl
+              projectId={vaultId}
+              visibility={visibility}
+              onUpdated={(next) => {
+                setVisibility(next);
+                if (next === "private") {
+                  router.push(memberVaultDeskHref(vaultId));
+                }
+              }}
+            />
+          ) : (
+            <span className={`esi-vault-details__badge esi-vault-details__badge--${visibility}`}>
+              {visibility === "unlisted" ? "Unlisted" : "Public"}
+            </span>
+          )}
+          <Link
+            href={`/studio?vault=${encodeURIComponent(vaultId)}`}
+            className="esi-vault-details__studio"
+          >
+            Studio
           </Link>
-          {canOpenDesk ? (
-            <Link href={memberVaultDeskHref(vaultId)} className="esi-public-vault__btn esi-public-vault__btn--primary">
-              Open vault desk
-            </Link>
-          ) : null}
+          <VaultOverflowMenu items={overflowItems} />
         </div>
       </header>
 
-      {title && title !== crumbName ? (
-        <h1 className="esi-public-vault__title">{title}</h1>
-      ) : null}
+      {description ? <p className="esi-vault-details__desc">{description}</p> : null}
 
-      {description ? <p className="esi-public-vault__desc">{description}</p> : null}
+      <ForkCreditLine credit={forkCredit} forkParentId={forkParentId} />
 
       {coverPreviewUrl ? (
         <div className="esi-public-vault__viewcard">
           <VaultFaceMedia src={coverPreviewUrl} kind={coverMediaKind} />
-          
         </div>
       ) : null}
 
-      <ForkCreditLine credit={forkCredit} forkParentId={forkParentId} />
-
-      <p className="esi-public-vault__lede">
-        Scrub Seals and moments. Download exact tip when ready. Same Time Machine as vault desk.
-      </p>
-
-      <div className="esi-public-vault__machine">
-        <PublicVaultMachineEmbed
-          projectId={vaultId}
-          projectTitle={title}
-          focusStateId={focusStateId}
-        />
+      <div className="esi-vault-details__body">
+        <div className="esi-public-vault__machine esi-vault-stage">
+          <PublicVaultMachineEmbed
+            projectId={vaultId}
+            projectTitle={title}
+            focusStateId={focusStateId}
+          />
+        </div>
       </div>
 
-      <p className="esi-public-vault__foot">
+      <p className="esi-vault-details__foot">
         <Link href={ownerHref}>Back to @{handle}</Link>
         {ownerSlug && ownerSlug !== handle ? (
           <>
@@ -130,4 +211,3 @@ export function PublicVaultPage({
     </div>
   );
 }
-
