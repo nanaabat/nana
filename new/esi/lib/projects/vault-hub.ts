@@ -30,7 +30,7 @@ export function resolveVaultHubDefaultTab(input: {
 }
 
 /** Fallback when tab resolution fails. */
-export const VAULT_HUB_DEFAULT_TAB: VaultHubTab = "sheets";
+export const VAULT_HUB_DEFAULT_TAB: VaultHubTab = "chronicle";
 
 /** Map leftover GitHub / older hub keys onto CAD tabs. */
 export function normalizeVaultHubTab(raw: string | null | undefined): VaultHubTab {
