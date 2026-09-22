@@ -155,6 +155,28 @@ public class OooManualSessionTestCommand : Command
         }
 
         RhinoApp.WriteLine($"Manual session test done: {pass} pass, {fail} fail ({geometryFail} geometry).");
+        try
+        {
+            var dir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ooo");
+            System.IO.Directory.CreateDirectory(dir);
+            var path = System.IO.Path.Combine(dir, "session-test-last.json");
+            var json =
+                "{"
+                + $"\"utc\":\"{DateTime.UtcNow:o}\","
+                + $"\"all_pass\":{(fail == 0 ? "true" : "false")},"
+                + $"\"pass\":{pass},"
+                + $"\"fail\":{fail},"
+                + $"\"geometry_fail\":{geometryFail},"
+                + $"\"sandbox_id\":{System.Text.Json.JsonSerializer.Serialize(sandboxId ?? "")}"
+                + "}";
+            System.IO.File.WriteAllText(path, json);
+            RhinoApp.WriteLine($"Manual session test report: {path}");
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.WriteLine($"Manual session test: could not write report ({ex.Message})");
+        }
         if (geometryFail > 0)
         {
             RhinoApp.WriteLine(
