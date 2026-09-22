@@ -26,6 +26,10 @@ import {
   chronicleMomentDragPayload,
 } from "@/lib/projects/line";
 import { ComparePastPresentDiff } from "@/components/projects/ComparePastPresentDiff";
+import {
+  ChronicleChangesOrbit,
+  chronicleChangesHasMesh,
+} from "@/components/chronicle/ChronicleChangesOrbit";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import {
   VaultChronicleIcon,
@@ -87,6 +91,10 @@ type ChronicleMachineDisplayProps = {
   hideEmptyOpenVault?: boolean;
   /** Compact icon toolbar instead of text CTAs (vault Chronicle tab). */
   iconActions?: boolean;
+  /** Immersive vault details stage (quiet chrome, full bleed). */
+  stageMode?: boolean;
+  /** Hide Moments/Seals toggle when parent chrome already owns it. */
+  hideFocusToggle?: boolean;
   /** Open Seal → Moments drill (vault Chronicle Seals / Seal CAD). */
   onOpenSealMoments?: (frame: PublicChronicleFrame) => void;
   openSealMomentsLabel?: string;
@@ -231,6 +239,8 @@ export function ChronicleMachineDisplay({
   sealsEmptyCopy = null,
   hideEmptyOpenVault = false,
   iconActions = false,
+  stageMode = false,
+  hideFocusToggle = false,
   onOpenSealMoments,
   openSealMomentsLabel = "Open moments for this Seal",
 }: ChronicleMachineDisplayProps) {
@@ -324,8 +334,14 @@ export function ChronicleMachineDisplay({
     leftFrame && leftFrame.previewKind !== "video" ? chronicleFrameThumbSrc(leftFrame) : null;
   const rightStill =
     rightFrame && rightFrame.previewKind !== "video" ? chronicleFrameThumbSrc(rightFrame) : null;
-  const colorDiffReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
-  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}`;
+  const colorDiffMeshReady = Boolean(
+    leftFrame &&
+      rightFrame &&
+      (chronicleChangesHasMesh(leftFrame) || chronicleChangesHasMesh(rightFrame)),
+  );
+  const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
+  const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}`;
 
   function setScrubIndex(next: number) {
     const clamped = Math.min(Math.max(0, next), Math.max(0, count - 1));
@@ -384,7 +400,9 @@ export function ChronicleMachineDisplay({
   if (loading) {
     return (
       <div className={machineClass} aria-busy="true">
-        <p className="esi-tm-machine__loading">Loading OOO History…</p>
+        <p className="esi-tm-machine__loading">
+          {stageMode ? "Loading Chronicle…" : "Loading OOO History…"}
+        </p>
       </div>
     );
   }
@@ -397,24 +415,30 @@ export function ChronicleMachineDisplay({
             <span className="esi-tm-machine__bezel-label">Vault</span>
             <span className="esi-tm-machine__bezel-vault">{title}</span>
           </div>
-          <button
-            type="button"
-            className="esi-tm-machine__focus-toggle"
-            aria-pressed={focusMode === "seals"}
-            onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
-            title={
-              focusMode === "moments"
-                ? "Showing moments. Click for seals."
-                : "Showing seals. Click for moments."
-            }
-          >
-            <span className="esi-tm-machine__focus-toggle-mode">
+          {!hideFocusToggle ? (
+            <button
+              type="button"
+              className="esi-tm-machine__focus-toggle"
+              aria-pressed={focusMode === "seals"}
+              onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
+              title={
+                focusMode === "moments"
+                  ? "Showing moments. Click for seals."
+                  : "Showing seals. Click for moments."
+              }
+            >
+              <span className="esi-tm-machine__focus-toggle-mode">
+                {focusMode === "moments" ? "Moments" : "Seals"}
+              </span>
+              <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
+                {focusMode === "moments" ? "Seals" : "Moments"}
+              </span>
+            </button>
+          ) : (
+            <span className="esi-tm-machine__bezel-mode" aria-hidden>
               {focusMode === "moments" ? "Moments" : "Seals"}
             </span>
-            <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
-              {focusMode === "moments" ? "Seals" : "Moments"}
-            </span>
-          </button>
+          )}
           <div className="esi-tm-machine__bezel-right" />
         </div>
         {sheetOptions.length > 1 ? (
@@ -492,35 +516,41 @@ export function ChronicleMachineDisplay({
   }
 
   return (
-    <div className={machineClass} aria-label={`Time Machine for ${title}`} data-travel={travelFlash}>
+    <div className={machineClass} aria-label={`Chronicle for ${title}`} data-travel={travelFlash}>
       <div className="esi-tm-machine__bezel">
         <div className="esi-tm-machine__bezel-left">
           <span className="esi-tm-machine__bezel-label">Vault</span>
           <span className="esi-tm-machine__bezel-vault">{title}</span>
         </div>
-        <button
-          type="button"
-          className="esi-tm-machine__focus-toggle"
-          aria-pressed={focusMode === "seals"}
-          onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
-          title={
-            focusMode === "moments"
-              ? effectiveSealCount === 0
-                ? "Showing moments. No seals yet on this vault."
-                : "Showing moments. Click for seals."
-              : "Showing seals. Click for moments."
-          }
-        >
-          <span className="esi-tm-machine__focus-toggle-mode">
+        {!hideFocusToggle ? (
+          <button
+            type="button"
+            className="esi-tm-machine__focus-toggle"
+            aria-pressed={focusMode === "seals"}
+            onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
+            title={
+              focusMode === "moments"
+                ? effectiveSealCount === 0
+                  ? "Showing moments. No seals yet on this vault."
+                  : "Showing moments. Click for seals."
+                : "Showing seals. Click for moments."
+            }
+          >
+            <span className="esi-tm-machine__focus-toggle-mode">
+              {focusMode === "moments" ? "Moments" : "Seals"}
+              {focusMode === "seals" && effectiveSealCount > 0 ? (
+                <span className="esi-tm-machine__focus-toggle-count"> · {effectiveSealCount}</span>
+              ) : null}
+            </span>
+            <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
+              {focusMode === "moments" ? "Seals" : "Moments"}
+            </span>
+          </button>
+        ) : (
+          <span className="esi-tm-machine__bezel-mode" aria-hidden>
             {focusMode === "moments" ? "Moments" : "Seals"}
-            {focusMode === "seals" && effectiveSealCount > 0 ? (
-              <span className="esi-tm-machine__focus-toggle-count"> · {effectiveSealCount}</span>
-            ) : null}
           </span>
-          <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
-            {focusMode === "moments" ? "Seals" : "Moments"}
-          </span>
-        </button>
+        )}
         <div className="esi-tm-machine__bezel-right">
           {lookingDiff ? (
             <>
@@ -659,10 +689,22 @@ export function ChronicleMachineDisplay({
                     <span className="esi-tm-looking-diff__legend">
                       <i className="is-add" /> Added
                       <i className="is-del" /> Removed
-                      <i className="is-chg" /> Changed
+                      <i className="is-same" /> Same
+                      <i className="is-chg" /> Moved
                     </span>
                   </div>
-                  {colorDiffReady && leftStill && rightStill ? (
+                  {colorDiffMeshReady && leftFrame && rightFrame ? (
+                    <div className="esi-tm-looking-diff__orbit">
+                      <ChronicleChangesOrbit
+                        pastRefs={leftFrame.modelRefs}
+                        presentRefs={rightFrame.modelRefs}
+                        pastModelUrl={leftFrame.modelUrl}
+                        presentModelUrl={rightFrame.modelUrl}
+                        stillSrc={rightStill}
+                        alt={`Changes from ${leftFrame.label} to ${rightFrame.label}`}
+                      />
+                    </div>
+                  ) : colorDiffStillReady && leftStill && rightStill ? (
                     <ComparePastPresentDiff
                       pastUrl={leftStill}
                       presentUrl={rightStill}
@@ -672,8 +714,8 @@ export function ChronicleMachineDisplay({
                     />
                   ) : (
                     <p className="esi-tm-looking-diff__color-empty">
-                      Need two different viewport stills for a color map. Scrub to moments that have
-                      captures, or Seal / pause in Dood so stills sync.
+                      Need display meshes or two different viewport stills. Scrub to moments that
+                      have captures, or Seal / pause in Dood so stills sync.
                     </p>
                   )}
                 </div>
