@@ -122,7 +122,7 @@ export function craftCheckNames(craft: "architect" | "fashion" | "engineer_cad" 
 }
 
 export const LOOKING_DIFF_COPY =
-  "Looking Diff: compare two Seal stills on Chronicle. Geometry stays until you Land.";
+  "Looking Diff: pick A and B from moments or seals, optional color Changes map. Geometry stays until you Land.";
 
 export const SHEET_CLAIM_COPY =
   "Sheet Claim: your lane tip. Teammates see who Seals this sheet. Main stays clean until Fold.";
