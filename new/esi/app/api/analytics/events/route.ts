@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { ALLOWED_ANALYTICS_EVENTS, normalizeCommandName } from "@/lib/analytics/allowed-events";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertAnalyticsEvent } from "@/lib/db/analytics";
+import { recordMnemBurnFromAnalyticsEvent } from "@/lib/db/mnem-burns";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
 
@@ -44,7 +45,6 @@ export async function POST(request: Request) {
     event,
   });
 
-  // Normalize Rhino capture / explicit command events into command.used for admin rollups.
   if (event !== "command.used") {
     const cmd = normalizeCommandName(props.command);
     if (cmd) {
@@ -59,6 +59,14 @@ export async function POST(request: Request) {
       });
     }
   }
+
+  void recordMnemBurnFromAnalyticsEvent({
+    userId: user.id,
+    event,
+    props,
+  }).catch((err) => {
+    console.error("[analytics/events] mnem burn", err);
+  });
 
   return jsonOk(request, { ok: true });
 }
