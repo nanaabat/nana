@@ -5050,7 +5050,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.55rem 0.85rem;
+  gap: 0.65rem 1rem;
   grid-template-columns: none;
   align-items: flex-start;
 }
@@ -5060,8 +5060,8 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.12rem;
-  min-width: 3.2rem;
+  gap: 0.15rem;
+  min-width: 3.4rem;
   text-align: center;
 }
 
@@ -5070,7 +5070,7 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 .esi-vaults-hero__stats--pride strong {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 750;
   letter-spacing: -0.03em;
   color: var(--esi-text);
@@ -5079,46 +5079,71 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
 }
 
 .esi-vaults-hero__stats--pride span {
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 550;
   color: var(--esi-text-muted);
   letter-spacing: 0.01em;
-  line-height: 1.15;
-  max-width: 4.6rem;
+  line-height: 1.2;
+  max-width: 5rem;
 }
 
-.esi-vaults-hero__btn--tile {
+/* Avatar column: face on top, Share / Edit / + tiles under it. */
+.esi-vaults-hero--vaurs .esi-vaults-hero__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem 1.25rem;
+}
+
+.esi-vaults-hero__aside {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
   flex: 0 0 auto;
-  width: 2.75rem;
-  height: 2.75rem;
-  min-width: 2.75rem;
-  padding: 0.15rem;
+  width: 4.25rem;
+}
+
+.esi-vaults-hero--vaurs .esi-vaults-hero__avatar {
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 0.65rem;
+}
+
+.esi-vaults-hero--vaurs .esi-vaults-hero__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin-top: 0;
+  width: 100%;
+}
+
+.esi-vaults-hero--vaurs .esi-vaults-hero__btn--tile {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  height: 2rem;
+  padding: 0.15rem 0.1rem;
   border-radius: 0.45rem;
   font-size: 0.62rem;
   font-weight: 650;
   line-height: 1.1;
-  letter-spacing: -0.01em;
 }
 
-.esi-vaults-hero__btn--tile.esi-vaults-hero__btn--plus {
-  flex: 0 0 2.75rem;
-  width: 2.75rem;
-  height: 2.75rem;
-  font-size: 1.15rem;
+.esi-vaults-hero--vaurs .esi-vaults-hero__btn--tile.esi-vaults-hero__btn--plus {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 2rem;
+  font-size: 1.05rem;
 }
 
-.esi-vaults-hero--vaurs .esi-vaults-hero__actions {
-  justify-content: flex-start;
-  width: auto;
-  max-width: 100%;
+.esi-vaults-hero--vaurs .esi-vaults-hero__id {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.15rem;
 }
 
-/* Laptop / desktop: hide MEU day pulse + chart (phone keeps a compact version). */
-@media (min-width: 901px) {
-  .esi-vaurs .esi-vaurs-pulse,
-  .esi-vaurs .esi-vaurs-records {
-    display: none;
-  }
+.esi-vaults-hero--vaurs .esi-vaults-hero__handle {
+  margin-top: 0.45rem;
 }
 
 /* Vaurs identity trio: Vaults · Seals · Trace */
