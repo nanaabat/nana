@@ -76,15 +76,35 @@ export function VaultFolderRail({
   ];
 
   if (vaultId) {
-    const href = `/projects/${encodeURIComponent(vaultId)}?tab=chronicle&view=moments`;
+    const base = `/projects/${encodeURIComponent(vaultId)}`;
+    const momentsHref = `${base}?tab=chronicle&view=moments`;
+    const sealsHref = `${base}?tab=chronicle&view=seals`;
     groups.push({
-      label: "Vault",
+      label: vaultTitle || "Vault",
       items: [
         {
-          href,
-          label: vaultTitle || "Vault",
-          hint: "Moments and Seals stage",
-          isActive: (p) => vaultDetailIdFromPath(p) === vaultId,
+          href: momentsHref,
+          label: "Moments",
+          hint: "Open Moments in the editor",
+          isActive: (p, s) => {
+            if (vaultDetailIdFromPath(p) !== vaultId) return false;
+            const q = new URLSearchParams(s || "");
+            const view = (q.get("view") || "moments").toLowerCase();
+            const tab = (q.get("tab") || "chronicle").toLowerCase();
+            return tab === "chronicle" && view !== "seals";
+          },
+        },
+        {
+          href: sealsHref,
+          label: "Seals",
+          hint: "Open Seals in the editor",
+          isActive: (p, s) => {
+            if (vaultDetailIdFromPath(p) !== vaultId) return false;
+            const q = new URLSearchParams(s || "");
+            const view = (q.get("view") || "").toLowerCase();
+            const tab = (q.get("tab") || "chronicle").toLowerCase();
+            return tab === "chronicle" && view === "seals";
+          },
         },
       ],
     });
