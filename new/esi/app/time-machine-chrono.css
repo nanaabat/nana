@@ -401,27 +401,6 @@
   background: transparent;
 }
 
-.esi-tm-scrub--play-only {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  padding: 0;
-}
-
-.esi-tm-scrub--play-only .esi-tm-scrub__play {
-  width: 2.15rem;
-  height: 2.15rem;
-  border-width: 1px;
-  border-color: color-mix(in srgb, var(--esi-text) 16%, var(--esi-border));
-  background: color-mix(in srgb, var(--esi-surface, var(--esi-bg)) 70%, transparent);
-  color: var(--esi-text);
-  backdrop-filter: blur(8px);
-}
-
-.esi-tm-scrub--play-only.is-playing .esi-tm-scrub__play {
-  animation: esi-tm-play-spin 1.1s linear infinite;
-}
-
 .esi-tm-machine--chrono .esi-tm-machine__filmstrip {
   flex: 1;
   min-width: 0;
@@ -467,12 +446,193 @@
   font-weight: 700;
 }
 
-.esi-tm-machine--chrono .esi-tm-machine__readout {
+/* Voyage: play + time scrub that feels like moving through time */
+.esi-tm-machine__voyage {
   position: relative;
   z-index: 2;
-  margin-top: 0.65rem;
+  margin-top: 0.55rem;
+  padding: 0.15rem 0.25rem 0.35rem;
+}
+
+.esi-tm-scrub--voyage {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.35rem 0.15rem;
+}
+
+.esi-tm-scrub--voyage .esi-tm-scrub__play {
+  flex-shrink: 0;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--esi-text) 18%, var(--esi-border));
+  background: color-mix(in srgb, var(--esi-surface, var(--esi-bg)) 78%, transparent);
+  color: var(--esi-text);
+  backdrop-filter: blur(10px);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.esi-tm-scrub--voyage .esi-tm-scrub__play:hover:not(:disabled) {
+  transform: scale(1.05);
+  border-color: color-mix(in srgb, var(--esi-text) 35%, var(--esi-border));
+}
+
+.esi-tm-scrub--voyage.is-playing .esi-tm-scrub__play {
+  animation: esi-tm-play-spin 1.1s linear infinite;
+}
+
+.esi-tm-scrub__voyage-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.esi-tm-scrub--voyage.is-dragging .esi-tm-scrub__voyage-track {
+  cursor: grabbing;
+}
+
+.esi-tm-scrub__voyage-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 10%, var(--esi-border));
+}
+
+.esi-tm-scrub__voyage-trail {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--esi-text) 25%, transparent),
+    var(--esi-text)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--esi-text) 22%, transparent);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esi-tm-scrub--voyage.is-dragging .esi-tm-scrub__voyage-trail,
+.esi-tm-scrub--voyage.is-dragging .esi-tm-scrub__voyage-needle {
+  transition: none;
+}
+
+.esi-tm-scrub__voyage-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.esi-tm-scrub__voyage-mark {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 0.45rem;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 22%, transparent);
+}
+
+.esi-tm-scrub__voyage-mark.is-seal {
+  width: 5px;
+  height: 5px;
+  background: var(--esi-text);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--esi-bg) 80%, transparent);
+}
+
+.esi-tm-scrub__voyage-mark.is-active {
+  opacity: 0;
+}
+
+.esi-tm-scrub__voyage-needle {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  pointer-events: none;
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.esi-tm-scrub__voyage-needle-core {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 999px;
+  background: var(--esi-text);
+  border: 2px solid var(--esi-bg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--esi-text) 28%, transparent),
+    0 0 22px color-mix(in srgb, var(--esi-text) 28%, transparent);
+}
+
+.esi-tm-scrub--voyage.is-dragging .esi-tm-scrub__voyage-needle-core {
+  transform: scale(1.15);
+}
+
+.esi-tm-scrub__voyage-needle-label {
+  font-family: var(--esi-font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+  white-space: nowrap;
+}
+
+/* Floating action dock */
+.esi-tm-machine--chrono .esi-tm-machine__readout--dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.85rem;
+  padding: 0.35rem 0.15rem 0.55rem;
   background: transparent;
-  border-top: 1px solid color-mix(in srgb, var(--esi-text) 8%, var(--esi-border));
+  border-top: none;
+}
+
+.esi-tm-machine__action-dock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 10%, var(--esi-border));
+  border-radius: 1.15rem;
+  background: color-mix(in srgb, var(--esi-surface, var(--esi-bg)) 86%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__action-dock .esi-vault-icon-btn--caption {
+  min-width: 2.85rem;
+  border: none;
+  background: transparent;
+  border-radius: 0.75rem;
+  padding: 0.4rem 0.35rem 0.35rem;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__action-dock .esi-vault-icon-btn--caption:hover:not(:disabled),
+.esi-tm-machine--chrono .esi-tm-machine__action-dock .esi-vault-icon-btn--caption.is-active {
+  background: color-mix(in srgb, var(--esi-text) 7%, transparent);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__download-note {
+  margin: 0 0 0.55rem;
+  text-align: center;
 }
 
 @keyframes esi-tm-live-pulse {
@@ -577,6 +737,7 @@
 @media (prefers-reduced-motion: reduce) {
   .esi-tm-cockpit__live,
   .esi-tm-machine--chrono .esi-tm-machine__bezel-now,
+  .esi-tm-scrub--voyage.is-playing .esi-tm-scrub__play,
   .esi-tm-scrub--play-only.is-playing .esi-tm-scrub__play,
   .esi-tm-machine__travel-flash,
   .esi-tm-machine__hud-ver,
@@ -592,7 +753,9 @@
 
   .esi-tm-machine__focus-toggle,
   .esi-tm-machine--chrono .esi-tm-machine__frame,
-  .esi-tm-machine__progress::after {
+  .esi-tm-machine__progress::after,
+  .esi-tm-scrub__voyage-trail,
+  .esi-tm-scrub__voyage-needle {
     transition: none !important;
   }
 }
