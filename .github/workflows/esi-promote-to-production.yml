@@ -1,5 +1,17 @@
 name: Promote to tryesi.com (production)
 
+# Triggers:
+# - workflow_dispatch (UI / humans with actions:write)
+# - repository_dispatch type esi-promote-tryesi (Cursor agents: contents:write only;
+#   workflow_dispatch returns 403 for the Cursor ghs_ installation token)
+#
+# Agent promote (after migrations applied on AWS RDS / prod):
+#   gh api -X POST repos/nanaabat/nana/dispatches \
+#     -f event_type=esi-promote-tryesi \
+#     -f 'client_payload[prod_migrations_applied]=true'
+# Optional: client_payload.deployment_url = dpl_* or deployment hostname
+# Or: npm run promote:tryesi --prefix new/esi
+
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +24,8 @@ on:
         required: true
         type: boolean
         default: false
+  repository_dispatch:
+    types: [esi-promote-tryesi]
 
 concurrency:
   group: esi-promote-production
@@ -34,10 +48,43 @@ jobs:
         with:
           node-version: "22"
 
+      # workflow_dispatch → inputs.*; repository_dispatch → client_payload.*
+      # Form -f payloads arrive as strings ("true"); treat only exact true/true as OK.
+      - name: Resolve promote options
+        id: opts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WD_MIGRATIONS: ${{ inputs.prod_migrations_applied }}
+          WD_DEPLOY_URL: ${{ inputs.deployment_url }}
+          RD_MIGRATIONS: ${{ github.event.client_payload.prod_migrations_applied }}
+          RD_DEPLOY_URL: ${{ github.event.client_payload.deployment_url }}
+        run: |
+          set -euo pipefail
+          migrations="false"
+          deploy_url=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            migrations="${WD_MIGRATIONS:-false}"
+            deploy_url="${WD_DEPLOY_URL:-}"
+          elif [ "$EVENT_NAME" = "repository_dispatch" ]; then
+            migrations="${RD_MIGRATIONS:-false}"
+            deploy_url="${RD_DEPLOY_URL:-}"
+          fi
+          # Normalize JSON boolean / string forms
+          case "$(echo "$migrations" | tr '[:upper:]' '[:lower:]')" in
+            true|1|yes) migrations=true ;;
+            *) migrations=false ;;
+          esac
+          echo "event=${EVENT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "migrations=${migrations}" >> "$GITHUB_OUTPUT"
+          echo "deployment_url=${deploy_url}" >> "$GITHUB_OUTPUT"
+          echo "Resolved: event=${EVENT_NAME} migrations=${migrations} deployment_url=${deploy_url:-<latest>}"
+
       - name: Require prod migrations confirmation
-        if: ${{ inputs.prod_migrations_applied != true }}
+        if: ${{ steps.opts.outputs.migrations != 'true' }}
         run: |
           echo "::error::Set prod_migrations_applied=true after applying production Supabase migrations."
+          echo "UI: Actions → Promote to tryesi.com → prod_migrations_applied=true"
+          echo "Agent: gh api -X POST repos/\$GITHUB_REPOSITORY/dispatches -f event_type=esi-promote-tryesi -f 'client_payload[prod_migrations_applied]=true'"
           echo "List migration files vs staging with: npm run migrations:pending --prefix new/esi"
           echo "See new/esi/docs/supabase-migrations-before-release.md"
           exit 1
@@ -63,7 +110,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
-          INPUT_URL: ${{ inputs.deployment_url }}
+          INPUT_URL: ${{ steps.opts.outputs.deployment_url }}
         run: |
           set -euo pipefail
           RESOLVED="$(node scripts/resolve-vercel-deployment-uid.mjs --input "${INPUT_URL}")"

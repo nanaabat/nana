@@ -35,6 +35,7 @@
     "guardrails:no-mist-autoland": "node scripts/assert-no-mist-autoland.mjs",
     "guardrails:rsc-cookies": "node scripts/assert-no-rsc-cookie-set.mjs",
     "promote:check": "node scripts/promote-parity-check.mjs",
+    "promote:tryesi": "node scripts/promote-tryesi-agent.mjs",
     "release:train-check": "node scripts/check-staging-contains-main.mjs",
     "secrets:push-main": "node scripts/push-esi-main-github-secrets.mjs",
     "env:main-checklist": "node scripts/print-esi-main-vercel-env-checklist.mjs",

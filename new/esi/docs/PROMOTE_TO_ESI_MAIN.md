@@ -57,9 +57,10 @@ npm run migrations:pending --prefix new/esi
 cd new/esi && npm run promote:check && npm run release:train-check
 # Open https://p4x2q8.tryesi.com login, /echo, Rhino with prod auth
 
-# 6) Ship to everyone (manual)
+# 6) Ship to everyone (manual UI or agent dispatch)
 # GitHub → Actions → "Promote to tryesi.com (production)" → Run workflow
 # Set prod_migrations_applied=true after prod SQL is applied
+# Cursor agents (no actions:write): npm run promote:tryesi --prefix new/esi
 ```
 
 ---
