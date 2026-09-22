@@ -1,21 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { OooHistoryWorkspace } from "@/components/chronicle/OooHistoryWorkspace";
-import { useWorkspaceData } from "@/hooks/useWorkspaceData";
-import { useEsiProfile } from "@/hooks/useEsiProfile";
-
+/** OOO History was folded into Time Machine. Keep the old path as a soft landing. */
 export default function StudioHistoryPage() {
-  const { projects } = useWorkspaceData();
-  const { privateMoments, postMoment, deleteMoment } = useEsiProfile(projects);
-
-  return (
-    <div className="esi-studio-page">
-      <OooHistoryWorkspace
-        projects={projects}
-        privateMoments={privateMoments}
-        onPostMoment={postMoment}
-        onDeleteMoment={deleteMoment}
-      />
-    </div>
-  );
+  redirect("/studio");
 }

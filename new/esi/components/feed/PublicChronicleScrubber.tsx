@@ -1,10 +1,14 @@
 "use client";
 
-import { useCallback, useRef, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
+}
+
+function isSealFrame(frame: PublicChronicleFrame): boolean {
+  return Boolean(frame.isSealTip || frame.sealNote);
 }
 
 type Props = {
@@ -15,11 +19,20 @@ type Props = {
   hideHint?: boolean;
 };
 
-export function PublicChronicleScrubber({ frames, index, onIndexChange, hideHint = false }: Props) {
+const PLAY_MS = 850;
+
+export function PublicChronicleScrubber({
+  frames,
+  index,
+  onIndexChange,
+  hideHint = false,
+}: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
   const count = frames.length;
   const progress = count <= 1 ? 0 : index / (count - 1);
   const latestIdx = frames.findIndex((f) => f.isLatest);
+  const canPlay = count > 1;
 
   const setFromClientX = useCallback(
     (clientX: number) => {
@@ -32,7 +45,20 @@ export function PublicChronicleScrubber({ frames, index, onIndexChange, hideHint
     [count, onIndexChange],
   );
 
+  useEffect(() => {
+    if (!playing || !canPlay) return;
+    const timer = window.setInterval(() => {
+      onIndexChange(index >= count - 1 ? 0 : index + 1);
+    }, PLAY_MS);
+    return () => window.clearInterval(timer);
+  }, [playing, canPlay, count, index, onIndexChange]);
+
+  useEffect(() => {
+    setPlaying(false);
+  }, [frames.length]);
+
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    setPlaying(false);
     setFromClientX(e.clientX);
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -60,45 +86,71 @@ export function PublicChronicleScrubber({ frames, index, onIndexChange, hideHint
         <span>v{String(count).padStart(2, "0")}</span>
       </div>
 
-      <div
-        ref={trackRef}
-        className="esi-tm-scrub__track"
-        role="slider"
-        aria-label="Scrub Chronicle"
-        aria-valuemin={0}
-        aria-valuemax={count - 1}
-        aria-valuenow={index}
-        aria-valuetext={frames[index]?.label ?? ""}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
-        <div className="esi-tm-scrub__rail" aria-hidden />
-        <div className="esi-tm-scrub__fill" style={{ width: `${progress * 100}%` }} aria-hidden />
-        {frames.map((frame, i) => {
-          const left = count <= 1 ? 50 : (i / (count - 1)) * 100;
-          return (
-            <button
-              key={frame.stateId}
-              type="button"
-              className={`esi-tm-scrub__node${i === index ? " is-active" : ""}${frame.isLatest ? " is-current" : ""}`}
-              style={{ left: `${left}%` }}
-              onClick={(e) => {
-                e.stopPropagation();
-                onIndexChange(i);
-              }}
-              title={frame.label}
-            >
-              <span className="esi-tm-scrub__node-core" aria-hidden />
-            </button>
-          );
-        })}
-        <div className="esi-tm-scrub__thumb" style={{ left: `${progress * 100}%` }} aria-hidden />
+      <div className="esi-tm-scrub__row">
+        <button
+          type="button"
+          className={`esi-tm-scrub__play${playing ? " is-playing" : ""}`}
+          aria-label={playing ? "Pause timeline" : "Play timeline"}
+          aria-pressed={playing}
+          disabled={!canPlay}
+          onClick={() => setPlaying((p) => !p)}
+        >
+          <span className="esi-tm-scrub__play-icon" aria-hidden>
+            {playing ? (
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <rect x="3" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
+                <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path d="M4.2 2.4v11.2L13.2 8 4.2 2.4z" fill="currentColor" />
+              </svg>
+            )}
+          </span>
+        </button>
+
+        <div
+          ref={trackRef}
+          className="esi-tm-scrub__track"
+          role="slider"
+          aria-label="Scrub Chronicle"
+          aria-valuemin={0}
+          aria-valuemax={count - 1}
+          aria-valuenow={index}
+          aria-valuetext={frames[index]?.label ?? ""}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <div className="esi-tm-scrub__rail" aria-hidden />
+          <div className="esi-tm-scrub__fill" style={{ width: `${progress * 100}%` }} aria-hidden />
+          {frames.map((frame, i) => {
+            const left = count <= 1 ? 50 : (i / (count - 1)) * 100;
+            const seal = isSealFrame(frame);
+            return (
+              <button
+                key={frame.stateId}
+                type="button"
+                className={`esi-tm-scrub__node${i === index ? " is-active" : ""}${frame.isLatest ? " is-current" : ""}${seal ? " is-seal" : ""}`}
+                style={{ left: `${left}%` }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPlaying(false);
+                  onIndexChange(i);
+                }}
+                title={seal ? `Seal · ${frame.label}` : frame.label}
+              >
+                <span className="esi-tm-scrub__node-core" aria-hidden />
+              </button>
+            );
+          })}
+          <div className="esi-tm-scrub__thumb" style={{ left: `${progress * 100}%` }} aria-hidden />
+        </div>
       </div>
 
       {hideHint ? null : (
-        <p className="esi-tm-scrub__hint">Scrub the machine the vault project updates in the viewport</p>
+        <p className="esi-tm-scrub__hint sr-only">Scrub to update the viewport</p>
       )}
     </div>
   );

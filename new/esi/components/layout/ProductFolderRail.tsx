@@ -24,14 +24,9 @@ function folderGroups(folder: ProductFolderId, extraDoodModels: boolean): Folder
             {
               href: "/studio",
               label: "Time machine",
-              hint: "Scrub vault History (filter by sheet when known)",
-              isActive: (p) => p === "/studio",
-            },
-            {
-              href: "/studio/history",
-              label: "OOO History",
-              hint: "Your vaults and the sheets that synced to OOO",
-              isActive: (p) => p === "/studio/history" || p.startsWith("/studio/history/"),
+              hint: "Scrub Seals and moments on each vault sheet",
+              isActive: (p) =>
+                p === "/studio" || p === "/studio/history" || p.startsWith("/studio/history/"),
             },
           ],
         },

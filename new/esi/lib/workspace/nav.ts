@@ -245,9 +245,6 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     return { title: adminTitleForPath(pathname), chromeMode: "admin" };
   }
   if (isChronicleFolderPath(pathname)) {
-    if (pathname === "/studio/history" || pathname.startsWith("/studio/history/")) {
-      return { title: "OOO History", chromeMode: "chronicle" };
-    }
     return {
       title: "Chronicle",
       chromeMode: "chronicle",
