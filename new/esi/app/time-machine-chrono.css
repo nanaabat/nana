@@ -1,279 +1,465 @@
-/* Chronograph Time Machine — instrument cockpit (light + dark via tokens) */
+/* Time Machine · cinematic stage (light + dark via tokens) */
 
 .esi-tm-cockpit__header--chrono {
   position: relative;
-  padding-bottom: 0.35rem;
+  padding-bottom: 0.15rem;
 }
 
 .esi-tm-cockpit__eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 
 .esi-tm-cockpit__live {
-  width: 0.45rem;
-  height: 0.45rem;
+  width: 0.4rem;
+  height: 0.4rem;
   border-radius: 999px;
   background: var(--esi-text);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 45%, transparent);
-  animation: esi-tm-live-pulse 2.2s ease-out infinite;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 40%, transparent);
+  animation: esi-tm-live-pulse 2.4s ease-out infinite;
 }
 
 .esi-tm-cockpit__header--chrono .esi-tm-cockpit__title {
-  font-size: clamp(2rem, 5.5vw, 3.4rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-  background: linear-gradient(
-    105deg,
-    var(--esi-text) 0%,
-    var(--esi-text) 42%,
-    color-mix(in srgb, var(--esi-text) 55%, transparent) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-size: clamp(2.1rem, 5.5vw, 3.6rem);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
+  color: var(--esi-text);
+  animation: esi-tm-title-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.esi-tm-cockpit__header--chrono .esi-tm-cockpit__lede {
+  max-width: 26rem;
+  color: var(--esi-text-muted);
+  animation: esi-tm-title-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+
+/* Quiet vault picker: scroll rail, not a wrap cloud */
+.esi-tm-cockpit__header--chrono .esi-tm-cockpit__vault-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.2rem 0 0.4rem;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(90deg, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent);
+}
+
+.esi-tm-cockpit__header--chrono .esi-tm-cockpit__vault-tab {
+  flex-shrink: 0;
+  border-color: color-mix(in srgb, var(--esi-text) 8%, var(--esi-border));
+  background: transparent;
+  color: var(--esi-text-muted);
+  padding: 0.32rem 0.7rem;
+  font-size: 0.72rem;
+  opacity: 0.65;
+  transition: opacity 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.esi-tm-cockpit__header--chrono .esi-tm-cockpit__vault-tab:hover {
+  opacity: 1;
+  color: var(--esi-text);
+}
+
+.esi-tm-cockpit__header--chrono .esi-tm-cockpit__vault-tab.is-active {
+  opacity: 1;
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  transform: translateY(-1px);
+}
+
+.esi-tm-cockpit__header--chrono .esi-tm-cockpit__vault-tab span {
+  opacity: 0.55;
+  font-size: 0.58rem;
+}
+
+/* Machine: floating stage, no instrument chrome */
 .esi-tm-machine--chrono {
-  --esi-tm-ink-r: 29;
-  --esi-tm-ink-g: 29;
-  --esi-tm-ink-b: 31;
-  --esi-tm-hub-fill: var(--esi-text);
   isolation: isolate;
-  border-radius: 1.1rem;
-  border: 1px solid color-mix(in srgb, var(--esi-text) 18%, var(--esi-border));
-  background:
-    radial-gradient(
-      120% 80% at 50% -10%,
-      color-mix(in srgb, var(--esi-text) 7%, transparent),
-      transparent 55%
-    ),
-    var(--esi-surface, var(--esi-bg));
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--esi-text) 4%, transparent),
-    0 24px 60px color-mix(in srgb, var(--esi-text) 8%, transparent);
-  overflow: hidden;
-}
-
-html[data-esi-theme="dark"] .esi-tm-machine--chrono {
-  --esi-tm-ink-r: 245;
-  --esi-tm-ink-g: 245;
-  --esi-tm-ink-b: 247;
-}
-
-.esi-tm-machine__atmosphere {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      color-mix(in srgb, var(--esi-text) 2.5%, transparent) 3px
-    );
-  opacity: 0.35;
-  mix-blend-mode: multiply;
-}
-
-html[data-esi-theme="dark"] .esi-tm-machine__atmosphere {
-  mix-blend-mode: soft-light;
-  opacity: 0.22;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__bezel {
   z-index: 5;
-  padding: 0.95rem 1.25rem;
-  background: color-mix(in srgb, var(--esi-bg) 55%, var(--esi-surface, var(--esi-bg)));
-  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 12%, var(--esi-border));
-  backdrop-filter: blur(8px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.1rem 0.85rem;
+  background: transparent;
+  border-bottom: none;
+  backdrop-filter: none;
 }
 
-.esi-tm-machine__bezel-pulse {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 999px;
-  background: var(--esi-text);
-  animation: esi-tm-live-pulse 2.2s ease-out infinite;
+.esi-tm-machine--chrono .esi-tm-machine__bezel-left {
+  justify-self: start;
+  min-width: 0;
 }
 
-.esi-tm-machine__bezel-stamp {
-  margin-right: 0.55rem;
-  padding: 0.15rem 0.4rem;
-  border: 1px solid color-mix(in srgb, var(--esi-text) 28%, transparent);
-  border-radius: 0.25rem;
-  font-size: 0.55rem;
+.esi-tm-machine--chrono .esi-tm-machine__bezel-right {
+  justify-self: end;
+  gap: 0.2rem;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__bezel-label {
+  font-size: 0.52rem;
   letter-spacing: 0.18em;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__bezel-vault {
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
   color: var(--esi-text);
 }
 
+.esi-tm-machine--chrono .esi-tm-machine__bezel-ver,
+.esi-tm-machine--chrono .esi-tm-machine__bezel-sep,
+.esi-tm-machine--chrono .esi-tm-machine__bezel-total {
+  font-family: var(--esi-font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  color: var(--esi-text-muted);
+}
+
 .esi-tm-machine--chrono .esi-tm-machine__bezel-now {
-  animation: esi-tm-now-blink 1.6s steps(2, end) infinite;
+  margin-left: 0.35rem;
+  font-size: 0.5rem;
+  letter-spacing: 0.16em;
+  color: var(--esi-text);
+  animation: esi-tm-now-blink 1.8s steps(2, end) infinite;
+}
+
+/* Moments ↔ Seals toggle */
+.esi-tm-machine__focus-toggle {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 14%, var(--esi-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-surface, var(--esi-bg)) 82%, transparent);
+  padding: 0.4rem 0.9rem 0.4rem 1rem;
+  cursor: pointer;
+  color: var(--esi-text);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--esi-text) 6%, transparent);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.esi-tm-machine__focus-toggle:hover {
+  border-color: color-mix(in srgb, var(--esi-text) 30%, var(--esi-border));
+  transform: translateY(-1px);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
+.esi-tm-machine__focus-toggle:focus-visible {
+  outline: 2px solid var(--esi-accent);
+  outline-offset: 2px;
+}
+
+.esi-tm-machine__focus-toggle-mode {
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.esi-tm-machine__focus-toggle-count {
+  font-weight: 500;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-machine__focus-toggle-swap {
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: var(--esi-text-muted);
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 7%, transparent);
+}
+
+/* Multi-sheet strip */
+.esi-tm-machine__sheets {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.05rem 0.9rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.esi-tm-machine__sheets-label {
+  flex-shrink: 0;
+  font-size: 0.52rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+  margin-right: 0.15rem;
+}
+
+.esi-tm-machine__sheet-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 10%, var(--esi-border));
+  border-radius: 0.5rem;
+  background: transparent;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  color: var(--esi-text-muted);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.esi-tm-machine__sheet-chip:hover {
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-text) 22%, var(--esi-border));
+}
+
+.esi-tm-machine__sheet-chip.is-active {
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  transform: translateY(-1px);
+}
+
+.esi-tm-machine__sheet-name {
+  font-size: 0.74rem;
+  font-weight: 550;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-tm-machine__sheet-count {
+  font-family: var(--esi-font-mono);
+  font-size: 0.58rem;
+  opacity: 0.7;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__body {
   position: relative;
   z-index: 1;
-  padding: 1.6rem 1.25rem 1.15rem;
-  min-height: 18rem;
+  padding: 0;
+  min-height: 0;
 }
 
-.esi-tm-machine--chrono .esi-tm-machine__ring {
-  inset: -0.5rem 0 auto;
-  height: min(34rem, 70vw);
-  max-height: none;
-  opacity: 0.9;
+/* Immersive stage */
+.esi-tm-machine__stage {
+  position: relative;
+  border-radius: 0.35rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
 }
 
-.esi-tm-machine__needle {
-  transition: transform 0.55s cubic-bezier(0.22, 1.2, 0.36, 1);
-}
-
-.esi-tm-machine__ring-progress {
-  transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.esi-tm-machine--chrono .esi-tm-machine__ring-spin {
-  animation: esi-tm-ring-spin 48s linear infinite;
+.esi-tm-machine__depth {
+  pointer-events: none;
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 70%;
+  z-index: 0;
+  background:
+    radial-gradient(
+      55% 70% at 50% 0%,
+      color-mix(in srgb, var(--esi-text) 10%, transparent),
+      transparent 70%
+    );
+  animation: esi-tm-depth-breathe 7s ease-in-out infinite alternate;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__viewport {
-  max-width: 56rem;
+  position: relative;
+  z-index: 1;
+  max-width: none;
+  width: 100%;
+  padding: 1.1rem 1.1rem 0.85rem;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__screen {
+  position: relative;
   aspect-ratio: 16 / 9;
-  min-height: 16rem;
-  max-height: min(58vh, 32rem);
-  border-radius: 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--esi-text) 22%, var(--esi-border));
-  background:
-    radial-gradient(
-      80% 60% at 50% 40%,
-      color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg)),
-      var(--esi-bg)
-    );
+  min-height: 17rem;
+  max-height: min(64vh, 36rem);
+  width: 100%;
+  border: none;
+  border-radius: 0.2rem;
+  background: var(--esi-bg);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 6%, transparent),
-    inset 0 0 48px color-mix(in srgb, var(--esi-text) 5%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--esi-text) 6%, transparent),
+    0 28px 70px color-mix(in srgb, var(--esi-text) 12%, transparent);
+  overflow: hidden;
+  animation: esi-tm-frame-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 3px,
-    color-mix(in srgb, var(--esi-text) 4%, transparent) 4px
-  );
-  opacity: 0.35;
-  mix-blend-mode: multiply;
+  content: none;
 }
 
-html[data-esi-theme="dark"] .esi-tm-machine--chrono .esi-tm-machine__screen::after {
-  mix-blend-mode: soft-light;
-  opacity: 0.28;
-}
-
-.esi-tm-machine--chrono .esi-tm-machine__corner {
-  width: 1.55rem;
-  height: 1.55rem;
-  border-width: 2px;
-  z-index: 4;
-  filter: drop-shadow(0 0 0.4px var(--esi-text));
+.esi-tm-machine--chrono .esi-tm-machine__project-img,
+.esi-tm-machine--chrono .esi-tm-machine__screen video,
+.esi-tm-machine--chrono .esi-tm-machine__screen canvas {
+  animation: esi-tm-media-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .esi-tm-machine__hud {
   position: absolute;
-  top: 0.85rem;
-  left: 1rem;
+  top: 1.65rem;
+  left: 1.75rem;
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
   pointer-events: none;
   font-family: var(--esi-font-mono);
   text-transform: uppercase;
 }
 
 .esi-tm-machine__hud-ver {
-  font-size: clamp(1.6rem, 4vw, 2.6rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 0.88rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
   line-height: 1;
-  color: var(--esi-text);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--esi-bg) 70%, transparent);
+  color: color-mix(in srgb, var(--esi-text) 72%, transparent);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--esi-bg) 55%, transparent);
   animation: esi-tm-hud-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .esi-tm-machine__hud-frac {
-  font-size: 0.62rem;
+  font-size: 0.52rem;
   letter-spacing: 0.16em;
   color: var(--esi-text-muted);
 }
 
 .esi-tm-machine__travel-flash {
   position: absolute;
-  inset: 0;
-  z-index: 3;
+  inset: 1.1rem 1.1rem auto;
+  aspect-ratio: 16 / 9;
+  max-height: min(64vh, 36rem);
+  z-index: 4;
   pointer-events: none;
-  background: color-mix(in srgb, var(--esi-text) 12%, transparent);
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
   animation: esi-tm-travel-flash 0.55s ease-out both;
 }
 
+.esi-tm-machine__progress {
+  position: relative;
+  z-index: 2;
+  height: 2px;
+  margin: 0 1.1rem 0.15rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+  overflow: hidden;
+}
+
+.esi-tm-machine__progress::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: var(--esi-tm-progress, 0%);
+  background: var(--esi-text);
+  border-radius: inherit;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .esi-tm-machine--chrono .esi-tm-machine__screen-meta {
-  margin-top: 0.85rem;
-  padding: 0.35rem 0.25rem;
+  margin-top: 0.75rem;
+  padding: 0.15rem 0.15rem 0.35rem;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__moment-title {
   font-size: 1.05rem;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  animation: esi-tm-meta-in 0.4s ease both;
 }
 
+.esi-tm-machine--chrono .esi-tm-machine__moment-time {
+  animation: esi-tm-meta-in 0.5s ease 0.04s both;
+}
+
+/* Compact reel */
 .esi-tm-machine__reel {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: 1.1rem minmax(0, 1fr) 1.1rem;
-  align-items: stretch;
-  border-top: 1px solid color-mix(in srgb, var(--esi-text) 12%, var(--esi-border));
-  background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  padding: 0.25rem 0.1rem 0.1rem;
+  border-top: none;
+  background: transparent;
 }
 
-.esi-tm-machine__sprocket {
-  background:
-    radial-gradient(circle at 50% 0.55rem, var(--esi-bg) 0.18rem, transparent 0.2rem) 0 0 / 100% 1.1rem,
-    radial-gradient(circle at 50% 0.55rem, color-mix(in srgb, var(--esi-text) 35%, transparent) 0.22rem, transparent 0.24rem) 0 0 / 100% 1.1rem,
-    color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
-  border-inline: 1px solid color-mix(in srgb, var(--esi-text) 14%, transparent);
+.esi-tm-scrub--play-only {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.esi-tm-scrub--play-only .esi-tm-scrub__play {
+  width: 2.15rem;
+  height: 2.15rem;
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--esi-text) 16%, var(--esi-border));
+  background: color-mix(in srgb, var(--esi-surface, var(--esi-bg)) 70%, transparent);
+  color: var(--esi-text);
+  backdrop-filter: blur(8px);
+}
+
+.esi-tm-scrub--play-only.is-playing .esi-tm-scrub__play {
+  animation: esi-tm-play-spin 1.1s linear infinite;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__filmstrip {
-  padding: 0.95rem 0.65rem;
-  gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.2rem;
+  gap: 0.4rem;
   border-top: 0;
+  background: transparent;
   scroll-snap-type: x mandatory;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__frame {
+  width: 3.25rem;
+  height: 2.4rem;
   scroll-snap-align: center;
-  border-radius: 0.4rem;
-  border: 1px solid color-mix(in srgb, var(--esi-text) 14%, var(--esi-border));
+  border-radius: 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 10%, var(--esi-border));
   background: var(--esi-bg);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  opacity: 0.72;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__frame:hover {
+  opacity: 1;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__frame.is-active {
-  transform: translateY(-3px) scale(1.04);
+  opacity: 1;
+  transform: translateY(-3px) scale(1.06);
   border-color: var(--esi-text);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--esi-text) 14%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--esi-text) 20%, transparent),
+    0 10px 22px color-mix(in srgb, var(--esi-text) 14%, transparent);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__frame-ver {
+  font-size: 0.46rem;
+  top: 0.12rem;
+  left: 0.15rem;
 }
 
 .esi-tm-machine--chrono .esi-tm-machine__frame.is-seal .esi-tm-machine__frame-ver {
@@ -281,87 +467,20 @@ html[data-esi-theme="dark"] .esi-tm-machine--chrono .esi-tm-machine__screen::aft
   font-weight: 700;
 }
 
-.esi-tm-scrub--chrono {
-  padding: 0.15rem 0 0.25rem;
-}
-
-.esi-tm-scrub--chrono .esi-tm-scrub__labels {
-  letter-spacing: 0.2em;
-  font-size: 0.58rem;
-}
-
-.esi-tm-scrub--chrono .esi-tm-scrub__now {
-  font-weight: 700;
-  letter-spacing: 0.22em;
-}
-
-.esi-tm-scrub--chrono .esi-tm-scrub__track {
-  height: 3.1rem;
-}
-
-.esi-tm-scrub__ticks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.esi-tm-scrub__tick {
-  position: absolute;
-  top: 42%;
-  width: 1px;
-  height: 0.45rem;
-  background: color-mix(in srgb, var(--esi-text) 22%, transparent);
-  transform: translateX(-50%);
-}
-
-.esi-tm-scrub--chrono .esi-tm-scrub__rail {
-  height: 3px;
-  background: color-mix(in srgb, var(--esi-text) 14%, var(--esi-border));
-}
-
-.esi-tm-scrub--chrono .esi-tm-scrub__fill {
-  height: 3px;
-  background: var(--esi-text);
-  transition: width 0.2s ease;
-}
-
-.esi-tm-scrub--chrono .esi-tm-scrub__thumb {
-  width: 1.05rem;
-  height: 1.05rem;
-  border: 2px solid var(--esi-bg);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-text) 35%, transparent);
-  transition: left 0.2s ease;
-}
-
-.esi-tm-scrub--chrono.is-playing .esi-tm-scrub__play {
-  animation: esi-tm-play-spin 1.1s linear infinite;
-}
-
-.esi-tm-scrub--chrono .esi-tm-scrub__play {
-  width: 2.35rem;
-  height: 2.35rem;
-  border-width: 1.5px;
-}
-
-.esi-tm-machine--chrono .esi-tm-machine__controls {
-  position: relative;
-  z-index: 2;
-  padding: 0.35rem 1.15rem 1rem;
-}
-
 .esi-tm-machine--chrono .esi-tm-machine__readout {
   position: relative;
   z-index: 2;
-  background: color-mix(in srgb, var(--esi-bg) 70%, var(--esi-surface, transparent));
-  border-top: 1px solid color-mix(in srgb, var(--esi-text) 12%, var(--esi-border));
+  margin-top: 0.65rem;
+  background: transparent;
+  border-top: 1px solid color-mix(in srgb, var(--esi-text) 8%, var(--esi-border));
 }
 
 @keyframes esi-tm-live-pulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 40%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 35%, transparent);
   }
   70% {
-    box-shadow: 0 0 0 0.55rem color-mix(in srgb, var(--esi-text) 0%, transparent);
+    box-shadow: 0 0 0 0.45rem color-mix(in srgb, var(--esi-text) 0%, transparent);
   }
   100% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 0%, transparent);
@@ -370,27 +489,82 @@ html[data-esi-theme="dark"] .esi-tm-machine--chrono .esi-tm-machine__screen::aft
 
 @keyframes esi-tm-now-blink {
   50% {
-    opacity: 0.45;
+    opacity: 0.4;
+  }
+}
+
+@keyframes esi-tm-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.55rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @keyframes esi-tm-hud-in {
   from {
     opacity: 0;
-    transform: translateY(0.35rem) scale(0.96);
+    transform: translateY(0.25rem);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
+  }
+}
+
+@keyframes esi-tm-meta-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes esi-tm-frame-in {
+  from {
+    opacity: 0.55;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes esi-tm-media-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
 @keyframes esi-tm-travel-flash {
   0% {
-    opacity: 0.55;
+    opacity: 0.45;
   }
   100% {
     opacity: 0;
+  }
+}
+
+@keyframes esi-tm-depth-breathe {
+  from {
+    opacity: 0.55;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(1.5%);
   }
 }
 
@@ -402,34 +576,61 @@ html[data-esi-theme="dark"] .esi-tm-machine--chrono .esi-tm-machine__screen::aft
 
 @media (prefers-reduced-motion: reduce) {
   .esi-tm-cockpit__live,
-  .esi-tm-machine__bezel-pulse,
   .esi-tm-machine--chrono .esi-tm-machine__bezel-now,
-  .esi-tm-machine--chrono .esi-tm-machine__ring-spin,
-  .esi-tm-scrub--chrono.is-playing .esi-tm-scrub__play,
+  .esi-tm-scrub--play-only.is-playing .esi-tm-scrub__play,
   .esi-tm-machine__travel-flash,
-  .esi-tm-machine__hud-ver {
+  .esi-tm-machine__hud-ver,
+  .esi-tm-machine__depth,
+  .esi-tm-cockpit__header--chrono .esi-tm-cockpit__title,
+  .esi-tm-cockpit__header--chrono .esi-tm-cockpit__lede,
+  .esi-tm-machine--chrono .esi-tm-machine__screen,
+  .esi-tm-machine--chrono .esi-tm-machine__project-img,
+  .esi-tm-machine--chrono .esi-tm-machine__moment-title,
+  .esi-tm-machine--chrono .esi-tm-machine__moment-time {
     animation: none !important;
   }
 
-  .esi-tm-machine__needle,
-  .esi-tm-machine__ring-progress,
-  .esi-tm-scrub--chrono .esi-tm-scrub__fill,
-  .esi-tm-scrub--chrono .esi-tm-scrub__thumb {
+  .esi-tm-machine__focus-toggle,
+  .esi-tm-machine--chrono .esi-tm-machine__frame,
+  .esi-tm-machine__progress::after {
     transition: none !important;
   }
 }
 
 @media (max-width: 720px) {
-  .esi-tm-machine--chrono .esi-tm-machine__ring {
-    opacity: 0.45;
-    height: min(22rem, 90vw);
+  .esi-tm-machine--chrono .esi-tm-machine__bezel {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    gap: 0.5rem;
+  }
+
+  .esi-tm-machine__focus-toggle {
+    justify-self: start;
+  }
+
+  .esi-tm-machine--chrono .esi-tm-machine__bezel-right {
+    justify-self: start;
+  }
+
+  .esi-tm-machine--chrono .esi-tm-machine__viewport {
+    padding: 0.75rem 0.65rem 0.55rem;
+  }
+
+  .esi-tm-machine__hud {
+    top: 1.15rem;
+    left: 1.15rem;
   }
 
   .esi-tm-machine__hud-ver {
-    font-size: 1.35rem;
+    font-size: 0.8rem;
   }
 
-  .esi-tm-machine__reel {
-    grid-template-columns: 0.65rem minmax(0, 1fr) 0.65rem;
+  .esi-tm-machine__progress {
+    margin-inline: 0.65rem;
+  }
+
+  .esi-tm-machine--chrono .esi-tm-machine__frame {
+    width: 2.9rem;
+    height: 2.15rem;
   }
 }

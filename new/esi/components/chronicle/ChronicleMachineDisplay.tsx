@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleModelOrbit } from "@/components/chronicle/ChronicleModelOrbit";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
@@ -9,7 +9,6 @@ import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModa
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
-import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import { chronicleFrameThumbSrc } from "@/lib/chronicle/chronicle-frame-previews";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import {
@@ -41,6 +40,16 @@ import { Ii1ForkActionIcon, Ii1ZipActionIcon } from "@/components/feed/Ii1Action
 
 function frameSheetName(frame: PublicChronicleFrame): string {
   return (frame.filename || frame.downloadFilename || "").trim();
+}
+
+function isSealFrame(frame: PublicChronicleFrame): boolean {
+  return Boolean(frame.isSealTip || frame.sealNote);
+}
+
+function shortSheetLabel(name: string): string {
+  const base = name.replace(/\.[^.]+$/, "");
+  const label = base || name;
+  return label.length > 26 ? `${label.slice(0, 24)}…` : label;
 }
 
 type ChronicleMachineDisplayProps = {
@@ -224,7 +233,6 @@ export function ChronicleMachineDisplay({
   openSealMomentsLabel = "Open moments for this Seal",
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
-  const dialGlowId = useId();
   const [forkOpen, setForkOpen] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
@@ -232,11 +240,18 @@ export function ChronicleMachineDisplay({
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
   const [sheetFilter, setSheetFilter] = useState("");
+  const [localFocus, setLocalFocus] = useState<"moments" | "seals">("moments");
   const [lookingDiff, setLookingDiff] = useState(false);
   const [compareIndex, setCompareIndex] = useState(0);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
   const [travelFlash, setTravelFlash] = useState(0);
+
+  const focusMode = onHistoryModeChange ? historyMode : localFocus;
+  const setFocusMode = (mode: "moments" | "seals") => {
+    if (onHistoryModeChange) onHistoryModeChange(mode);
+    else setLocalFocus(mode);
+  };
 
   const sheetOptions = useMemo(() => {
     const names = new Set<string>();
@@ -247,10 +262,48 @@ export function ChronicleMachineDisplay({
     return [...names].sort((a, b) => a.localeCompare(b));
   }, [frames]);
 
+  const sheetKey = sheetOptions.join("\0");
+
+  const sheetStats = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const f of frames) {
+      const n = frameSheetName(f);
+      if (!n) continue;
+      map.set(n, (map.get(n) ?? 0) + 1);
+    }
+    return sheetOptions.map((name) => ({ name, count: map.get(name) ?? 0 }));
+  }, [frames, sheetOptions]);
+
+  const sealCountLocal = useMemo(() => frames.filter(isSealFrame).length, [frames]);
+  const effectiveSealCount = sealTipCount > 0 ? sealTipCount : sealCountLocal;
+
+  useEffect(() => {
+    setLocalFocus("moments");
+    setLookingDiff(false);
+  }, [projectId]);
+
+  useEffect(() => {
+    if (sheetOptions.length === 0) {
+      setSheetFilter("");
+      return;
+    }
+    if (sheetOptions.length === 1) {
+      setSheetFilter(sheetOptions[0]!);
+      return;
+    }
+    setSheetFilter((prev) => (prev && sheetOptions.includes(prev) ? prev : sheetOptions[0]!));
+  }, [projectId, sheetKey, sheetOptions]);
+
   const visibleFrames = useMemo(() => {
-    if (!sheetFilter) return frames;
-    return frames.filter((f) => frameSheetName(f) === sheetFilter);
-  }, [frames, sheetFilter]);
+    let list = sheetFilter
+      ? frames.filter((f) => frameSheetName(f) === sheetFilter)
+      : frames;
+    // Parent (vault embed) already swaps the frame list; only filter locally in studio.
+    if (focusMode === "seals" && !onHistoryModeChange) {
+      list = list.filter(isSealFrame);
+    }
+    return list;
+  }, [frames, sheetFilter, focusMode, onHistoryModeChange]);
 
   const safeIndex = Math.min(index, Math.max(0, visibleFrames.length - 1));
   const frame = visibleFrames[safeIndex];
@@ -300,32 +353,57 @@ export function ChronicleMachineDisplay({
   if (!frame || count === 0) {
     return (
       <div className={`${machineClass} esi-tm-machine--empty`}>
-        {onHistoryModeChange ? (
-          <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="Moments or Seals">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={historyMode === "moments"}
-              className={`esi-tm-machine__branch-tab${historyMode === "moments" ? " is-active" : ""}`}
-              onClick={() => onHistoryModeChange("moments")}
-            >
-              Moments
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={historyMode === "seals"}
-              className={`esi-tm-machine__branch-tab${historyMode === "seals" ? " is-active" : ""}`}
-              onClick={() => onHistoryModeChange("seals")}
-            >
-              Seals{sealTipCount > 0 ? ` · ${sealTipCount}` : ""}
-            </button>
+        <div className="esi-tm-machine__bezel">
+          <div className="esi-tm-machine__bezel-left">
+            <span className="esi-tm-machine__bezel-label">Vault</span>
+            <span className="esi-tm-machine__bezel-vault">{title}</span>
+          </div>
+          <button
+            type="button"
+            className="esi-tm-machine__focus-toggle"
+            aria-pressed={focusMode === "seals"}
+            onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
+            title={
+              focusMode === "moments"
+                ? "Showing moments. Click for seals."
+                : "Showing seals. Click for moments."
+            }
+          >
+            <span className="esi-tm-machine__focus-toggle-mode">
+              {focusMode === "moments" ? "Moments" : "Seals"}
+            </span>
+            <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
+              {focusMode === "moments" ? "Seals" : "Moments"}
+            </span>
+          </button>
+          <div className="esi-tm-machine__bezel-right" />
+        </div>
+        {sheetOptions.length > 1 ? (
+          <div className="esi-tm-machine__sheets" role="tablist" aria-label="Sheets in this vault">
+            <span className="esi-tm-machine__sheets-label">Sheets</span>
+            {sheetStats.map((sheet) => (
+              <button
+                key={sheet.name}
+                type="button"
+                role="tab"
+                aria-selected={sheetFilter === sheet.name}
+                className={`esi-tm-machine__sheet-chip${sheetFilter === sheet.name ? " is-active" : ""}`}
+                onClick={() => {
+                  setSheetFilter(sheet.name);
+                  onIndexChange(0);
+                }}
+                title={sheet.name}
+              >
+                <span className="esi-tm-machine__sheet-name">{shortSheetLabel(sheet.name)}</span>
+                <span className="esi-tm-machine__sheet-count">{sheet.count}</span>
+              </button>
+            ))}
           </div>
         ) : null}
         <p className="esi-tm-machine__empty-title">{emptyTitle ?? title}</p>
         <p className="esi-tm-machine__empty-copy">
-          {historyMode === "seals" && sealsEmptyCopy
-            ? sealsEmptyCopy
+          {focusMode === "seals" && (sealsEmptyCopy || effectiveSealCount === 0)
+            ? sealsEmptyCopy ?? "No seals on this sheet yet. Switch to moments, or Seal in Dood."
             : emptyCopy
               ?? "Waiting for first History sync. In Rhino, Connect (dc) binds a sheet to this vault."}
         </p>
@@ -340,7 +418,6 @@ export function ChronicleMachineDisplay({
 
   const versionLabel = `v${String(safeIndex + 1).padStart(2, "0")}`;
   const totalLabel = `v${String(count).padStart(2, "0")}`;
-  const dialRotation = count > 1 ? (safeIndex / (count - 1)) * 300 - 150 : -150;
   const showBranches = branches.length > 1 && onBranchChange;
   const openCadShort =
     (frame.openInCadLabel || "Open").replace(/^Open in\s+/i, "").trim() || "Open";
@@ -379,20 +456,35 @@ export function ChronicleMachineDisplay({
 
   return (
     <div className={machineClass} aria-label={`Time Machine for ${title}`} data-travel={travelFlash}>
-      <div className="esi-tm-machine__atmosphere" aria-hidden />
       <div className="esi-tm-machine__bezel">
         <div className="esi-tm-machine__bezel-left">
-          <span className="esi-tm-machine__bezel-pulse" aria-hidden />
           <span className="esi-tm-machine__bezel-label">Vault</span>
           <span className="esi-tm-machine__bezel-vault">{title}</span>
         </div>
-        {isFeed ? (
-          <span className="esi-tm-engine-menu__off">ENG OFF</span>
-        ) : (
-          <TimeMachineEngineDial projectId={projectId} variant="bezel" />
-        )}
+        <button
+          type="button"
+          className="esi-tm-machine__focus-toggle"
+          aria-pressed={focusMode === "seals"}
+          onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
+          title={
+            focusMode === "moments"
+              ? effectiveSealCount === 0
+                ? "Showing moments. No seals yet on this vault."
+                : "Showing moments. Click for seals."
+              : "Showing seals. Click for moments."
+          }
+        >
+          <span className="esi-tm-machine__focus-toggle-mode">
+            {focusMode === "moments" ? "Moments" : "Seals"}
+            {focusMode === "seals" && effectiveSealCount > 0 ? (
+              <span className="esi-tm-machine__focus-toggle-count"> · {effectiveSealCount}</span>
+            ) : null}
+          </span>
+          <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
+            {focusMode === "moments" ? "Seals" : "Moments"}
+          </span>
+        </button>
         <div className="esi-tm-machine__bezel-right">
-          <span className="esi-tm-machine__bezel-stamp">CHRONO</span>
           <span className="esi-tm-machine__bezel-ver">{versionLabel}</span>
           <span className="esi-tm-machine__bezel-sep">/</span>
           <span className="esi-tm-machine__bezel-total">{totalLabel}</span>
@@ -400,31 +492,26 @@ export function ChronicleMachineDisplay({
         </div>
       </div>
 
-      {onHistoryModeChange ? (
-        <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="Moments or Seals">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={historyMode === "moments"}
-            className={`esi-tm-machine__branch-tab${historyMode === "moments" ? " is-active" : ""}`}
-            onClick={() => onHistoryModeChange("moments")}
-          >
-            Moments
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={historyMode === "seals"}
-            className={`esi-tm-machine__branch-tab${historyMode === "seals" ? " is-active" : ""}`}
-            onClick={() => onHistoryModeChange("seals")}
-            title={
-              sealTipCount === 0
-                ? "No Seals yet. Every capture is still a Moment."
-                : "Named tips. Open a Seal to see the moments that led to it."
-            }
-          >
-            Seals{sealTipCount > 0 ? ` · ${sealTipCount}` : ""}
-          </button>
+      {sheetOptions.length > 1 ? (
+        <div className="esi-tm-machine__sheets" role="tablist" aria-label="Sheets in this vault">
+          <span className="esi-tm-machine__sheets-label">Sheets</span>
+          {sheetStats.map((sheet) => (
+            <button
+              key={sheet.name}
+              type="button"
+              role="tab"
+              aria-selected={sheetFilter === sheet.name}
+              className={`esi-tm-machine__sheet-chip${sheetFilter === sheet.name ? " is-active" : ""}`}
+              onClick={() => {
+                setSheetFilter(sheet.name);
+                onIndexChange(0);
+              }}
+              title={sheet.name}
+            >
+              <span className="esi-tm-machine__sheet-name">{shortSheetLabel(sheet.name)}</span>
+              <span className="esi-tm-machine__sheet-count">{sheet.count}</span>
+            </button>
+          ))}
         </div>
       ) : null}
 
@@ -445,137 +532,10 @@ export function ChronicleMachineDisplay({
         </div>
       ) : null}
 
-      {sheetOptions.length >= 1 ? (
-        <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="Sheets in this vault">
-          <p className="esi-tm-machine__bezel-label" style={{ margin: "0 0.5rem 0 0", alignSelf: "center" }}>
-            Sheet: {sheetFilter || sheetOptions[0] || VAULT_SHEET_COPY.untitledSheet}
-          </p>
-          {sheetOptions.length > 1 ? (
-            <>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!sheetFilter}
-                className={`esi-tm-machine__branch-tab${!sheetFilter ? " is-active" : ""}`}
-                onClick={() => {
-                  setSheetFilter("");
-                  onIndexChange(0);
-                }}
-              >
-                {VAULT_SHEET_COPY.sheetFilterAll}
-              </button>
-              {sheetOptions.map((sheet) => (
-                <button
-                  key={sheet}
-                  type="button"
-                  role="tab"
-                  aria-selected={sheetFilter === sheet}
-                  className={`esi-tm-machine__branch-tab${sheetFilter === sheet ? " is-active" : ""}`}
-                  onClick={() => {
-                    setSheetFilter(sheet);
-                    onIndexChange(0);
-                  }}
-                >
-                  {sheet}
-                </button>
-              ))}
-            </>
-          ) : (
-            <span className={`esi-tm-machine__branch-tab is-active`} aria-current="true">
-              {sheetOptions[0]}
-            </span>
-          )}
-        </div>
-      ) : null}
-
       <div className="esi-tm-machine__body">
-        <div className="esi-tm-machine__ring" aria-hidden>
-          <svg viewBox="0 0 200 200" className="esi-tm-machine__ring-svg">
-            <defs>
-              <radialGradient id={dialGlowId} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.08)" />
-                <stop offset="70%" stopColor="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0)" />
-              </radialGradient>
-            </defs>
-            <circle cx="100" cy="100" r="98" fill={`url(#${dialGlowId})`} />
-            <circle
-              cx="100"
-              cy="100"
-              r="94"
-              fill="none"
-              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.14)"
-              strokeWidth="1"
-            />
-            <circle
-              cx="100"
-              cy="100"
-              r="86"
-              fill="none"
-              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.28)"
-              strokeWidth="1.2"
-              strokeDasharray="2 5"
-              className="esi-tm-machine__ring-spin"
-            />
-            <circle
-              cx="100"
-              cy="100"
-              r="78"
-              fill="none"
-              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.18)"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={`${count > 1 ? (safeIndex / (count - 1)) * 490 : 0} 490`}
-              transform="rotate(-90 100 100)"
-              className="esi-tm-machine__ring-progress"
-            />
-            {Array.from({ length: 72 }, (_, i) => {
-              const a = (i / 72) * Math.PI * 2 - Math.PI / 2;
-              const major = i % 6 === 0;
-              const r1 = major ? 88 : 91;
-              const r2 = 94;
-              return (
-                <line
-                  key={i}
-                  x1={100 + Math.cos(a) * r1}
-                  y1={100 + Math.sin(a) * r1}
-                  x2={100 + Math.cos(a) * r2}
-                  y2={100 + Math.sin(a) * r2}
-                  stroke={`rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), ${major ? 0.55 : 0.22})`}
-                  strokeWidth={major ? 1.4 : 0.8}
-                />
-              );
-            })}
-            <g
-              className="esi-tm-machine__needle"
-              style={{ transform: `rotate(${dialRotation}deg)`, transformOrigin: "100px 100px" }}
-            >
-              <line
-                x1="100"
-                y1="108"
-                x2="100"
-                y2="22"
-                stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.92)"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <circle cx="100" cy="22" r="3.5" fill="var(--esi-tm-hub-fill)" className="esi-tm-machine__hub" />
-              <circle
-                cx="100"
-                cy="100"
-                r="5"
-                fill="var(--esi-tm-hub-fill)"
-                stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.35)"
-                strokeWidth="1"
-              />
-            </g>
-          </svg>
-        </div>
-
-        <div className="esi-tm-machine__viewport">
-          <span className="esi-tm-machine__corner esi-tm-machine__corner--tl" aria-hidden />
-          <span className="esi-tm-machine__corner esi-tm-machine__corner--tr" aria-hidden />
-          <span className="esi-tm-machine__corner esi-tm-machine__corner--bl" aria-hidden />
-          <span className="esi-tm-machine__corner esi-tm-machine__corner--br" aria-hidden />
+        <div className="esi-tm-machine__stage">
+          <div className="esi-tm-machine__depth" aria-hidden />
+          <div className="esi-tm-machine__viewport">
           <div className="esi-tm-machine__hud" aria-hidden>
             <span className="esi-tm-machine__hud-ver">{versionLabel}</span>
             <span className="esi-tm-machine__hud-frac">
@@ -610,7 +570,7 @@ export function ChronicleMachineDisplay({
               </div>
             </div>
           ) : (
-            <div className="esi-tm-machine__screen">
+            <div className="esi-tm-machine__screen" key={frame.stateId}>
               <ViewportContent frame={frame} versionLabel={versionLabel} compact={iconActions} />
             </div>
           )}
@@ -642,11 +602,25 @@ export function ChronicleMachineDisplay({
               {formatRelativeTime(frame.createdAt)}
             </p>
           </div>
+          </div>
+          <div
+            className="esi-tm-machine__progress"
+            aria-hidden
+            style={{
+              ["--esi-tm-progress" as string]: count > 1 ? `${(safeIndex / (count - 1)) * 100}%` : "0%",
+            }}
+          />
         </div>
       </div>
 
       <div className="esi-tm-machine__reel">
-        <span className="esi-tm-machine__sprocket esi-tm-machine__sprocket--left" aria-hidden />
+        <PublicChronicleScrubber
+          frames={visibleFrames}
+          index={safeIndex}
+          onIndexChange={onIndexChange}
+          hideHint
+          playOnly
+        />
         <div ref={filmstripRef} className="esi-tm-machine__filmstrip" role="list" aria-label="Time Machine steps">
         {visibleFrames.map((f, i) => {
           const ver = `v${String(i + 1).padStart(2, "0")}`;
@@ -689,16 +663,6 @@ export function ChronicleMachineDisplay({
           );
         })}
         </div>
-        <span className="esi-tm-machine__sprocket esi-tm-machine__sprocket--right" aria-hidden />
-      </div>
-
-      <div className="esi-tm-machine__controls">
-        <PublicChronicleScrubber
-          frames={visibleFrames}
-          index={safeIndex}
-          onIndexChange={onIndexChange}
-          hideHint
-        />
       </div>
 
       <div className="esi-tm-machine__readout esi-tm-machine__readout--icons">

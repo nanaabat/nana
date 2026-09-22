@@ -17,6 +17,8 @@ type Props = {
   onIndexChange: (index: number) => void;
   /** Hide the instructional footer (vault desk uses icon chrome). */
   hideHint?: boolean;
+  /** Play control only (no ORIGIN/TIP scrub track). */
+  playOnly?: boolean;
 };
 
 const PLAY_MS = 850;
@@ -26,6 +28,7 @@ export function PublicChronicleScrubber({
   index,
   onIndexChange,
   hideHint = false,
+  playOnly = false,
 }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -75,6 +78,37 @@ export function PublicChronicleScrubber({
   if (count === 0) return null;
 
   const versionLabel = `v${String(index + 1).padStart(2, "0")}`;
+
+  if (playOnly) {
+    return (
+      <div className={`esi-tm-scrub esi-tm-scrub--play-only${playing ? " is-playing" : ""}`}>
+        <button
+          type="button"
+          className={`esi-tm-scrub__play${playing ? " is-playing" : ""}`}
+          aria-label={playing ? "Pause timeline" : "Play timeline"}
+          aria-pressed={playing}
+          disabled={!canPlay}
+          onClick={() => setPlaying((p) => !p)}
+        >
+          <span className="esi-tm-scrub__play-icon" aria-hidden>
+            {playing ? (
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <rect x="3" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
+                <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <path d="M4.2 2.4v11.2L13.2 8 4.2 2.4z" fill="currentColor" />
+              </svg>
+            )}
+          </span>
+        </button>
+        {hideHint ? null : (
+          <p className="esi-tm-scrub__hint sr-only">Play to step through this sheet</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`esi-tm-scrub esi-tm-scrub--chrono${playing ? " is-playing" : ""}`}>
