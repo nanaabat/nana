@@ -3588,6 +3588,81 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   min-height: 0;
 }
 
+.esi-vault-details__body--split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1.15fr) minmax(11rem, 0.95fr);
+  gap: 0.45rem;
+}
+
+.esi-vault-split__main,
+.esi-vault-split__dock {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+
+.esi-vault-split__dock {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--esi-text) 3%, var(--esi-surface));
+}
+
+.esi-vault-split__dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.55rem;
+  flex: 0 0 auto;
+}
+
+.esi-vault-split__dock-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-vault-split__dock-x {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  margin-left: auto;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.35rem;
+}
+
+.esi-vault-split__dock-x:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  color: var(--esi-text);
+}
+
+.esi-vault-split__dock-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0.55rem 0.55rem;
+}
+
+.esi-vault-process__tab.is-dock.is-active {
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
+}
+
+.esi-vault-side__group {
+  margin: 0.55rem 0 0.15rem;
+  padding: 0 0.35rem;
+  font-size: 0.64rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
 /* Layout toggle — Cursor panel glyph (Image 5) */
 .esi-vault-layout-toggle {
   appearance: none;
