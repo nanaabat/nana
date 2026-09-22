@@ -24,6 +24,8 @@ export type WorkspacePageMeta = {
   chromeMode: WorkspaceChromeMode;
   primaryAction?: { label: string; href: string };
   secondaryAction?: { label: string; href: string };
+  /** Vault detail page owns its own Cursor 3-col shell — hide outer folder rail. */
+  vaultDetail?: boolean;
 };
 
 export const WORK_TABS = [
@@ -301,7 +303,9 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     };
   }
   if (pathname.startsWith("/projects/")) {
-    return { title: "Vault", chromeMode: "vault" };
+    // Vault detail uses Cursor-style 3-col shell inside the page —
+    // hide the outer ProductFolderRail so we don't get a 4th column.
+    return { title: "Vault", chromeMode: "vault", vaultDetail: true };
   }
   if (pathname === "/activity" || pathname.startsWith("/activity/")) {
     return { title: "Overview", chromeMode: "dashboard" };

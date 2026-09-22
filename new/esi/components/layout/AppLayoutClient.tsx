@@ -77,6 +77,7 @@ export function AppLayoutClient({
         sectionTabs={sectionTabs}
         sectionTabsLabel="Work"
         vaultApp={hostVault}
+        vaultDetail={Boolean(meta.vaultDetail)}
       >
         {children}
       </AppShell>
