@@ -6,34 +6,11 @@ import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
 import {
   buildDashboardUsageSnapshot,
-  type DashboardUsageSnapshot,
+  demoDashboardUsageSnapshot,
 } from "@/lib/dashboard/model-usage";
 import { extraDoodModelsOnHost } from "@/lib/ooo/dood-host-skus";
 import { DashboardOverview } from "@/components/dashboard/DashboardOverview";
 import "@/app/signup-chronicle.css";
-
-function demoUsage(extraModels: boolean): DashboardUsageSnapshot {
-  return {
-    plan: "free",
-    planLabel: "Free",
-    caps: null,
-    used: { lands: null, suggests: null, explores: null },
-    models: [
-      { id: "echo", label: "Echo", status: "live", hint: "Seals, Capture, Land" },
-      ...(extraModels
-        ? [
-            { id: "orwd", label: "Orwrd", status: "live" as const, hint: "Forward suggest" },
-            { id: "mist", label: "Mist", status: "live" as const, hint: "Shared canvas" },
-            { id: "inum", label: "Inum", status: "live" as const, hint: "Multi-CAD" },
-          ]
-        : [
-            { id: "orwd", label: "Orwrd", status: "soon" as const, hint: "Coming soon" },
-            { id: "mist", label: "Mist", status: "soon" as const, hint: "Coming soon" },
-            { id: "inum", label: "Inum", status: "soon" as const, hint: "Coming soon" },
-          ]),
-    ],
-  };
-}
 
 export default async function ActivityOverviewPage() {
   const user = await getCurrentUser();
@@ -43,7 +20,9 @@ export default async function ActivityOverviewPage() {
   const extra = extraDoodModelsOnHost(host);
 
   if (!user) {
-    return <DashboardOverview usage={demoUsage(extra)} subscription={null} />;
+    return (
+      <DashboardOverview usage={demoDashboardUsageSnapshot(extra)} subscription={null} />
+    );
   }
 
   const [usage, row] = await Promise.all([
