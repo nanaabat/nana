@@ -36,42 +36,56 @@
 .esi-vault-phone .esi-vaults-tabs__quiet--float { top: 3.6rem; right: 0; pointer-events: none; }
 .esi-vaurs-records__chart { height: 8rem; width: 100%; }
 /*
- * Phone Vaurs: denser spacing only (no shrink of avatar / stats).
- * Share + Edit sit under the avatar; pulse + MEU chart stay visible.
+ * Phone Vaurs: II.I-like hero spacing; pulse shows MEU used in the head.
  */
 .esi-vault-phone .esi-vaults-hero--vaurs {
-  margin-bottom: 0.55rem;
-}
-.esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__top {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.45rem;
 }
 .esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__row {
-  gap: 0.85rem;
+  gap: 0.75rem 0.9rem;
 }
-.esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__aside {
-  width: 4.25rem;
+.esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__avatar {
+  width: 5.25rem;
+  height: 5.25rem;
+  border-radius: 0.7rem;
 }
-.esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__actions {
-  gap: 0.3rem;
+.esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__name {
+  font-size: 1.2rem;
 }
 .esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__stats--pride {
-  gap: 0.5rem 0.75rem;
+  gap: 0.5rem 0.7rem;
+  margin-top: 0.4rem;
 }
 .esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__joined {
   display: none;
 }
+.esi-vault-phone .esi-vaults-hero--vaurs .esi-vaults-hero__actions {
+  margin-top: 0.55rem;
+  gap: 0.4rem;
+}
 .esi-vault-phone .esi-vaurs-pulse {
-  margin: 0.65rem 0 0.75rem;
+  margin: 0.55rem 0 0.65rem;
+  padding: 0.65rem 0.7rem 0.55rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--esi-surface) 88%, var(--esi-bg));
 }
 .esi-vault-phone .esi-vaurs-pulse__head {
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.4rem;
+  align-items: flex-start;
+}
+.esi-vault-phone .esi-vaurs-pulse__meu-value strong {
+  font-size: 1.45rem;
+}
+.esi-vault-phone .esi-vaurs-pulse__count {
+  font-size: 0.78rem;
 }
 .esi-vault-phone .esi-vaurs-pulse__grid {
   display: flex;
   gap: 2px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 0.2rem;
+  padding-bottom: 0.15rem;
 }
 .esi-vault-phone .esi-vaurs-pulse__week {
   display: grid;
@@ -88,10 +102,14 @@
   margin-top: 0.35rem;
 }
 .esi-vault-phone .esi-vaurs-records {
-  margin: 0.45rem 0 0.85rem;
+  margin: 0.35rem 0 0.75rem;
+  padding: 0.55rem 0.7rem 0.45rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--esi-surface) 88%, var(--esi-bg));
 }
 .esi-vault-phone .esi-vaurs-records__chart {
-  height: 5.5rem;
+  height: 4.75rem;
 }
 .esi-vault-phone .esi-vaurs {
   padding-inline: 0.15rem;
