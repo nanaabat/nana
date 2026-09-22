@@ -11,6 +11,8 @@ type WorkspaceFrameProps = {
   children: React.ReactNode;
   /** vault.tryesi.com: fullscreen vault app; rail is dockable, not always-on chrome. */
   vaultApp?: boolean;
+  /** Vault detail Cursor shell — no outer folder rail / no hairline chrome. */
+  vaultDetail?: boolean;
 };
 
 const VAULT_RAIL_KEY = "esi-vault-app-rail";
@@ -25,6 +27,7 @@ export function WorkspaceFrame({
   rail,
   children,
   vaultApp = false,
+  vaultDetail = false,
 }: WorkspaceFrameProps) {
   const pathname = usePathname() ?? "/";
   const [navOpen, setNavOpen] = useState(false);
@@ -127,7 +130,9 @@ export function WorkspaceFrame({
         navOpen ? " is-mobile-nav-open" : ""
       }${vaultHost ? " esi-workspace--vault-app" : ""}${
         vaultHost && !railDocked ? " esi-workspace--vault-rail-hidden" : ""
-      }${vaultHost && railDocked ? " esi-workspace--vault-rail-docked" : ""}`}
+      }${vaultHost && railDocked ? " esi-workspace--vault-rail-docked" : ""}${
+        vaultDetail ? " esi-workspace--vault-detail" : ""
+      }`}
     >
       {navOpen ? (
         <button
@@ -138,9 +143,13 @@ export function WorkspaceFrame({
         />
       ) : null}
 
-      <div id={panelId} className="esi-workspace__rail-slot">
-        {rail}
-      </div>
+      {rail ? (
+        <div id={panelId} className="esi-workspace__rail-slot">
+          {rail}
+        </div>
+      ) : (
+        <div id={panelId} className="esi-workspace__rail-slot esi-workspace__rail-slot--empty" hidden />
+      )}
 
       <div className="esi-workspace__main">
         {vaultHost ? (

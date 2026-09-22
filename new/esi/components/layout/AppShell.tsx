@@ -27,6 +27,8 @@ interface AppShellProps {
   showBetaHub?: boolean;
   /** vault.tryesi.com standalone app shell. */
   vaultApp?: boolean;
+  /** Vault detail: Cursor 3-col shell replaces outer ProductFolderRail. */
+  vaultDetail?: boolean;
 }
 
 function isFolderChrome(mode: WorkspaceChromeMode): boolean {
@@ -61,11 +63,15 @@ export function AppShell({
   sectionTabs,
   sectionTabsLabel,
   vaultApp = false,
+  vaultDetail = false,
 }: AppShellProps) {
   const folder = isFolderChrome(chromeMode);
 
-  let rail: React.ReactNode;
-  if (chromeMode === "dashboard") {
+  let rail: React.ReactNode = null;
+  if (vaultDetail) {
+    // Left column lives inside VaultHub (Cursor shell) — no outer folder rail.
+    rail = null;
+  } else if (chromeMode === "dashboard") {
     rail = (
       <DashboardRail
         userName={userDisplayName}
@@ -127,7 +133,12 @@ export function AppShell({
   }
 
   return (
-    <WorkspaceFrame chromeMode={chromeMode} rail={rail} vaultApp={vaultApp}>
+    <WorkspaceFrame
+      chromeMode={chromeMode}
+      rail={rail}
+      vaultApp={vaultApp}
+      vaultDetail={vaultDetail}
+    >
       {vaultApp ? <VaultPwaRegister /> : null}
       <WorkspaceHeader
         eyebrow={eyebrow}
@@ -136,7 +147,7 @@ export function AppShell({
         secondaryAction={secondaryAction}
         tabs={sectionTabs}
         tabsLabel={sectionTabsLabel}
-        hidden={folder || chromeMode === "beta" || vaultApp}
+        hidden={folder || chromeMode === "beta" || vaultApp || vaultDetail}
       />
       <main className="esi-workspace__content" role="main">
         <div className="esi-workspace__canvas">{children}</div>
