@@ -1,7 +1,11 @@
 import { getCurrentUser, resolvePresentedUsers } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
-import { chooseStudioAccount, countOwnedProjects } from "@/lib/db/link-account";
+import {
+  chooseStudioAccount,
+  countOwnedProjects,
+  preferTimeMachineOwner,
+} from "@/lib/db/link-account";
 import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { linkVaultToEsiProject } from "@/lib/db/ooo-vault-links";
 import { mintOooCoreTokenV2 } from "@/lib/ooo/core-token";
@@ -26,8 +30,16 @@ async function studioLinkActor(): Promise<{ user: User | null; adoptFromUserId: 
     leaseProjectCount,
   });
   if (!choice) return { user: ticket ?? lease, adoptFromUserId: null };
-  const user = choice.accountUserId === lease?.id && lease ? lease : (ticket ?? lease);
-  return { user, adoptFromUserId: choice.adoptFromUserId };
+  const picked = choice.accountUserId === lease?.id && lease ? lease : (ticket ?? lease);
+  if (!picked) return { user: null, adoptFromUserId: null };
+  let user: User = picked;
+  let adoptFromUserId = choice.adoptFromUserId;
+  const preferredId = await preferTimeMachineOwner(user.id);
+  if (preferredId !== user.id) {
+    adoptFromUserId = adoptFromUserId ?? user.id;
+    user = { ...user, id: preferredId } as User;
+  }
+  return { user, adoptFromUserId };
 }
 
 export async function POST(request: Request) {

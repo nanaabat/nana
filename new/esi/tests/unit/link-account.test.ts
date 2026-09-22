@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseStudioAccount } from "@/lib/db/link-account";
+import { chooseStudioAccount, pickTimeMachineOwner } from "@/lib/db/link-account";
 
 describe("chooseStudioAccount", () => {
   it("prefers the identity that already owns Time Machine vaults", () => {
@@ -31,6 +31,25 @@ describe("chooseStudioAccount", () => {
         leaseProjectCount: 4,
       }),
     ).toEqual({ accountUserId: "a", adoptFromUserId: null });
+  });
+
+  it("routes lease-only links onto the LAD account when it owns more vaults", () => {
+    expect(
+      pickTimeMachineOwner({
+        presentedUserId: "lease",
+        ladOwnerId: "nana",
+        presentedProjectCount: 3,
+        ladProjectCount: 26,
+      }),
+    ).toBe("nana");
+    expect(
+      pickTimeMachineOwner({
+        presentedUserId: "nana",
+        ladOwnerId: "nana",
+        presentedProjectCount: 26,
+        ladProjectCount: 26,
+      }),
+    ).toBe("nana");
   });
 
   it("uses the only presented identity", () => {
