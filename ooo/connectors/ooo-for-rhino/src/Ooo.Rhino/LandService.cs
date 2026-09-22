@@ -237,6 +237,8 @@ public static class LandService
 
             SelfLearnService.MergeGroundTruthIntoDesired(
                 session, session.ProjectId!, atRecordId, desired);
+            // Tip-lock: Merge ignores Idle photos stamped under the wrong tip. Capture-time
+            // seed + Core pull remain enough for Land (Idle success is never required).
 
             // Refuse empty rebuild: PurgeAll with nothing to add wiped/froze the canvas on 404.
             if (desired.Count == 0 && layerEntities.Count == 0)
