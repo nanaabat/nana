@@ -13,11 +13,18 @@ namespace Ooo.Rhino;
 /// <summary>
 /// On-the-job learning: after each capture, store what the viewport actually looked like (ground
 /// truth). Explicit Land merges that snapshot when Core replay is wrong — never auto-rebuilds mid-edit.
+/// Tip-lock: Idle must never stamp today's screen onto an older moment. Land may ignore a suspect
+/// Idle photo and still rebuild from capture-time note + pool pieces.
 /// </summary>
 internal static class SelfLearnService
 {
     private const string StoreFile = "record-ground-truth.json";
     private static readonly object StoreGate = new();
+
+    internal const string TipLockRule =
+        "Idle ground truth may only photograph a moment while the Working tip is that moment. "
+        + "Never overwrite an older moment with a later viewport. Land ignores suspect Idle photos "
+        + "and does not require Idle success when capture-time pool refs exist.";
 
     internal sealed class NodeSnapshot
     {
@@ -39,6 +46,110 @@ internal static class SelfLearnService
     {
         [JsonPropertyName("alive")] public Dictionary<string, NodeSnapshot> Alive { get; set; } = new(StringComparer.Ordinal);
         [JsonPropertyName("removed")] public List<string> Removed { get; set; } = new();
+        /// <summary>
+        /// Timeline tip when this snapshot was written. Must match the record id (or remap alias)
+        /// for Land to trust the photo. Null = legacy snapshot (pre tip-lock).
+        /// </summary>
+        [JsonPropertyName("captured_at_head")] public string? CapturedAtHead { get; set; }
+    }
+
+    /// <summary>
+    /// True when the live Working viewport represents this record (tip-lock).
+    /// Scrub / past Land / advanced tip must not photograph into another moment's ground truth.
+    /// </summary>
+    internal static bool ViewportRepresentsRecord(DocumentSession session, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(recordId)) return false;
+        if (session.HistoryPreviewActive) return false;
+
+        // Committed Land on an older moment: canvas is not the tip photo for a new Idle stamp.
+        if (!string.IsNullOrEmpty(session.LandedRecordId)
+            && !RecordIdsMatch(session.ProjectId, session.LandedRecordId, recordId))
+            return false;
+
+        if (string.IsNullOrEmpty(session.TimelineHead))
+            return true;
+
+        if (!RecordIdsMatch(session.ProjectId, session.TimelineHead, recordId))
+            return false;
+
+        // Viewing a different row while tip label still matches is unsafe.
+        if (!string.IsNullOrEmpty(session.ViewingRecordId)
+            && !RecordIdsMatch(session.ProjectId, session.ViewingRecordId, recordId)
+            && !RecordIdsMatch(session.ProjectId, session.ViewingRecordId, session.TimelineHead))
+            return false;
+
+        return true;
+    }
+
+    /// <summary>Land may merge this Idle/capture photo only when tip-lock provenance matches.</summary>
+    internal static bool IsTrustedGroundTruth(
+        string projectId, string recordId, RecordSnapshot snap)
+    {
+        if (snap is null) return false;
+        if (string.IsNullOrEmpty(snap.CapturedAtHead))
+            return true; // legacy pre tip-lock snapshots
+
+        foreach (var key in RecordIdLookupKeys(projectId, recordId))
+        {
+            if (string.Equals(snap.CapturedAtHead, key, StringComparison.Ordinal))
+                return true;
+        }
+
+        var resolvedHead = ResolveRecordId(projectId, snap.CapturedAtHead);
+        foreach (var key in RecordIdLookupKeys(projectId, recordId))
+        {
+            if (string.Equals(resolvedHead, key, StringComparison.Ordinal))
+                return true;
+            if (string.Equals(ResolveRecordId(projectId, key), snap.CapturedAtHead, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool RecordIdsMatch(string? projectId, string? a, string? b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+        if (string.Equals(a, b, StringComparison.Ordinal)) return true;
+        if (string.IsNullOrEmpty(projectId)) return false;
+        foreach (var key in RecordIdLookupKeys(projectId!, a!))
+        {
+            if (string.Equals(key, b, StringComparison.Ordinal)) return true;
+        }
+        foreach (var key in RecordIdLookupKeys(projectId!, b!))
+        {
+            if (string.Equals(key, a, StringComparison.Ordinal)) return true;
+        }
+        return string.Equals(
+            ResolveRecordId(projectId!, a!),
+            ResolveRecordId(projectId!, b!),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Cheap EndCommand seed: reuse capture-time pool refs already in session (no Dup/serialize).
+    /// Prevents stranded local-only Land when Idle tip-locks out after a fast Extrude chain.
+    /// </summary>
+    internal static bool SeedGroundTruthFromSession(
+        RhinoDoc doc, DocumentSession session, string recordId)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId)) return false;
+        if (!ViewportRepresentsRecord(session, recordId)) return false;
+
+        var projectId = session.ProjectId!;
+        if (HasRecoverableGeometry(projectId, recordId)) return true;
+
+        var snap = BuildSnapshotFromSession(
+            doc, session, client: null, projectId, allowSerializeRepair: false);
+        if (snap.Alive.Count == 0 && snap.Removed.Count == 0) return false;
+
+        snap.CapturedAtHead = recordId;
+        session.SetGroundTruth(recordId, snap);
+        PersistSnapshot(projectId, recordId, snap);
+        return snap.Alive.Count == 0
+            ? snap.Removed.Count > 0
+            : AllPoolBlobsPresent(projectId, snap);
     }
 
     /// <summary>Observed viewport state right after a record was written — authoritative for Land.</summary>
@@ -59,20 +170,46 @@ internal static class SelfLearnService
             // Sealed records are frozen milestones — do not let a later viewport reconcile
             // rewrite the layer membership that was true when the Seal was named.
             if (!SealStore.TryGet(projectId, recordId, out _)
-                && !session.HistoryPreviewActive
-                && (string.IsNullOrEmpty(session.ViewingRecordId)
-                    || string.Equals(session.ViewingRecordId, session.TimelineHead, StringComparison.Ordinal))
-                && (string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal)
-                    || string.IsNullOrEmpty(session.TimelineHead)))
+                && ViewportRepresentsRecord(session, recordId))
             {
                 RefreshLayerMembership(doc, session, projectId, recordId, existing);
             }
             return true;
         }
 
+        // Tip-lock: never stamp today's screen onto yesterday's moment.
+        if (!ViewportRepresentsRecord(session, recordId))
+        {
+            if (TryGetSnapshot(session, projectId, recordId, out _))
+                return HasRecoverableGeometry(projectId, recordId);
+            OooLog.Debug(
+                $"OOO: tip-lock skip ground truth for {BranchService.ShortRecordId(recordId)} "
+                + $"(viewport tip={BranchService.ShortRecordId(session.TimelineHead ?? "")}).");
+            return false;
+        }
+
+        var snap = BuildSnapshotFromSession(
+            doc, session, client, projectId, allowSerializeRepair: true);
+        snap.CapturedAtHead = recordId;
+
+        session.SetGroundTruth(recordId, snap);
+        PersistSnapshot(projectId, recordId, snap);
+
+        if (snap.Alive.Count == 0)
+            return snap.Removed.Count > 0;
+
+        return AllPoolBlobsPresent(projectId, snap);
+    }
+
+    private static RecordSnapshot BuildSnapshotFromSession(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient? client,
+        string projectId,
+        bool allowSerializeRepair)
+    {
         var snap = new RecordSnapshot();
         var aliveNodes = new HashSet<string>(StringComparer.Ordinal);
-        var trackedAlive = 0;
 
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
@@ -81,12 +218,11 @@ internal static class SelfLearnService
             if (SealGeometryCache.IsCacheObject(obj)) continue;
             if (!session.TryGetObject(obj.Id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
 
-            trackedAlive++;
             var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
             // Fast path: reuse the shape already on disk from capture. Re-serializing every
             // tracked object after each Extrude was a major Rhino lag source.
             var geoRef = TryReuseLocalGeomRef(session, projectId, st.NodeId);
-            if (geoRef is null)
+            if (geoRef is null && allowSerializeRepair && client is not null)
             {
                 geoRef = CaptureService.PersistGenesisGeometryForRepair(
                     doc, session, client, projectId, obj, matrix);
@@ -106,13 +242,7 @@ internal static class SelfLearnService
             snap.Removed.Add(node);
         }
 
-        session.SetGroundTruth(recordId, snap);
-        PersistSnapshot(projectId, recordId, snap);
-
-        if (trackedAlive == 0)
-            return snap.Removed.Count > 0;
-
-        return snap.Alive.Count > 0 && AllPoolBlobsPresent(projectId, snap);
+        return snap;
     }
 
     /// <summary>Update layer GUIDs on an existing ground-truth snapshot (no re-serialize).</summary>
@@ -136,6 +266,8 @@ internal static class SelfLearnService
         }
 
         if (!changed) return;
+        if (string.IsNullOrEmpty(snap.CapturedAtHead))
+            snap.CapturedAtHead = recordId;
         session.SetGroundTruth(recordId, snap);
         PersistSnapshot(projectId, recordId, snap);
     }
@@ -147,12 +279,22 @@ internal static class SelfLearnService
         return doc.Layers[idx].Id.ToString();
     }
 
-    /// <summary>Prefer observed truth over imperfect Core replay when rebuilding a moment.</summary>
+    /// <summary>
+    /// Prefer observed truth over imperfect Core replay when rebuilding a moment.
+    /// Suspect Idle photos (wrong tip) are ignored — Land still uses Core / capture refs.
+    /// </summary>
     internal static void MergeGroundTruthIntoDesired(
         DocumentSession session, string projectId, string recordId,
         Dictionary<string, SpatialEntityDto> desired)
     {
         if (!TryGetSnapshot(session, projectId, recordId, out var snap)) return;
+        if (!IsTrustedGroundTruth(projectId, recordId, snap))
+        {
+            OooLog.Debug(
+                $"OOO Land: ignore suspect ground truth for {BranchService.ShortRecordId(recordId)} "
+                + $"(captured_at_head={BranchService.ShortRecordId(snap.CapturedAtHead ?? "")}).");
+            return;
+        }
 
         foreach (var node in snap.Removed)
             desired.Remove(node);
@@ -617,5 +759,44 @@ internal static class SelfLearnService
             }
         }
         return DateTime.UtcNow.ToString("o");
+    }
+
+    /// <summary>Pure tip-lock + Land trust policy for OooSelfTest (no Rhino doc IO).</summary>
+    internal static bool SelfTestTipLockPolicy()
+    {
+        if (TipLockRule.IndexOf("Never overwrite", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        if (TipLockRule.IndexOf("does not require Idle success", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+
+        var session = new DocumentSession
+        {
+            ProjectId = "vault_tiplock_selftest",
+            TimelineHead = "rec_b",
+            HistoryPreviewActive = false,
+        };
+        if (ViewportRepresentsRecord(session, "rec_a")) return false;
+
+        session.TimelineHead = "rec_a";
+        if (!ViewportRepresentsRecord(session, "rec_a")) return false;
+
+        session.HistoryPreviewActive = true;
+        if (ViewportRepresentsRecord(session, "rec_a")) return false;
+        session.HistoryPreviewActive = false;
+
+        session.LandedRecordId = "rec_past";
+        if (ViewportRepresentsRecord(session, "rec_a")) return false;
+        session.LandedRecordId = null;
+
+        var legacy = new RecordSnapshot();
+        if (!IsTrustedGroundTruth(session.ProjectId!, "rec_a", legacy)) return false;
+
+        var wrongTip = new RecordSnapshot { CapturedAtHead = "rec_b" };
+        if (IsTrustedGroundTruth(session.ProjectId!, "rec_a", wrongTip)) return false;
+
+        var rightTip = new RecordSnapshot { CapturedAtHead = "rec_a" };
+        if (!IsTrustedGroundTruth(session.ProjectId!, "rec_a", rightTip)) return false;
+
+        return true;
     }
 }

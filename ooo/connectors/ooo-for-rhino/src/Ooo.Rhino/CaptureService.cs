@@ -1175,7 +1175,11 @@ public static class CaptureService
         if (!submit.Queued)
             TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
 
-        // Ground truth on Idle only (modeling zero-lag). Local create seeds cover crash window for new objs.
+        // Capture-time seed from existing pool refs only (no Dup/serialize) so tip-lock Idle
+        // cannot strand a raced-past moment. Idle may still polish layers when tip matches.
+        SelfLearnService.SeedGroundTruthFromSession(doc, session, recordId);
+
+        // Ground truth polish on Idle only (modeling zero-lag). Local create seeds cover crash window for new objs.
         var geometryRecoverable = SelfLearnService.HasRecoverableGeometry(projectId, recordId)
             || creates.Count > 0
             || modifies.Count > 0
@@ -1186,7 +1190,7 @@ public static class CaptureService
             SelfLearnService.ListRecordIds(projectId).Count,
             geometryRecoverable);
 
-        // Journal-first: ground truth on Idle; History refreshes after debounced flush (not per Extrude).
+        // Journal-first: Idle tip-locked polish; History refreshes after debounced flush (not per Extrude).
         if (!submit.Queued)
             PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
         else
