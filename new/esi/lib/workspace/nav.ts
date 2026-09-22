@@ -80,6 +80,25 @@ export function isVaultFolderPath(pathname: string): boolean {
   return pathname === "/projects" || pathname.startsWith("/projects/");
 }
 
+const VAULT_DETAIL_RESERVED = new Set(["new", "install"]);
+
+/** `/projects/{id}` only. List and New vault stay folder pages, not a vault desk. */
+export function vaultDetailIdFromPath(pathname: string): string | null {
+  const parts = pathname.split("/").filter(Boolean);
+  if (parts.length !== 2 || parts[0] !== "projects") return null;
+  const id = parts[1];
+  if (!id || VAULT_DETAIL_RESERVED.has(id)) return null;
+  return id;
+}
+
+export function isAllVaultsNavActive(pathname: string): boolean {
+  return pathname === "/projects" || pathname === "/projects/";
+}
+
+export function isNewVaultNavActive(pathname: string): boolean {
+  return pathname === "/projects/new" || pathname === "/projects/new/";
+}
+
 export function isPortfolioFolderPath(pathname: string): boolean {
   return (
     pathname === "/dashboard" ||
@@ -303,8 +322,6 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     };
   }
   if (pathname.startsWith("/projects/")) {
-    // Vault detail uses Cursor-style 3-col shell inside the page —
-    // hide the outer ProductFolderRail so we don't get a 4th column.
     return { title: "Vault", chromeMode: "vault", vaultDetail: true };
   }
   if (pathname === "/activity" || pathname.startsWith("/activity/")) {
