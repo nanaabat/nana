@@ -55,6 +55,7 @@ export async function resolveCadStudioUser(): Promise<{
  * Authorize a CAD Seal/moment write against ooo_vault_links.
  * Accepts the studio actor OR any presented identity that owns the link
  * (JWT + lease can disagree; Connect already picked one).
+ * Collaborators with write roles (owner / maintainer / contributor) also pass.
  */
 export async function requireCadVaultLink(vaultId: string): Promise<
   | { ok: true; user: User; link: OooVaultLink }
@@ -95,14 +96,23 @@ export async function requireCadVaultLink(vaultId: string): Promise<
   }
 
   const ownerMatch = candidates.find((u) => u.id === link.owner_id);
-  if (!ownerMatch) {
-    return {
-      ok: false,
-      status: 403,
-      code: "vault_not_linked",
-      message: "Vault not linked to your account",
-    };
+  if (ownerMatch) {
+    return { ok: true, user: ownerMatch, link };
   }
 
-  return { ok: true, user: ownerMatch, link };
+  const { getProjectRole } = await import("@/lib/db/project-access");
+  const { canGosSealVault } = await import("@/lib/projects/vault-membership");
+  for (const candidate of candidates) {
+    const role = await getProjectRole(link.esi_project_id, candidate.id);
+    if (canGosSealVault(role)) {
+      return { ok: true, user: candidate, link };
+    }
+  }
+
+  return {
+    ok: false,
+    status: 403,
+    code: "vault_not_linked",
+    message: "Vault not linked to your account",
+  };
 }
