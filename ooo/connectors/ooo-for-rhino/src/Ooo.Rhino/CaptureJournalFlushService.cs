@@ -310,7 +310,9 @@ internal static class CaptureJournalFlushService
                             Tool = "rhino_action",
                             HostTool = CadHostTool.Rhino,
                         };
-                        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, null) ?? "";
+                        var esiProjectId = await EsiVaultLinkEnsure
+                            .EnsureEsiProjectIdAsync(vaultId, item.Label, session: null)
+                            .ConfigureAwait(false) ?? "";
                         if (EsiPlatformClient.IsConfigured && !localDevOverride)
                         {
                             try

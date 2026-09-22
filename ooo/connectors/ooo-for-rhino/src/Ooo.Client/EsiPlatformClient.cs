@@ -2381,6 +2381,11 @@ public static class EsiPlatformClient
         if (token is null) return;
 
         using var http = CreateAuthedHttp(appUrl, token);
+        // Moments API requires ooo_vault_links (same gate as Seals).
+        _ = await LinkVaultAsync(vaultId, label, ct).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(ResolveEsiProjectId(vaultId)))
+            return;
+
         var body = new Dictionary<string, string?>
         {
             ["vault_id"] = vaultId,
@@ -2397,7 +2402,7 @@ public static class EsiPlatformClient
     }
 
     /// <summary>Last Seal→Esi mirror failure for SoftSeal diagnostics.</summary>
-    public static string? LastSealSyncFailure { get; private set; }
+    public static string? LastSealSyncFailure { get; set; }
 
     /// <summary>Upsert first-class Echo Seal on Esi (/echo/seals).</summary>
     public static void SyncSealFireAndForget(
@@ -2469,6 +2474,14 @@ public static class EsiPlatformClient
         }
 
         using var http = CreateAuthedHttp(appUrl, token);
+        // Seals API requires ooo_vault_links; Link under lease before POST (race with Connect).
+        var ensured = await LinkVaultAsync(vaultId, name, ct).ConfigureAwait(false);
+        if (ensured is null && string.IsNullOrWhiteSpace(ResolveEsiProjectId(vaultId)))
+        {
+            LastSealSyncFailure = LastLinkFailure ?? "vault not linked";
+            return;
+        }
+
         var body = new Dictionary<string, string?>
         {
             ["vault_id"] = vaultId,
@@ -2485,7 +2498,16 @@ public static class EsiPlatformClient
         };
         var resp = await http.PostAsJsonAsync("api/ooo/seals", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        if (!resp.IsSuccessStatusCode)
+        {
+            var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var msg = string.IsNullOrWhiteSpace(errBody)
+                ? $"Seal sync HTTP {(int)resp.StatusCode}"
+                : errBody.Trim();
+            if (msg.Length > 180) msg = msg.Substring(0, 180);
+            LastSealSyncFailure = msg;
+            resp.EnsureSuccessStatusCode();
+        }
     }
 
     /// <summary>List mirrored chronicle moments for a vault (survives Core wipes).</summary>
