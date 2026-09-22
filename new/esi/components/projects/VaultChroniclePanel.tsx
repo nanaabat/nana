@@ -358,7 +358,13 @@ export function VaultChroniclePanel({
       const { frames, label } = await resolveDepthFrames(viewMode);
       if (request !== depthRequestRef.current) return;
       setDepthByMode((prev) => ({ ...prev, [viewMode]: frames }));
-      setIndex(Math.max(0, frames.length - 1));
+      // Preserve scrub index when we already have frames (quiet poll / compare).
+      setIndex((prev) => {
+        if (hasCached && frames.length > 0) {
+          return Math.min(prev, frames.length - 1);
+        }
+        return Math.max(0, frames.length - 1);
+      });
       setSealLabel(label);
     } finally {
       if (request === depthRequestRef.current) setDepthLoading(false);
@@ -452,9 +458,10 @@ export function VaultChroniclePanel({
             ? "No moments"
             : "No moments";
 
-  // Never blank machine when this mode (or allFrames) already has cache.
+  // Soft: show loading when this depth is empty and still fetching — even if allFrames is warm.
   const machineLoading =
-    (loading || depthLoading) && depthFrames.length === 0 && allFrames.length === 0;
+    (loading && allFrames.length === 0) ||
+    (depthLoading && depthFrames.length === 0);
 
   const machineProps = {
     projectId,
