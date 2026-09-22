@@ -70,7 +70,7 @@ export function VaultChroniclePanel({
   const sealParam = searchParams.get("seal")?.trim() || "";
 
   const viewMode = resolveChronicleViewMode({
-    view: viewParam,
+    view: viewParam || "moments",
     depth: depthParam,
     sheet: sheetParam,
     seal: sealParam,
@@ -489,6 +489,7 @@ export function VaultChroniclePanel({
     iconActions: true,
     stageMode: true,
     hideFocusToggle: true,
+    experienceToggle: true,
   };
 
   return (

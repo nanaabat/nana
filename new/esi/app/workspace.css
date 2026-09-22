@@ -214,17 +214,7 @@ html:has(.esi-workspace) {
   width: 100%;
 }
 
-/* Vault detail Cursor shell: full-bleed 3-col, no outer rail, no hairlines */
-.esi-workspace--vault-detail .esi-workspace__rail-slot,
-.esi-workspace--vault-detail .esi-workspace__rail-slot--empty {
-  display: none !important;
-}
-
-.esi-workspace--vault-detail .esi-workspace__main {
-  margin-left: 0;
-  width: 100%;
-}
-
+/* Vault detail: folder rail stays (project name + profile). Canvas is full-bleed. */
 .esi-workspace--vault-detail .esi-workspace__content {
   padding: 0;
   overflow: hidden;
