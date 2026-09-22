@@ -30,8 +30,7 @@ export const VAULT_SHEET_COPY = {
   historyMetaAwaiting: "Awaiting first sheet sync from Rhino",
   historyMetaSheets: (n: number) =>
     n === 1 ? "1 sheet on this vault" : `${n} sheets on this vault`,
-  studioCockpitLede:
-    "Connect in Rhino. Seal on a sheet. Scrub the same Chronicle on web.",
+  studioCockpitLede: "Travel through time. Seal on a sheet. Scrub the same Chronicle on web.",
   connectPathHint: "DoodConnect binds this sheet to a vault (optional Link folder for local sheets)",
   sheetFilterAll: "All sheets",
   untitledVault: "Untitled vault",

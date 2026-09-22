@@ -17,8 +17,10 @@ type Props = {
   onIndexChange: (index: number) => void;
   /** Hide the instructional footer (vault desk uses icon chrome). */
   hideHint?: boolean;
-  /** Play control only (no ORIGIN/TIP scrub track). */
+  /** Play only (legacy). Prefer voyage for Time Machine. */
   playOnly?: boolean;
+  /** Play + continuous time scrub (no ORIGIN/TIP chrome). */
+  voyage?: boolean;
 };
 
 const PLAY_MS = 850;
@@ -29,9 +31,11 @@ export function PublicChronicleScrubber({
   onIndexChange,
   hideHint = false,
   playOnly = false,
+  voyage = false,
 }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const count = frames.length;
   const progress = count <= 1 ? 0 : index / (count - 1);
   const latestIdx = frames.findIndex((f) => f.isLatest);
@@ -62,6 +66,7 @@ export function PublicChronicleScrubber({
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     setPlaying(false);
+    setDragging(true);
     setFromClientX(e.clientX);
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -72,39 +77,100 @@ export function PublicChronicleScrubber({
   }
 
   function onPointerUp(e: PointerEvent<HTMLDivElement>) {
+    setDragging(false);
     e.currentTarget.releasePointerCapture(e.pointerId);
   }
 
   if (count === 0) return null;
 
   const versionLabel = `v${String(index + 1).padStart(2, "0")}`;
+  const tipLabel = latestIdx >= 0 && index === latestIdx ? "NOW" : versionLabel;
+
+  const playButton = (
+    <button
+      type="button"
+      className={`esi-tm-scrub__play${playing ? " is-playing" : ""}`}
+      aria-label={playing ? "Pause timeline" : "Play timeline"}
+      aria-pressed={playing}
+      disabled={!canPlay}
+      onClick={() => setPlaying((p) => !p)}
+    >
+      <span className="esi-tm-scrub__play-icon" aria-hidden>
+        {playing ? (
+          <svg viewBox="0 0 16 16" width="14" height="14">
+            <rect x="3" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
+            <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 16 16" width="14" height="14">
+            <path d="M4.2 2.4v11.2L13.2 8 4.2 2.4z" fill="currentColor" />
+          </svg>
+        )}
+      </span>
+    </button>
+  );
 
   if (playOnly) {
     return (
       <div className={`esi-tm-scrub esi-tm-scrub--play-only${playing ? " is-playing" : ""}`}>
-        <button
-          type="button"
-          className={`esi-tm-scrub__play${playing ? " is-playing" : ""}`}
-          aria-label={playing ? "Pause timeline" : "Play timeline"}
-          aria-pressed={playing}
-          disabled={!canPlay}
-          onClick={() => setPlaying((p) => !p)}
-        >
-          <span className="esi-tm-scrub__play-icon" aria-hidden>
-            {playing ? (
-              <svg viewBox="0 0 16 16" width="14" height="14">
-                <rect x="3" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
-                <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 16 16" width="14" height="14">
-                <path d="M4.2 2.4v11.2L13.2 8 4.2 2.4z" fill="currentColor" />
-              </svg>
-            )}
-          </span>
-        </button>
+        {playButton}
         {hideHint ? null : (
           <p className="esi-tm-scrub__hint sr-only">Play to step through this sheet</p>
+        )}
+      </div>
+    );
+  }
+
+  if (voyage) {
+    return (
+      <div
+        className={`esi-tm-scrub esi-tm-scrub--voyage${playing ? " is-playing" : ""}${dragging ? " is-dragging" : ""}`}
+      >
+        {playButton}
+        <div
+          ref={trackRef}
+          className="esi-tm-scrub__voyage-track"
+          role="slider"
+          aria-label="Travel through time"
+          aria-valuemin={0}
+          aria-valuemax={count - 1}
+          aria-valuenow={index}
+          aria-valuetext={frames[index]?.label ?? tipLabel}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <div className="esi-tm-scrub__voyage-rail" aria-hidden />
+          <div
+            className="esi-tm-scrub__voyage-trail"
+            style={{ width: `${progress * 100}%` }}
+            aria-hidden
+          />
+          <div className="esi-tm-scrub__voyage-marks" aria-hidden>
+            {frames.map((frame, i) => {
+              const left = count <= 1 ? 50 : (i / (count - 1)) * 100;
+              const seal = isSealFrame(frame);
+              return (
+                <span
+                  key={frame.stateId}
+                  className={`esi-tm-scrub__voyage-mark${seal ? " is-seal" : ""}${i === index ? " is-active" : ""}`}
+                  style={{ left: `${left}%` }}
+                />
+              );
+            })}
+          </div>
+          <div
+            className="esi-tm-scrub__voyage-needle"
+            style={{ left: `${progress * 100}%` }}
+            aria-hidden
+          >
+            <span className="esi-tm-scrub__voyage-needle-core" />
+            <span className="esi-tm-scrub__voyage-needle-label">{tipLabel}</span>
+          </div>
+        </div>
+        {hideHint ? null : (
+          <p className="esi-tm-scrub__hint sr-only">Drag to travel through time</p>
         )}
       </div>
     );
@@ -121,27 +187,7 @@ export function PublicChronicleScrubber({
       </div>
 
       <div className="esi-tm-scrub__row">
-        <button
-          type="button"
-          className={`esi-tm-scrub__play${playing ? " is-playing" : ""}`}
-          aria-label={playing ? "Pause timeline" : "Play timeline"}
-          aria-pressed={playing}
-          disabled={!canPlay}
-          onClick={() => setPlaying((p) => !p)}
-        >
-          <span className="esi-tm-scrub__play-icon" aria-hidden>
-            {playing ? (
-              <svg viewBox="0 0 16 16" width="14" height="14">
-                <rect x="3" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
-                <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 16 16" width="14" height="14">
-                <path d="M4.2 2.4v11.2L13.2 8 4.2 2.4z" fill="currentColor" />
-              </svg>
-            )}
-          </span>
-        </button>
+        {playButton}
 
         <div
           ref={trackRef}
