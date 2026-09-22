@@ -24,7 +24,7 @@ export type WorkspacePageMeta = {
   chromeMode: WorkspaceChromeMode;
   primaryAction?: { label: string; href: string };
   secondaryAction?: { label: string; href: string };
-  /** Vault detail page owns its own Cursor 3-col shell — hide outer folder rail. */
+  /** Vault detail: Cursor editor in the canvas. Folder rail keeps project name + Moments/Seals. */
   vaultDetail?: boolean;
 };
 
