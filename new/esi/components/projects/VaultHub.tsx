@@ -39,9 +39,13 @@ import {
   type VaultOverflowItem,
 } from "@/components/projects/VaultOverflowMenu";
 import { VaultDetailsRail } from "@/components/projects/VaultDetailsRail";
+import {
+  VaultDetailsSidePanel,
+  type VaultOpenTab,
+  type VaultSideOhItem,
+} from "@/components/projects/VaultDetailsSidePanel";
 import { VaultHubIcon } from "@/components/projects/VaultHubIcon";
 
-const PRIMARY_TABS: VaultHubTab[] = ["chronicle", "sheets"];
 const TOOL_TABS: VaultHubTab[] = [
   "office_hours",
   "checks",
@@ -50,6 +54,11 @@ const TOOL_TABS: VaultHubTab[] = [
   "people",
   "crit",
 ];
+
+function ohSideNumber(id: string): string {
+  const compact = String(id || "").replace(/-/g, "");
+  return compact.slice(0, 6).toUpperCase() || "------";
+}
 
 type SheetRow = {
   sheet_key: string;
@@ -123,6 +132,7 @@ export function VaultHub({
   const [sheetFilter, setSheetFilter] = useState("");
   const [peopleCount, setPeopleCount] = useState(0);
   const [openPinups, setOpenPinups] = useState(0);
+  const [ohSideItems, setOhSideItems] = useState<VaultSideOhItem[]>([]);
   const [pinupFromUrl, setPinupFromUrl] = useState<string | null>(null);
   const [focusVaultLine, setFocusVaultLine] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
@@ -161,15 +171,26 @@ export function VaultHub({
         setActiveSheet((cur) => cur || sJson.sheets?.[0]?.sheet_key || null);
       }
       const pJson = (await pRes.json().catch(() => ({}))) as {
-        pull_requests?: Array<{ status?: string }>;
+        pull_requests?: Array<{ id?: string; title?: string; status?: string }>;
       };
       if (pRes.ok && Array.isArray(pJson.pull_requests)) {
-        setOpenPinups(
-          pJson.pull_requests.filter((r) => {
-            const st = String(r.status || "open");
-            return st !== "merged" && st !== "folded" && st !== "closed";
-          }).length
+        const open = pJson.pull_requests.filter((r) => {
+          const st = String(r.status || "open");
+          return st !== "merged" && st !== "folded" && st !== "closed";
+        });
+        setOpenPinups(open.length);
+        setOhSideItems(
+          open
+            .filter((r) => r && typeof r.id === "string")
+            .slice(0, 6)
+            .map((r) => ({
+              id: String(r.id),
+              title: String(r.title || "Office Hours").trim() || "Office Hours",
+              number: ohSideNumber(String(r.id)),
+            })),
         );
+      } else {
+        setOhSideItems([]);
       }
       const cJson = (await cRes.json().catch(() => ({}))) as {
         collaborators?: unknown[];
@@ -254,6 +275,22 @@ export function VaultHub({
     router.replace(`${url.pathname}${url.search}`, { scroll: false });
   }
 
+  function openOhDetail(id: string) {
+    const next = String(id || "").trim();
+    if (!next) {
+      go("office_hours");
+      return;
+    }
+    setPinupFromUrl(next);
+    setTab("office_hours");
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", "office_hours");
+    url.searchParams.set("pinup", next);
+    window.history.replaceState({}, "", `${url.pathname}${url.search}`);
+    document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
+  }
+
   const active = sheets.find((s) => s.sheet_key === activeSheet) || sheets[0] || null;
   const filteredSheets = useMemo(() => {
     const q = sheetFilter.trim().toLowerCase();
@@ -278,7 +315,6 @@ export function VaultHub({
     }
   }, []);
 
-  const primaryTabs = PRIMARY_TABS.filter((t) => hubTabs.includes(t));
   const toolTabs = TOOL_TABS.filter((t) => hubTabs.includes(t));
 
   const copyPublicLink = useCallback(async () => {
@@ -379,158 +415,141 @@ export function VaultHub({
     onProjectUpdated({ ...project, visibility: next });
   }
 
+  const openTabs: VaultOpenTab[] = useMemo(() => {
+    const tabs: VaultOpenTab[] = [
+      { id: "moments", label: "Moments", kind: "chronicle", chronicleView: "moments" },
+      { id: "seals", label: "Seals", kind: "chronicle", chronicleView: "seals" },
+    ];
+    if (tab === "office_hours" || openPinups > 0) {
+      tabs.push({
+        id: "oh",
+        label: openPinups > 0 ? `OH · ${openPinups}` : "Office Hours",
+        kind: "office_hours",
+      });
+    }
+    if (tab === "crit") tabs.push({ id: "crit", label: "Crits", kind: "crit" });
+    if (tab === "pinups") tabs.push({ id: "pinups", label: "PinUps", kind: "pinups" });
+    if (tab === "sheets") tabs.push({ id: "sheets", label: "Files", kind: "sheets" });
+    if (tab === "line") tabs.push({ id: "line", label: "Terminal", kind: "line" });
+    if (tab === "checks") tabs.push({ id: "checks", label: "Checks", kind: "checks" });
+    if (tab === "people") tabs.push({ id: "people", label: "People", kind: "people" });
+    return tabs;
+  }, [tab, openPinups]);
+
+  function selectOpenTab(t: VaultOpenTab) {
+    if (t.kind === "chronicle") {
+      goChronicleView(t.chronicleView || "moments");
+      return;
+    }
+    go(t.kind);
+  }
+
   return (
-    <div className="esi-vault-details esi-vault-details--soft">
+    <div className="esi-vault-details esi-vault-details--cursor">
       <VaultDetailsRail
         currentVaultId={project.id}
         currentVaultTitle={project.title}
-        sheets={sheets.map((s) => ({ sheet_key: s.sheet_key, open_pinups: s.open_pinups }))}
-        activeSheet={active?.sheet_key || null}
-        onSelectSheet={setActiveSheet}
-        activeTab={tab}
-        chronicleView={chronicleView}
-        toolTabs={toolTabs}
-        openPinups={openPinups}
-        peopleCount={peopleCount}
-        onGoTab={go}
-        onGoChronicle={goChronicleView}
+        vaultHomeHref={vaultHomeHref}
+        planLabel={plan}
       />
 
       <div className="esi-vault-details__main">
-      <header className="esi-vault-details__top">
-        <div className="esi-vault-details__identity">
-          <Link href={vaultHomeHref} className="esi-vault-details__back" aria-label="Back to vaults">
-            ←
-          </Link>
-          <div className="esi-vault-details__titles">
-            <p className="esi-vault-details__owner">
-              {project.owner_slug || "you"}
-              {isShared ? <span className="esi-vault-details__shared"> · Shared</span> : null}
-              <span className="esi-vault-details__role"> · {productRoleLabel(role)}</span>
-            </p>
-            <h1 className="esi-vault-details__name">{project.title}</h1>
+        <header className="esi-vault-details__top">
+          <div className="esi-vault-details__identity">
+            <div className="esi-vault-details__titles">
+              <p className="esi-vault-details__owner">
+                {project.owner_slug || "you"}
+                {isShared ? <span className="esi-vault-details__shared"> · Shared</span> : null}
+                <span className="esi-vault-details__role"> · {productRoleLabel(role)}</span>
+              </p>
+              <h1 className="esi-vault-details__name">{project.title}</h1>
+            </div>
           </div>
-        </div>
 
-        <div className="esi-vault-details__actions">
-          {isOwner ? (
-            <VaultVisibilityControl
-              projectId={project.id}
-              visibility={vis}
-              onUpdated={onVisibilityUpdated}
-            />
-          ) : (
-            <span className={`esi-vault-details__badge esi-vault-details__badge--${vis}`}>
-              {vis.charAt(0).toUpperCase() + vis.slice(1)}
-            </span>
-          )}
-          <button
-            type="button"
-            className="esi-vault-details__share"
-            onClick={() => void copyPublicLink()}
-            title="Copy vault link"
-          >
-            {linkCopied ? "Copied" : "Share"}
-          </button>
-          <Link
-            href={`/studio?vault=${encodeURIComponent(project.id)}`}
-            className="esi-vault-details__studio"
-          >
-            Studio
-          </Link>
-          <VaultOverflowMenu items={overflowItems} />
-        </div>
-      </header>
-
-      <nav className="esi-vault-details__nav" aria-label="Vault sections">
-        <div className="esi-vault-details__seg" role="tablist" aria-label="Moments and Seals">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "chronicle" && chronicleView !== "seals"}
-            className={`esi-vault-details__seg-btn${
-              tab === "chronicle" && chronicleView !== "seals" ? " is-active" : ""
-            }`}
-            onClick={() => goChronicleView("moments")}
-            onMouseEnter={prefetchMoments}
-            onFocus={prefetchMoments}
-          >
-            Moments
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "chronicle" && chronicleView === "seals"}
-            className={`esi-vault-details__seg-btn${
-              tab === "chronicle" && chronicleView === "seals" ? " is-active" : ""
-            }`}
-            onClick={() => goChronicleView("seals")}
-            onMouseEnter={prefetchMoments}
-            onFocus={prefetchMoments}
-          >
-            Seals
-          </button>
-        </div>
-
-        <div className="esi-vault-details__secondary" role="tablist" aria-label="Vault tools">
-          {primaryTabs
-            .filter((t) => t !== "chronicle")
-            .map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={tab === t}
-                className={`esi-vault-details__tab${tab === t ? " is-active" : ""}`}
-                onClick={() => go(t)}
-              >
-                {vaultHubTabLabel(t)}
-              </button>
-            ))}
-          {toolTabs.map((t) => (
+          <div className="esi-vault-details__actions">
+            {isOwner ? (
+              <VaultVisibilityControl
+                projectId={project.id}
+                visibility={vis}
+                onUpdated={onVisibilityUpdated}
+              />
+            ) : (
+              <span className={`esi-vault-details__badge esi-vault-details__badge--${vis}`}>
+                {vis.charAt(0).toUpperCase() + vis.slice(1)}
+              </span>
+            )}
             <button
-              key={t}
+              type="button"
+              className="esi-vault-details__share"
+              onClick={() => void copyPublicLink()}
+              title="Copy vault link"
+            >
+              {linkCopied ? "Copied" : "Share"}
+            </button>
+            <Link
+              href={`/studio?vault=${encodeURIComponent(project.id)}`}
+              className="esi-vault-details__studio"
+            >
+              Studio
+            </Link>
+            <VaultOverflowMenu items={overflowItems} />
+          </div>
+        </header>
+
+        <nav className="esi-vault-details__nav" aria-label="Moments and Seals">
+          <div className="esi-vault-details__seg" role="tablist">
+            <button
               type="button"
               role="tab"
-              aria-selected={tab === t}
-              className={`esi-vault-details__tab${tab === t ? " is-active" : ""}`}
-              onClick={() => go(t)}
-              title={vaultHubTabLabel(t)}
+              aria-selected={tab === "chronicle" && chronicleView !== "seals"}
+              className={`esi-vault-details__seg-btn${
+                tab === "chronicle" && chronicleView !== "seals" ? " is-active" : ""
+              }`}
+              onClick={() => goChronicleView("moments")}
+              onMouseEnter={prefetchMoments}
+              onFocus={prefetchMoments}
             >
-              <span className="esi-vault-details__tab-ico" aria-hidden>
-                <VaultHubIcon name={t} />
-              </span>
-              <span className="esi-vault-details__tab-label">
-                {t === "office_hours" ? "OH" : vaultHubTabLabel(t)}
-              </span>
-              {t === "office_hours" && openPinups > 0 ? (
-                <span className="esi-vault-details__count">{openPinups}</span>
-              ) : null}
-              {t === "people" && peopleCount > 0 ? (
-                <span className="esi-vault-details__count">{peopleCount}</span>
-              ) : null}
+              Moments
             </button>
-          ))}
-        </div>
-      </nav>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "chronicle" && chronicleView === "seals"}
+              className={`esi-vault-details__seg-btn${
+                tab === "chronicle" && chronicleView === "seals" ? " is-active" : ""
+              }`}
+              onClick={() => goChronicleView("seals")}
+              onMouseEnter={prefetchMoments}
+              onFocus={prefetchMoments}
+            >
+              Seals
+            </button>
+          </div>
+          {tab !== "chronicle" ? (
+            <div className="esi-vault-details__stage-tab" aria-live="polite">
+              <VaultHubIcon name={tab} />
+              <span>{tab === "office_hours" ? "Office Hours" : vaultHubTabLabel(tab)}</span>
+            </div>
+          ) : null}
+        </nav>
 
-      {showVaultSearch ? (
-        <label className="esi-vault-details__search-wrap">
-          <span className="sr-only">Search Office Hours, Checks, Crit, and Pinup</span>
-          <input
-            type="search"
-            className="esi-vault-hub__input esi-vault-details__search"
-            value={vaultSearch}
-            onChange={(e) => setVaultSearch(e.target.value)}
-            placeholder="Search OH #, Checks, Crit, Pinup"
-            aria-label="Search vault workflow"
-          />
-        </label>
-      ) : null}
+        {showVaultSearch ? (
+          <label className="esi-vault-details__search-wrap">
+            <span className="sr-only">Search Office Hours, Checks, Crit, and Pinup</span>
+            <input
+              type="search"
+              className="esi-vault-hub__input esi-vault-details__search"
+              value={vaultSearch}
+              onChange={(e) => setVaultSearch(e.target.value)}
+              placeholder="Search OH #, Checks, Crit, Pinup"
+              aria-label="Search vault workflow"
+            />
+          </label>
+        ) : null}
 
-      {loadError ? <p className="esi-vault-hub__warn">{loadError}</p> : null}
+        {loadError ? <p className="esi-vault-hub__warn">{loadError}</p> : null}
 
-      <div className="esi-vault-details__body">
+        <div className="esi-vault-details__body esi-vault-details__body--feed">
         {chronicleMounted || tab === "chronicle" ? (
           <section
             className={`esi-vault-details__panel esi-vault-desk__keepalive-panel${
@@ -711,6 +730,23 @@ export function VaultHub({
         parentTitle={project.title}
       />
       </div>
+
+      <VaultDetailsSidePanel
+        ownerSlug={project.owner_slug}
+        vaultTitle={project.title}
+        activeTab={tab}
+        chronicleView={chronicleView}
+        openTabs={openTabs}
+        toolTabs={toolTabs}
+        ohItems={ohSideItems}
+        activeOhId={pinupFromUrl}
+        openPinups={openPinups}
+        peopleCount={peopleCount}
+        onSelectTab={selectOpenTab}
+        onGoTab={go}
+        onGoChronicle={goChronicleView}
+        onOpenOh={openOhDetail}
+      />
     </div>
   );
 }
