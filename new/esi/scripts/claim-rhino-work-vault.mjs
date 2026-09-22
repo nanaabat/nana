@@ -4,6 +4,7 @@
  * A device-lease user can differ from the tryesi browser user. The vault then 404s
  * on /projects/:id and never appears as a chip. This moves only:
  *   - project 44726b9d-fe60-4dd8-ba76-db99ad63e388
+ *   - project 94ec365d-0a68-40c6-988b-b6981f78df77 (Work Sep 22 1548)
  *   - other projects titled "Work Sep…"
  * and only when their owner has fewer vaults than the LAD owner.
  *
@@ -12,7 +13,10 @@
 
 import { createClient } from "@supabase/supabase-js";
 
-const KNOWN_PROJECT_ID = "44726b9d-fe60-4dd8-ba76-db99ad63e388";
+const KNOWN_PROJECT_IDS = [
+  "44726b9d-fe60-4dd8-ba76-db99ad63e388",
+  "94ec365d-0a68-40c6-988b-b6981f78df77",
+];
 
 const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(
   /\/$/,
@@ -54,11 +58,15 @@ async function loadRows(filter) {
   return data ?? [];
 }
 
-const knownRows = await loadRows((q) => q.eq("id", KNOWN_PROJECT_ID));
+const knownRows = [];
+for (const id of KNOWN_PROJECT_IDS) {
+  const rows = await loadRows((q) => q.eq("id", id));
+  knownRows.push(...rows);
+  console.log(`known ${id}: ${rows.length ? rows[0].title : "missing"}`);
+}
 const workRows = await loadRows((q) => q.ilike("title", "Work Sep%"));
 const ladRows = await loadRows((q) => q.eq("title", "LAD"));
 
-console.log(`known ${KNOWN_PROJECT_ID}: ${knownRows.length ? knownRows[0].title : "missing"}`);
 console.log(`Work Sep rows: ${workRows.length}`);
 console.log(`LAD rows: ${ladRows.length}`);
 
@@ -85,15 +93,21 @@ let moved = 0;
 for (const row of byId.values()) {
   const title = String(row.title || "");
   const n = await projectCount(row.owner_id);
+  const forceKnown = KNOWN_PROJECT_IDS.includes(row.id);
   if (row.owner_id === destOwner) {
     console.log(`keep ${shortId(row.id)} "${title}" already on LAD account`);
     continue;
   }
-  if (!(n < destCount)) {
+  if (!forceKnown && !(n < destCount)) {
     console.log(
       `skip ${shortId(row.id)} "${title}" owner ${shortId(row.owner_id)} vaults=${n} (not a smaller account than LAD)`,
     );
     continue;
+  }
+  if (forceKnown) {
+    console.log(
+      `force ${shortId(row.id)} "${title}" owner ${shortId(row.owner_id)} vaults=${n} (known project id)`,
+    );
   }
 
   const now = new Date().toISOString();
