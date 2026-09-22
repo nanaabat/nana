@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -1676,6 +1677,165 @@ public static class EsiPlatformClient
         return trimmed.Substring(lastSlash + 1);
     }
 
+    /// <summary>
+    /// One display-mesh piece. Bytes are the local-frame OOOM. Matrix places it.
+    /// Staged means the vault already has this sha256, so the viewport post sends no bytes.
+    /// </summary>
+    public sealed class DisplayMeshPiece
+    {
+        public byte[] Bytes { get; }
+        public float[] Matrix { get; }
+        public string Sha256 { get; }
+        public bool Staged { get; set; }
+
+        public DisplayMeshPiece(byte[] bytes, float[]? matrix)
+        {
+            if (bytes == null || bytes.Length < 16) throw new ArgumentException("empty display mesh");
+            Bytes = bytes;
+            Matrix = matrix != null && matrix.Length == 16 ? (float[])matrix.Clone() : IdentityMatrix();
+            Sha256 = Sha256Hex(bytes);
+        }
+
+        public static float[] IdentityMatrix()
+        {
+            return new float[]
+            {
+                1f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                0f, 0f, 0f, 1f,
+            };
+        }
+
+        public static float[] Translation(float x, float y, float z)
+        {
+            var matrix = IdentityMatrix();
+            matrix[12] = x;
+            matrix[13] = y;
+            matrix[14] = z;
+            return matrix;
+        }
+
+        public static string Sha256Hex(byte[] bytes)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var raw = sha.ComputeHash(bytes);
+                var sb = new StringBuilder(raw.Length * 2);
+                for (var i = 0; i < raw.Length; i++) sb.Append(raw[i].ToString("x2"));
+                return sb.ToString();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Ask the vault which shape hashes it already has, and upload only the missing ones.
+    /// </summary>
+    public static async Task StageDisplayMeshesAsync(
+        string esiProjectId,
+        IReadOnlyList<DisplayMeshPiece> pieces,
+        CancellationToken ct = default)
+    {
+        if (pieces == null || pieces.Count == 0) return;
+        if (string.IsNullOrWhiteSpace(AppUrl) || !HasCadAuth) return;
+        if (string.IsNullOrWhiteSpace(esiProjectId)) return;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        var token = CadRequestToken();
+        if (token is null) return;
+
+        var distinct = new List<DisplayMeshPiece>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var piece in pieces)
+        {
+            if (piece?.Bytes == null || piece.Bytes.Length < 16) continue;
+            if (seen.Add(piece.Sha256)) distinct.Add(piece);
+        }
+        if (distinct.Count == 0) return;
+
+        using var http = CreateAuthedHttp(AppUrl!, token);
+        var missing = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            var hashes = new List<string>(distinct.Count);
+            foreach (var piece in distinct) hashes.Add(piece.Sha256);
+            var lookupBody = new Dictionary<string, object?> { ["hashes"] = hashes };
+            var resp = await http
+                .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/mesh", lookupBody, JsonOptions, ct)
+                .ConfigureAwait(false);
+            resp.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
+            if (doc.RootElement.TryGetProperty("missing", out var missingEl) && missingEl.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var el in missingEl.EnumerateArray())
+                {
+                    if (el.ValueKind != JsonValueKind.String) continue;
+                    var hash = el.GetString();
+                    if (!string.IsNullOrEmpty(hash)) missing.Add(hash!);
+                }
+            }
+            else
+            {
+                foreach (var piece in distinct) missing.Add(piece.Sha256);
+            }
+        }
+        catch
+        {
+            foreach (var piece in distinct) missing.Add(piece.Sha256);
+        }
+
+        foreach (var piece in distinct)
+        {
+            if (!missing.Contains(piece.Sha256))
+            {
+                MarkDisplayMeshStaged(pieces, piece.Sha256);
+                continue;
+            }
+            try
+            {
+                var putBody = new Dictionary<string, object?>
+                {
+                    ["blobs"] = new[]
+                    {
+                        new Dictionary<string, string>
+                        {
+                            ["hash"] = piece.Sha256,
+                            ["mesh_base64"] = Convert.ToBase64String(piece.Bytes),
+                        },
+                    },
+                };
+                var put = await http
+                    .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/mesh", putBody, JsonOptions, ct)
+                    .ConfigureAwait(false);
+                put.EnsureSuccessStatusCode();
+                using var putDoc = JsonDocument.Parse(await put.Content.ReadAsStringAsync().ConfigureAwait(false));
+                var accepted = false;
+                if (putDoc.RootElement.TryGetProperty("stored", out var storedEl) && storedEl.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var el in storedEl.EnumerateArray())
+                    {
+                        if (el.ValueKind == JsonValueKind.String && string.Equals(el.GetString(), piece.Sha256, StringComparison.Ordinal))
+                            accepted = true;
+                    }
+                }
+                if (accepted) MarkDisplayMeshStaged(pieces, piece.Sha256);
+            }
+            catch
+            {
+                // The viewport post inlines bytes for anything still unstaged.
+            }
+        }
+    }
+
+    static void MarkDisplayMeshStaged(IReadOnlyList<DisplayMeshPiece> pieces, string hash)
+    {
+        foreach (var piece in pieces)
+        {
+            if (piece != null && string.Equals(piece.Sha256, hash, StringComparison.Ordinal))
+                piece.Staged = true;
+        }
+    }
+
     public static void UploadViewportFireAndForget(
         string esiProjectId,
         string clientEventId,
@@ -1703,7 +1863,8 @@ public static class EsiPlatformClient
         string? label = null,
         CancellationToken ct = default,
         string? role = null,
-        byte[]? meshBytes = null)
+        byte[]? meshBytes = null,
+        IReadOnlyList<DisplayMeshPiece>? meshPieces = null)
     {
         var appUrl = AppUrl;
         // Throw (do not silent-return): ViewportCaptureService must surface the failure.
@@ -1726,7 +1887,7 @@ public static class EsiPlatformClient
         using var http = CreateAuthedHttp(appUrl!, token);
 
         // JSON + base64 — reliable on Vercel (multipart from .NET often fails formData()).
-        var body = new Dictionary<string, string?>
+        var body = new Dictionary<string, object?>
         {
             ["client_event_id"] = clientEventId,
             ["preview_base64"] = Convert.ToBase64String(pngBytes),
@@ -1735,7 +1896,29 @@ public static class EsiPlatformClient
             body["label"] = label;
         if (!string.IsNullOrWhiteSpace(role))
             body["role"] = role.Trim();
-        if (meshBytes != null && meshBytes.Length >= 16 && meshBytes.Length <= 1_800_000)
+        if (meshPieces != null && meshPieces.Count > 0)
+        {
+            var refs = new List<Dictionary<string, object?>>();
+            var inlineBudget = 1_500_000;
+            var inlined = 0;
+            foreach (var piece in meshPieces)
+            {
+                if (piece?.Bytes == null || piece.Bytes.Length < 16 || piece.Bytes.Length > 1_800_000) continue;
+                var item = new Dictionary<string, object?>
+                {
+                    ["hash"] = piece.Sha256,
+                    ["matrix"] = piece.Matrix,
+                };
+                if (!piece.Staged && inlined + piece.Bytes.Length <= inlineBudget)
+                {
+                    item["mesh_base64"] = Convert.ToBase64String(piece.Bytes);
+                    inlined += piece.Bytes.Length;
+                }
+                refs.Add(item);
+            }
+            if (refs.Count > 0) body["mesh_refs"] = refs;
+        }
+        else if (meshBytes != null && meshBytes.Length >= 16 && meshBytes.Length <= 1_800_000)
             body["mesh_base64"] = Convert.ToBase64String(meshBytes);
 
         var resp = await http

@@ -11,6 +11,8 @@ export type PublicChronicleFrame = {
   previewKind: "image" | "video" | "none";
   /** Lightweight display mesh (not the .3dm) so Time Machine can orbit the model. */
   modelUrl?: string | null;
+  /** Content-addressed pieces. Same hash is one blob; the matrix places that shape. */
+  modelRefs?: { url: string; matrix: number[] }[] | null;
   createdAt: string;
   index: number;
   filename?: string;
