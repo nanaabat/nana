@@ -38,15 +38,17 @@ import {
   VaultOverflowMenu,
   type VaultOverflowItem,
 } from "@/components/projects/VaultOverflowMenu";
+import { VaultDetailsRail } from "@/components/projects/VaultDetailsRail";
+import { VaultHubIcon } from "@/components/projects/VaultHubIcon";
 
 const PRIMARY_TABS: VaultHubTab[] = ["chronicle", "sheets"];
 const TOOL_TABS: VaultHubTab[] = [
-  "people",
   "office_hours",
   "checks",
-  "crit",
   "pinups",
   "line",
+  "people",
+  "crit",
 ];
 
 type SheetRow = {
@@ -245,6 +247,8 @@ export function VaultHub({
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "chronicle");
     url.searchParams.set("view", view);
+    // Clear sheet leftover so Moments is not filtered empty after Seals-on-sheet.
+    url.searchParams.delete("sheet");
     url.searchParams.delete("depth");
     url.searchParams.delete("seal");
     router.replace(`${url.pathname}${url.search}`, { scroll: false });
@@ -376,7 +380,23 @@ export function VaultHub({
   }
 
   return (
-    <div className="esi-vault-details">
+    <div className="esi-vault-details esi-vault-details--soft">
+      <VaultDetailsRail
+        currentVaultId={project.id}
+        currentVaultTitle={project.title}
+        sheets={sheets.map((s) => ({ sheet_key: s.sheet_key, open_pinups: s.open_pinups }))}
+        activeSheet={active?.sheet_key || null}
+        onSelectSheet={setActiveSheet}
+        activeTab={tab}
+        chronicleView={chronicleView}
+        toolTabs={toolTabs}
+        openPinups={openPinups}
+        peopleCount={peopleCount}
+        onGoTab={go}
+        onGoChronicle={goChronicleView}
+      />
+
+      <div className="esi-vault-details__main">
       <header className="esi-vault-details__top">
         <div className="esi-vault-details__identity">
           <Link href={vaultHomeHref} className="esi-vault-details__back" aria-label="Back to vaults">
@@ -467,23 +487,30 @@ export function VaultHub({
                 {vaultHubTabLabel(t)}
               </button>
             ))}
-          {toolTabs.includes(tab) ? (
+          {toolTabs.map((t) => (
             <button
+              key={t}
               type="button"
               role="tab"
-              aria-selected
-              className="esi-vault-details__tab is-active"
-              onClick={() => go(tab)}
+              aria-selected={tab === t}
+              className={`esi-vault-details__tab${tab === t ? " is-active" : ""}`}
+              onClick={() => go(t)}
+              title={vaultHubTabLabel(t)}
             >
-              {vaultHubTabLabel(tab)}
-              {tab === "office_hours" && openPinups > 0 ? (
+              <span className="esi-vault-details__tab-ico" aria-hidden>
+                <VaultHubIcon name={t} />
+              </span>
+              <span className="esi-vault-details__tab-label">
+                {t === "office_hours" ? "OH" : vaultHubTabLabel(t)}
+              </span>
+              {t === "office_hours" && openPinups > 0 ? (
                 <span className="esi-vault-details__count">{openPinups}</span>
               ) : null}
-              {tab === "people" && peopleCount > 0 ? (
+              {t === "people" && peopleCount > 0 ? (
                 <span className="esi-vault-details__count">{peopleCount}</span>
               ) : null}
             </button>
-          ) : null}
+          ))}
         </div>
       </nav>
 
@@ -495,7 +522,7 @@ export function VaultHub({
             className="esi-vault-hub__input esi-vault-details__search"
             value={vaultSearch}
             onChange={(e) => setVaultSearch(e.target.value)}
-            placeholder="Search Office Hours, Checks, Crit, Pinup"
+            placeholder="Search OH #, Checks, Crit, Pinup"
             aria-label="Search vault workflow"
           />
         </label>
@@ -683,6 +710,7 @@ export function VaultHub({
         parentProjectId={project.id}
         parentTitle={project.title}
       />
+      </div>
     </div>
   );
 }
