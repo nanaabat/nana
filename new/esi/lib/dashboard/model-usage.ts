@@ -1,5 +1,6 @@
 /**
  * Dashboard Mnem usage snapshot (real burns from esi_mnem_burns).
+ * Server-only: do not import from client components.
  */
 
 import {
@@ -10,46 +11,24 @@ import {
   nextMnemUpgrade,
   planDisplayLabel,
   planListPriceUsd,
-  type MnemUpgradeTarget,
 } from "@/lib/billing/mnem-allowance";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import {
   listMnemBurnDaysForUser,
   sumMnemBurnsForUser,
-  type MnemBurnDay,
 } from "@/lib/db/mnem-burns";
 import type { PlanSlug } from "@/types/user";
+import type {
+  DashboardMnemSnapshot,
+  DashboardUsageSnapshot,
+  ModelUsageRow,
+} from "@/lib/dashboard/model-usage-types";
 
-export type ModelUsageRow = {
-  id: string;
-  label: string;
-  status: "live" | "soon";
-  hint: string;
-};
-
-export type DashboardMnemSnapshot = {
-  echoUsed: number;
-  orwdUsed: number;
-  totalUsed: number;
-  echoIncluded: number | null;
-  orwdIncluded: number | null;
-  totalIncluded: number | null;
-  onDemandUsed: number;
-  onDemandEnabled: boolean;
-  unlimited: boolean;
-  recordsUsage: true;
-  freeFinishActive: boolean;
-  burnDays: MnemBurnDay[];
-};
-
-export type DashboardUsageSnapshot = {
-  plan: PlanSlug;
-  planLabel: string;
-  planPriceUsd: number | null;
-  upgrade: MnemUpgradeTarget | null;
-  mnems: DashboardMnemSnapshot;
-  models: ModelUsageRow[];
-};
+export type {
+  DashboardMnemSnapshot,
+  DashboardUsageSnapshot,
+  ModelUsageRow,
+} from "@/lib/dashboard/model-usage-types";
 
 const LIVE_MODELS: ModelUsageRow[] = [
   { id: "echo", label: "Echo", status: "live", hint: "Echo Mnems (exact materialize)" },

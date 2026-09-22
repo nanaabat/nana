@@ -1,9 +1,6 @@
 import Link from "next/link";
-import {
-  formatMnems,
-  mnemBarPercent,
-  type DashboardUsageSnapshot,
-} from "@/lib/dashboard/model-usage";
+import { formatMnems, mnemBarPercent } from "@/lib/billing/mnem-allowance";
+import type { DashboardUsageSnapshot } from "@/lib/dashboard/model-usage-types";
 import type { SubscriptionSummary } from "@/types/billing";
 
 type Props = {
