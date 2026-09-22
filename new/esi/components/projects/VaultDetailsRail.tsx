@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { RailBackLink } from "@/components/layout/RailBackLink";
+import { RailProfileDock } from "@/components/layout/RailProfileDock";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
 
 export type VaultRailVault = {
   id: string;
   title: string;
   href: string;
   ownerId: string;
-  owner: string;
   updatedAt: string | null;
 };
 
@@ -18,12 +20,13 @@ type MeInfo = {
   handle?: string | null;
   avatarUrl?: string | null;
   plan?: string | null;
+  email?: string | null;
+  isAdmin?: boolean;
 };
 
 type Props = {
   currentVaultId: string;
   currentVaultTitle: string;
-  currentOwnerSlug?: string | null;
   currentUserId?: string | null;
   vaultHomeHref: string;
   planLabel?: string | null;
@@ -46,20 +49,19 @@ function relTime(iso: string | null): string {
 }
 
 /**
- * Cursor left column: your vaults only (Repositories-style tree).
- * Shared / foreign vaults stay reachable by URL, but they do not fill this rail.
+ * Extension of the vault ProductFolderRail: Back → All vaults, New vault,
+ * then the full list of vaults you own (so one vault still shows all vaults),
+ * with the same RailProfileDock as every other folder rail.
  */
 export function VaultDetailsRail({
   currentVaultId,
   currentVaultTitle,
-  currentOwnerSlug,
   currentUserId,
   vaultHomeHref,
   planLabel,
 }: Props) {
   const [vaults, setVaults] = useState<VaultRailVault[]>([]);
   const [query, setQuery] = useState("");
-  const [folderOpen, setFolderOpen] = useState(true);
   const [me, setMe] = useState<MeInfo | null>(null);
 
   useEffect(() => {
@@ -73,7 +75,6 @@ export function VaultDetailsRail({
               id?: string;
               title?: string;
               owner_id?: string;
-              owner_slug?: string;
               updated_at?: string;
             }>
           | { error?: string }
@@ -88,7 +89,6 @@ export function VaultDetailsRail({
               title: String(p.title || "Vault").trim() || "Vault",
               href: `/projects/${encodeURIComponent(String(p.id))}`,
               ownerId: String(p.owner_id || ""),
-              owner: String(p.owner_slug || "vaults").trim() || "vaults",
               updatedAt: p.updated_at ? String(p.updated_at) : null,
             })),
         );
@@ -119,13 +119,8 @@ export function VaultDetailsRail({
   }, []);
 
   const myId = (currentUserId || me?.id || "").trim();
-  const myHandle =
-    (me?.handle || currentOwnerSlug || "you").trim() || "you";
-
   const owned = useMemo(() => {
-    if (!myId) {
-      return vaults.filter((v) => v.id === currentVaultId);
-    }
+    if (!myId) return vaults.filter((v) => v.id === currentVaultId);
     return vaults.filter((v) => v.ownerId === myId);
   }, [vaults, myId, currentVaultId]);
 
@@ -138,128 +133,91 @@ export function VaultDetailsRail({
             title: currentVaultTitle,
             href: `/projects/${currentVaultId}`,
             ownerId: myId,
-            owner: myHandle,
             updatedAt: null,
           },
         ];
 
   const q = query.trim().toLowerCase();
-  const filtered = q
-    ? list.filter((v) => v.title.toLowerCase().includes(q))
-    : list;
+  const filtered = q ? list.filter((v) => v.title.toLowerCase().includes(q)) : list;
 
-  const name = me?.displayName || me?.handle || "You";
-  const initial = name.trim().charAt(0).toUpperCase() || "Y";
+  const userName = me?.displayName || me?.handle || "You";
+  const userEmail = me?.email || me?.handle || "";
   const plan = planLabel || me?.plan || "plan";
 
   return (
-    <aside className="esi-vault-rail esi-vault-rail--left" aria-label="Your vaults">
-      <div className="esi-vault-rail__top">
-        <Link href="/projects/new" className="esi-vault-rail__action">
-          <span className="esi-vault-rail__action-ico" aria-hidden>
-            <svg viewBox="0 0 16 16" width="15" height="15">
-              <path
-                d="M8 2.25v11.5M2.25 8h11.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          New vault
+    <aside className="esi-vault-rail esi-vault-rail--left esi-vault-rail--folder" aria-label="Vaults">
+      <div className="esi-vault-rail__brand">
+        <RailBackLink href={vaultHomeHref} label="Back" />
+      </div>
+
+      <nav className="esi-vault-rail__nav" aria-label="Vault folder">
+        <Link
+          href={vaultHomeHref}
+          className="esi-vault-rail__link"
+          title="Browse your vaults"
+          onClick={(e) => onHardNavClick(vaultHomeHref, e)}
+        >
+          <span>All vaults</span>
+          <span className="esi-vault-rail__hint">Browse your vaults</span>
         </Link>
-        <label className="esi-vault-rail__search">
-          <span className="esi-vault-rail__action-ico" aria-hidden>
-            <svg viewBox="0 0 16 16" width="15" height="15">
-              <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <path
-                d="M10.2 10.2 13.25 13.25"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
+        <Link
+          href="/projects/new"
+          className="esi-vault-rail__link"
+          title="Create a public or private vault"
+          onClick={(e) => onHardNavClick("/projects/new", e)}
+        >
+          <span>New vault</span>
+          <span className="esi-vault-rail__hint">Create a public or private vault</span>
+        </Link>
+
+        <div className="esi-vault-rail__divider" aria-hidden />
+
+        <p className="esi-vault-rail__group-label">Vaults</p>
+        <label className="esi-vault-rail__filter">
+          <span className="sr-only">Filter vaults</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search vaults"
-            aria-label="Search vaults"
+            placeholder="Filter vaults"
+            aria-label="Filter vaults"
           />
         </label>
-        <Link href={vaultHomeHref} className="esi-vault-rail__action">
-          <span className="esi-vault-rail__action-ico" aria-hidden>
-            <svg viewBox="0 0 16 16" width="15" height="15">
-              <path
-                d="M3 6.5 8 3l5 3.5V13a.75.75 0 0 1-.75.75H3.75A.75.75 0 0 1 3 13V6.5Z"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          Vault home
-        </Link>
-      </div>
 
-      <div className="esi-vault-rail__mid">
-        <div className="esi-vault-rail__folder">
-          <button
-            type="button"
-            className="esi-vault-rail__folder-btn"
-            aria-expanded={folderOpen}
-            onClick={() => setFolderOpen((v) => !v)}
-          >
-            <span className="esi-vault-rail__chev" aria-hidden>
-              {folderOpen ? "▾" : "▸"}
-            </span>
-            <span className="esi-vault-rail__folder-name">{myHandle}</span>
-          </button>
-          {folderOpen ? (
-            filtered.length === 0 ? (
-              <p className="esi-vault-rail__empty">No vaults you own</p>
-            ) : (
-              <ul className="esi-vault-rail__list">
-                {filtered.map((v) => {
-                  const active = v.id === currentVaultId;
-                  const when = relTime(v.updatedAt);
-                  return (
-                    <li key={v.id}>
-                      <Link
-                        href={v.href}
-                        className={`esi-vault-rail__item${active ? " is-active" : ""}`}
-                        title={v.title}
-                        aria-current={active ? "page" : undefined}
-                      >
-                        <span className="esi-vault-rail__item-label">{v.title}</span>
-                        {when ? <span className="esi-vault-rail__item-time">{when}</span> : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )
-          ) : null}
-        </div>
-      </div>
+        {filtered.length === 0 ? (
+          <p className="esi-vault-rail__empty">No vaults you own</p>
+        ) : (
+          <ul className="esi-vault-rail__list">
+            {filtered.map((v) => {
+              const active = v.id === currentVaultId;
+              const when = relTime(v.updatedAt);
+              return (
+                <li key={v.id}>
+                  <Link
+                    href={v.href}
+                    className={`esi-vault-rail__item${active ? " is-active" : ""}`}
+                    title={v.title}
+                    aria-current={active ? "page" : undefined}
+                    onClick={(e) => onHardNavClick(v.href, e)}
+                  >
+                    <span className="esi-vault-rail__item-label">{v.title}</span>
+                    {when ? <span className="esi-vault-rail__item-time">{when}</span> : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </nav>
 
       <div className="esi-vault-rail__foot">
-        <Link href="/settings" className="esi-vault-rail__user" title="Settings">
-          {me?.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- remote avatar
-            <img className="esi-vault-rail__avatar" src={me.avatarUrl} alt="" />
-          ) : (
-            <span className="esi-vault-rail__avatar esi-vault-rail__avatar--letter">{initial}</span>
-          )}
-          <span className="esi-vault-rail__user-text">
-            <span className="esi-vault-rail__user-name">{name}</span>
-            <span className="esi-vault-rail__user-plan">{plan}</span>
-          </span>
-        </Link>
+        <RailProfileDock
+          userName={userName}
+          userEmail={userEmail}
+          planLabel={plan}
+          isAdmin={Boolean(me?.isAdmin)}
+          avatarUrl={me?.avatarUrl}
+        />
       </div>
     </aside>
   );
