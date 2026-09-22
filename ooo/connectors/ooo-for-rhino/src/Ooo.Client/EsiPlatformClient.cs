@@ -1127,6 +1127,10 @@ public static class EsiPlatformClient
         /// <summary>Fresh Core bearer including this vault grant (hosted Mist v2).</summary>
         [JsonPropertyName("core_token")]
         public string? CoreToken { get; set; }
+
+        /// <summary>owner / maintainer / contributor / reviewer / viewer when joining a shared vault.</summary>
+        [JsonPropertyName("membership_role")]
+        public string? MembershipRole { get; set; }
     }
 
     /// <summary>Last LinkVaultAsync failure (HTTP body or transport) for Connect diagnostics.</summary>
@@ -1459,9 +1463,12 @@ public static class EsiPlatformClient
         if (link != null)
         {
             RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
+            var role = string.IsNullOrWhiteSpace(link.MembershipRole)
+                ? "owner"
+                : link.MembershipRole.Trim();
             MistVaultRoles.CacheGrants(new[]
             {
-                new MistVaultGrantPayload { VaultId = link.VaultId, Role = "owner" },
+                new MistVaultGrantPayload { VaultId = link.VaultId, Role = role },
             });
         }
         return link;
