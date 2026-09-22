@@ -7,11 +7,13 @@ export type VaultRailVault = {
   id: string;
   title: string;
   href: string;
+  ownerId: string;
   owner: string;
   updatedAt: string | null;
 };
 
 type MeInfo = {
+  id?: string | null;
   displayName?: string | null;
   handle?: string | null;
   avatarUrl?: string | null;
@@ -22,6 +24,7 @@ type Props = {
   currentVaultId: string;
   currentVaultTitle: string;
   currentOwnerSlug?: string | null;
+  currentUserId?: string | null;
   vaultHomeHref: string;
   planLabel?: string | null;
 };
@@ -43,19 +46,20 @@ function relTime(iso: string | null): string {
 }
 
 /**
- * Cursor left column: action rows, then an owner → vault tree
- * with soft selection and a trailing time. Profile sits at the foot.
+ * Cursor left column: your vaults only (Repositories-style tree).
+ * Shared / foreign vaults stay reachable by URL, but they do not fill this rail.
  */
 export function VaultDetailsRail({
   currentVaultId,
   currentVaultTitle,
   currentOwnerSlug,
+  currentUserId,
   vaultHomeHref,
   planLabel,
 }: Props) {
   const [vaults, setVaults] = useState<VaultRailVault[]>([]);
   const [query, setQuery] = useState("");
-  const [openOwners, setOpenOwners] = useState<Record<string, boolean>>({});
+  const [folderOpen, setFolderOpen] = useState(true);
   const [me, setMe] = useState<MeInfo | null>(null);
 
   useEffect(() => {
@@ -68,6 +72,7 @@ export function VaultDetailsRail({
           | Array<{
               id?: string;
               title?: string;
+              owner_id?: string;
               owner_slug?: string;
               updated_at?: string;
             }>
@@ -77,11 +82,12 @@ export function VaultDetailsRail({
         setVaults(
           json
             .filter((p) => p && typeof p.id === "string")
-            .slice(0, 80)
+            .slice(0, 120)
             .map((p) => ({
               id: String(p.id),
               title: String(p.title || "Vault").trim() || "Vault",
               href: `/projects/${encodeURIComponent(String(p.id))}`,
+              ownerId: String(p.owner_id || ""),
               owner: String(p.owner_slug || "vaults").trim() || "vaults",
               updatedAt: p.updated_at ? String(p.updated_at) : null,
             })),
@@ -112,55 +118,42 @@ export function VaultDetailsRail({
     };
   }, []);
 
-  const ownerFallback = (currentOwnerSlug || "vaults").trim() || "vaults";
-  const list = vaults.length
-    ? vaults
-    : [
-        {
-          id: currentVaultId,
-          title: currentVaultTitle,
-          href: `/projects/${currentVaultId}`,
-          owner: ownerFallback,
-          updatedAt: null,
-        },
-      ];
+  const myId = (currentUserId || me?.id || "").trim();
+  const myHandle =
+    (me?.handle || currentOwnerSlug || "you").trim() || "you";
+
+  const owned = useMemo(() => {
+    if (!myId) {
+      return vaults.filter((v) => v.id === currentVaultId);
+    }
+    return vaults.filter((v) => v.ownerId === myId);
+  }, [vaults, myId, currentVaultId]);
+
+  const list =
+    owned.length > 0
+      ? owned
+      : [
+          {
+            id: currentVaultId,
+            title: currentVaultTitle,
+            href: `/projects/${currentVaultId}`,
+            ownerId: myId,
+            owner: myHandle,
+            updatedAt: null,
+          },
+        ];
 
   const q = query.trim().toLowerCase();
   const filtered = q
-    ? list.filter(
-        (v) => v.title.toLowerCase().includes(q) || v.owner.toLowerCase().includes(q),
-      )
+    ? list.filter((v) => v.title.toLowerCase().includes(q))
     : list;
-
-  const groups = useMemo(() => {
-    const map = new Map<string, VaultRailVault[]>();
-    for (const v of filtered) {
-      const key = v.owner || "vaults";
-      const bucket = map.get(key);
-      if (bucket) bucket.push(v);
-      else map.set(key, [v]);
-    }
-    const entries = [...map.entries()];
-    entries.sort((a, b) => {
-      if (a[0] === ownerFallback) return -1;
-      if (b[0] === ownerFallback) return 1;
-      return a[0].localeCompare(b[0]);
-    });
-    return entries;
-  }, [filtered, ownerFallback]);
-
-  function ownerOpen(owner: string) {
-    if (q) return true;
-    if (owner in openOwners) return openOwners[owner];
-    return owner === ownerFallback;
-  }
 
   const name = me?.displayName || me?.handle || "You";
   const initial = name.trim().charAt(0).toUpperCase() || "Y";
   const plan = planLabel || me?.plan || "plan";
 
   return (
-    <aside className="esi-vault-rail esi-vault-rail--left" aria-label="Vaults">
+    <aside className="esi-vault-rail esi-vault-rail--left" aria-label="Your vaults">
       <div className="esi-vault-rail__top">
         <Link href="/projects/new" className="esi-vault-rail__action">
           <span className="esi-vault-rail__action-ico" aria-hidden>
@@ -180,7 +173,13 @@ export function VaultDetailsRail({
           <span className="esi-vault-rail__action-ico" aria-hidden>
             <svg viewBox="0 0 16 16" width="15" height="15">
               <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M10.2 10.2 13.25 13.25" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <path
+                d="M10.2 10.2 13.25 13.25"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
             </svg>
           </span>
           <input
@@ -208,54 +207,44 @@ export function VaultDetailsRail({
       </div>
 
       <div className="esi-vault-rail__mid">
-        {groups.length === 0 ? (
-          <p className="esi-vault-rail__empty">No vaults</p>
-        ) : (
-          groups.map(([owner, items]) => {
-            const open = ownerOpen(owner);
-            return (
-              <div key={owner} className="esi-vault-rail__folder">
-                <button
-                  type="button"
-                  className="esi-vault-rail__folder-btn"
-                  aria-expanded={open}
-                  onClick={() =>
-                    setOpenOwners((prev) => ({
-                      ...prev,
-                      [owner]: !ownerOpen(owner),
-                    }))
-                  }
-                >
-                  <span className="esi-vault-rail__chev" aria-hidden>
-                    {open ? "▾" : "▸"}
-                  </span>
-                  <span className="esi-vault-rail__folder-name">{owner}</span>
-                </button>
-                {open ? (
-                  <ul className="esi-vault-rail__list">
-                    {items.map((v) => {
-                      const active = v.id === currentVaultId;
-                      const when = relTime(v.updatedAt);
-                      return (
-                        <li key={v.id}>
-                          <Link
-                            href={v.href}
-                            className={`esi-vault-rail__item${active ? " is-active" : ""}`}
-                            title={v.title}
-                            aria-current={active ? "page" : undefined}
-                          >
-                            <span className="esi-vault-rail__item-label">{v.title}</span>
-                            {when ? <span className="esi-vault-rail__item-time">{when}</span> : null}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : null}
-              </div>
-            );
-          })
-        )}
+        <div className="esi-vault-rail__folder">
+          <button
+            type="button"
+            className="esi-vault-rail__folder-btn"
+            aria-expanded={folderOpen}
+            onClick={() => setFolderOpen((v) => !v)}
+          >
+            <span className="esi-vault-rail__chev" aria-hidden>
+              {folderOpen ? "▾" : "▸"}
+            </span>
+            <span className="esi-vault-rail__folder-name">{myHandle}</span>
+          </button>
+          {folderOpen ? (
+            filtered.length === 0 ? (
+              <p className="esi-vault-rail__empty">No vaults you own</p>
+            ) : (
+              <ul className="esi-vault-rail__list">
+                {filtered.map((v) => {
+                  const active = v.id === currentVaultId;
+                  const when = relTime(v.updatedAt);
+                  return (
+                    <li key={v.id}>
+                      <Link
+                        href={v.href}
+                        className={`esi-vault-rail__item${active ? " is-active" : ""}`}
+                        title={v.title}
+                        aria-current={active ? "page" : undefined}
+                      >
+                        <span className="esi-vault-rail__item-label">{v.title}</span>
+                        {when ? <span className="esi-vault-rail__item-time">{when}</span> : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )
+          ) : null}
+        </div>
       </div>
 
       <div className="esi-vault-rail__foot">
