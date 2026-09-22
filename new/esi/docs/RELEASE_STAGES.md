@@ -59,6 +59,16 @@ Push to `main` also runs **Sync staging from main** (fast-forward only) so esi-t
 
 GitHub → **Promote to tryesi.com (production)** → Run workflow.
 
+**Cursor agents** cannot `workflow_dispatch` (installation token has `contents:write`, not `actions:write`). Use `repository_dispatch` instead (same gates):
+
+```bash
+npm run promote:tryesi --prefix new/esi
+# or:
+gh api -X POST repos/nanaabat/nana/dispatches \
+  -f event_type=esi-promote-tryesi \
+  -f 'client_payload[prod_migrations_applied]=true'
+```
+
 After Promote: widen rings / geo / grants on **prod** Supabase (`allowlist` → `beta` → `public`). That is audience expansion on the promoted build, not a substitute for gates 1–3.
 
 Requires:
@@ -75,7 +85,7 @@ Requires:
 |------|---------|--------------|-----------|
 | 1 | Merge PR → `staging` | m7k9n2 / esi-test | PR CI; esi-test migration gate when SQL changes |
 | 2 | Merge PR → `main` | p4x2q8 / esi-main | PR CI; env sync; parity vs esi-test |
-| 3 | Manual Promote workflow | tryesi.com + www | Migrations checkbox; staging contains main; parity; smoke |
+| 3 | Manual Promote **or** agent `repository_dispatch` (`esi-promote-tryesi` / `npm run promote:tryesi`) | tryesi.com + www | Migrations confirm; staging contains main; parity; smoke |
 
 **Hobby / Vercel (team `esi-57eb`, stay on Hobby — do not assume Pro):**
 
