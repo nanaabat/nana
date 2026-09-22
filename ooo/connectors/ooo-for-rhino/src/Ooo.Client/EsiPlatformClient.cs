@@ -1420,6 +1420,7 @@ public static class EsiPlatformClient
         string? title,
         CancellationToken ct)
     {
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
         var linkToken = AccessToken ?? "";
         if (HasDeviceLease
             && (string.IsNullOrWhiteSpace(linkToken)
