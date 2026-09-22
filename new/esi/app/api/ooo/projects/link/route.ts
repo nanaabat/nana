@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { getProjectRole } from "@/lib/db/project-access";
 import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { linkVaultToEsiProject } from "@/lib/db/ooo-vault-links";
 import { mintOooCoreTokenV2 } from "@/lib/ooo/core-token";
@@ -35,7 +36,12 @@ export async function POST(request: Request) {
     // Mint after link row exists so Rhino can write tl_main immediately (no stale /session race).
     const vaultGrants = await listMistVaultGrantsForUser(user!.id);
     const core_token = mintOooCoreTokenV2(user!.id, vaultGrants) ?? undefined;
-    return jsonOk(request, { ...link, ...(core_token ? { core_token } : {}) });
+    const membership_role = await getProjectRole(link.esi_project_id, user!.id);
+    return jsonOk(request, {
+      ...link,
+      membership_role,
+      ...(core_token ? { core_token } : {}),
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "link_failed";
     return jsonError(request, 400, { code: "link_failed", message: msg });
