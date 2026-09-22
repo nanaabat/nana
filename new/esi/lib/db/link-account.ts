@@ -43,54 +43,68 @@ export async function countOwnedProjects(userId: string): Promise<number> {
   return count ?? 0;
 }
 
-/** Same rule as scripts/claim-rhino-work-vault.mjs — the account that owns LAD on Time Machine. */
-export async function resolveLadStudioOwnerId(): Promise<string | null> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return null;
-  const { data: ladRows, error } = await admin.from("projects").select("owner_id").eq("title", "LAD");
-  if (error || !ladRows?.length) return null;
-  let best: string | null = null;
-  let bestCount = -1;
-  for (const row of ladRows) {
-    const ownerId = String((row as { owner_id?: string }).owner_id || "").trim();
-    if (!ownerId) continue;
-    const n = await countOwnedProjects(ownerId);
+/** Pick the auth user on this physical device who already owns the most vaults (Time Machine account). */
+export function pickHeavierVaultOwner(input: {
+  presentedUserId: string;
+  candidateUserIds: string[];
+  countsByUserId: Map<string, number>;
+}): string {
+  const presented = input.presentedUserId.trim();
+  if (!presented) return presented;
+  let best = presented;
+  let bestCount = input.countsByUserId.get(presented) ?? 0;
+  for (const id of input.candidateUserIds) {
+    const trimmed = id.trim();
+    if (!trimmed) continue;
+    const n = input.countsByUserId.get(trimmed) ?? 0;
     if (n > bestCount) {
+      best = trimmed;
       bestCount = n;
-      best = ownerId;
     }
   }
   return best;
 }
 
-/** When Rhino links with only a device lease, put the vault on the LAD Time Machine account. */
-export function pickTimeMachineOwner(input: {
-  presentedUserId: string;
-  ladOwnerId: string | null;
-  presentedProjectCount: number;
-  ladProjectCount: number;
-}): string {
-  const presented = input.presentedUserId.trim();
-  const lad = input.ladOwnerId?.trim() || null;
-  if (!presented) return lad ?? presented;
-  if (!lad || presented === lad) return presented;
-  if (input.presentedProjectCount < input.ladProjectCount) return lad;
-  return presented;
+/** All auth users that ever parked a device lease on this CAD host id (same PC). */
+export async function listDeviceLeaseUserIds(deviceId: string): Promise<string[]> {
+  const id = deviceId.trim();
+  if (!id) return [];
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data, error } = await admin
+    .from("echo_device_leases")
+    .select("user_id")
+    .eq("device_id", id);
+  if (error || !data?.length) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const row of data) {
+    const uid = String((row as { user_id?: string }).user_id || "").trim();
+    if (!uid || seen.has(uid)) continue;
+    seen.add(uid);
+    out.push(uid);
+  }
+  return out;
 }
 
-export async function preferTimeMachineOwner(presentedUserId: string): Promise<string> {
+/**
+ * When Rhino links with only a device lease, prefer the co-tenant on this machine
+ * who already owns more vaults (usually the tryesi browser login).
+ */
+export async function preferHeavierOwnerOnDevice(
+  presentedUserId: string,
+  deviceId: string | null | undefined,
+): Promise<string> {
   const presented = presentedUserId.trim();
   if (!presented) return presented;
-  const ladOwnerId = await resolveLadStudioOwnerId();
-  if (!ladOwnerId) return presented;
-  const [presentedProjectCount, ladProjectCount] = await Promise.all([
-    countOwnedProjects(presented),
-    countOwnedProjects(ladOwnerId),
-  ]);
-  return pickTimeMachineOwner({
-    presentedUserId: presented,
-    ladOwnerId,
-    presentedProjectCount,
-    ladProjectCount,
-  });
+  const coTenants = await listDeviceLeaseUserIds(String(deviceId || "").trim());
+  const candidates = coTenants.length > 0 ? coTenants : [presented];
+  if (!candidates.includes(presented)) candidates.push(presented);
+  const counts = new Map<string, number>();
+  await Promise.all(
+    candidates.map(async (uid) => {
+      counts.set(uid, await countOwnedProjects(uid));
+    }),
+  );
+  return pickHeavierVaultOwner({ presentedUserId: presented, candidateUserIds: candidates, countsByUserId: counts });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseStudioAccount, pickTimeMachineOwner } from "@/lib/db/link-account";
+import { chooseStudioAccount, pickHeavierVaultOwner } from "@/lib/db/link-account";
 
 describe("chooseStudioAccount", () => {
   it("prefers the identity that already owns Time Machine vaults", () => {
@@ -33,23 +33,25 @@ describe("chooseStudioAccount", () => {
     ).toEqual({ accountUserId: "a", adoptFromUserId: null });
   });
 
-  it("routes lease-only links onto the LAD account when it owns more vaults", () => {
+  it("routes lease-only links onto the heaviest vault owner on the device", () => {
+    const counts = new Map([
+      ["lease", 3],
+      ["browser", 26],
+    ]);
     expect(
-      pickTimeMachineOwner({
+      pickHeavierVaultOwner({
         presentedUserId: "lease",
-        ladOwnerId: "nana",
-        presentedProjectCount: 3,
-        ladProjectCount: 26,
+        candidateUserIds: ["lease", "browser"],
+        countsByUserId: counts,
       }),
-    ).toBe("nana");
+    ).toBe("browser");
     expect(
-      pickTimeMachineOwner({
-        presentedUserId: "nana",
-        ladOwnerId: "nana",
-        presentedProjectCount: 26,
-        ladProjectCount: 26,
+      pickHeavierVaultOwner({
+        presentedUserId: "browser",
+        candidateUserIds: ["lease", "browser"],
+        countsByUserId: counts,
       }),
-    ).toBe("nana");
+    ).toBe("browser");
   });
 
   it("uses the only presented identity", () => {
