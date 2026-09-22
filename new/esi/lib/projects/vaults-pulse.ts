@@ -323,8 +323,8 @@ export function formatMnemPulseHover(cell: VaultsPulseCell): string {
     year: "numeric",
     timeZone: "UTC",
   });
-  if (cell.count <= 0) return `${dateLabel}: no Mnems`;
+  if (cell.count <= 0) return `${dateLabel}: no MEU`;
   const n = cell.count;
-  return `${dateLabel}: ${n} ${n === 1 ? "Mnem" : "Mnems"}`;
+  return `${dateLabel}: ${n} MEU`;
 }
 
