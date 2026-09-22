@@ -1,6 +1,8 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { MNEMS_PER_SUGGEST } from "@/lib/billing/mnem-allowance";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { recordMnemBurn } from "@/lib/db/mnem-burns";
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { upsertOrwdPatternModel } from "@/lib/db/ooo-orwd-training";
 import {
@@ -57,7 +59,6 @@ export async function GET(
       helpMode: helpMode ?? storedBrief.helpMode,
     });
 
-    // Best-effort: refresh the ORWD training store so Future models have durable blobs.
     const model = trainOrwdVaultPatternModel(projectId, frames);
     if (model) {
       void upsertOrwdPatternModel({
@@ -66,22 +67,31 @@ export async function GET(
         userId: user?.id ?? null,
         sourceHeadRecordId: frames[frames.length - 1]?.stateId ?? null,
         learningLane: "bigram-v0",
-      }).catch(() => {
-        /* training store must not break suggest */
-      });
+      }).catch(() => {});
     }
 
-    return jsonOk(
-      request,
-      buildOrwdSuggestionsFromChronicle(projectId, frames, {
-        timeline,
-        max: 5,
-        hostTool: hostTool !== "unknown" ? hostTool : null,
-        scope,
-        brief,
-        storedIntent: storedBrief.intent,
-      }),
-    );
+    const payload = buildOrwdSuggestionsFromChronicle(projectId, frames, {
+      timeline,
+      max: 5,
+      hostTool: hostTool !== "unknown" ? hostTool : null,
+      scope,
+      brief,
+      storedIntent: storedBrief.intent,
+    });
+
+    if (user?.id) {
+      void recordMnemBurn({
+        userId: user.id,
+        projectId,
+        channel: "orwd",
+        kind: "suggest",
+        mnems: MNEMS_PER_SUGGEST,
+        sourceEvent: "orwd.suggest",
+        props: { host_tool: hostTool, timeline },
+      }).catch(() => {});
+    }
+
+    return jsonOk(request, payload);
   } catch (err) {
     console.error("[projects/orwd/suggest]", err);
     return jsonError(request, 500, {

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { DashboardUsageSnapshot } from "@/lib/dashboard/model-usage";
+import { formatMnems, mnemBarPercent } from "@/lib/billing/mnem-allowance";
+import type { DashboardUsageSnapshot } from "@/lib/dashboard/model-usage-types";
 import type { SubscriptionSummary } from "@/types/billing";
 
 type Props = {
@@ -7,9 +8,8 @@ type Props = {
   subscription: SubscriptionSummary | null;
 };
 
-/** Cursor-style Overview: plan, model usage bars, short getting-started. */
 export function DashboardOverview({ usage, subscription }: Props) {
-  const caps = usage.caps;
+  const { mnems } = usage;
   const status = subscription?.status ?? null;
   const renew =
     subscription?.current_period_end != null
@@ -19,23 +19,33 @@ export function DashboardOverview({ usage, subscription }: Props) {
           year: "numeric",
         })
       : null;
+  const price =
+    usage.planPriceUsd != null && usage.planPriceUsd > 0
+      ? `$${usage.planPriceUsd.toFixed(2)}/mo`
+      : null;
+  const echoPct = mnemBarPercent(mnems.echoUsed, mnems.echoIncluded);
+  const orwdPct = mnemBarPercent(mnems.orwdUsed, mnems.orwdIncluded);
 
   return (
     <div className="esi-dash">
       <header className="esi-dash__head">
         <h1 className="esi-dash__title">Overview</h1>
       </header>
-
       <section className="esi-dash__grid">
         <article className="esi-dash__card">
           <p className="esi-dash__card-kicker">Current plan</p>
-          <h2 className="esi-dash__card-title">{usage.planLabel}</h2>
+          <h2 className="esi-dash__card-title">
+            {usage.planLabel}
+            {price ? ` ${price}` : ""}
+          </h2>
           <p className="esi-dash__card-body">
             {status === "active" || status === "trialing"
               ? renew
                 ? `Renews ${renew}.`
                 : "Active."
-              : "No paid plan yet."}
+              : mnems.unlimited
+                ? "Staff seat. Mnems still recorded."
+                : "No paid plan yet."}
           </p>
           <div className="esi-dash__card-actions">
             <Link href="/account/plan" className="esi-dash__btn">
@@ -44,93 +54,48 @@ export function DashboardOverview({ usage, subscription }: Props) {
             <Link href="/account/usage" className="esi-dash__link">
               Usage
             </Link>
+            <Link href="/account/spending" className="esi-dash__link">
+              Spending
+            </Link>
           </div>
         </article>
-
         <article className="esi-dash__card">
           <p className="esi-dash__card-kicker">Included this month</p>
-          <h2 className="esi-dash__card-title">Model limits</h2>
-          {caps ? (
-            <ul className="esi-dash__bars">
-              <li>
-                <div className="esi-dash__bar-row">
-                  <span>Lands</span>
-                  <span>
-                    {usage.used.lands ?? "—"} / {caps.monthly_land_count ?? "∞"}
-                  </span>
-                </div>
-                <div className="esi-dash__bar" aria-hidden>
-                  <span
-                    className="esi-dash__bar-fill"
-                    style={{ width: usage.used.lands != null && caps.monthly_land_count ? `${Math.min(100, (usage.used.lands / caps.monthly_land_count) * 100)}%` : "0%" }}
-                  />
-                </div>
-              </li>
-              <li>
-                <div className="esi-dash__bar-row">
-                  <span>Suggests</span>
-                  <span>
-                    {usage.used.suggests ?? "—"} / {caps.monthly_suggest_calls ?? "∞"}
-                  </span>
-                </div>
-                <div className="esi-dash__bar" aria-hidden>
-                  <span className="esi-dash__bar-fill" style={{ width: "0%" }} />
-                </div>
-              </li>
-              <li>
-                <div className="esi-dash__bar-row">
-                  <span>Explores</span>
-                  <span>
-                    {usage.used.explores ?? "—"} / {caps.monthly_explore_creates ?? "∞"}
-                  </span>
-                </div>
-                <div className="esi-dash__bar" aria-hidden>
-                  <span className="esi-dash__bar-fill" style={{ width: "0%" }} />
-                </div>
-              </li>
-            </ul>
-          ) : (
-            <p className="esi-dash__card-body">Limits unlock with Pro Beta and up.</p>
-          )}
-          <p className="esi-dash__note">Metering rolls out next. Bars show your plan caps.</p>
-        </article>
-      </section>
-
-      <section className="esi-dash__card esi-dash__card--wide">
-        <p className="esi-dash__card-kicker">Models</p>
-        <ul className="esi-dash__models">
-          {usage.models.map((m) => (
-            <li key={m.id} className="esi-dash__model">
-              <span className="esi-dash__model-name">{m.label}</span>
-              <span className="esi-dash__model-hint">{m.hint}</span>
-              <span className={`esi-dash__pill${m.status === "soon" ? " is-soon" : ""}`}>
-                {m.status === "live" ? "Live" : "Soon"}
-              </span>
+          <h2 className="esi-dash__card-title">Mnems</h2>
+          <ul className="esi-dash__bars">
+            <li>
+              <div className="esi-dash__bar-row">
+                <span>Echo</span>
+                <span>
+                  {formatMnems(mnems.echoUsed)} /{" "}
+                  {mnems.unlimited || mnems.echoIncluded == null ? "∞" : formatMnems(mnems.echoIncluded)}
+                </span>
+              </div>
+              <div className="esi-dash__bar" aria-hidden>
+                <span
+                  className={`esi-dash__bar-fill${echoPct >= 80 ? " is-warn" : ""}`}
+                  style={{ width: mnems.unlimited ? "0%" : `${echoPct}%` }}
+                />
+              </div>
             </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="esi-dash__card esi-dash__card--wide">
-        <p className="esi-dash__card-kicker">Getting started</p>
-        <ol className="esi-dash__steps">
-          <li>
-            <Link href="/dood">Install Dood</Link>
-            <span>CAD adapter</span>
-          </li>
-          <li>
-            <Link href="/desk">Download Desk</Link>
-            <span>Companion app</span>
-          </li>
-          <li>
-            <Link href="/projects">Open a vault</Link>
-            <span>Then Connect in CAD</span>
-          </li>
-          <li>
-            <Link href="/studio">Open Chronicle</Link>
-            <span>Time machine on the web</span>
-          </li>
-        </ol>
+            <li>
+              <div className="esi-dash__bar-row">
+                <span>Orwrd</span>
+                <span>
+                  {formatMnems(mnems.orwdUsed)} /{" "}
+                  {mnems.unlimited || mnems.orwdIncluded == null ? "∞" : formatMnems(mnems.orwdIncluded)}
+                </span>
+              </div>
+              <div className="esi-dash__bar" aria-hidden>
+                <span
+                  className={`esi-dash__bar-fill${orwdPct >= 80 ? " is-warn" : ""}`}
+                  style={{ width: mnems.unlimited ? "0%" : `${orwdPct}%` }}
+                />
+              </div>
+            </li>
+          </ul>
+          <p className="esi-dash__note">Work burns Mnems. Capture and scrub stay free.</p>
+        </article>
       </section>
     </div>
   );
