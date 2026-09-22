@@ -141,6 +141,15 @@ export function VaultHub({
   const [chronicleView, setChronicleView] = useState<"moments" | "seals">("moments");
   /** Keep Moments (chronicle) mounted after first visit so tab switches stay warm. */
   const [chronicleMounted, setChronicleMounted] = useState(true);
+  /**
+   * Cursor surfaces: "feed" is the Moments conversation (Image 2).
+   * "stage" is the tabbed workspace (Image 7–9) opened from the right rail or layout toggle.
+   */
+  const [surface, setSurface] = useState<"feed" | "stage">("feed");
+  const [processTabs, setProcessTabs] = useState<VaultOpenTab[]>([
+    { id: "moments", label: "Moments", kind: "chronicle", chronicleView: "moments" },
+  ]);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
 
   const prefetchMoments = useCallback(() => {
     void prefetchProjectChronicle(project.id);
@@ -227,6 +236,13 @@ export function VaultHub({
     setFocusVaultLine(line === "vault");
     const viewRaw = String(q.get("view") || "").toLowerCase();
     setChronicleView(viewRaw === "seals" ? "seals" : "moments");
+    const deepLink =
+      Boolean(pinup) ||
+      line === "thread" ||
+      line === "vault" ||
+      q.get("mode") === "stage" ||
+      (nextTab !== "chronicle" && !wantChronicle);
+    if (deepLink) setSurface("stage");
     if (pinup || line === "thread") setTab("office_hours");
     else if (line === "vault" && hubTabs.includes("line")) setTab("line");
     else if (wantChronicle && hubTabs.includes("chronicle")) {
@@ -238,7 +254,12 @@ export function VaultHub({
     } else setTab("chronicle");
   }, [hubTabs]);
 
-  function go(next: VaultHubTab) {
+  function writeMode(url: URL, stage: boolean) {
+    if (stage) url.searchParams.set("mode", "stage");
+    else url.searchParams.delete("mode");
+  }
+
+  function go(next: VaultHubTab, opts?: { stage?: boolean }) {
     if (!hubTabs.includes(next)) {
       setTab("chronicle");
       return;
@@ -247,6 +268,7 @@ export function VaultHub({
       setChronicleMounted(true);
       prefetchMoments();
     }
+    if (opts?.stage) setSurface("stage");
     setTab(next);
     setFocusVaultLine(next === "line");
     document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
@@ -256,14 +278,16 @@ export function VaultHub({
     if (next === "chronicle" && !url.searchParams.get("view")) {
       url.searchParams.set("view", "moments");
     }
+    if (opts?.stage) writeMode(url, true);
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
   }
 
-  function goChronicleView(view: "moments" | "seals") {
+  function goChronicleView(view: "moments" | "seals", opts?: { stage?: boolean }) {
     setChronicleMounted(true);
     setChronicleView(view);
     prefetchMoments();
     setTab("chronicle");
+    if (opts?.stage) setSurface("stage");
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "chronicle");
@@ -272,21 +296,25 @@ export function VaultHub({
     url.searchParams.delete("sheet");
     url.searchParams.delete("depth");
     url.searchParams.delete("seal");
+    if (opts?.stage) writeMode(url, true);
+    else writeMode(url, false);
     router.replace(`${url.pathname}${url.search}`, { scroll: false });
   }
 
   function openOhDetail(id: string) {
     const next = String(id || "").trim();
     if (!next) {
-      go("office_hours");
+      go("office_hours", { stage: true });
       return;
     }
+    setSurface("stage");
     setPinupFromUrl(next);
     setTab("office_hours");
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "office_hours");
     url.searchParams.set("pinup", next);
+    writeMode(url, true);
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
     document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
   }
@@ -415,37 +443,101 @@ export function VaultHub({
     onProjectUpdated({ ...project, visibility: next });
   }
 
-  const openTabs: VaultOpenTab[] = useMemo(() => {
-    const tabs: VaultOpenTab[] = [
-      { id: "moments", label: "Moments", kind: "chronicle", chronicleView: "moments" },
-      { id: "seals", label: "Seals", kind: "chronicle", chronicleView: "seals" },
-    ];
-    if (tab === "office_hours" || openPinups > 0) {
-      tabs.push({
-        id: "oh",
-        label: openPinups > 0 ? `OH · ${openPinups}` : "Office Hours",
-        kind: "office_hours",
-      });
-    }
-    if (tab === "crit") tabs.push({ id: "crit", label: "Crits", kind: "crit" });
-    if (tab === "pinups") tabs.push({ id: "pinups", label: "PinUps", kind: "pinups" });
-    if (tab === "sheets") tabs.push({ id: "sheets", label: "Files", kind: "sheets" });
-    if (tab === "line") tabs.push({ id: "line", label: "Terminal", kind: "line" });
-    if (tab === "checks") tabs.push({ id: "checks", label: "Checks", kind: "checks" });
-    if (tab === "people") tabs.push({ id: "people", label: "People", kind: "people" });
-    return tabs;
-  }, [tab, openPinups]);
+  function rememberProcess(t: VaultOpenTab) {
+    setProcessTabs((prev) => (prev.some((p) => p.id === t.id) ? prev : [...prev, t]));
+  }
 
-  function selectOpenTab(t: VaultOpenTab) {
-    if (t.kind === "chronicle") {
-      goChronicleView(t.chronicleView || "moments");
+  function processFromTool(next: VaultHubTab): VaultOpenTab {
+    const label =
+      next === "office_hours"
+        ? "Office Hours"
+        : next === "crit"
+          ? "Crits"
+          : next === "pinups"
+            ? "PinUps"
+            : next === "sheets"
+              ? "Files"
+              : next === "line"
+                ? "Terminal"
+                : vaultHubTabLabel(next);
+    return { id: next, label, kind: next };
+  }
+
+  /** Side rail or + opens a process as a movable center tab (Image 6 → Image 7/9). */
+  function activateProcess(t: VaultOpenTab) {
+    rememberProcess(t);
+    setAddMenuOpen(false);
+    if (t.id.startsWith("oh:")) {
+      openOhDetail(t.id.slice(3));
       return;
     }
-    go(t.kind);
+    if (t.kind === "chronicle") {
+      goChronicleView(t.chronicleView || "moments", { stage: true });
+      return;
+    }
+    go(t.kind, { stage: true });
+  }
+
+  function closeProcess(id: string) {
+    const closing = processTabs.find((p) => p.id === id);
+    const next = processTabs.filter((p) => p.id !== id);
+    const list = next.length
+      ? next
+      : [
+          {
+            id: "moments",
+            label: "Moments",
+            kind: "chronicle" as const,
+            chronicleView: "moments" as const,
+          },
+        ];
+    setProcessTabs(list);
+    if (closing && tabIsActive(closing)) activateProcess(list[list.length - 1]);
+  }
+
+  function toggleSurface() {
+    if (surface === "stage") {
+      setSurface("feed");
+      goChronicleView("moments");
+      return;
+    }
+    rememberProcess({
+      id: "moments",
+      label: "Moments",
+      kind: "chronicle",
+      chronicleView: "moments",
+    });
+    setSurface("stage");
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", "stage");
+      window.history.replaceState({}, "", `${url.pathname}${url.search}`);
+    }
+  }
+
+  const addableProcesses: VaultOpenTab[] = [
+    { id: "moments", label: "Moments", kind: "chronicle", chronicleView: "moments" },
+    { id: "seals", label: "Seals", kind: "chronicle", chronicleView: "seals" },
+    ...toolTabs.map(processFromTool),
+    ...(hubTabs.includes("sheets")
+      ? [{ id: "sheets", label: "Files", kind: "sheets" as const }]
+      : []),
+  ];
+
+  function tabIsActive(t: VaultOpenTab) {
+    if (t.id.startsWith("oh:")) return tab === "office_hours" && pinupFromUrl === t.id.slice(3);
+    if (t.kind === "chronicle") {
+      return tab === "chronicle" && chronicleView === (t.chronicleView || "moments");
+    }
+    return tab === t.kind;
   }
 
   return (
-    <div className="esi-vault-details esi-vault-details--cursor">
+    <div
+      className={`esi-vault-details esi-vault-details--cursor${
+        surface === "stage" ? " is-stage" : " is-feed"
+      }`}
+    >
       <VaultDetailsRail
         currentVaultId={project.id}
         currentVaultTitle={project.title}
@@ -492,46 +584,66 @@ export function VaultHub({
             >
               Studio
             </Link>
+            <button
+              type="button"
+              className={`esi-vault-layout-toggle${surface === "stage" ? " is-on" : ""}`}
+              aria-pressed={surface === "stage"}
+              title={surface === "stage" ? "Back to Moments feed" : "Open workspace tabs"}
+              onClick={toggleSurface}
+            >
+              <span className="esi-vault-layout-toggle__glyph" aria-hidden />
+            </button>
             <VaultOverflowMenu items={overflowItems} />
           </div>
         </header>
 
-        <nav className="esi-vault-details__nav" aria-label="Moments and Seals">
-          <div className="esi-vault-details__seg" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "chronicle" && chronicleView !== "seals"}
-              className={`esi-vault-details__seg-btn${
-                tab === "chronicle" && chronicleView !== "seals" ? " is-active" : ""
-              }`}
-              onClick={() => goChronicleView("moments")}
-              onMouseEnter={prefetchMoments}
-              onFocus={prefetchMoments}
-            >
-              Moments
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "chronicle" && chronicleView === "seals"}
-              className={`esi-vault-details__seg-btn${
-                tab === "chronicle" && chronicleView === "seals" ? " is-active" : ""
-              }`}
-              onClick={() => goChronicleView("seals")}
-              onMouseEnter={prefetchMoments}
-              onFocus={prefetchMoments}
-            >
-              Seals
-            </button>
-          </div>
-          {tab !== "chronicle" ? (
-            <div className="esi-vault-details__stage-tab" aria-live="polite">
-              <VaultHubIcon name={tab} />
-              <span>{tab === "office_hours" ? "Office Hours" : vaultHubTabLabel(tab)}</span>
+        {surface === "stage" ? (
+          <div className="esi-vault-process">
+            <div className="esi-vault-process__tabs" role="tablist" aria-label="Open processes">
+              {processTabs.map((t) => (
+                <div
+                  key={t.id}
+                  className={`esi-vault-process__tab${tabIsActive(t) ? " is-active" : ""}`}
+                >
+                  <button type="button" role="tab" aria-selected={tabIsActive(t)} onClick={() => activateProcess(t)}>
+                    {t.label}
+                  </button>
+                  <button
+                    type="button"
+                    className="esi-vault-process__x"
+                    aria-label={`Close ${t.label}`}
+                    onClick={() => closeProcess(t.id)}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
             </div>
-          ) : null}
-        </nav>
+            <div className="esi-vault-process__add-wrap">
+              <button
+                type="button"
+                className="esi-vault-process__add-btn"
+                aria-expanded={addMenuOpen}
+                title="Open another process"
+                onClick={() => setAddMenuOpen((v) => !v)}
+              >
+                +
+              </button>
+              {addMenuOpen ? (
+                <ul className="esi-vault-process__add">
+                  {addableProcesses.map((t) => (
+                    <li key={t.id}>
+                      <button type="button" onClick={() => activateProcess(t)}>
+                        {t.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            <p className="esi-vault-process__meta">Cloud · {project.title}</p>
+          </div>
+        ) : null}
 
         {showVaultSearch ? (
           <label className="esi-vault-details__search-wrap">
@@ -736,16 +848,30 @@ export function VaultHub({
         vaultTitle={project.title}
         activeTab={tab}
         chronicleView={chronicleView}
-        openTabs={openTabs}
+        openTabs={processTabs}
         toolTabs={toolTabs}
         ohItems={ohSideItems}
         activeOhId={pinupFromUrl}
         openPinups={openPinups}
         peopleCount={peopleCount}
-        onSelectTab={selectOpenTab}
-        onGoTab={go}
-        onGoChronicle={goChronicleView}
-        onOpenOh={openOhDetail}
+        onSelectTab={activateProcess}
+        onGoTab={(next) => activateProcess(processFromTool(next))}
+        onGoChronicle={(view) =>
+          activateProcess({
+            id: view,
+            label: view === "seals" ? "Seals" : "Moments",
+            kind: "chronicle",
+            chronicleView: view,
+          })
+        }
+        onOpenOh={(id) => {
+          const item = ohSideItems.find((o) => o.id === id);
+          activateProcess({
+            id: `oh:${id}`,
+            label: item ? `OH #${item.number}` : "Office Hours",
+            kind: "office_hours",
+          });
+        }}
       />
     </div>
   );
