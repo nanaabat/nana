@@ -182,11 +182,17 @@ export function DashboardUsage({ usage }: Props) {
         <div className="esi-dash__card-head-row">
           <div>
             <h2 className="esi-dash__card-title">Your usage</h2>
-            <p className="esi-dash__card-body">Cumulative Mnems from work burns (not Seals).</p>
+            <p className="esi-dash__card-body">Cumulative Mnems from Echo and Orwrd work burns.</p>
           </div>
           <span className="esi-dash__pill">Group by: Model</span>
         </div>
         <MnemChart points={points} />
+        {mnems.totalUsed <= 0 ? (
+          <p className="esi-dash__chart-empty">
+            No Mnem burns yet this period. Land exact geometry (Echo) or run Orwrd suggest to start
+            the chart.
+          </p>
+        ) : null}
         <div className="esi-dash__card-actions esi-dash__card-actions--end">
           <button type="button" className="esi-dash__btn" onClick={exportCsv}>
             Export CSV
@@ -244,8 +250,8 @@ export function DashboardUsage({ usage }: Props) {
           </li>
         </ul>
         <p className="esi-dash__note">
-          Echo Mnems: exact materialize (Land). Orwrd Mnems: suggest and branch. Capture, scrub, and
-          Seal do not spend Mnems.
+          Echo Mnems: exact materialize (Land). Orwrd Mnems: suggest and branch. Capture and scrub do
+          not spend Mnems.
         </p>
       </section>
     </div>
