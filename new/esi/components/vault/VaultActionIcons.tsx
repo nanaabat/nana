@@ -170,3 +170,17 @@ export function VaultSealsIcon() {
     </VaultIcon>
   );
 }
+
+export function VaultReelIcon() {
+  return (
+    <VaultIcon>
+      <rect x="6" y="3.5" width="12" height="17" rx="2" stroke="currentColor" strokeWidth="1.55" />
+      <path
+        d="M9.5 9.5v5l4.5-2.5-4.5-2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+      />
+    </VaultIcon>
+  );
+}
