@@ -2318,6 +2318,38 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   margin-top: 0.85rem;
 }
 
+.esi-tm-machine__readout--icons .esi-tm-machine__readout-actions {
+  margin-top: 0;
+  gap: 0.4rem;
+}
+
+.esi-tm-machine__readout--icons {
+  padding-top: 0.75rem;
+}
+
+.esi-vault-icon-btn--caption {
+  flex-direction: column;
+  gap: 0.2rem;
+  width: auto;
+  min-width: 3.1rem;
+  height: auto;
+  padding: 0.45rem 0.4rem 0.4rem;
+}
+
+.esi-vault-icon-btn__glyph {
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+
+.esi-vault-icon-btn__caption {
+  font-size: 0.62rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: inherit;
+  white-space: nowrap;
+}
+
 .esi-tm-machine__download-error {
   margin: 0.65rem 0 0;
   font-size: 0.8rem;
@@ -2415,8 +2447,51 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   color: var(--esi-text);
 }
 
+.esi-tm-scrub__row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.esi-tm-scrub__play {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-surface, var(--esi-bg));
+  color: var(--esi-text);
+  cursor: pointer;
+  padding: 0;
+}
+
+.esi-tm-scrub__play:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface, transparent));
+}
+
+.esi-tm-scrub__play.is-playing {
+  background: var(--esi-text);
+  border-color: var(--esi-text);
+  color: var(--esi-bg);
+}
+
+.esi-tm-scrub__play:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.esi-tm-scrub__play-icon {
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+
 .esi-tm-scrub__track {
   position: relative;
+  flex: 1;
+  min-width: 0;
   height: 2.75rem;
   touch-action: none;
   cursor: ew-resize;
@@ -2465,6 +2540,12 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   transition: transform 0.12s ease, background 0.12s ease;
 }
 
+.esi-tm-scrub__node.is-seal .esi-tm-scrub__node-core {
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--esi-text);
+}
+
 .esi-tm-scrub__node.is-active .esi-tm-scrub__node-core,
 .esi-tm-scrub__node:hover .esi-tm-scrub__node-core {
   transform: scale(1.35);
@@ -2493,6 +2574,53 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   font-size: 0.68rem;
   color: var(--esi-text-muted);
   text-align: center;
+}
+
+.esi-tm-machine__focus {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.55rem 1.15rem 0.15rem;
+}
+
+.esi-tm-machine__focus-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 0;
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  color: var(--esi-text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.esi-tm-machine__focus-tab span {
+  font-family: var(--esi-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+
+.esi-tm-machine__focus-tab:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
+.esi-tm-machine__focus-tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-tm-machine__focus-empty {
+  padding: 2rem 1.25rem 2.5rem;
+  text-align: center;
+}
+
+.esi-tm-machine__frame.is-seal .esi-tm-machine__frame-ver {
+  color: var(--esi-text);
+  font-weight: 600;
 }
 
 /* ─── Time machine opening (studio load + ignition) ─────────────────── */

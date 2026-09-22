@@ -19,7 +19,7 @@ import {
 import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 import { formatRelativeTime } from "@/lib/utils/format";
 import { lookingDiffIndices } from "@/lib/projects/looking-diff";
-import { LOOKING_DIFF_COPY, SEAL_NOTE_COPY } from "@/lib/projects/studio-field-practices";
+import { LOOKING_DIFF_COPY } from "@/lib/projects/studio-field-practices";
 import { buildShipLineAboutHref } from "@/lib/ii1/line-work-ref";
 import { warmAround } from "@/lib/media/warm-cache";
 import {
@@ -28,7 +28,6 @@ import {
 } from "@/lib/projects/line";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import {
-  VaultAskIcon,
   VaultChronicleIcon,
   VaultDownloadIcon,
   VaultLineIcon,
@@ -324,16 +323,9 @@ export function ChronicleMachineDisplay({
   const versionLabel = `v${String(safeIndex + 1).padStart(2, "0")}`;
   const totalLabel = `v${String(count).padStart(2, "0")}`;
   const dialRotation = count > 1 ? (safeIndex / (count - 1)) * 300 - 150 : -150;
-  const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}?tab=chronicle#state-${frame.stateId}`;
-  const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}?tab=chronicle`;
   const showBranches = branches.length > 1 && onBranchChange;
-  const downloadLabel = frame.isSealTip && frame.canDownload
-    ? `Download CAD up to this Seal${frame.downloadFilename ? ` (${frame.downloadFilename})` : ""}`
-    : frame.downloadFilename
-      ? `Download ${frame.downloadFilename}`
-      : frame.ext
-        ? `Download .${frame.ext}`
-        : "Download exact CAD";
+  const openCadShort =
+    (frame.openInCadLabel || "Open").replace(/^Open in\s+/i, "").trim() || "Open";
 
   async function onDownloadExact() {
     if (demoMode || downloadBusy) return;
@@ -632,292 +624,148 @@ export function ChronicleMachineDisplay({
           frames={visibleFrames}
           index={safeIndex}
           onIndexChange={onIndexChange}
-          hideHint={iconActions}
+          hideHint
         />
       </div>
 
-      <div className={`esi-tm-machine__readout${isFeed ? " esi-tm-machine__readout--feed" : ""}${iconActions ? " esi-tm-machine__readout--icons" : ""}`}>
-        {!iconActions ? (
-          <p className="esi-tm-machine__readout-copy">
-            {frame.isLatest
-              ? "Live tip on this sheet. Modeling syncs as moments; Land / Seal are explicit travel."
-              : "Scrub this sheet's History. Same vault id matches Rhino on any paired machine."}
-          </p>
-        ) : null}
-        {!demoMode && !frame.canDownload && !iconActions ? (
-          <p className="esi-tm-machine__readout-copy">
-            Exact CAD is not on web yet for this row. Seal (or Save) in Dood while connected,
-            then Refresh. Viewport stills sync after a modeling pause or Seal. Download is that
-            Seal CAD blob, not every moment.
-          </p>
-        ) : null}
+      <div className="esi-tm-machine__readout esi-tm-machine__readout--icons">
         {newSealNotice ? (
           <p className="esi-tm-machine__download-note" role="status">
             {newSealNotice}
           </p>
         ) : null}
-        {!iconActions ? <p className="esi-tm-machine__readout-copy">{SEAL_NOTE_COPY}</p> : null}
-        {lookingDiff && !iconActions ? <p className="esi-tm-machine__readout-copy">{LOOKING_DIFF_COPY}</p> : null}
-        <div className={`esi-tm-machine__readout-actions${iconActions ? " esi-tm-machine__readout-actions--icons" : ""}`}>
-          {iconActions ? (
-            <>
-              <VaultIconButton
-                label={lookingDiff ? "Exit Looking Diff" : "Looking Diff"}
-                icon={<VaultLookingDiffIcon />}
-                title={LOOKING_DIFF_COPY}
-                active={lookingDiff}
-                disabled={count < 2}
-                onClick={() => {
-                  if (!lookingDiff) setCompareIndex(Math.max(0, safeIndex - 1));
-                  setLookingDiff((v) => !v);
-                }}
-              />
-              {lookingDiff ? (
-                <VaultIconButton
-                  label="Pin A here"
-                  icon={<VaultLookingDiffIcon />}
-                  title="Set left pane (A) to current scrub"
-                  onClick={() => setCompareIndex(safeIndex)}
-                />
-              ) : null}
-              {!demoMode && onOpenSealMoments && frame.isSealTip ? (
-                <VaultIconButton
-                  label={openSealMomentsLabel}
-                  icon={<VaultOpenMomentIcon />}
-                  title="Drill into the moments that led to this Seal"
-                  onClick={() => onOpenSealMoments(frame)}
-                />
-              ) : (
-                <VaultIconButton
-                  label={demoMode ? "Preview moment" : "Open moment"}
-                  icon={<VaultOpenMomentIcon />}
-                  href={momentHref}
-                />
-              )}
-              {!demoMode && onRefresh ? (
-                <VaultIconButton
-                  label={refreshing ? "Refreshing" : "Refresh"}
-                  icon={<VaultRefreshIcon />}
-                  title="Pull latest Seals and History"
-                  disabled={refreshing}
-                  onClick={() => onRefresh()}
-                />
-              ) : null}
-              {!demoMode ? (
-                <VaultIconButton
-                  label={downloadBusy ? "Preparing download" : "Download"}
-                  icon={<VaultDownloadIcon />}
-                  title={
-                    frame.canDownload
-                      ? frame.isSealTip
-                        ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
-                        : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
-                      : "Seal or Save the .3dm in Dood while connected, then Refresh"
-                  }
-                  disabled={!frame.canDownload || downloadBusy}
-                  onClick={() => void onDownloadExact()}
-                />
-              ) : null}
-              {!demoMode ? (
-                <VaultIconButton
-                  label={downloadBusy ? "Preparing" : frame.openInCadLabel || "Open in CAD"}
-                  icon={<VaultOpenCadIcon />}
-                  title={frame.openInCadLabel || "Open in CAD host"}
-                  disabled={downloadBusy}
-                  onClick={() => void onOpenInCad()}
-                />
-              ) : null}
-              <VaultIconButton
-                label={demoMode ? "All vaults" : "Full Chronicle"}
-                icon={<VaultChronicleIcon />}
-                href={chronicleHref}
-              />
-              {!isFeed ? <TimeMachineAskButton projectId={projectId} iconOnly /> : null}
-              {!demoMode ? (
-                <>
-                  <VaultIconButton
-                    label="Post to ii.1"
-                    icon={<VaultPostIcon />}
-                    onClick={() => setPostOpen(true)}
-                  />
-                  <VaultIconButton
-                    label="Drop a Line"
-                    icon={<VaultLineIcon />}
-                    title="Drop a short public Line about this moment"
-                    href={buildShipLineAboutHref({
-                      projectId,
-                      projectTitle: title,
-                      momentLabel: frame.label || frame.filename || title,
-                      stateId: frame.stateId,
-                    })}
-                  />
-                  <VaultIconButton
-                    label="Fork"
-                    icon={<Ii1ForkActionIcon />}
-                    onClick={() => setForkOpen(true)}
-                  />
-                  <VaultIconButton
-                    label="Zip"
-                    icon={<Ii1ZipActionIcon />}
-                    title={
-                      forkParentId
-                        ? "Propose rejoining this fork to its parent vault"
-                        : "Zip is for forked vaults"
-                    }
-                    disabled={!forkParentId}
-                    onClick={() => {
-                      if (forkParentId) setZipOpen(true);
-                    }}
-                  />
-                </>
-              ) : null}
-            </>
-          ) : (
-            <>
-          <button
-            type="button"
-            className={`esi-workspace__cta${lookingDiff ? " esi-workspace__cta--primary" : ""}`}
-            disabled={count < 2}
+        <div
+          className="esi-tm-machine__readout-actions esi-tm-machine__readout-actions--icons"
+          role="toolbar"
+          aria-label="Time Machine actions"
+        >
+          <VaultIconButton
+            label={lookingDiff ? "Exit" : "Compare"}
+            icon={<VaultLookingDiffIcon />}
             title={LOOKING_DIFF_COPY}
+            showLabel
+            active={lookingDiff}
+            disabled={count < 2}
             onClick={() => {
               if (!lookingDiff) setCompareIndex(Math.max(0, safeIndex - 1));
               setLookingDiff((v) => !v);
             }}
-          >
-            {lookingDiff ? "Exit Looking Diff" : "Looking Diff"}
-          </button>
+          />
           {lookingDiff ? (
-            <button
-              type="button"
-              className="esi-workspace__cta"
-              onClick={() => setCompareIndex(safeIndex)}
+            <VaultIconButton
+              label="Pin A"
+              icon={<VaultLookingDiffIcon />}
               title="Set left pane (A) to current scrub"
-            >
-              Pin A here
-            </button>
+              showLabel
+              onClick={() => setCompareIndex(safeIndex)}
+            />
           ) : null}
           {!demoMode && onOpenSealMoments && frame.isSealTip ? (
-            <button
-              type="button"
-              className="esi-workspace__cta esi-workspace__cta--primary"
+            <VaultIconButton
+              label="Moments"
+              icon={<VaultOpenMomentIcon />}
               title="Drill into the moments that led to this Seal"
+              showLabel
               onClick={() => onOpenSealMoments(frame)}
-            >
-              {openSealMomentsLabel}
-            </button>
+            />
           ) : null}
-          <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
-            {demoMode ? "Preview moment" : "Open moment"}
-          </Link>
           {!demoMode && onRefresh ? (
-            <button
-              type="button"
-              className="esi-workspace__cta esi-workspace__cta--primary"
+            <VaultIconButton
+              label={refreshing ? "…" : "Refresh"}
+              icon={<VaultRefreshIcon />}
+              title="Pull latest Seals and moments"
+              showLabel
               disabled={refreshing}
-              title="Pull latest Seals and History into this Time Machine"
               onClick={() => onRefresh()}
-            >
-              {refreshing ? "Refreshing…" : "Refresh"}
-            </button>
+            />
           ) : null}
           {!demoMode ? (
-            <button
-              type="button"
-              className="esi-workspace__cta esi-workspace__cta--primary"
-              disabled={!frame.canDownload || downloadBusy}
+            <VaultIconButton
+              label={downloadBusy ? "…" : "Download"}
+              icon={<VaultDownloadIcon />}
               title={
                 frame.canDownload
                   ? frame.isSealTip
                     ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
-                    : `Save the exact host file (${frame.downloadFilename ?? "CAD"})`
-                  : "No Seal CAD on web yet. In Dood: Seal (or Save) while connected, then Refresh."
+                    : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
+                  : "Seal or Save in Dood while connected, then Refresh"
               }
+              showLabel
+              disabled={!frame.canDownload || downloadBusy}
               onClick={() => void onDownloadExact()}
-            >
-              {downloadBusy ? "Preparing…" : downloadLabel}
-            </button>
+            />
           ) : null}
           {!demoMode ? (
-            <button
-              type="button"
-              className="esi-workspace__cta esi-workspace__cta--primary"
+            <VaultIconButton
+              label={downloadBusy ? "…" : openCadShort}
+              icon={<VaultOpenCadIcon />}
+              title={frame.openInCadLabel || "Open in CAD"}
+              showLabel
               disabled={downloadBusy}
-              title={
-                frame.canDownload
-                  ? `Download exact CAD, then open in ${frame.openInCadLabel?.replace(/^Open in\s+/i, "") || "CAD"}`
-                  : "Land this History row in your CAD host (Open Exact), or commit a tip file to unlock Download."
-              }
               onClick={() => void onOpenInCad()}
-            >
-              {downloadBusy ? "Preparing…" : frame.openInCadLabel || "Open in CAD"}
-            </button>
+            />
           ) : null}
-          {!frame.isLatest && !demoMode ? (
-            <Link href={momentHref} className="esi-workspace__cta">
-              Restore
-            </Link>
+          {!isFeed ? (
+            <TimeMachineAskButton projectId={projectId} iconOnly showLabel />
           ) : null}
-          <Link href={chronicleHref} className="esi-workspace__cta">
-            {demoMode ? "All vaults" : "Full Chronicle"}
-          </Link>
-          {!isFeed ? <TimeMachineAskButton projectId={projectId} /> : null}
-          <ChronicleVaultReelExport
-            projectTitle={title}
-            frames={frames}
-            creatorHandle={creatorHandle}
-          />
+          {!demoMode ? (
+            <ChronicleVaultReelExport
+              projectTitle={title}
+              frames={frames}
+              creatorHandle={creatorHandle}
+              iconTrigger
+            />
+          ) : null}
           {!demoMode ? (
             <>
-              <button
-                type="button"
-                className="esi-workspace__cta esi-workspace__cta--primary"
+              <VaultIconButton
+                label="Post"
+                icon={<VaultPostIcon />}
+                showLabel
                 onClick={() => setPostOpen(true)}
-              >
-                Post to ii.1
-              </button>
-              <Link
+              />
+              <VaultIconButton
+                label="Line"
+                icon={<VaultLineIcon />}
+                title="Drop a short public Line about this moment"
+                showLabel
                 href={buildShipLineAboutHref({
                   projectId,
                   projectTitle: title,
                   momentLabel: frame.label || frame.filename || title,
                   stateId: frame.stateId,
                 })}
-                className="esi-workspace__cta"
-                title="Drop a short public Line that links back to this Chronicle moment"
-              >
-                Drop a Line
-              </Link>
-              <button
-                type="button"
-                className="esi-workspace__cta esi-workspace__cta--primary"
+              />
+              <VaultIconButton
+                label="Fork"
+                icon={<Ii1ForkActionIcon />}
+                showLabel
                 onClick={() => setForkOpen(true)}
-              >
-                Fork
-              </button>
-              <button
-                type="button"
-                className="esi-workspace__cta"
-                disabled={!forkParentId}
+              />
+              <VaultIconButton
+                label="Zip"
+                icon={<Ii1ZipActionIcon />}
                 title={
                   forkParentId
                     ? "Propose rejoining this fork to its parent vault"
-                    : "Zip is for forked vaults (rejoin to parent)"
+                    : "Zip is for forked vaults"
                 }
+                showLabel
+                disabled={!forkParentId}
                 onClick={() => {
                   if (forkParentId) setZipOpen(true);
                 }}
-              >
-                Zip
-              </button>
+              />
             </>
           ) : null}
           {isFeed && !hideEmptyOpenVault ? (
-            <Link href={`/projects/${projectId}?tab=chronicle`} className="esi-workspace__cta">
-              Open vault
-            </Link>
+            <VaultIconButton
+              label="Vault"
+              icon={<VaultChronicleIcon />}
+              showLabel
+              href={`/projects/${projectId}?tab=chronicle`}
+            />
           ) : null}
-            </>
-          )}
         </div>
         {downloadError ? (
           <p className="esi-tm-machine__download-error" role="alert">
