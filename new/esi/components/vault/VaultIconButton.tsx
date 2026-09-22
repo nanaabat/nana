@@ -11,6 +11,8 @@ type VaultIconButtonProps = {
   disabled?: boolean;
   active?: boolean;
   title?: string;
+  /** Show a short caption under the icon (Time Machine toolbar). */
+  showLabel?: boolean;
   /** Intent warm (hover / focus / pointer) for Instant Moments open. */
   onMouseEnter?: () => void;
   onFocus?: () => void;
@@ -25,19 +27,33 @@ export function VaultIconButton({
   disabled,
   active,
   title,
+  showLabel = false,
   onMouseEnter,
   onFocus,
   onPointerDown,
 }: VaultIconButtonProps) {
-  const className = `esi-vault-icon-btn${active ? " is-active" : ""}`;
+  const className =
+    `esi-vault-icon-btn${showLabel ? " esi-vault-icon-btn--caption" : ""}${active ? " is-active" : ""}`;
   const tip = title ?? label;
   const intent = { onMouseEnter, onFocus, onPointerDown };
+
+  const body = (
+    <>
+      <span className="esi-vault-icon-btn__glyph" aria-hidden>
+        {icon}
+      </span>
+      {showLabel ? (
+        <span className="esi-vault-icon-btn__caption">{label}</span>
+      ) : (
+        <span className="sr-only">{label}</span>
+      )}
+    </>
+  );
 
   if (href && !disabled) {
     return (
       <Link href={href} className={className} aria-label={label} title={tip} {...intent}>
-        {icon}
-        <span className="sr-only">{label}</span>
+        {body}
       </Link>
     );
   }
@@ -52,8 +68,7 @@ export function VaultIconButton({
       onClick={onClick}
       {...intent}
     >
-      {icon}
-      <span className="sr-only">{label}</span>
+      {body}
     </button>
   );
 }
