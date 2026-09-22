@@ -1,6 +1,4 @@
 "use client";
-import { vaultSealCount } from "@/lib/projects/vault-seals";
-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,11 +17,14 @@ import { TracePaperModal } from "./TracePaperModal";
 import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import {
+  buildVaultsPulseFromBurnDays,
   buildVaultsPulseFromProjects,
+  formatMnemPulseHover,
   formatVaultsPulseHover,
   vaultsPulseYearOptions,
   type VaultsPulseCell,
 } from "@/lib/projects/vaults-pulse";
+import { vaultPrideStreaksFromDays } from "@/lib/projects/vault-pride-streaks";
 import {
   VAULT_WORLD_IDS,
   VAULT_WORLD_LABELS,
@@ -264,8 +265,41 @@ export function ProjectList({
   const displayName = String(profile?.displayName || handle || "You").trim() || "You";
   const initial = (displayName[0] || "V").toUpperCase();
   const vaultCount = ownedList.length;
-  const sealMoments = ownedList.reduce((n, p) => n + vaultSealCount(p), 0);
-  const traceTotal = ownedList.reduce((n, p) => n + Number(p.trace_count || 0), 0);
+  const [mnemUsed, setMnemUsed] = useState<number | null>(null);
+  const [burnDays, setBurnDays] = useState<{ date: string; count: number }[]>([]);
+  const [pride, setPride] = useState({ currentStreakDays: 0, longestStreakDays: 0, activeDays: 0 });
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/account/mnems", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          mnems?: { totalUsed?: number; burnDays?: { date: string; count: number }[] };
+          streaks?: { currentStreakDays?: number; longestStreakDays?: number; activeDays?: number };
+        };
+        if (cancelled) return;
+        if (typeof json.mnems?.totalUsed === "number") setMnemUsed(json.mnems.totalUsed);
+        const days = Array.isArray(json.mnems?.burnDays) ? json.mnems!.burnDays! : [];
+        setBurnDays(days.map((d) => ({ date: d.date, count: d.count })));
+        if (json.streaks) {
+          setPride({
+            currentStreakDays: Number(json.streaks.currentStreakDays) || 0,
+            longestStreakDays: Number(json.streaks.longestStreakDays) || 0,
+            activeDays: Number(json.streaks.activeDays) || 0,
+          });
+        } else {
+          setPride(vaultPrideStreaksFromDays(days));
+        }
+      } catch {
+        /* profile still works without Mnems */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const pulseYears = useMemo(() => vaultsPulseYearOptions(ownedList), [ownedList]);
   const [pulseYear, setPulseYear] = useState(() => pulseYears[0] ?? new Date().getFullYear());
@@ -274,22 +308,35 @@ export function ProjectList({
     if (!pulseYears.includes(pulseYear)) setPulseYear(pulseYears[0] ?? pulseYear);
   }, [pulseYears, pulseYear]);
 
-  const pulse = useMemo(
-    () => buildVaultsPulseFromProjects(ownedList, new Date(), pulseYear),
-    [ownedList, pulseYear],
-  );
+  const pulse = useMemo(() => {
+    if (burnDays.length > 0) {
+      return buildVaultsPulseFromBurnDays(burnDays, new Date(), pulseYear);
+    }
+    return buildVaultsPulseFromProjects(ownedList, new Date(), pulseYear);
+  }, [burnDays, ownedList, pulseYear]);
 
   const copyShareLink = useCallback(async () => {
     if (typeof window === "undefined") return;
     const url = handle
       ? vaultverseProfileHref(handle)
       : `${window.location.origin}/projects`;
+    const meuLabel = mnemUsed == null ? "-" : mnemUsed.toLocaleString("en-US");
+    const prideLine = [
+      handle ? `@${handle}` : displayName,
+      `${meuLabel} Mnems`,
+      `${vaultCount} vault${vaultCount === 1 ? "" : "s"}`,
+      `best streak ${pride.longestStreakDays}d`,
+      pride.currentStreakDays > 0 ? `on a run ${pride.currentStreakDays}d` : null,
+      url,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(prideLine);
       } else {
         const ta = document.createElement("textarea");
-        ta.value = url;
+        ta.value = prideLine;
         ta.setAttribute("readonly", "");
         ta.style.position = "absolute";
         ta.style.left = "-9999px";
@@ -303,11 +350,13 @@ export function ProjectList({
     } catch {
       setShareCopied(false);
     }
-  }, [handle]);
+  }, [displayName, handle, mnemUsed, pride.currentStreakDays, pride.longestStreakDays, vaultCount]);
 
   const onPulseCellEnter = useCallback((cell: VaultsPulseCell) => {
-    setPulseHover(formatVaultsPulseHover(cell));
-  }, []);
+    setPulseHover(
+      burnDays.length > 0 ? formatMnemPulseHover(cell) : formatVaultsPulseHover(cell),
+    );
+  }, [burnDays.length]);
 
   const onPulseCellLeave = useCallback(() => {
     setPulseHover(null);
@@ -442,18 +491,25 @@ export function ProjectList({
           )}
         </span>
         <div className="esi-vaults-hero__id">
-          <ul className="esi-vaults-hero__stats esi-vaults-hero__stats--trio" aria-label="Vault stats">
-            <li>
-              <strong>{vaultCount}</strong>
+          <ul className="esi-vaults-hero__stats esi-vaults-hero__stats--pride" aria-label="Studio pride stats">
+            <li title="Memory Engine Units burned while you work">
+              <span>Mnems</span>
+              <strong>{mnemUsed == null ? "-" : mnemUsed.toLocaleString("en-US")}</strong>
+            </li>
+            <li title="Vaults you keep in memory">
               <span>Vaults</span>
+              <strong>{vaultCount}</strong>
             </li>
-            <li>
-              <strong>{sealMoments}</strong>
-              <span>Seals</span>
+            <li title="Longest run of days with Seal / pulse activity">
+              <span>Best streak</span>
+              <strong>{pride.longestStreakDays}d</strong>
             </li>
-            <li>
-              <strong>{traceTotal}</strong>
-              <span>Trace</span>
+            <li
+              className={pride.currentStreakDays <= 0 ? "is-quiet" : undefined}
+              title="Consecutive active days ending today or yesterday"
+            >
+              <span>On a run</span>
+              <strong>{pride.currentStreakDays}d</strong>
             </li>
           </ul>
           {handle ? <p className="esi-vaults-hero__handle">@{handle}</p> : null}
@@ -468,6 +524,7 @@ export function ProjectList({
           className="esi-vaults-hero__btn"
           onClick={() => void copyShareLink()}
           aria-live="polite"
+          title="Copy your Mnems, vaults, and streak line"
         >
           {shareCopied ? "Copied" : "Share"}
         </button>
@@ -554,7 +611,7 @@ export function ProjectList({
           <div className="esi-vaurs-pulse" aria-label={`Pulse ${pulse.year}`}>
             <div className="esi-vaurs-pulse__head">
               <p className="esi-vaurs-pulse__count">
-                <strong>{pulse.contributions}</strong> Seal days in {pulse.year}
+                <strong>{pulse.contributions}</strong> Mnem days in {pulse.year}
               </p>
               <nav className="esi-vaurs-pulse__years" aria-label="Pulse year">
                 {pulseYears.map((y) => (
@@ -578,7 +635,7 @@ export function ProjectList({
             <div
               className="esi-vaurs-pulse__grid"
               role="img"
-              aria-label="Seal activity calendar"
+              aria-label="Mnem burn calendar"
               onMouseLeave={onPulseCellLeave}
             >
               {pulse.cells.map((week, wi) => (
