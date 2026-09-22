@@ -230,6 +230,14 @@ export async function linkVaultToEsiProject(
   const existing = await getVaultLinkByVaultId(vaultId);
   if (existing) {
     if (existing.owner_id !== user.id) {
+      // Invited teammate: keep the owner's link (GitHub/Adobe style). Never steal ownership.
+      const { getProjectRole } = await import("@/lib/db/project-access");
+      const { canReadProject } = await import("@/lib/projects/vault-membership");
+      const memberRole = await getProjectRole(existing.esi_project_id, user.id);
+      if (canReadProject(memberRole)) {
+        return existing;
+      }
+
       const fromId = input.adoptFromUserId?.trim() || "";
       const deviceId = input.deviceId?.trim() || "";
       const canAdoptPresented = Boolean(fromId && existing.owner_id === fromId);
@@ -245,6 +253,7 @@ export async function linkVaultToEsiProject(
       existing.owner_id = user.id;
     }
     // Fill empty/Untitled only - do not stomp BAN with LAND.3dm stem on OooConnect.
+    // Owner reconnect only; collaborators must not rename the shared vault.
     await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title, {
       force: false,
     }).catch(() => {});
