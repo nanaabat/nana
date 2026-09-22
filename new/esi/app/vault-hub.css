@@ -3333,6 +3333,105 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   font-size: 0.9rem;
 }
 
+/* Extension of ProductFolderRail — same Back / links / profile dock rhythm */
+.esi-vault-rail--folder {
+  padding: 0.45rem 0.45rem 0.55rem;
+}
+
+.esi-vault-rail__brand {
+  padding: 0.15rem 0.2rem 0.35rem;
+}
+
+.esi-vault-rail__nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.esi-vault-rail__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.5rem;
+  text-decoration: none;
+  color: var(--esi-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.esi-vault-rail__link:hover {
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
+}
+
+.esi-vault-rail__hint {
+  font-size: 0.7rem;
+  font-weight: 450;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-rail__divider {
+  height: 1px;
+  margin: 0.45rem 0.35rem;
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-vault-rail__group-label {
+  margin: 0.15rem 0 0.2rem;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-rail__filter {
+  display: block;
+  padding: 0.15rem 0.35rem 0.35rem;
+}
+
+.esi-vault-rail__filter input {
+  width: 100%;
+  border: 0;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--esi-text) 4%, transparent);
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.5rem;
+  outline: none;
+}
+
+.esi-vault-rail__filter input::placeholder {
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-rail__filter input:focus {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-vault-rail--folder .esi-vault-rail__list {
+  padding: 0 0.15rem;
+}
+
+.esi-vault-rail--folder .esi-vault-rail__item {
+  padding-left: 0.55rem;
+}
+
+.esi-vault-rail--folder .esi-vault-rail__foot {
+  padding-top: 0.35rem;
+  margin-top: auto;
+}
+
+.esi-vault-rail--folder .esi-workspace__rail-profile,
+.esi-vault-rail--folder .esi-rail-profile {
+  width: 100%;
+}
+
 .esi-vault-rail__action {
   display: flex;
   align-items: center;

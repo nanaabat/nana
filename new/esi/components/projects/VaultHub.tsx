@@ -614,7 +614,6 @@ export function VaultHub({
       <VaultDetailsRail
         currentVaultId={project.id}
         currentVaultTitle={project.title}
-        currentOwnerSlug={project.owner_slug}
         currentUserId={currentUserId}
         vaultHomeHref={vaultHomeHref}
         planLabel={plan}
