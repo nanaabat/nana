@@ -8,6 +8,15 @@ name: Neutralize legacy Vercel statuses
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # Legacy Vercel GitHub hooks still fire on branch pushes; PR-only neutralize left staging red.
+  push:
+    branches: [staging, main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to neutralize (defaults to workflow run SHA)
+        required: false
+        type: string
 
 permissions:
   statuses: write
@@ -27,7 +36,7 @@ jobs:
       - name: Overwrite legacy Vercel commit statuses
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.event.pull_request.head.sha || github.event.inputs.sha || github.sha }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
