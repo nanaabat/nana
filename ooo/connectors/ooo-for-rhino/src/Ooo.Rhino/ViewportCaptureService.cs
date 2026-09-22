@@ -233,15 +233,6 @@ public static class ViewportCaptureService
             return;
         }
 
-        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
-        if (string.IsNullOrWhiteSpace(esiProjectId))
-        {
-            OooLog.Debug("OOO: Esi viewport skipped - vault not linked.");
-            foreach (var rec in records)
-                SealChroniclePackage.ReportStillFailed("vault not linked", rec.RecordId);
-            return;
-        }
-
         var vaultId = session.ProjectId ?? "";
         var recs = records
             .Where(r => !string.IsNullOrWhiteSpace(r.RecordId))
@@ -257,8 +248,27 @@ public static class ViewportCaptureService
 
         var pngCopy = png;
         var piecesCopy = meshPieces;
+        var titleHint = EsiVaultLinkEnsure.ResolveLinkTitle(session, null);
         _ = Task.Run(async () =>
         {
+            // Tip CAD already LinkVaults; stills must too or new vaults never get Chronicle faces.
+            var esiProjectId = await EsiVaultLinkEnsure
+                .EnsureEsiProjectIdAsync(vaultId, titleHint, session)
+                .ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(esiProjectId))
+            {
+                OooLog.Debug(
+                    "OOO: Esi viewport skipped - vault not linked"
+                    + (string.IsNullOrWhiteSpace(EsiPlatformClient.LastLinkFailure)
+                        ? "."
+                        : $" ({EsiPlatformClient.LastLinkFailure})."));
+                foreach (var rec in recs)
+                    SealChroniclePackage.ReportStillFailed(
+                        EsiPlatformClient.LastLinkFailure ?? "vault not linked",
+                        rec.RecordId);
+                return;
+            }
+
             if (piecesCopy != null && piecesCopy.Count > 0)
             {
                 try
