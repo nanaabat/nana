@@ -5043,6 +5043,45 @@ html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
   color: var(--esi-text-muted);
 }
 
+/* Vaurs pride: Mnems · Vaults · Best streak · On a run */
+.esi-vaults-hero__stats--pride {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.15rem;
+  grid-template-columns: none;
+}
+
+.esi-vaults-hero__stats--pride li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  min-width: 3.1rem;
+}
+
+.esi-vaults-hero__stats--pride li.is-quiet strong {
+  color: var(--esi-text-muted);
+}
+
+.esi-vaults-hero__stats--pride strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.esi-vaults-hero__stats--pride span {
+  font-size: 0.7rem;
+  font-weight: 550;
+  color: var(--esi-text-muted);
+  letter-spacing: 0.01em;
+}
+
 /* Vaurs identity trio: Vaults · Seals · Trace */
 .esi-vaults-hero__stats--trio {
   list-style: none;
@@ -5611,9 +5650,10 @@ html.esi-vault-standalone .esi-workspace__vault-rail-tools {
 
 .esi-vaurs-pulse__months {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 0.15rem;
-  margin: 0 0 0.35rem 1.35rem;
+  margin: 0 0 0.35rem;
+  padding-inline: 0.15rem;
   font-size: 0.62rem;
   color: var(--esi-text-muted);
 }
@@ -7986,4 +8026,171 @@ button.esi-vaurs-pulse__cell:focus-visible {
   margin: 0.75rem 0 0;
   font-size: 0.8rem;
   color: var(--esi-text-muted);
+}
+
+.esi-dash__head--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.esi-dash__range {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.esi-dash__range-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--esi-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.esi-dash__range-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.esi-dash__chip {
+  appearance: none;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  margin: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--esi-text-muted);
+  background: var(--esi-surface);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.esi-dash__chip:hover {
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-text) 28%, var(--esi-border-subtle));
+}
+
+.esi-dash__chip.is-active {
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+}
+
+.esi-dash__banner {
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-accent) 12%, var(--esi-surface));
+  border: 1px solid color-mix(in srgb, var(--esi-accent) 22%, var(--esi-border-subtle));
+}
+
+.esi-dash__banner--muted {
+  color: var(--esi-text-muted);
+  background: color-mix(in srgb, var(--esi-text) 5%, var(--esi-surface));
+  border-color: var(--esi-border-subtle);
+}
+
+.esi-dash__chart-wrap {
+  margin-top: 0.85rem;
+}
+
+.esi-dash__chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 12rem;
+}
+
+.esi-dash__chart-grid {
+  stroke: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  stroke-width: 1;
+}
+
+.esi-dash__chart-axis {
+  fill: var(--esi-text-muted);
+  font-size: 11px;
+}
+
+.esi-dash__chart-fill--echo {
+  fill: color-mix(in srgb, var(--esi-accent) 28%, transparent);
+}
+
+.esi-dash__chart-fill--orwd {
+  fill: color-mix(in srgb, var(--esi-signature, #ff5722) 38%, transparent);
+}
+
+.esi-dash__chart-today {
+  stroke: color-mix(in srgb, var(--esi-text) 35%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.esi-dash__chart-legend {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.esi-dash__swatch {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.esi-dash__swatch--echo {
+  background: color-mix(in srgb, var(--esi-accent) 70%, var(--esi-text));
+}
+
+.esi-dash__swatch--orwd {
+  background: var(--esi-signature, #ff5722);
+}
+
+.esi-dash__chart-empty {
+  margin: 0.85rem 0 0;
+  padding: 1.1rem 0.85rem;
+  border-radius: 0.55rem;
+  border: 1px dashed var(--esi-border-subtle);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-dash__card-actions--end {
+  margin-top: 0.85rem;
+  justify-content: flex-start;
+}
+
+@media (max-width: 720px) {
+  .esi-dash__range {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .esi-dash__range-chips {
+    justify-content: flex-start;
+  }
 }
