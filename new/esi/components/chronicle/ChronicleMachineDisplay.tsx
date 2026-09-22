@@ -95,6 +95,11 @@ type ChronicleMachineDisplayProps = {
   stageMode?: boolean;
   /** Hide Moments/Seals toggle when parent chrome already owns it. */
   hideFocusToggle?: boolean;
+  /**
+   * Vault desk: compact top rectangle opens the CAD / still experience.
+   * Esc or Close returns to the Moments / Seals stage.
+   */
+  experienceToggle?: boolean;
   /** Open Seal → Moments drill (vault Chronicle Seals / Seal CAD). */
   onOpenSealMoments?: (frame: PublicChronicleFrame) => void;
   openSealMomentsLabel?: string;
@@ -241,6 +246,7 @@ export function ChronicleMachineDisplay({
   iconActions = false,
   stageMode = false,
   hideFocusToggle = false,
+  experienceToggle = false,
   onOpenSealMoments,
   openSealMomentsLabel = "Open moments for this Seal",
 }: ChronicleMachineDisplayProps) {
@@ -258,6 +264,7 @@ export function ChronicleMachineDisplay({
   const [compareB, setCompareB] = useState(0);
   const [assignSide, setAssignSide] = useState<"a" | "b">("b");
   const [colorDiff, setColorDiff] = useState(false);
+  const [experienceOpen, setExperienceOpen] = useState(false);
   const isFeed = variant === "feed";
   const [travelFlash, setTravelFlash] = useState(0);
 
@@ -296,7 +303,17 @@ export function ChronicleMachineDisplay({
     setLookingDiff(false);
     setColorDiff(false);
     setAssignSide("b");
+    setExperienceOpen(false);
   }, [projectId]);
+
+  useEffect(() => {
+    if (!experienceToggle || !experienceOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setExperienceOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [experienceToggle, experienceOpen]);
 
   useEffect(() => {
     if (sheetOptions.length === 0) {
@@ -347,7 +364,8 @@ export function ChronicleMachineDisplay({
   );
   const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
   const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
-  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}`;
+  const experienceActive = experienceToggle && experienceOpen;
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}${experienceToggle ? " esi-tm-machine--experience" : ""}${experienceActive ? " esi-tm-machine--experience-open" : ""}`;
 
   function setScrubIndex(next: number) {
     const clamped = Math.min(Math.max(0, next), Math.max(0, count - 1));
@@ -622,7 +640,42 @@ export function ChronicleMachineDisplay({
       <div className="esi-tm-machine__body">
         <div className="esi-tm-machine__stage">
           <div className="esi-tm-machine__depth" aria-hidden />
-          <div className="esi-tm-machine__viewport">
+          <div
+            className="esi-tm-machine__viewport"
+            role={experienceToggle && !experienceActive ? "button" : undefined}
+            tabIndex={experienceToggle && !experienceActive ? 0 : undefined}
+            aria-label={experienceToggle && !experienceActive ? "Open experience" : undefined}
+            onClick={
+              experienceToggle && !experienceActive && !lookingDiff
+                ? () => setExperienceOpen(true)
+                : undefined
+            }
+            onKeyDown={
+              experienceToggle && !experienceActive
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setExperienceOpen(true);
+                    }
+                  }
+                : undefined
+            }
+          >
+          {experienceToggle && !experienceActive ? (
+            <span className="esi-tm-machine__experience-hint">Open experience</span>
+          ) : null}
+          {experienceActive ? (
+            <button
+              type="button"
+              className="esi-tm-machine__experience-close"
+              onClick={(e) => {
+                e.stopPropagation();
+                setExperienceOpen(false);
+              }}
+            >
+              Close
+            </button>
+          ) : null}
           {!lookingDiff ? (
             <div className="esi-tm-machine__hud" aria-hidden>
               <span className="esi-tm-machine__hud-ver">{versionLabel}</span>

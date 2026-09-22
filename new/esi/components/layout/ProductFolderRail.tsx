@@ -39,8 +39,7 @@ function folderGroups(folder: ProductFolderId, extraDoodModels: boolean): Folder
               href: "/projects",
               label: "All vaults",
               hint: "Browse your vaults",
-              isActive: (p) =>
-                p === "/projects" || (p.startsWith("/projects/") && p !== "/projects/new"),
+              isActive: (p) => p === "/projects" || p === "/projects/",
             },
             {
               href: "/projects/new",
