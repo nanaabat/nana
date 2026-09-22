@@ -503,28 +503,16 @@ internal static class TipCadUploadService
 
             // Local dedupe lied or tip never landed - clear marks and upload.
             session.LastUploadedTipCadHash = null;
+            session.LastUploadedTipCadSha256 = null;
             session.LastUploadedTipCadRecordId = null;
             WriteLine("OOO: tip CAD re-upload - web has no tip yet (local dedupe cleared).");
         }
 
-        byte[] tipBytes;
-        try
-        {
-            tipBytes = File.ReadAllBytes(sheetPath);
-        }
-        catch (Exception ex)
-        {
-            WriteLine($"OOO: tip CAD read failed - {ex.Message}");
-            SealChroniclePackage.ReportTipFailed(ex.Message, record);
-            return;
-        }
-
-        if (tipBytes.Length == 0)
-        {
-            WriteLine("OOO: tip CAD skipped - read returned empty bytes.");
-            SealChroniclePackage.ReportTipFailed("empty bytes", record);
-            return;
-        }
+        var cachedSha = session.LastUploadedTipCadSha256?.Trim();
+        var hashOnlyCommit = sameFile
+            && !sameRecord
+            && !string.IsNullOrWhiteSpace(cachedSha)
+            && cachedSha!.Length == 64;
 
         try
         {
@@ -532,16 +520,26 @@ internal static class TipCadUploadService
             if (!string.IsNullOrWhiteSpace(record) && !string.IsNullOrWhiteSpace(vaultId))
                 record = IdRemapStore.ResolveRecord(vaultId, record);
 
-            var result = await EsiPlatformClient.UploadTipCadAsync(
-                    esiProjectId!,
-                    tipBytes,
-                    filename,
-                    record,
-                    msg)
-                .ConfigureAwait(false);
+            var result = hashOnlyCommit
+                ? await EsiPlatformClient.CommitTipCadByHashAsync(
+                        esiProjectId!,
+                        cachedSha!,
+                        info.Length,
+                        filename,
+                        record,
+                        msg)
+                    .ConfigureAwait(false)
+                : await EsiPlatformClient.UploadTipCadFromFileAsync(
+                        esiProjectId!,
+                        sheetPath,
+                        filename,
+                        record,
+                        msg)
+                    .ConfigureAwait(false);
 
             // Mark success only after Chronicle commit returns OK with state_id.
             session.LastUploadedTipCadHash = fingerprint;
+            session.LastUploadedTipCadSha256 = result.Sha256;
             session.LastUploadedTipCadRecordId = record;
 
             var host = EsiPlatformClient.AppUrl?.Trim() ?? "";
@@ -549,6 +547,7 @@ internal static class TipCadUploadService
                 $"OOO: tip CAD mirrored for Chronicle Download ({result.Filename}) "
                 + $"state={result.StateId} project={result.ProjectId}"
                 + (string.IsNullOrWhiteSpace(host) ? "" : $" host={host}")
+                + (hashOnlyCommit ? " (hash-only)" : "")
                 + (result.Reused ? " (reused)" : "")
                 + ".");
             SealChroniclePackage.ReportTipOk(record);
@@ -570,6 +569,7 @@ internal static class TipCadUploadService
             try
             {
                 session.LastUploadedTipCadHash = null;
+                session.LastUploadedTipCadSha256 = null;
                 session.LastUploadedTipCadRecordId = null;
             }
             catch
