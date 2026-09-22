@@ -1,8 +1,15 @@
-import { readChronicleObject, writeChronicleBytes, writeChroniclePng } from "@/lib/db/chronicle-storage";
+import { readChronicleObject, writeChroniclePng } from "@/lib/db/chronicle-storage";
 import { createHash } from "node:crypto";
 import { ingestOooHistoryRows } from "@/lib/db/ooo-chronicle";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSignedUrlForStoragePath } from "@/lib/db/states";
+import {
+  displayMeshApiUrl,
+  normalizeDisplayMeshRef,
+  storedMeshRefsFromPayload,
+  type DisplayMeshRef,
+} from "@/lib/chronicle/display-mesh-cas";
+import { commitDisplayMeshRefs } from "@/lib/db/display-mesh-store";
 
 const STORAGE_BUCKET = "state-files";
 
@@ -59,6 +66,32 @@ export function viewportMeshApiUrl(projectId: string, clientEventId: string): st
   return `${viewportPreviewApiUrl(projectId, clientEventId)}&part=mesh`;
 }
 
+export type ChronicleModelRef = { url: string; matrix: number[] };
+
+/** Hash URLs when the event stored mesh refs; otherwise the older per-step OOOM file. */
+export function modelPresentationFromPayload(
+  projectId: string,
+  payload: Record<string, unknown>,
+  clientEventId: string | null,
+): { modelUrl: string | null; modelRefs: ChronicleModelRef[] | null } {
+  const refs = storedMeshRefsFromPayload(payload.mesh_refs);
+  if (refs.length > 0) {
+    return {
+      modelUrl: null,
+      modelRefs: refs.map((ref) => ({
+        url: displayMeshApiUrl(projectId, ref.hash),
+        matrix: ref.matrix,
+      })),
+    };
+  }
+  const meshPath =
+    typeof payload.mesh_storage_path === "string" ? payload.mesh_storage_path.trim() : "";
+  return {
+    modelUrl: meshPath && clientEventId ? viewportMeshApiUrl(projectId, clientEventId) : null,
+    modelRefs: null,
+  };
+}
+
 /** Attach a Rhino viewport PNG to an OOO History row (creates event stub if ingest is still in flight). */
 export async function attachOooViewportCapture(input: {
   projectId: string;
@@ -69,6 +102,8 @@ export async function attachOooViewportCapture(input: {
   role?: "witness" | "studio" | null;
   /** OOOM display mesh. Optional. The still still uploads if this is absent. */
   meshBytes?: Uint8Array | null;
+  /** Content-addressed pieces. Bytes are omitted when the blob is already stored. */
+  meshRefs?: DisplayMeshRef[] | null;
 }): Promise<{ storagePath: string; previewUrl: string | null }> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -88,16 +123,22 @@ export async function attachOooViewportCapture(input: {
     .eq("client_event_id", input.clientEventId)
     .maybeSingle();
 
-  let meshStoragePath: string | null = null;
-  if (input.meshBytes && input.meshBytes.length >= 16 && input.meshBytes.length <= 2_000_000) {
-    const meshPath = oooViewportMeshStoragePath(input.projectId, input.clientEventId);
-    meshStoragePath = await writeChronicleBytes(meshPath, input.meshBytes, "application/octet-stream");
+  const incoming: DisplayMeshRef[] = [...(input.meshRefs ?? [])];
+  if (input.meshBytes) {
+    const legacy = normalizeDisplayMeshRef(null, null, input.meshBytes);
+    if (legacy) incoming.push(legacy);
+  }
+  let storedRefs: { hash: string; matrix: number[] }[] = [];
+  if (incoming.length > 0) {
+    try {
+      storedRefs = await commitDisplayMeshRefs(input.projectId, incoming);
+    } catch (err) {
+      console.warn("display mesh content-address failed", err);
+    }
   }
 
   const prior = (existing?.payload as Record<string, unknown> | null) ?? {};
-  const meshFields = meshStoragePath
-    ? { mesh_storage_path: meshStoragePath }
-    : {};
+  const meshFields = storedRefs.length > 0 ? { mesh_refs: storedRefs } : {};
   const mergedPayload = studio
     ? {
         ...prior,

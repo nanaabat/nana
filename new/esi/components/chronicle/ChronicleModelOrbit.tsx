@@ -3,56 +3,86 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { parseOooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+
+export type ChronicleModelRef = {
+  url: string;
+  matrix?: number[] | null;
+};
 
 type Props = {
-  modelUrl: string;
+  modelUrl?: string | null;
+  modelRefs?: ChronicleModelRef[] | null;
   stillSrc?: string | null;
   alt: string;
 };
 
+const meshCache = new Map<string, OooDisplayMesh>();
+
+function rememberMesh(url: string, mesh: OooDisplayMesh) {
+  if (meshCache.size > 80) {
+    const oldest = meshCache.keys().next().value;
+    if (oldest) meshCache.delete(oldest);
+  }
+  meshCache.set(url, mesh);
+}
+
+async function loadMesh(url: string): Promise<OooDisplayMesh | null> {
+  const hit = meshCache.get(url);
+  if (hit) return hit;
+  const res = await fetch(url, { credentials: "include", cache: "force-cache" });
+  if (!res.ok) return null;
+  const parsed = parseOooDisplayMesh(new Uint8Array(await res.arrayBuffer()));
+  if (!parsed) return null;
+  rememberMesh(url, parsed);
+  return parsed;
+}
+
 /**
- * Orbit the Seal/moment display mesh. The still is only the stand-in while the mesh loads.
+ * Orbit the Seal/moment display mesh. Pieces are content-addressed, so a shape
+ * already on screen is drawn from memory. Dragging stays on the GPU.
  */
-export function ChronicleModelOrbit({ modelUrl, stillSrc, alt }: Props) {
+export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const sources: ChronicleModelRef[] = modelRefs?.length
+    ? modelRefs
+    : modelUrl
+      ? [{ url: modelUrl }]
+      : [];
+  const sourceKey = sources.map((ref) => `${ref.url}:${(ref.matrix ?? []).join(",")}`).join("|");
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || sources.length === 0) return;
+    setReady(false);
+    setFailed(false);
     let dead = false;
     let renderer: THREE.WebGLRenderer | null = null;
     let controls: OrbitControls | null = null;
     let observer: ResizeObserver | null = null;
     let frame = 0;
+    const geos: THREE.BufferGeometry[] = [];
+    const materials: THREE.Material[] = [];
 
     const stop = () => {
       dead = true;
       cancelAnimationFrame(frame);
       observer?.disconnect();
       controls?.dispose();
+      for (const geo of geos) geo.dispose();
+      for (const material of materials) material.dispose();
+      renderer?.domElement.remove();
       renderer?.dispose();
       renderer = null;
     };
 
     void (async () => {
       try {
-        const res = await fetch(modelUrl, { credentials: "include", cache: "force-cache" });
-        if (!res.ok) throw new Error("mesh missing");
-        const parsed = parseOooDisplayMesh(new Uint8Array(await res.arrayBuffer()));
-        if (!parsed || dead) throw new Error("mesh unreadable");
-
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.BufferAttribute(parsed.positions, 3));
-        geo.setIndex(new THREE.BufferAttribute(parsed.indices, 1));
-        geo.computeVertexNormals();
-        geo.computeBoundingBox();
-        const box = geo.boundingBox ?? new THREE.Box3();
-        const center = box.getCenter(new THREE.Vector3());
-        const span = box.getSize(new THREE.Vector3()).length() || 1;
-        geo.translate(-center.x, -center.y, -center.z);
+        const loaded = await Promise.all(sources.map((ref) => loadMesh(ref.url)));
+        if (dead) return;
+        if (loaded.some((mesh) => !mesh)) throw new Error("mesh missing");
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color("#c5c8cc");
@@ -61,7 +91,31 @@ export function ChronicleModelOrbit({ modelUrl, stillSrc, alt }: Props) {
           roughness: 0.62,
           metalness: 0.04,
         });
-        scene.add(new THREE.Mesh(geo, material));
+        materials.push(material);
+        const group = new THREE.Group();
+
+        loaded.forEach((mesh, index) => {
+          if (!mesh) return;
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.BufferAttribute(mesh.positions.slice(), 3));
+          geo.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
+          geo.computeVertexNormals();
+          geos.push(geo);
+          const solid = new THREE.Mesh(geo, material);
+          const matrix = sources[index]?.matrix;
+          if (matrix && matrix.length === 16) {
+            solid.matrix.fromArray(matrix);
+            solid.matrixAutoUpdate = false;
+          }
+          group.add(solid);
+        });
+
+        scene.add(group);
+        const box = new THREE.Box3().setFromObject(group);
+        const center = box.getCenter(new THREE.Vector3());
+        const span = box.getSize(new THREE.Vector3()).length() || 1;
+        group.position.sub(center);
+
         scene.add(new THREE.AmbientLight("#ffffff", 0.72));
         const key = new THREE.DirectionalLight("#ffffff", 1.15);
         key.position.set(span, span * 1.4, span * 0.8);
@@ -105,7 +159,9 @@ export function ChronicleModelOrbit({ modelUrl, stillSrc, alt }: Props) {
     })();
 
     return stop;
-  }, [modelUrl]);
+    // sources is rebuilt each render; sourceKey is the stable identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceKey]);
 
   if (failed && stillSrc) {
     return (
