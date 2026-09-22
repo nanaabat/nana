@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RailBackLink } from "@/components/layout/RailBackLink";
 import { RailProfileDock } from "@/components/layout/RailProfileDock";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
@@ -11,7 +11,7 @@ export type FolderNavItem = {
   /** Short hover hint for what this option opens. */
   hint?: string;
   /** Return true when this item should show active. Defaults to href prefix match. */
-  isActive?: (pathname: string) => boolean;
+  isActive?: (pathname: string, search?: string) => boolean;
 };
 
 export type FolderNavGroup = {
@@ -32,8 +32,8 @@ type FolderRailProps = {
   isAdmin?: boolean;
 };
 
-function itemActive(pathname: string, item: FolderNavItem): boolean {
-  if (item.isActive) return item.isActive(pathname);
+function itemActive(pathname: string, search: string, item: FolderNavItem): boolean {
+  if (item.isActive) return item.isActive(pathname, search);
   if (item.href === "/admin") {
     return pathname === "/admin" || pathname === "/admin/";
   }
@@ -57,6 +57,8 @@ export function FolderRail({
   isAdmin = false,
 }: FolderRailProps) {
   const pathname = usePathname() ?? "/";
+  const search = useSearchParams()?.toString() ?? "";
+  const router = useRouter();
 
   return (
     <aside className="esi-workspace__rail esi-workspace__rail--folder" aria-label={ariaLabel}>
@@ -72,7 +74,7 @@ export function FolderRail({
               <p className="esi-workspace__rail-group-label">{group.label}</p>
             ) : null}
             {group.items.map((item) => {
-              const active = itemActive(pathname, item);
+              const active = itemActive(pathname, search, item);
               return (
                 <a
                   key={`${item.href}:${item.label}`}
@@ -80,7 +82,15 @@ export function FolderRail({
                   className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
                   aria-current={active ? "page" : undefined}
                   title={item.hint ?? item.label}
-                  onClick={(e) => onHardNavClick(item.href, e)}
+                  onClick={(e) => {
+                    const itemPath = item.href.split(/[?#]/)[0] || item.href;
+                    if (itemPath === pathname && item.href.includes("?")) {
+                      e.preventDefault();
+                      router.replace(item.href, { scroll: false });
+                      return;
+                    }
+                    onHardNavClick(item.href, e);
+                  }}
                 >
                   <span>{item.label}</span>
                   {item.hint ? (

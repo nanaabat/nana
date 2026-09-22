@@ -9,6 +9,8 @@ type Props = {
   loading?: boolean;
   activeStateId?: string | null;
   onSelect: (index: number) => void;
+  emptyTitle?: string;
+  emptyCopy?: string;
 };
 
 /** Browse all Dood-synced viewport stills in Chronicle. */
@@ -17,6 +19,8 @@ export function VaultChronicleStillsGrid({
   loading,
   activeStateId,
   onSelect,
+  emptyTitle = "No stills yet",
+  emptyCopy = "Pause after a command (or Seal) in Dood so the witness still can sync, then Refresh.",
 }: Props) {
   if (loading && frames.length === 0) {
     return <p className="esi-vault-chronicle__hint">Loading stills…</p>;
@@ -25,10 +29,8 @@ export function VaultChronicleStillsGrid({
   if (frames.length === 0) {
     return (
       <div className="esi-vault-chronicle__empty">
-        <p className="esi-vault-desk__empty-title">No stills yet</p>
-        <p className="esi-vault-desk__hint">
-          Pause after a command (or Seal) in Dood so the witness still can sync, then Refresh.
-        </p>
+        <p className="esi-vault-desk__empty-title">{emptyTitle}</p>
+        <p className="esi-vault-desk__hint">{emptyCopy}</p>
       </div>
     );
   }

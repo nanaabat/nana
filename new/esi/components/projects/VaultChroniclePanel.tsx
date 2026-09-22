@@ -93,6 +93,8 @@ export function VaultChroniclePanel({
   const [sealLabel, setSealLabel] = useState<string | null>(null);
   const [visitedModes, setVisitedModes] = useState<Partial<Record<ChronicleViewMode, boolean>>>({
     sheets: true,
+    moments: true,
+    seals: true,
   });
   const prevCountRef = useRef(0);
   const depthRequestRef = useRef(0);
@@ -493,7 +495,7 @@ export function VaultChroniclePanel({
   };
 
   return (
-    <div className="esi-vault-chronicle esi-vault-stage">
+    <div className="esi-vault-chronicle esi-vault-stage esi-vault-editor">
       <div className="esi-vault-chronicle__nav">
         {/* Hub owns Moments/Seals segment; keep a quiet sheet crumb here only. */}
         <nav className="esi-vault-chronicle__crumbs" aria-label="Chronicle depth">
@@ -589,6 +591,7 @@ export function VaultChroniclePanel({
             inert={viewMode !== "seals" || undefined}
             data-view="seals"
           >
+            <div className="esi-vault-editor__experience">
             <ChronicleMachineDisplay
               {...machineProps}
               frames={depthByMode.seals ?? []}
@@ -602,6 +605,20 @@ export function VaultChroniclePanel({
               onOpenSealMoments={openSealFromFrame}
               openSealMomentsLabel="Moments"
             />
+            </div>
+            <div className="esi-vault-editor__stills">
+              <VaultChronicleStillsGrid
+                frames={depthByMode.seals ?? []}
+                loading={
+                  (loading || (viewMode === "seals" && depthLoading)) &&
+                  !(depthByMode.seals?.length)
+                }
+                activeStateId={(depthByMode.seals ?? [])[index]?.stateId}
+                onSelect={onIndexChange}
+                emptyTitle="No Seals"
+                emptyCopy="Seal in Dood, then Refresh. Click a Seal to select it. The rectangle above opens the CAD experience."
+              />
+            </div>
           </div>
         ) : null}
 
@@ -612,6 +629,7 @@ export function VaultChroniclePanel({
             inert={viewMode !== "moments" || undefined}
             data-view="moments"
           >
+            <div className="esi-vault-editor__experience">
             <ChronicleMachineDisplay
               {...machineProps}
               frames={depthByMode.moments ?? []}
@@ -625,6 +643,20 @@ export function VaultChroniclePanel({
                 allFrames.length === 0
               }
             />
+            </div>
+            <div className="esi-vault-editor__stills">
+              <VaultChronicleStillsGrid
+                frames={depthByMode.moments ?? []}
+                loading={
+                  (loading || (viewMode === "moments" && depthLoading)) &&
+                  !(depthByMode.moments?.length)
+                }
+                activeStateId={(depthByMode.moments ?? [])[index]?.stateId}
+                onSelect={onIndexChange}
+                emptyTitle="No moments"
+                emptyCopy="Model in Dood, pause, then Refresh. Click a moment still to select it. The rectangle above opens the CAD experience."
+              />
+            </div>
           </div>
         ) : null}
 
