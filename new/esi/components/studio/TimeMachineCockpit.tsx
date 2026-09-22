@@ -476,9 +476,12 @@ export function TimeMachineCockpit({
 
   return (
     <section className="esi-tm-cockpit" aria-labelledby="tm-cockpit-heading">
-      <header className="esi-tm-cockpit__header">
+      <header className="esi-tm-cockpit__header esi-tm-cockpit__header--chrono">
         <div>
-          <p className="esi-studio__eyebrow">{TIME_MACHINE_BRAND.eyebrow}</p>
+          <p className="esi-studio__eyebrow esi-tm-cockpit__eyebrow">
+            <span className="esi-tm-cockpit__live" aria-hidden />
+            {TIME_MACHINE_BRAND.eyebrow}
+          </p>
           <h2 id="tm-cockpit-heading" className="esi-tm-cockpit__title">
             {TIME_MACHINE_BRAND.title}
           </h2>

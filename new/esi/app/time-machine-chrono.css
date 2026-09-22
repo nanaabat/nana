@@ -1,0 +1,435 @@
+/* Chronograph Time Machine — instrument cockpit (light + dark via tokens) */
+
+.esi-tm-cockpit__header--chrono {
+  position: relative;
+  padding-bottom: 0.35rem;
+}
+
+.esi-tm-cockpit__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.esi-tm-cockpit__live {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--esi-text);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 45%, transparent);
+  animation: esi-tm-live-pulse 2.2s ease-out infinite;
+}
+
+.esi-tm-cockpit__header--chrono .esi-tm-cockpit__title {
+  font-size: clamp(2rem, 5.5vw, 3.4rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  background: linear-gradient(
+    105deg,
+    var(--esi-text) 0%,
+    var(--esi-text) 42%,
+    color-mix(in srgb, var(--esi-text) 55%, transparent) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.esi-tm-machine--chrono {
+  --esi-tm-ink-r: 29;
+  --esi-tm-ink-g: 29;
+  --esi-tm-ink-b: 31;
+  --esi-tm-hub-fill: var(--esi-text);
+  isolation: isolate;
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 18%, var(--esi-border));
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      color-mix(in srgb, var(--esi-text) 7%, transparent),
+      transparent 55%
+    ),
+    var(--esi-surface, var(--esi-bg));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--esi-text) 4%, transparent),
+    0 24px 60px color-mix(in srgb, var(--esi-text) 8%, transparent);
+  overflow: hidden;
+}
+
+html[data-esi-theme="dark"] .esi-tm-machine--chrono {
+  --esi-tm-ink-r: 245;
+  --esi-tm-ink-g: 245;
+  --esi-tm-ink-b: 247;
+}
+
+.esi-tm-machine__atmosphere {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      color-mix(in srgb, var(--esi-text) 2.5%, transparent) 3px
+    );
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+}
+
+html[data-esi-theme="dark"] .esi-tm-machine__atmosphere {
+  mix-blend-mode: soft-light;
+  opacity: 0.22;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__bezel {
+  z-index: 5;
+  padding: 0.95rem 1.25rem;
+  background: color-mix(in srgb, var(--esi-bg) 55%, var(--esi-surface, var(--esi-bg)));
+  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 12%, var(--esi-border));
+  backdrop-filter: blur(8px);
+}
+
+.esi-tm-machine__bezel-pulse {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--esi-text);
+  animation: esi-tm-live-pulse 2.2s ease-out infinite;
+}
+
+.esi-tm-machine__bezel-stamp {
+  margin-right: 0.55rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 28%, transparent);
+  border-radius: 0.25rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.18em;
+  color: var(--esi-text);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__bezel-now {
+  animation: esi-tm-now-blink 1.6s steps(2, end) infinite;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__body {
+  position: relative;
+  z-index: 1;
+  padding: 1.6rem 1.25rem 1.15rem;
+  min-height: 18rem;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__ring {
+  inset: -0.5rem 0 auto;
+  height: min(34rem, 70vw);
+  max-height: none;
+  opacity: 0.9;
+}
+
+.esi-tm-machine__needle {
+  transition: transform 0.55s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.esi-tm-machine__ring-progress {
+  transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__ring-spin {
+  animation: esi-tm-ring-spin 48s linear infinite;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__viewport {
+  max-width: 56rem;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__screen {
+  aspect-ratio: 16 / 9;
+  min-height: 16rem;
+  max-height: min(58vh, 32rem);
+  border-radius: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 22%, var(--esi-border));
+  background:
+    radial-gradient(
+      80% 60% at 50% 40%,
+      color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg)),
+      var(--esi-bg)
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 6%, transparent),
+    inset 0 0 48px color-mix(in srgb, var(--esi-text) 5%, transparent);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    color-mix(in srgb, var(--esi-text) 4%, transparent) 4px
+  );
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+}
+
+html[data-esi-theme="dark"] .esi-tm-machine--chrono .esi-tm-machine__screen::after {
+  mix-blend-mode: soft-light;
+  opacity: 0.28;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__corner {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-width: 2px;
+  z-index: 4;
+  filter: drop-shadow(0 0 0.4px var(--esi-text));
+}
+
+.esi-tm-machine__hud {
+  position: absolute;
+  top: 0.85rem;
+  left: 1rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  pointer-events: none;
+  font-family: var(--esi-font-mono);
+  text-transform: uppercase;
+}
+
+.esi-tm-machine__hud-ver {
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--esi-text);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--esi-bg) 70%, transparent);
+  animation: esi-tm-hud-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.esi-tm-machine__hud-frac {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-machine__travel-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--esi-text) 12%, transparent);
+  animation: esi-tm-travel-flash 0.55s ease-out both;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__screen-meta {
+  margin-top: 0.85rem;
+  padding: 0.35rem 0.25rem;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__moment-title {
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.esi-tm-machine__reel {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr) 1.1rem;
+  align-items: stretch;
+  border-top: 1px solid color-mix(in srgb, var(--esi-text) 12%, var(--esi-border));
+  background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
+}
+
+.esi-tm-machine__sprocket {
+  background:
+    radial-gradient(circle at 50% 0.55rem, var(--esi-bg) 0.18rem, transparent 0.2rem) 0 0 / 100% 1.1rem,
+    radial-gradient(circle at 50% 0.55rem, color-mix(in srgb, var(--esi-text) 35%, transparent) 0.22rem, transparent 0.24rem) 0 0 / 100% 1.1rem,
+    color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
+  border-inline: 1px solid color-mix(in srgb, var(--esi-text) 14%, transparent);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__filmstrip {
+  padding: 0.95rem 0.65rem;
+  gap: 0.55rem;
+  border-top: 0;
+  scroll-snap-type: x mandatory;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__frame {
+  scroll-snap-align: center;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 14%, var(--esi-border));
+  background: var(--esi-bg);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__frame.is-active {
+  transform: translateY(-3px) scale(1.04);
+  border-color: var(--esi-text);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--esi-text) 14%, transparent);
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__frame.is-seal .esi-tm-machine__frame-ver {
+  color: var(--esi-text);
+  font-weight: 700;
+}
+
+.esi-tm-scrub--chrono {
+  padding: 0.15rem 0 0.25rem;
+}
+
+.esi-tm-scrub--chrono .esi-tm-scrub__labels {
+  letter-spacing: 0.2em;
+  font-size: 0.58rem;
+}
+
+.esi-tm-scrub--chrono .esi-tm-scrub__now {
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+.esi-tm-scrub--chrono .esi-tm-scrub__track {
+  height: 3.1rem;
+}
+
+.esi-tm-scrub__ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.esi-tm-scrub__tick {
+  position: absolute;
+  top: 42%;
+  width: 1px;
+  height: 0.45rem;
+  background: color-mix(in srgb, var(--esi-text) 22%, transparent);
+  transform: translateX(-50%);
+}
+
+.esi-tm-scrub--chrono .esi-tm-scrub__rail {
+  height: 3px;
+  background: color-mix(in srgb, var(--esi-text) 14%, var(--esi-border));
+}
+
+.esi-tm-scrub--chrono .esi-tm-scrub__fill {
+  height: 3px;
+  background: var(--esi-text);
+  transition: width 0.2s ease;
+}
+
+.esi-tm-scrub--chrono .esi-tm-scrub__thumb {
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid var(--esi-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-text) 35%, transparent);
+  transition: left 0.2s ease;
+}
+
+.esi-tm-scrub--chrono.is-playing .esi-tm-scrub__play {
+  animation: esi-tm-play-spin 1.1s linear infinite;
+}
+
+.esi-tm-scrub--chrono .esi-tm-scrub__play {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-width: 1.5px;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__controls {
+  position: relative;
+  z-index: 2;
+  padding: 0.35rem 1.15rem 1rem;
+}
+
+.esi-tm-machine--chrono .esi-tm-machine__readout {
+  position: relative;
+  z-index: 2;
+  background: color-mix(in srgb, var(--esi-bg) 70%, var(--esi-surface, transparent));
+  border-top: 1px solid color-mix(in srgb, var(--esi-text) 12%, var(--esi-border));
+}
+
+@keyframes esi-tm-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 40%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 0.55rem color-mix(in srgb, var(--esi-text) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--esi-text) 0%, transparent);
+  }
+}
+
+@keyframes esi-tm-now-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes esi-tm-hud-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes esi-tm-travel-flash {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes esi-tm-play-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-tm-cockpit__live,
+  .esi-tm-machine__bezel-pulse,
+  .esi-tm-machine--chrono .esi-tm-machine__bezel-now,
+  .esi-tm-machine--chrono .esi-tm-machine__ring-spin,
+  .esi-tm-scrub--chrono.is-playing .esi-tm-scrub__play,
+  .esi-tm-machine__travel-flash,
+  .esi-tm-machine__hud-ver {
+    animation: none !important;
+  }
+
+  .esi-tm-machine__needle,
+  .esi-tm-machine__ring-progress,
+  .esi-tm-scrub--chrono .esi-tm-scrub__fill,
+  .esi-tm-scrub--chrono .esi-tm-scrub__thumb {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .esi-tm-machine--chrono .esi-tm-machine__ring {
+    opacity: 0.45;
+    height: min(22rem, 90vw);
+  }
+
+  .esi-tm-machine__hud-ver {
+    font-size: 1.35rem;
+  }
+
+  .esi-tm-machine__reel {
+    grid-template-columns: 0.65rem minmax(0, 1fr) 0.65rem;
+  }
+}
