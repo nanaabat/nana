@@ -91,6 +91,10 @@ type ChronicleMachineDisplayProps = {
   hideEmptyOpenVault?: boolean;
   /** Compact icon toolbar instead of text CTAs (vault Chronicle tab). */
   iconActions?: boolean;
+  /** Immersive vault details stage (quiet chrome, full bleed). */
+  stageMode?: boolean;
+  /** Hide Moments/Seals toggle when parent chrome already owns it. */
+  hideFocusToggle?: boolean;
   /** Open Seal → Moments drill (vault Chronicle Seals / Seal CAD). */
   onOpenSealMoments?: (frame: PublicChronicleFrame) => void;
   openSealMomentsLabel?: string;
@@ -235,6 +239,8 @@ export function ChronicleMachineDisplay({
   sealsEmptyCopy = null,
   hideEmptyOpenVault = false,
   iconActions = false,
+  stageMode = false,
+  hideFocusToggle = false,
   onOpenSealMoments,
   openSealMomentsLabel = "Open moments for this Seal",
 }: ChronicleMachineDisplayProps) {
@@ -334,7 +340,8 @@ export function ChronicleMachineDisplay({
       (chronicleChangesHasMesh(leftFrame) || chronicleChangesHasMesh(rightFrame)),
   );
   const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
-  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}`;
+  const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}`;
 
   function setScrubIndex(next: number) {
     const clamped = Math.min(Math.max(0, next), Math.max(0, count - 1));
@@ -393,7 +400,9 @@ export function ChronicleMachineDisplay({
   if (loading) {
     return (
       <div className={machineClass} aria-busy="true">
-        <p className="esi-tm-machine__loading">Loading OOO History…</p>
+        <p className="esi-tm-machine__loading">
+          {stageMode ? "Loading Chronicle…" : "Loading OOO History…"}
+        </p>
       </div>
     );
   }
@@ -406,24 +415,30 @@ export function ChronicleMachineDisplay({
             <span className="esi-tm-machine__bezel-label">Vault</span>
             <span className="esi-tm-machine__bezel-vault">{title}</span>
           </div>
-          <button
-            type="button"
-            className="esi-tm-machine__focus-toggle"
-            aria-pressed={focusMode === "seals"}
-            onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
-            title={
-              focusMode === "moments"
-                ? "Showing moments. Click for seals."
-                : "Showing seals. Click for moments."
-            }
-          >
-            <span className="esi-tm-machine__focus-toggle-mode">
+          {!hideFocusToggle ? (
+            <button
+              type="button"
+              className="esi-tm-machine__focus-toggle"
+              aria-pressed={focusMode === "seals"}
+              onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
+              title={
+                focusMode === "moments"
+                  ? "Showing moments. Click for seals."
+                  : "Showing seals. Click for moments."
+              }
+            >
+              <span className="esi-tm-machine__focus-toggle-mode">
+                {focusMode === "moments" ? "Moments" : "Seals"}
+              </span>
+              <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
+                {focusMode === "moments" ? "Seals" : "Moments"}
+              </span>
+            </button>
+          ) : (
+            <span className="esi-tm-machine__bezel-mode" aria-hidden>
               {focusMode === "moments" ? "Moments" : "Seals"}
             </span>
-            <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
-              {focusMode === "moments" ? "Seals" : "Moments"}
-            </span>
-          </button>
+          )}
           <div className="esi-tm-machine__bezel-right" />
         </div>
         {sheetOptions.length > 1 ? (
@@ -501,35 +516,41 @@ export function ChronicleMachineDisplay({
   }
 
   return (
-    <div className={machineClass} aria-label={`Time Machine for ${title}`} data-travel={travelFlash}>
+    <div className={machineClass} aria-label={`Chronicle for ${title}`} data-travel={travelFlash}>
       <div className="esi-tm-machine__bezel">
         <div className="esi-tm-machine__bezel-left">
           <span className="esi-tm-machine__bezel-label">Vault</span>
           <span className="esi-tm-machine__bezel-vault">{title}</span>
         </div>
-        <button
-          type="button"
-          className="esi-tm-machine__focus-toggle"
-          aria-pressed={focusMode === "seals"}
-          onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
-          title={
-            focusMode === "moments"
-              ? effectiveSealCount === 0
-                ? "Showing moments. No seals yet on this vault."
-                : "Showing moments. Click for seals."
-              : "Showing seals. Click for moments."
-          }
-        >
-          <span className="esi-tm-machine__focus-toggle-mode">
+        {!hideFocusToggle ? (
+          <button
+            type="button"
+            className="esi-tm-machine__focus-toggle"
+            aria-pressed={focusMode === "seals"}
+            onClick={() => setFocusMode(focusMode === "moments" ? "seals" : "moments")}
+            title={
+              focusMode === "moments"
+                ? effectiveSealCount === 0
+                  ? "Showing moments. No seals yet on this vault."
+                  : "Showing moments. Click for seals."
+                : "Showing seals. Click for moments."
+            }
+          >
+            <span className="esi-tm-machine__focus-toggle-mode">
+              {focusMode === "moments" ? "Moments" : "Seals"}
+              {focusMode === "seals" && effectiveSealCount > 0 ? (
+                <span className="esi-tm-machine__focus-toggle-count"> · {effectiveSealCount}</span>
+              ) : null}
+            </span>
+            <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
+              {focusMode === "moments" ? "Seals" : "Moments"}
+            </span>
+          </button>
+        ) : (
+          <span className="esi-tm-machine__bezel-mode" aria-hidden>
             {focusMode === "moments" ? "Moments" : "Seals"}
-            {focusMode === "seals" && effectiveSealCount > 0 ? (
-              <span className="esi-tm-machine__focus-toggle-count"> · {effectiveSealCount}</span>
-            ) : null}
           </span>
-          <span className="esi-tm-machine__focus-toggle-swap" aria-hidden>
-            {focusMode === "moments" ? "Seals" : "Moments"}
-          </span>
-        </button>
+        )}
         <div className="esi-tm-machine__bezel-right">
           {lookingDiff ? (
             <>

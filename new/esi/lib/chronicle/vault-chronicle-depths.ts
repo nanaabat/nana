@@ -22,6 +22,12 @@ export const CHRONICLE_VIEW_MODES: readonly ChronicleViewMode[] = [
   "seal3d",
 ] as const;
 
+/** Primary modes shown on vault details (Moments + Seals). Sheets stays URL-reachable. */
+export const CHRONICLE_PRIMARY_MODES: readonly ChronicleViewMode[] = [
+  "moments",
+  "seals",
+] as const;
+
 export type VaultSheetChronicleCard = VaultSheetRow & {
   cover_preview_url: string | null;
   seal_count: number;
@@ -65,7 +71,7 @@ export function resolveChronicleViewMode(input: {
   if (fromView) return fromView;
   if (depth === "moments") return "moments";
   if (depth === "seals" || (sheet && !depth)) return "seals";
-  return "sheets";
+  return "moments";
 }
 
 export function chronicleViewModeLabel(mode: ChronicleViewMode): string {
