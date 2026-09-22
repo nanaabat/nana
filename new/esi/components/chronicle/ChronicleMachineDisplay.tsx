@@ -405,7 +405,7 @@ export function ChronicleMachineDisplay({
           {focusMode === "seals" && (sealsEmptyCopy || effectiveSealCount === 0)
             ? sealsEmptyCopy ?? "No seals on this sheet yet. Switch to moments, or Seal in Dood."
             : emptyCopy
-              ?? "Waiting for first History sync. In Rhino, Connect (dc) binds a sheet to this vault."}
+              ?? "Waiting for first History sync. Connect (dc) in Dood binds a sheet to this vault."}
         </p>
         {!demoMode && !hideEmptyOpenVault ? (
           <Link href={`/projects/${projectId}?tab=chronicle`} className="esi-workspace__cta esi-workspace__cta--primary">
@@ -419,8 +419,6 @@ export function ChronicleMachineDisplay({
   const versionLabel = `v${String(safeIndex + 1).padStart(2, "0")}`;
   const totalLabel = `v${String(count).padStart(2, "0")}`;
   const showBranches = branches.length > 1 && onBranchChange;
-  const openCadShort =
-    (frame.openInCadLabel || "Open").replace(/^Open in\s+/i, "").trim() || "Open";
 
   async function onDownloadExact() {
     if (demoMode || downloadBusy) return;
@@ -614,13 +612,6 @@ export function ChronicleMachineDisplay({
       </div>
 
       <div className="esi-tm-machine__reel">
-        <PublicChronicleScrubber
-          frames={visibleFrames}
-          index={safeIndex}
-          onIndexChange={onIndexChange}
-          hideHint
-          playOnly
-        />
         <div ref={filmstripRef} className="esi-tm-machine__filmstrip" role="list" aria-label="Time Machine steps">
         {visibleFrames.map((f, i) => {
           const ver = `v${String(i + 1).padStart(2, "0")}`;
@@ -665,14 +656,24 @@ export function ChronicleMachineDisplay({
         </div>
       </div>
 
-      <div className="esi-tm-machine__readout esi-tm-machine__readout--icons">
+      <div className="esi-tm-machine__voyage">
+        <PublicChronicleScrubber
+          frames={visibleFrames}
+          index={safeIndex}
+          onIndexChange={onIndexChange}
+          hideHint
+          voyage
+        />
+      </div>
+
+      <div className="esi-tm-machine__readout esi-tm-machine__readout--icons esi-tm-machine__readout--dock">
         {newSealNotice ? (
           <p className="esi-tm-machine__download-note" role="status">
             {newSealNotice}
           </p>
         ) : null}
         <div
-          className="esi-tm-machine__readout-actions esi-tm-machine__readout-actions--icons"
+          className="esi-tm-machine__readout-actions esi-tm-machine__readout-actions--icons esi-tm-machine__action-dock"
           role="toolbar"
           aria-label="Time Machine actions"
         >
@@ -734,9 +735,9 @@ export function ChronicleMachineDisplay({
           ) : null}
           {!demoMode ? (
             <VaultIconButton
-              label={downloadBusy ? "…" : openCadShort}
+              label={downloadBusy ? "…" : "Open"}
               icon={<VaultOpenCadIcon />}
-              title={frame.openInCadLabel || "Open in CAD"}
+              title={frame.openInCadLabel || "Open exact geometry in CAD"}
               showLabel
               disabled={downloadBusy}
               onClick={() => void onOpenInCad()}
