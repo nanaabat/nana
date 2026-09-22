@@ -377,6 +377,17 @@
   padding: 0.15rem 0.15rem 0.35rem;
 }
 
+.esi-tm-machine--chrono .esi-tm-machine__screen-meta--compare .esi-tm-machine__moment-time {
+  margin-left: auto;
+}
+
+.esi-tm-machine--chrono.is-looking .esi-tm-looking-diff .esi-tm-machine__screen {
+  aspect-ratio: 16 / 10;
+  min-height: 11rem;
+  max-height: min(48vh, 26rem);
+  box-shadow: none;
+}
+
 .esi-tm-machine--chrono .esi-tm-machine__moment-title {
   font-size: 1.05rem;
   font-weight: 600;

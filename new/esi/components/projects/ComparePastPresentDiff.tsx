@@ -6,18 +6,90 @@ type ComparePastPresentDiffProps = {
   pastUrl: string;
   presentUrl: string;
   className?: string;
-  /** Tailwind height class for the preview canvas (e.g. h-52 for turntable). */
+  /** Extra class on the canvas (or fill shell when `fill`). */
   canvasClassName?: string;
   /** Max width of the canvas (height follows preview box) */
   maxWidth?: number;
+  /** Stretch into parent (Looking Diff color map). */
+  fill?: boolean;
 };
 
+type Rgb = { r: number; g: number; b: number };
+
+function parseCssColor(raw: string): Rgb | null {
+  const v = String(raw || "").trim();
+  if (!v) return null;
+  if (v.startsWith("#")) {
+    const hex = v.slice(1);
+    const full =
+      hex.length === 3
+        ? hex
+            .split("")
+            .map((c) => c + c)
+            .join("")
+        : hex.length >= 6
+          ? hex.slice(0, 6)
+          : "";
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
+    return {
+      r: parseInt(full.slice(0, 2), 16),
+      g: parseInt(full.slice(2, 4), 16),
+      b: parseInt(full.slice(4, 6), 16),
+    };
+  }
+  const m = v.match(/rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i);
+  if (!m) return null;
+  return {
+    r: Math.round(Number(m[1])),
+    g: Math.round(Number(m[2])),
+    b: Math.round(Number(m[3])),
+  };
+}
+
+/** Vault / ESI theme tokens so the color map matches light and dark vault chrome. */
+function readVaultDiffPalette(el: HTMLElement): {
+  unchanged: Rgb;
+  add: Rgb;
+  del: Rgb;
+  chg: Rgb;
+} {
+  const cs = getComputedStyle(el);
+  const bg = parseCssColor(cs.getPropertyValue("--esi-bg")) ?? { r: 26, g: 26, b: 28 };
+  const surface =
+    parseCssColor(cs.getPropertyValue("--esi-surface")) ?? { r: 37, g: 37, b: 38 };
+  const add =
+    parseCssColor(cs.getPropertyValue("--esi-success")) ?? { r: 34, g: 197, b: 94 };
+  const del =
+    parseCssColor(cs.getPropertyValue("--esi-error")) ?? { r: 239, g: 68, b: 68 };
+  const chg =
+    parseCssColor(cs.getPropertyValue("--esi-warning")) ?? { r: 234, g: 179, b: 8 };
+  return {
+    unchanged: {
+      r: Math.round(bg.r * 0.55 + surface.r * 0.45),
+      g: Math.round(bg.g * 0.55 + surface.g * 0.45),
+      b: Math.round(bg.b * 0.55 + surface.b * 0.45),
+    },
+    add,
+    del,
+    chg,
+  };
+}
+
+function mix(a: Rgb, b: Rgb, t: number): Rgb {
+  const u = Math.min(1, Math.max(0, t));
+  return {
+    r: Math.round(a.r + (b.r - a.r) * u),
+    g: Math.round(a.g + (b.g - a.g) * u),
+    b: Math.round(a.b + (b.b - a.b) * u),
+  };
+}
+
 /**
- * Pixel diff between two aligned previews: **past** (older) vs **present** (newer).
- * Unchanged: dark neutral
- * Net brighter in present → **addition** (green)
- * Net darker in present → **deletion** (red)
- * Similar luminance but color changed → amber (replacement / ambiguous)
+ * Pixel diff between two aligned previews: **past** (older / A) vs **present** (newer / B).
+ * Unchanged: vault surface mix
+ * Net brighter in present → **addition** (--esi-success)
+ * Net darker in present → **deletion** (--esi-error)
+ * Similar luminance but color changed → (--esi-warning)
  */
 export function ComparePastPresentDiff({
   pastUrl,
@@ -25,18 +97,39 @@ export function ComparePastPresentDiff({
   className = "",
   canvasClassName = "h-44",
   maxWidth = 560,
+  fill = false,
 }: ComparePastPresentDiffProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [errorHint, setErrorHint] = useState<string | null>(null);
+  const [drawWidth, setDrawWidth] = useState(maxWidth);
+
+  useEffect(() => {
+    if (!fill || !shellRef.current) {
+      setDrawWidth(maxWidth);
+      return;
+    }
+    const el = shellRef.current;
+    const sync = () => {
+      const w = Math.max(160, Math.floor(el.clientWidth || maxWidth));
+      setDrawWidth(Math.min(maxWidth, w));
+    };
+    sync();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [fill, maxWidth]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !pastUrl || !presentUrl) return;
+    const shell = shellRef.current;
+    if (!canvas || !shell || !pastUrl || !presentUrl) return;
 
     let cancelled = false;
     setStatus("loading");
     setErrorHint(null);
+    const palette = readVaultDiffPalette(shell);
 
     const load = (src: string): Promise<HTMLImageElement> =>
       new Promise((resolve, reject) => {
@@ -54,7 +147,7 @@ export function ComparePastPresentDiff({
 
         const cw = Math.max(past.width, present.width);
         const ch = Math.max(past.height, present.height);
-        const scale = Math.min(1, maxWidth / cw);
+        const scale = Math.min(1, drawWidth / cw);
         const w = Math.max(1, Math.round(cw * scale));
         const h = Math.max(1, Math.round(ch * scale));
 
@@ -120,34 +213,22 @@ export function ComparePastPresentDiff({
             const l1 = r1 + g1 + b1 + a1 * 0.25;
             const deltaL = l1 - l0;
 
-            let R = 42,
-              G = 42,
-              B = 46,
-              A = 255;
-
-            if (dist < DIST) {
-              /* unchanged */
-            } else {
+            let paint = palette.unchanged;
+            if (dist >= DIST) {
               const strength = Math.min(1, dist / 120);
               if (deltaL > LUM) {
-                R = Math.round(34 + (220 - 34) * (1 - strength * 0.35));
-                G = Math.round(197 + (255 - 197) * strength);
-                B = Math.round(94 + (160 - 94) * (1 - strength));
+                paint = mix(palette.unchanged, palette.add, 0.55 + strength * 0.45);
               } else if (deltaL < -LUM) {
-                R = Math.round(239 * 0.85 + 40 * (1 - strength));
-                G = Math.round(68 + (120 - 68) * (1 - strength));
-                B = Math.round(68 + (90 - 68) * (1 - strength));
+                paint = mix(palette.unchanged, palette.del, 0.55 + strength * 0.45);
               } else {
-                R = Math.round(234 - 40 * strength);
-                G = Math.round(179 - 20 * strength);
-                B = Math.round(8 + 40 * strength);
+                paint = mix(palette.unchanged, palette.chg, 0.5 + strength * 0.5);
               }
             }
 
-            po[j] = R;
-            po[j + 1] = G;
-            po[j + 2] = B;
-            po[j + 3] = A;
+            po[j] = paint.r;
+            po[j + 1] = paint.g;
+            po[j + 2] = paint.b;
+            po[j + 3] = 255;
           }
         }
 
@@ -164,12 +245,13 @@ export function ComparePastPresentDiff({
     return () => {
       cancelled = true;
     };
-  }, [pastUrl, presentUrl, maxWidth]);
+  }, [pastUrl, presentUrl, drawWidth]);
 
   if (status === "error") {
     return (
       <div
-        className={`flex w-full items-center justify-center rounded border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 text-center text-[11px] text-[var(--esi-text-muted)] ${canvasClassName} ${className}`}
+        ref={shellRef}
+        className={`esi-tm-color-diff esi-tm-color-diff--error ${fill ? "esi-tm-color-diff--fill" : ""} ${canvasClassName} ${className}`}
       >
         {errorHint || "Diff unavailable"}
       </div>
@@ -177,16 +259,19 @@ export function ComparePastPresentDiff({
   }
 
   return (
-    <div className={`relative w-full ${className}`}>
-      {status === "loading" && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center rounded border border-[var(--esi-border)] bg-[var(--esi-surface)]/80 text-xs text-[var(--esi-text-muted)]">
-          Building diff…
+    <div
+      ref={shellRef}
+      className={`esi-tm-color-diff ${fill ? "esi-tm-color-diff--fill" : ""} ${className}`}
+    >
+      {status === "loading" ? (
+        <div className="esi-tm-color-diff__loading" role="status">
+          Building color map…
         </div>
-      )}
+      ) : null}
       <canvas
         ref={canvasRef}
-        className={`w-full object-contain ${canvasClassName}`}
-        aria-label="Past vs present difference map"
+        className={`esi-tm-color-diff__canvas ${canvasClassName}`}
+        aria-label="A vs B difference map: green added, red removed"
       />
     </div>
   );
