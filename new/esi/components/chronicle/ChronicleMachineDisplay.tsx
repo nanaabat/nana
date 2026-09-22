@@ -25,9 +25,11 @@ import {
   CHRONICLE_MOMENT_DRAG_TYPE,
   chronicleMomentDragPayload,
 } from "@/lib/projects/line";
+import { ComparePastPresentDiff } from "@/components/projects/ComparePastPresentDiff";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import {
   VaultChronicleIcon,
+  VaultColorDiffIcon,
   VaultDownloadIcon,
   VaultLineIcon,
   VaultLookingDiffIcon,
@@ -242,9 +244,11 @@ export function ChronicleMachineDisplay({
   const [sheetFilter, setSheetFilter] = useState("");
   const [localFocus, setLocalFocus] = useState<"moments" | "seals">("moments");
   const [lookingDiff, setLookingDiff] = useState(false);
-  const [compareIndex, setCompareIndex] = useState(0);
+  const [compareA, setCompareA] = useState(0);
+  const [compareB, setCompareB] = useState(0);
+  const [assignSide, setAssignSide] = useState<"a" | "b">("b");
+  const [colorDiff, setColorDiff] = useState(false);
   const isFeed = variant === "feed";
-  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
   const [travelFlash, setTravelFlash] = useState(0);
 
   const focusMode = onHistoryModeChange ? historyMode : localFocus;
@@ -280,6 +284,8 @@ export function ChronicleMachineDisplay({
   useEffect(() => {
     setLocalFocus("moments");
     setLookingDiff(false);
+    setColorDiff(false);
+    setAssignSide("b");
   }, [projectId]);
 
   useEffect(() => {
@@ -309,9 +315,42 @@ export function ChronicleMachineDisplay({
   const frame = visibleFrames[safeIndex];
   const count = visibleFrames.length;
   const title = projectTitle || VAULT_SHEET_COPY.untitledVault;
-  const diffPair = lookingDiffIndices(count, compareIndex, safeIndex);
+  const diffPair = lookingDiffIndices(count, compareA, compareB);
   const leftFrame = visibleFrames[diffPair.left] || frame;
   const rightFrame = visibleFrames[diffPair.right] || frame;
+  const leftVer = `v${String(diffPair.left + 1).padStart(2, "0")}`;
+  const rightVer = `v${String(diffPair.right + 1).padStart(2, "0")}`;
+  const leftStill =
+    leftFrame && leftFrame.previewKind !== "video" ? chronicleFrameThumbSrc(leftFrame) : null;
+  const rightStill =
+    rightFrame && rightFrame.previewKind !== "video" ? chronicleFrameThumbSrc(rightFrame) : null;
+  const colorDiffReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}`;
+
+  function setScrubIndex(next: number) {
+    const clamped = Math.min(Math.max(0, next), Math.max(0, count - 1));
+    onIndexChange(clamped);
+    if (!lookingDiff) return;
+    if (assignSide === "a") setCompareA(clamped);
+    else setCompareB(clamped);
+  }
+
+  function enterLookingDiff() {
+    const a = Math.max(0, safeIndex - 1);
+    const b = safeIndex;
+    setCompareA(a);
+    setCompareB(b === a && count > 1 ? (a === 0 ? 1 : a - 1) : b);
+    setAssignSide("b");
+    setColorDiff(false);
+    setLookingDiff(true);
+  }
+
+  useEffect(() => {
+    if (count < 2) {
+      setLookingDiff(false);
+      setColorDiff(false);
+    }
+  }, [count]);
 
   useEffect(() => {
     if (index !== safeIndex) onIndexChange(safeIndex);
@@ -483,10 +522,24 @@ export function ChronicleMachineDisplay({
           </span>
         </button>
         <div className="esi-tm-machine__bezel-right">
-          <span className="esi-tm-machine__bezel-ver">{versionLabel}</span>
-          <span className="esi-tm-machine__bezel-sep">/</span>
-          <span className="esi-tm-machine__bezel-total">{totalLabel}</span>
-          {frame.isLatest ? <span className="esi-tm-machine__bezel-now">NOW</span> : null}
+          {lookingDiff ? (
+            <>
+              <span className="esi-tm-machine__bezel-ver">
+                A {leftFrame?.isSealTip ? "SEAL" : leftVer}
+              </span>
+              <span className="esi-tm-machine__bezel-sep">/</span>
+              <span className="esi-tm-machine__bezel-total">
+                B {rightFrame?.isSealTip ? "SEAL" : rightVer}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="esi-tm-machine__bezel-ver">{versionLabel}</span>
+              <span className="esi-tm-machine__bezel-sep">/</span>
+              <span className="esi-tm-machine__bezel-total">{totalLabel}</span>
+              {frame.isLatest ? <span className="esi-tm-machine__bezel-now">NOW</span> : null}
+            </>
+          )}
         </div>
       </div>
 
@@ -534,38 +587,97 @@ export function ChronicleMachineDisplay({
         <div className="esi-tm-machine__stage">
           <div className="esi-tm-machine__depth" aria-hidden />
           <div className="esi-tm-machine__viewport">
-          <div className="esi-tm-machine__hud" aria-hidden>
-            <span className="esi-tm-machine__hud-ver">{versionLabel}</span>
-            <span className="esi-tm-machine__hud-frac">
-              {safeIndex + 1} · {count}
-            </span>
-          </div>
-          <div key={travelFlash} className="esi-tm-machine__travel-flash" aria-hidden />
+          {!lookingDiff ? (
+            <div className="esi-tm-machine__hud" aria-hidden>
+              <span className="esi-tm-machine__hud-ver">{versionLabel}</span>
+              <span className="esi-tm-machine__hud-frac">
+                {safeIndex + 1} · {count}
+              </span>
+            </div>
+          ) : null}
+          {!lookingDiff ? (
+            <div key={travelFlash} className="esi-tm-machine__travel-flash" aria-hidden />
+          ) : null}
 
           {lookingDiff && leftFrame && rightFrame ? (
-            <div className="esi-tm-looking-diff" aria-label="Looking Diff">
-              <div className="esi-tm-looking-diff__pane">
-                <span className="esi-tm-looking-diff__tag">A</span>
+            <div
+              className={`esi-tm-looking-diff${colorDiff ? " esi-tm-looking-diff--color" : ""}`}
+              aria-label="Looking Diff"
+            >
+              <div
+                className={`esi-tm-looking-diff__pane${assignSide === "a" ? " is-assign" : ""}`}
+                onClick={() => setAssignSide("a")}
+              >
+                <div className="esi-tm-looking-diff__head">
+                  <span className="esi-tm-looking-diff__tag">A</span>
+                  <span className="esi-tm-looking-diff__ver">
+                    {leftFrame.isSealTip ? "SEAL" : leftVer}
+                  </span>
+                  <span className="esi-tm-looking-diff__hint">
+                    {assignSide === "a" ? "Selecting" : "Pinned"}
+                  </span>
+                </div>
                 <div className="esi-tm-machine__screen">
                   <ViewportContent
                     frame={leftFrame}
-                    versionLabel={`v${String(diffPair.left + 1).padStart(2, "0")}`}
+                    versionLabel={leftVer}
                     compact={iconActions}
                   />
                 </div>
-                <p className="esi-tm-looking-diff__label">{leftFrame.label}</p>
+                <p className="esi-tm-looking-diff__label" title={leftFrame.label}>
+                  {leftFrame.label}
+                </p>
               </div>
-              <div className="esi-tm-looking-diff__pane">
-                <span className="esi-tm-looking-diff__tag">B</span>
+              <div
+                className={`esi-tm-looking-diff__pane esi-tm-looking-diff__pane--live${assignSide === "b" ? " is-assign" : ""}`}
+                onClick={() => setAssignSide("b")}
+              >
+                <div className="esi-tm-looking-diff__head">
+                  <span className="esi-tm-looking-diff__tag">B</span>
+                  <span className="esi-tm-looking-diff__ver">
+                    {rightFrame.isSealTip ? "SEAL" : rightVer}
+                  </span>
+                  <span className="esi-tm-looking-diff__hint">
+                    {assignSide === "b" ? "Selecting" : "Pinned"}
+                  </span>
+                </div>
                 <div className="esi-tm-machine__screen">
                   <ViewportContent
                     frame={rightFrame}
-                    versionLabel={`v${String(diffPair.right + 1).padStart(2, "0")}`}
+                    versionLabel={rightVer}
                     compact={iconActions}
                   />
                 </div>
-                <p className="esi-tm-looking-diff__label">{rightFrame.label}</p>
+                <p className="esi-tm-looking-diff__label" title={rightFrame.label}>
+                  {rightFrame.label}
+                </p>
               </div>
+              {colorDiff ? (
+                <div className="esi-tm-looking-diff__color" aria-label="Color changes A to B">
+                  <div className="esi-tm-looking-diff__color-head">
+                    <span className="esi-tm-looking-diff__color-title">Changes</span>
+                    <span className="esi-tm-looking-diff__legend">
+                      <i className="is-add" /> Added
+                      <i className="is-del" /> Removed
+                      <i className="is-chg" /> Changed
+                    </span>
+                  </div>
+                  {colorDiffReady && leftStill && rightStill ? (
+                    <ComparePastPresentDiff
+                      pastUrl={leftStill}
+                      presentUrl={rightStill}
+                      fill
+                      maxWidth={1100}
+                      canvasClassName="esi-tm-looking-diff__map-canvas"
+                    />
+                  ) : (
+                    <p className="esi-tm-looking-diff__color-empty">
+                      Need two different viewport stills for a color map. Scrub to moments that have
+                      captures, or Seal / pause in Dood so stills sync.
+                    </p>
+                  )}
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="esi-tm-machine__screen" key={frame.stateId}>
@@ -574,7 +686,7 @@ export function ChronicleMachineDisplay({
           )}
 
           <div
-            className="esi-tm-machine__screen-meta"
+            className={`esi-tm-machine__screen-meta${lookingDiff ? " esi-tm-machine__screen-meta--compare" : ""}`}
             draggable={!demoMode}
             title={demoMode ? undefined : "Drag this moment onto Vault chain"}
             onDragStart={(e: DragEvent) => {
@@ -589,16 +701,40 @@ export function ChronicleMachineDisplay({
               e.dataTransfer.setData("text/plain", payload);
             }}
           >
-            <p className="esi-tm-machine__moment-title">
-              {frame.isSealTip ? `◆ ${frame.label}` : frame.label}
-            </p>
-            {frame.sealNote && frame.isSealTip ? (
-              <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
-            ) : null}
-            <p className="esi-tm-machine__moment-time">
-              {frame.actorLabel ? `${frame.actorLabel} · ` : ""}
-              {formatRelativeTime(frame.createdAt)}
-            </p>
+            {lookingDiff && leftFrame && rightFrame ? (
+              <>
+                <p className="esi-tm-machine__moment-title esi-tm-machine__moment-title--compare">
+                  <span className="esi-tm-machine__compare-side">
+                    <em>A</em> {leftFrame.isSealTip ? "SEAL" : leftVer}
+                  </span>
+                  <span className="esi-tm-machine__compare-vs" aria-hidden>
+                    vs
+                  </span>
+                  <span className="esi-tm-machine__compare-side">
+                    <em>B</em> {rightFrame.isSealTip ? "SEAL" : rightVer}
+                  </span>
+                </p>
+                <p className="esi-tm-machine__moment-time">
+                  Click A or B, then pick a moment or seal on the strip
+                  {colorDiff ? " · Changes on" : ""}
+                  {frame.actorLabel ? ` · ${frame.actorLabel}` : ""}
+                  {` · ${formatRelativeTime(frame.createdAt)}`}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="esi-tm-machine__moment-title">
+                  {frame.isSealTip ? `◆ ${frame.label}` : frame.label}
+                </p>
+                {frame.sealNote && frame.isSealTip ? (
+                  <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
+                ) : null}
+                <p className="esi-tm-machine__moment-time">
+                  {frame.actorLabel ? `${frame.actorLabel} · ` : ""}
+                  {formatRelativeTime(frame.createdAt)}
+                </p>
+              </>
+            )}
           </div>
           </div>
           <div
@@ -616,22 +752,26 @@ export function ChronicleMachineDisplay({
         {visibleFrames.map((f, i) => {
           const ver = `v${String(i + 1).padStart(2, "0")}`;
           const isActive = i === safeIndex;
+          const isCompareA = lookingDiff && i === diffPair.left;
+          const isCompareB = lookingDiff && i === diffPair.right;
           return (
             <button
               key={f.oooEventId ?? f.stateId}
               type="button"
               role="listitem"
-              className={`esi-tm-machine__frame${isActive ? " is-active" : ""}${f.isLatest ? " is-current" : ""}${f.isSealTip ? " is-seal" : ""}`}
-              onClick={() => onIndexChange(i)}
+              className={`esi-tm-machine__frame${isActive ? " is-active" : ""}${f.isLatest ? " is-current" : ""}${f.isSealTip ? " is-seal" : ""}${isCompareA ? " is-compare-a" : ""}${isCompareB ? " is-compare-b" : ""}`}
+              onClick={() => setScrubIndex(i)}
               onDoubleClick={() => {
                 if (!demoMode && onOpenSealMoments && f.isSealTip) onOpenSealMoments(f);
               }}
               title={
-                demoMode
-                  ? f.label
-                  : f.isSealTip && onOpenSealMoments
-                    ? `${f.label} · double-click to open moments`
-                    : `${f.label} · drag onto Vault chain`
+                lookingDiff
+                  ? `Set ${assignSide.toUpperCase()} to ${f.isSealTip ? "SEAL" : ver}`
+                  : demoMode
+                    ? f.label
+                    : f.isSealTip && onOpenSealMoments
+                      ? `${f.label} · double-click to open moments`
+                      : `${f.label} · drag onto Vault chain`
               }
               draggable={!demoMode}
               onDragStart={(e) => {
@@ -647,7 +787,7 @@ export function ChronicleMachineDisplay({
               }}
             >
               <span className="esi-tm-machine__frame-ver">
-                {f.isSealTip ? "SEAL" : ver}
+                {isCompareA ? "A" : isCompareB ? "B" : f.isSealTip ? "SEAL" : ver}
               </span>
               <FrameThumb frame={f} />
             </button>
@@ -660,7 +800,7 @@ export function ChronicleMachineDisplay({
         <PublicChronicleScrubber
           frames={visibleFrames}
           index={safeIndex}
-          onIndexChange={onIndexChange}
+          onIndexChange={setScrubIndex}
           hideHint
           voyage
         />
@@ -685,18 +825,51 @@ export function ChronicleMachineDisplay({
             active={lookingDiff}
             disabled={count < 2}
             onClick={() => {
-              if (!lookingDiff) setCompareIndex(Math.max(0, safeIndex - 1));
-              setLookingDiff((v) => !v);
+              if (lookingDiff) {
+                setLookingDiff(false);
+                setColorDiff(false);
+              } else {
+                enterLookingDiff();
+              }
             }}
           />
           {lookingDiff ? (
-            <VaultIconButton
-              label="Pin A"
-              icon={<VaultLookingDiffIcon />}
-              title="Set left pane (A) to current scrub"
-              showLabel
-              onClick={() => setCompareIndex(safeIndex)}
-            />
+            <>
+              <VaultIconButton
+                label="Pin A"
+                icon={<VaultLookingDiffIcon />}
+                title="Lock left pane (A) to the current strip pick"
+                showLabel
+                active={assignSide === "a"}
+                onClick={() => {
+                  setCompareA(safeIndex);
+                  setAssignSide("b");
+                }}
+              />
+              <VaultIconButton
+                label="Pin B"
+                icon={<VaultLookingDiffIcon />}
+                title="Lock right pane (B) to the current strip pick"
+                showLabel
+                active={assignSide === "b"}
+                onClick={() => {
+                  setCompareB(safeIndex);
+                  setAssignSide("a");
+                }}
+              />
+              <VaultIconButton
+                label="Changes"
+                icon={<VaultColorDiffIcon />}
+                title={
+                  colorDiff
+                    ? "Hide color map (green added, red removed)"
+                    : "Show color map of what changed from A to B"
+                }
+                showLabel
+                active={colorDiff}
+                onClick={() => setColorDiff((v) => !v)}
+              />
+            </>
           ) : null}
           {!demoMode && onOpenSealMoments && frame.isSealTip ? (
             <VaultIconButton

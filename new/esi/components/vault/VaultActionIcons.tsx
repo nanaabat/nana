@@ -21,6 +21,17 @@ export function VaultLookingDiffIcon() {
   );
 }
 
+/** Color map: green add / red remove between two stills. */
+export function VaultColorDiffIcon() {
+  return (
+    <VaultIcon>
+      <rect x="3" y="5" width="8" height="14" rx="1.2" stroke="currentColor" strokeWidth="1.55" />
+      <rect x="13" y="5" width="8" height="14" rx="1.2" stroke="currentColor" strokeWidth="1.55" />
+      <path d="M5.2 12h3.6M15.2 9.5h3.6M15.2 14.5h3.6" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" />
+    </VaultIcon>
+  );
+}
+
 export function VaultOpenMomentIcon() {
   return (
     <VaultIcon>

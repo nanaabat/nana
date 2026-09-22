@@ -70,7 +70,7 @@ export const VAULT_CHRONICLE_HUMAN_STEPS = [
   "Download exact tip when canDownload",
   "Open in CAD / Rhino when host available",
   "Refresh after a new Seal; tip snaps to NOW",
-  "Looking Diff: pin A, scrub B, exit without Land",
+  "Looking Diff: pick A and B, optional color Changes, exit without Land",
   "Open in Studio link opens same vault machine",
 ] as const;
 
