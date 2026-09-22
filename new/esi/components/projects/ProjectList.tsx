@@ -18,11 +18,14 @@ import { partitionVaultMembership } from "@/lib/projects/vault-membership";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import {
   buildVaultsPulseFromBurnDays,
+  buildVaultsPulseFromProjects,
   formatMnemPulseHover,
+  formatVaultsPulseHover,
   vaultsPulseYearOptions,
   type VaultsPulseCell,
 } from "@/lib/projects/vaults-pulse";
 import { vaultPrideStreaksFromDays } from "@/lib/projects/vault-pride-streaks";
+import { vaultSealCount } from "@/lib/projects/vault-seals";
 import {
   VAULT_WORLD_IDS,
   VAULT_WORLD_LABELS,
@@ -77,6 +80,34 @@ interface ProjectListProps {
 }
 
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+function VaursShareIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function VaursEditIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function MasonryGrid({
   projects,
@@ -155,58 +186,6 @@ function VaultCardPill({
         <span className="esi-vv-card-pill__title">{title}</span>
       </Link>
     </li>
-  );
-}
-
-function RecordsLine({
-  series,
-  total,
-}: {
-  series: { label: string; value: number }[];
-  total: number;
-}) {
-  const max = Math.max(1, ...series.map((s) => s.value));
-  const w = 320;
-  const h = 88;
-  const pad = 4;
-  const pts = series.map((s, i) => {
-    const x = pad + (i / Math.max(1, series.length - 1)) * (w - pad * 2);
-    const y = h - pad - (s.value / max) * (h - pad * 2);
-    return `${x},${y}`;
-  });
-  const area = `M${pad},${h - pad} L${pts.join(" L")} L${w - pad},${h - pad} Z`;
-  const line = pts.length ? `M${pts.join(" L")}` : "";
-  const first = series[0]?.label || "";
-  const last = series[series.length - 1]?.label || "Today";
-  const unit = total === 1 ? "MEU" : "MEU";
-
-  return (
-    <div className="esi-vaurs-records">
-      <p className="esi-vaurs-records__label">All-time MEU</p>
-      <p className="esi-vaurs-records__total">
-        {total.toLocaleString()} {unit}
-      </p>
-      <svg
-        className="esi-vaurs-records__chart"
-        viewBox={`0 0 ${w} ${h}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label="MEU burns over time"
-      >
-        <path className="esi-vaurs-records__area" d={area} />
-        <path
-          className="esi-vaurs-records__line"
-          d={line}
-          fill="none"
-          strokeWidth="2.2"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <div className="esi-vaurs-records__axis">
-        <span>{first}</span>
-        <span>{last}</span>
-      </div>
-    </div>
   );
 }
 
@@ -312,6 +291,37 @@ export function ProjectList({
     };
   }, []);
 
+  const sealDayFallback = useMemo(() => {
+    const byDay = new Map<string, number>();
+    let sealTotal = 0;
+    for (const p of ownedList) {
+      sealTotal += vaultSealCount(p);
+      for (const entry of p.seal_days ?? []) {
+        if (!entry?.date || entry.count <= 0) continue;
+        byDay.set(entry.date, (byDay.get(entry.date) ?? 0) + entry.count);
+      }
+    }
+    return {
+      days: [...byDay.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, count]) => ({ date, count })),
+      sealTotal,
+    };
+  }, [ownedList]);
+
+  const usingSealEstimate = burnDays.length === 0 && sealDayFallback.days.length > 0;
+  const pulseDays = usingSealEstimate ? sealDayFallback.days : burnDays;
+  const meuDisplay = useMemo(() => {
+    if (typeof mnemUsed === "number" && (mnemUsed > 0 || !usingSealEstimate)) {
+      return { value: mnemUsed, estimated: false };
+    }
+    if (usingSealEstimate) {
+      // Historical proxy: each Seal day-count ≈ 1 Echo materialize MEU.
+      return { value: sealDayFallback.sealTotal, estimated: true };
+    }
+    return { value: mnemUsed ?? 0, estimated: false };
+  }, [mnemUsed, usingSealEstimate, sealDayFallback.sealTotal]);
+
   const pulseYears = useMemo(() => vaultsPulseYearOptions(ownedList), [ownedList]);
   const [pulseYear, setPulseYear] = useState(() => pulseYears[0] ?? new Date().getFullYear());
 
@@ -320,22 +330,31 @@ export function ProjectList({
   }, [pulseYears, pulseYear]);
 
   const pulse = useMemo(() => {
-    // Pride pulse is Mnem burns only. Never fall back to Seal days.
-    return buildVaultsPulseFromBurnDays(burnDays, new Date(), pulseYear);
-  }, [burnDays, pulseYear]);
+    if (usingSealEstimate) {
+      return buildVaultsPulseFromProjects(ownedList, new Date(), pulseYear);
+    }
+    return buildVaultsPulseFromBurnDays(pulseDays, new Date(), pulseYear);
+  }, [usingSealEstimate, ownedList, pulseDays, pulseYear]);
+
+  const displayPride = useMemo(() => {
+    if (!usingSealEstimate) return pride;
+    return vaultPrideStreaksFromDays(sealDayFallback.days);
+  }, [usingSealEstimate, pride, sealDayFallback.days]);
+
+  const titleLabel = handle ? `@${handle}` : displayName;
 
   const copyShareLink = useCallback(async () => {
     if (typeof window === "undefined") return;
     const url = handle
       ? vaultverseProfileHref(handle)
       : `${window.location.origin}/projects`;
-    const meuLabel = mnemUsed == null ? "-" : mnemUsed.toLocaleString("en-US");
+    const meuLabel = meuDisplay.value.toLocaleString("en-US");
     const prideLine = [
-      handle ? `@${handle}` : displayName,
-      `${meuLabel} MEU`,
-      `longest streak ${pride.longestStreakDays}d`,
-      `best streak ${pride.activeDays}d`,
-      pride.currentStreakDays > 0 ? `on a run ${pride.currentStreakDays}d` : null,
+      titleLabel,
+      `${meuLabel}${meuDisplay.estimated ? " est." : ""} MEU`,
+      `longest streak ${displayPride.longestStreakDays}d`,
+      `best streak ${displayPride.activeDays}d`,
+      displayPride.currentStreakDays > 0 ? `on a run ${displayPride.currentStreakDays}d` : null,
       `${traceTotal} Trace${traceTotal === 1 ? "" : "s"}`,
       url,
     ]
@@ -360,11 +379,29 @@ export function ProjectList({
     } catch {
       setShareCopied(false);
     }
-  }, [displayName, handle, mnemUsed, pride.activeDays, pride.currentStreakDays, pride.longestStreakDays, traceTotal]);
+  }, [
+    displayPride.activeDays,
+    displayPride.currentStreakDays,
+    displayPride.longestStreakDays,
+    handle,
+    meuDisplay.estimated,
+    meuDisplay.value,
+    titleLabel,
+    traceTotal,
+  ]);
 
-  const onPulseCellEnter = useCallback((cell: VaultsPulseCell) => {
-    setPulseHover(formatMnemPulseHover(cell));
-  }, []);
+  const pulseHoverLabel = useCallback(
+    (cell: VaultsPulseCell) =>
+      usingSealEstimate ? formatVaultsPulseHover(cell) : formatMnemPulseHover(cell),
+    [usingSealEstimate],
+  );
+
+  const onPulseCellEnter = useCallback(
+    (cell: VaultsPulseCell) => {
+      setPulseHover(pulseHoverLabel(cell));
+    },
+    [pulseHoverLabel],
+  );
 
   const onPulseCellLeave = useCallback(() => {
     setPulseHover(null);
@@ -495,30 +532,29 @@ export function ProjectList({
         <div className="esi-vaults-hero__id">
           <div className="esi-vaults-hero__name-row">
             <h2 id="esi-vaults-heading" className="esi-vaults-hero__name">
-              <span>{displayName}</span>
+              <span>{titleLabel}</span>
               <PaidPlanMark plan={plan} className="esi-vaults-hero__mark" />
             </h2>
           </div>
-          {handle ? <p className="esi-vaults-hero__handle">@{handle}</p> : null}
           <ul className="esi-vaults-hero__stats esi-vaults-hero__stats--pride" aria-label="Studio pride stats">
-            <li title="Longest consecutive days with MEU burns">
-              <strong>{pride.longestStreakDays}d</strong>
-              <span>Longest streak</span>
+            <li title="Longest consecutive active days">
+              <strong>{displayPride.longestStreakDays}</strong>
+              <span>longest</span>
             </li>
-            <li title="Days with MEU burns">
-              <strong>{pride.activeDays}d</strong>
-              <span>Best streak</span>
+            <li title="Days with activity">
+              <strong>{displayPride.activeDays}</strong>
+              <span>days</span>
             </li>
             <li
-              className={pride.currentStreakDays <= 0 ? "is-quiet" : undefined}
+              className={displayPride.currentStreakDays <= 0 ? "is-quiet" : undefined}
               title="Consecutive active days ending today or yesterday"
             >
-              <strong>{pride.currentStreakDays}d</strong>
-              <span>On a run</span>
+              <strong>{displayPride.currentStreakDays}</strong>
+              <span>on a run</span>
             </li>
             <li title="Traces on your vaults">
               <strong>{traceTotal.toLocaleString("en-US")}</strong>
-              <span>Trace</span>
+              <span>trace</span>
             </li>
           </ul>
           {profile?.joinedLabel ? (
@@ -529,19 +565,24 @@ export function ProjectList({
       <div className="esi-vaults-hero__actions" role="group" aria-label="Profile actions">
         <button
           type="button"
-          className="esi-vaults-hero__btn esi-vaults-hero__btn--tile"
+          className="esi-vaults-hero__btn esi-vaults-hero__btn--icon"
           onClick={() => void copyShareLink()}
-          aria-live="polite"
-          title="Copy your MEU and streak line"
+          aria-label={shareCopied ? "Copied" : "Share"}
+          title={shareCopied ? "Copied" : "Copy your MEU and streak line"}
         >
-          {shareCopied ? "Copied" : "Share"}
+          <VaursShareIcon />
         </button>
-        <Link href="/account/profile" className="esi-vaults-hero__btn esi-vaults-hero__btn--tile">
-          Edit
+        <Link
+          href="/account/profile"
+          className="esi-vaults-hero__btn esi-vaults-hero__btn--icon"
+          aria-label="Edit profile"
+          title="Edit profile"
+        >
+          <VaursEditIcon />
         </Link>
         <button
           type="button"
-          className="esi-vaults-hero__btn esi-vaults-hero__btn--plus esi-vaults-hero__btn--tile"
+          className="esi-vaults-hero__btn esi-vaults-hero__btn--plus esi-vaults-hero__btn--icon"
           onClick={goNewVault}
           disabled={!canCreateProject}
           aria-label="New vault"
@@ -616,17 +657,14 @@ export function ProjectList({
       {tab === "vaurs" ? (
         <div className="esi-vaurs esi-vault-phone__panel">
           {hero}
-          <div className="esi-vaurs-pulse" aria-label={`Pulse ${pulse.year}`}>
+          <div className="esi-vaurs-pulse" aria-label={`MEU days ${pulse.year}`}>
             <div className="esi-vaurs-pulse__head">
-              <div className="esi-vaurs-pulse__meu">
-                <p className="esi-vaurs-pulse__meu-value">
-                  <strong>{mnemUsed == null ? "-" : mnemUsed.toLocaleString("en-US")}</strong>
-                  <span>MEU used</span>
-                </p>
-                <p className="esi-vaurs-pulse__count">
-                  <strong>{pulse.contributions}</strong> days in {pulse.year}
-                </p>
-              </div>
+              <p className="esi-vaurs-pulse__count">
+                <strong>{meuDisplay.value.toLocaleString("en-US")}</strong>
+                {meuDisplay.estimated ? " est. MEU" : " MEU"}
+                <span className="esi-vaurs-pulse__sep">·</span>
+                <strong>{pulse.contributions}</strong> days in {pulse.year}
+              </p>
               <nav className="esi-vaurs-pulse__years" aria-label="Pulse year">
                 {pulseYears.map((y) => (
                   <button
@@ -649,7 +687,7 @@ export function ProjectList({
             <div
               className="esi-vaurs-pulse__grid"
               role="img"
-              aria-label="MEU burn calendar"
+              aria-label={usingSealEstimate ? "Seal activity calendar" : "MEU burn calendar"}
               onMouseLeave={onPulseCellLeave}
             >
               {pulse.cells.map((week, wi) => (
@@ -661,8 +699,8 @@ export function ProjectList({
                       className={`esi-vaurs-pulse__cell esi-vaurs-pulse__cell--${cell.level}${
                         cell.inYear ? "" : " is-pad"
                       }`}
-                      title={formatMnemPulseHover(cell)}
-                      aria-label={formatMnemPulseHover(cell)}
+                      title={pulseHoverLabel(cell)}
+                      aria-label={pulseHoverLabel(cell)}
                       onMouseEnter={() => onPulseCellEnter(cell)}
                       onFocus={() => onPulseCellEnter(cell)}
                       onBlur={onPulseCellLeave}
@@ -682,11 +720,11 @@ export function ProjectList({
                 <span>More</span>
               </div>
               <p className={`esi-vaurs-pulse__tip${pulseHover ? " is-on" : ""}`} aria-live="polite">
-                {pulseHover || "Tap a day for MEU burns"}
+                {pulseHover ||
+                  (usingSealEstimate ? "Tap a day · Seals estimate past MEU" : "Tap a day for MEU")}
               </p>
             </div>
           </div>
-          <RecordsLine series={pulse.recordSeries} total={pulse.totalRecords} />
           <p className="esi-vaurs-models__label">Your vault feed</p>
           <p className="esi-vaurs-models__hint">Stills and video only. Tap a face to open; + to edit.</p>
           {ownedList.length === 0 ? (
