@@ -4,8 +4,9 @@ using Rhino;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Viewport capture, ground-truth learning, and history UI refresh run when Rhino is idle
+/// Viewport capture, tip-locked ground-truth polish, and history UI refresh run when Rhino is idle
 /// and not inside a command — so the next modeling command never waits on PNG upload or mesh IO.
+/// Idle never stamps a later tip onto an earlier moment (SelfLearn tip-lock).
 /// </summary>
 internal static class PostRecordWorkService
 {
