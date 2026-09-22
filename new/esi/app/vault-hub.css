@@ -2308,6 +2308,36 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   align-items: start;
 }
 
+.esi-vault-details--cursor {
+  display: grid;
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr) minmax(12rem, 15.5rem);
+  gap: 0;
+  align-items: stretch;
+  min-height: min(78vh, 52rem);
+  background: color-mix(in srgb, var(--esi-text) 2.5%, var(--esi-surface));
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.esi-vault-details--cursor > .esi-vault-rail--left {
+  border-right: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-text) 2%, var(--esi-surface));
+}
+
+.esi-vault-details--cursor > .esi-vault-details__main {
+  padding: 0.85rem 1rem 1.1rem;
+  background: var(--esi-surface, #fff);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.esi-vault-details--cursor > .esi-vault-side {
+  border-left: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-text) 2%, var(--esi-surface));
+}
+
 .esi-vault-details__main {
   display: flex;
   flex-direction: column;
@@ -3012,6 +3042,20 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
     grid-template-columns: 1fr;
   }
 
+  .esi-vault-details--cursor {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .esi-vault-details--cursor > .esi-vault-rail--left,
+  .esi-vault-details--cursor > .esi-vault-side {
+    border: 0;
+    border-bottom: 1px solid var(--esi-border-subtle);
+    max-height: none;
+    position: relative;
+    top: 0;
+  }
+
   .esi-vault-rail {
     position: sticky;
     top: 0;
@@ -3023,19 +3067,31 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
     margin-bottom: 0.15rem;
   }
 
-  .esi-vault-rail__list,
-  .esi-vault-rail__tools {
+  .esi-vault-rail__list {
     display: flex;
     flex-wrap: nowrap;
     gap: 0.35rem;
     overflow-x: auto;
     padding-bottom: 0.15rem;
+    max-height: none;
   }
 
-  .esi-vault-rail__item,
-  .esi-vault-rail__tool {
+  .esi-vault-rail__item {
     flex: 0 0 auto;
     max-width: 11rem;
+  }
+
+  .esi-vault-side__nav,
+  .esi-vault-side__tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    overflow-x: auto;
+  }
+
+  .esi-vault-side__row {
+    flex: 0 0 auto;
+    max-width: 12rem;
   }
 
   .esi-vault-details__share {
@@ -3052,50 +3108,114 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   }
 }
 
-/* Soft left rail — Cursor-style vault / sheets navigator */
+/* Soft left rail — Cursor All vaults column */
 .esi-vault-rail {
   position: sticky;
   top: 0.5rem;
   align-self: start;
   max-height: calc(100vh - 2rem);
   overflow: auto;
-  padding: 0.15rem 0.15rem 0.75rem;
+  padding: 0.55rem 0.55rem 0.65rem;
   min-width: 0;
-}
-
-.esi-vault-rail__head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 0.35rem;
-  margin: 0.55rem 0 0.25rem;
 }
 
-.esi-vault-rail__context,
-.esi-vault-rail__section {
-  margin: 0.75rem 0 0.3rem;
-  font-size: 0.68rem;
+.esi-vault-rail--left {
+  position: sticky;
+  top: 0;
+  max-height: min(78vh, 52rem);
+  height: 100%;
+}
+
+.esi-vault-rail__top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.esi-vault-rail__back {
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+  text-decoration: none;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.4rem;
+  width: fit-content;
+}
+
+.esi-vault-rail__back:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
+}
+
+.esi-vault-rail__hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.65rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.esi-vault-rail__hero.is-active,
+.esi-vault-rail__hero:hover {
+  background: color-mix(in srgb, var(--esi-text) 5.5%, var(--esi-surface));
+}
+
+.esi-vault-rail__hero-title {
+  font-size: 0.88rem;
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+}
+
+.esi-vault-rail__hero-sub {
+  font-size: 0.72rem;
   color: var(--esi-text-muted);
 }
 
-.esi-vault-rail__fold {
+.esi-vault-rail__new {
+  display: block;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.5rem;
+  color: var(--esi-text);
+  text-decoration: none;
+  font-size: 0.84rem;
+}
+
+.esi-vault-rail__new:hover {
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
+}
+
+.esi-vault-rail__mid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin-top: 0.35rem;
+}
+
+.esi-vault-rail__vaults-head {
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--esi-text-muted);
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+  padding: 0.35rem 0.45rem;
   cursor: pointer;
-  padding: 0.15rem 0.35rem;
   border-radius: 0.35rem;
 }
 
-.esi-vault-rail__fold:hover {
-  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+.esi-vault-rail__vaults-head:hover {
   color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 4%, transparent);
 }
 
 .esi-vault-rail__list {
@@ -3104,11 +3224,10 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: 0.08rem;
 }
 
-.esi-vault-rail__item,
-.esi-vault-rail__tool {
+.esi-vault-rail__item {
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -3120,22 +3239,20 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   color: var(--esi-text);
   font: inherit;
   font-size: 0.82rem;
-  padding: 0.38rem 0.5rem;
-  border-radius: 0.55rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: 0.5rem;
   cursor: pointer;
   text-decoration: none;
   min-width: 0;
 }
 
-.esi-vault-rail__item:hover,
-.esi-vault-rail__tool:hover {
+.esi-vault-rail__item:hover {
   background: color-mix(in srgb, var(--esi-text) 5%, transparent);
 }
 
-.esi-vault-rail__item.is-active,
-.esi-vault-rail__tool.is-active {
-  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 5%, transparent);
+.esi-vault-rail__item.is-active {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+  box-shadow: none;
 }
 
 .esi-vault-rail__item-label {
@@ -3146,39 +3263,254 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   white-space: nowrap;
 }
 
-.esi-vault-rail__meta {
+.esi-vault-rail__foot {
+  margin-top: auto;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-rail__user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.35rem;
+  border-radius: 0.55rem;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.esi-vault-rail__user:hover {
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
+}
+
+.esi-vault-rail__avatar {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--esi-text) 12%, var(--esi-surface));
+}
+
+.esi-vault-rail__avatar--letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--esi-text);
+}
+
+.esi-vault-rail__user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.esi-vault-rail__user-name {
+  font-size: 0.78rem;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-vault-rail__user-plan {
+  font-size: 0.68rem;
+  color: var(--esi-text-muted);
+  text-transform: capitalize;
+}
+
+.esi-vault-rail__gear {
+  color: var(--esi-text-muted);
+  font-size: 0.9rem;
+}
+
+/* Cursor right column */
+.esi-vault-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.55rem 0.55rem 0.75rem;
+  min-width: 0;
+  overflow: auto;
+  max-height: min(78vh, 52rem);
+  position: sticky;
+  top: 0;
+}
+
+.esi-vault-side__head {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.15rem 0.25rem 0.35rem;
+}
+
+.esi-vault-side__ide {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  font-weight: 550;
+}
+
+.esi-vault-side__section {
+  margin: 0.55rem 0 0.25rem;
+  padding: 0 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--esi-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-vault-side__tabs,
+.esi-vault-side__nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.esi-vault-side__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.esi-vault-side__row:hover {
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
+}
+
+.esi-vault-side__row.is-active {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+}
+
+.esi-vault-side__ico {
+  display: inline-flex;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  opacity: 0.7;
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-side__ico svg {
+  width: 100%;
+  height: 100%;
+}
+
+.esi-vault-side__ico--accent {
+  color: #7c6cf0;
+  opacity: 1;
+}
+
+.esi-vault-side__glyph {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  width: 1rem;
+  text-align: center;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.esi-vault-side__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-vault-side__meta {
   margin-left: auto;
   font-size: 0.7rem;
   color: var(--esi-text-muted);
   flex-shrink: 0;
 }
 
-.esi-vault-rail__empty {
-  display: block;
-  padding: 0.35rem 0.5rem;
-  font-size: 0.78rem;
-  color: var(--esi-text-muted);
+.esi-vault-details__stage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--esi-text) 7%, transparent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--esi-text);
 }
 
-.esi-vault-rail__tools {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.esi-vault-rail__tools svg {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-  opacity: 0.72;
-}
-
-.esi-vault-rail__glyph {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
-  width: 1rem;
-  text-align: center;
+.esi-vault-details__stage-tab svg {
+  width: 0.95rem;
+  height: 0.95rem;
   opacity: 0.75;
+}
+
+.esi-vault-details__body--feed {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Borderless Moments/Seals feed (Image 3 without heavy boundary → Cursor center) */
+.esi-vault-details--cursor .esi-vault-stage::before {
+  display: none !important;
+  content: none;
+  opacity: 0;
+  animation: none;
+}
+
+.esi-vault-details--cursor .esi-tm-machine--stage .esi-tm-machine__bezel {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0.15rem 0 0;
+}
+
+.esi-vault-details--cursor .esi-tm-machine--stage .esi-tm-machine__viewport {
+  border: 0;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-surface));
+  border-radius: 0.75rem;
+}
+
+.esi-vault-details--cursor .esi-vault-details__panel {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+}
+
+.esi-vault-details--cursor .esi-vault-chronicle__nav {
+  opacity: 0.85;
+}
+
+.esi-vault-details--cursor .esi-vault-desk__btn--primary,
+.esi-vault-details--soft .esi-vault-desk__btn--primary {
+  background: color-mix(in srgb, var(--esi-text) 10%, var(--esi-surface));
+  color: var(--esi-text);
+  border: 1px solid var(--esi-border-subtle);
+}
+
+.esi-vault-details--soft .esi-vault-stage::before {
+  opacity: 0.4;
+  animation: none;
 }
 
 /* Office Hours — Cursor PR-style detail */
