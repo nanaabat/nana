@@ -1981,7 +1981,49 @@ public static class EsiPlatformClient
         public string? ProjectId { get; set; }
     }
 
-    public static async Task<TipCadCommitResult> UploadTipCadAsync(
+    static string Sha256HexFromBytes(byte[] bytes)
+    {
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+    }
+
+    static string Sha256HexFromFile(string path)
+    {
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        using var stream = File.OpenRead(path);
+        var hash = sha.ComputeHash(stream);
+        return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// Link a Seal to an existing CAS .3dm by hash only (no file read, no storage PUT).
+    /// </summary>
+    public static Task<TipCadCommitResult> CommitTipCadByHashAsync(
+        string esiProjectId,
+        string sha256Hex,
+        long byteSize,
+        string filename,
+        string? recordId = null,
+        string? commitMessage = null,
+        CancellationToken ct = default)
+    {
+        var hash = (sha256Hex ?? "").Trim().ToLowerInvariant();
+        if (hash.Length != 64) throw new ArgumentException("sha256 hex required", nameof(sha256Hex));
+        if (byteSize <= 0 || byteSize > 80 * 1024 * 1024)
+            throw new ArgumentOutOfRangeException(nameof(byteSize));
+        return UploadTipCadInternalAsync(
+            esiProjectId,
+            hash,
+            byteSize,
+            filename,
+            recordId,
+            commitMessage,
+            tipBytes: null,
+            filePath: null,
+            ct);
+    }
+
+    public static Task<TipCadCommitResult> UploadTipCadAsync(
         string esiProjectId,
         byte[] tipBytes,
         string filename,
@@ -1989,14 +2031,65 @@ public static class EsiPlatformClient
         string? commitMessage = null,
         CancellationToken ct = default)
     {
-        var appUrl = AppUrl;
-        // Throw (do not silent-return): TipCadUploadService must not mark success on a no-op.
-        if (string.IsNullOrWhiteSpace(appUrl))
-            throw new InvalidOperationException("Esi AppUrl not configured. Sign in / Connect first.");
         if (tipBytes is null || tipBytes.Length == 0)
             throw new InvalidOperationException("tip CAD bytes empty");
         if (tipBytes.Length > 80 * 1024 * 1024)
             throw new InvalidOperationException("tip CAD exceeds 80 MB limit");
+        var hash = Sha256HexFromBytes(tipBytes);
+        return UploadTipCadInternalAsync(
+            esiProjectId,
+            hash,
+            tipBytes.Length,
+            filename,
+            recordId,
+            commitMessage,
+            tipBytes,
+            filePath: null,
+            ct);
+    }
+
+    /// <summary>Hash the file once; skip loading bytes when CAS already has the blob.</summary>
+    public static Task<TipCadCommitResult> UploadTipCadFromFileAsync(
+        string esiProjectId,
+        string filePath,
+        string filename,
+        string? recordId = null,
+        string? commitMessage = null,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            throw new InvalidOperationException("tip CAD file missing");
+        var info = new FileInfo(filePath);
+        if (info.Length <= 0) throw new InvalidOperationException("tip CAD file empty");
+        if (info.Length > 80 * 1024 * 1024)
+            throw new InvalidOperationException("tip CAD exceeds 80 MB limit");
+        var hash = Sha256HexFromFile(filePath);
+        return UploadTipCadInternalAsync(
+            esiProjectId,
+            hash,
+            info.Length,
+            filename,
+            recordId,
+            commitMessage,
+            tipBytes: null,
+            filePath,
+            ct);
+    }
+
+    static async Task<TipCadCommitResult> UploadTipCadInternalAsync(
+        string esiProjectId,
+        string blobHash,
+        long byteSize,
+        string filename,
+        string? recordId,
+        string? commitMessage,
+        byte[]? tipBytes,
+        string? filePath,
+        CancellationToken ct)
+    {
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl))
+            throw new InvalidOperationException("Esi AppUrl not configured. Sign in / Connect first.");
 
         await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
         if (IsConfigured)
@@ -2018,21 +2111,15 @@ public static class EsiPlatformClient
         var msg = string.IsNullOrWhiteSpace(commitMessage)
             ? $"Tip CAD {safeName}"
             : commitMessage!.Trim();
-        string blobHash;
-        using (var sha = System.Security.Cryptography.SHA256.Create())
-        {
-            blobHash = BitConverter.ToString(sha.ComputeHash(tipBytes)).Replace("-", "").ToLowerInvariant();
-        }
 
         using var http = CreateAuthedHttp(appUrl!, token);
 
-        // 1) Presign (or already pooled)
         var presignBody = new Dictionary<string, object>
         {
             ["project_id"] = esiProjectId,
             ["hash_algo"] = "sha256",
             ["blob_hash"] = blobHash,
-            ["byte_size"] = tipBytes.Length,
+            ["byte_size"] = byteSize,
             ["mime_type"] = "application/octet-stream",
         };
 
@@ -2078,6 +2165,14 @@ public static class EsiPlatformClient
 
             if (!exists)
             {
+                byte[] uploadBytes;
+                if (tipBytes is { Length: > 0 })
+                    uploadBytes = tipBytes;
+                else if (!string.IsNullOrWhiteSpace(filePath))
+                    uploadBytes = File.ReadAllBytes(filePath!);
+                else
+                    throw new InvalidOperationException("tip CAD bytes required for first upload");
+
                 if (!presignJson.TryGetProperty("signedUrl", out var urlEl)
                     || urlEl.ValueKind != JsonValueKind.String
                     || !presignJson.TryGetProperty("token", out var tokenEl)
@@ -2091,10 +2186,9 @@ public static class EsiPlatformClient
                 if (string.IsNullOrWhiteSpace(signedUrl) || string.IsNullOrWhiteSpace(uploadToken))
                     throw new HttpRequestException("tip CAD presign empty signedUrl/token");
 
-                // 2) PUT bytes directly to Storage (bypasses Vercel)
                 using var putReq = new HttpRequestMessage(HttpMethod.Put, signedUrl);
                 putReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", uploadToken);
-                putReq.Content = new ByteArrayContent(tipBytes);
+                putReq.Content = new ByteArrayContent(uploadBytes);
                 putReq.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                 using var putHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
                 using var putResp = await putHttp.SendAsync(putReq, ct).ConfigureAwait(false);
@@ -2105,14 +2199,12 @@ public static class EsiPlatformClient
                         $"tip CAD storage PUT failed ({(int)putResp.StatusCode}): {TrimErr(putErr)}");
                 }
 
-                // 3) Register cas_objects when schema exists. Bytes are already in Storage;
-                // schema-missing hosts still allow tip-cad commit by storage_path/hash.
                 var completeBody = new Dictionary<string, object>
                 {
                     ["project_id"] = esiProjectId,
                     ["hash_algo"] = "sha256",
                     ["blob_hash"] = blobHash,
-                    ["byte_size"] = tipBytes.Length,
+                    ["byte_size"] = byteSize,
                     ["mime_type"] = "application/octet-stream",
                     ["filename"] = safeName,
                 };
@@ -2122,7 +2214,6 @@ public static class EsiPlatformClient
                 if (!completeResp.IsSuccessStatusCode)
                 {
                     var cErr = await completeResp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    // Do not abort tip CAD: Storage PUT already succeeded.
                     if ((int)completeResp.StatusCode != 503
                         && cErr.IndexOf("CAS schema", StringComparison.OrdinalIgnoreCase) < 0)
                     {
@@ -2133,11 +2224,31 @@ public static class EsiPlatformClient
             }
         }
 
-        // 4) Small JSON commit (hash only) - attaches Chronicle Download
+        return await CommitTipCadStateAsync(
+            http,
+            esiProjectId,
+            blobHash,
+            byteSize,
+            safeName,
+            msg,
+            recordId,
+            ct).ConfigureAwait(false);
+    }
+
+    static async Task<TipCadCommitResult> CommitTipCadStateAsync(
+        HttpClient http,
+        string esiProjectId,
+        string blobHash,
+        long byteSize,
+        string safeName,
+        string msg,
+        string? recordId,
+        CancellationToken ct)
+    {
         var tipBody = new Dictionary<string, object?>
         {
             ["sha256"] = blobHash,
-            ["byte_size"] = tipBytes.Length,
+            ["byte_size"] = byteSize,
             ["filename"] = safeName,
             ["commit_message"] = msg,
             ["record_id"] = string.IsNullOrWhiteSpace(recordId) ? null : recordId!.Trim(),
