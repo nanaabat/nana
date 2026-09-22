@@ -209,7 +209,7 @@ public static class ViewportCaptureService
         IReadOnlyList<(string RecordId, string? Label)> records,
         byte[] png,
         string? role = null,
-        byte[]? mesh = null)
+        IReadOnlyList<EsiPlatformClient.DisplayMeshPiece>? meshPieces = null)
     {
         if (!EsiPlatformClient.IsConfigured || OooRhinoPlugin.Instance.LocalDevOverrideActive)
         {
@@ -256,9 +256,20 @@ public static class ViewportCaptureService
         if (recs.Count == 0) return;
 
         var pngCopy = png;
-        var meshCopy = mesh;
+        var piecesCopy = meshPieces;
         _ = Task.Run(async () =>
         {
+            if (piecesCopy != null && piecesCopy.Count > 0)
+            {
+                try
+                {
+                    await EsiPlatformClient.StageDisplayMeshesAsync(esiProjectId, piecesCopy).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    OooLog.Debug($"OOO: display mesh stage skipped - {ex.Message}");
+                }
+            }
             foreach (var rec in recs)
             {
                 try
@@ -268,7 +279,7 @@ public static class ViewportCaptureService
                         try
                         {
                             await EsiPlatformClient.UploadViewportAsync(
-                                    esiProjectId, rec.RecordId.Trim(), pngCopy, rec.Label, default, role, meshCopy)
+                                    esiProjectId, rec.RecordId.Trim(), pngCopy, rec.Label, default, role, null, piecesCopy)
                                 .ConfigureAwait(false);
                             break;
                         }
@@ -311,10 +322,10 @@ public static class ViewportCaptureService
         }
 
         var png = CaptureActiveViewportPng(doc);
-        byte[]? mesh = null;
+        IReadOnlyList<EsiPlatformClient.DisplayMeshPiece>? pieces = null;
         try
         {
-            mesh = SealDisplayMesh.Capture(doc);
+            pieces = SealDisplayMesh.CapturePieces(doc);
         }
         catch (Exception ex)
         {
@@ -328,7 +339,7 @@ public static class ViewportCaptureService
             return;
         }
 
-        UploadPngForRecords(session, new[] { (recordId, label) }, png, null, mesh);
+        UploadPngForRecords(session, new[] { (recordId, label) }, png, null, pieces);
     }
 }
 

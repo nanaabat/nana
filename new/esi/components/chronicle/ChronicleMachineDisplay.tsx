@@ -139,11 +139,12 @@ function ViewportContent({
     );
   }
 
-  if (frame.modelUrl) {
+  if (frame.modelRefs?.length || frame.modelUrl) {
     return (
       <ChronicleModelOrbit
         key={`${frame.stateId}-mesh`}
         modelUrl={frame.modelUrl}
+        modelRefs={frame.modelRefs}
         stillSrc={previewSrc}
         alt={frame.label}
       />

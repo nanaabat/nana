@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
+import { normalizeDisplayMeshRef, type DisplayMeshRef } from "@/lib/chronicle/display-mesh-cas";
 import { attachOooViewportCapture } from "@/lib/db/ooo-viewport-capture";
 
 export const runtime = "nodejs";
@@ -13,6 +14,7 @@ type ParsedViewport = {
   bytes: Uint8Array;
   role: "witness" | "studio" | null;
   meshBytes: Uint8Array | null;
+  meshRefs: DisplayMeshRef[];
 };
 
 function parseMeshBytes(raw: unknown): Uint8Array | null {
@@ -26,6 +28,18 @@ function parseMeshBytes(raw: unknown): Uint8Array | null {
   } catch {
     return null;
   }
+}
+
+function parseMeshRefs(raw: unknown): DisplayMeshRef[] {
+  if (!Array.isArray(raw)) return [];
+  const out: DisplayMeshRef[] = [];
+  for (const item of raw.slice(0, 64)) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const ref = normalizeDisplayMeshRef(rec.hash, rec.matrix, parseMeshBytes(rec.mesh_base64));
+    if (ref) out.push(ref);
+  }
+  return out;
 }
 
 function parseViewportRole(raw: unknown): "witness" | "studio" | null {
@@ -59,6 +73,7 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
         bytes,
         role: parseViewportRole(body.role),
         meshBytes: parseMeshBytes(body.mesh_base64),
+        meshRefs: parseMeshRefs(body.mesh_refs),
       };
     } catch {
       return { error: "preview_base64 invalid" };
@@ -88,6 +103,7 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
     bytes,
     role: parseViewportRole(form.get("role")),
     meshBytes: parseMeshBytes(form.get("mesh_base64")),
+    meshRefs: [],
   };
 }
 
@@ -124,6 +140,7 @@ export async function POST(request: Request, context: RouteContext) {
       label: parsed.label,
       role: parsed.role,
       meshBytes: parsed.meshBytes,
+      meshRefs: parsed.meshRefs,
     });
     return NextResponse.json({
       ok: true,

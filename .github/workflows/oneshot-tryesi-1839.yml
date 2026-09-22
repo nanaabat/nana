@@ -1,0 +1,92 @@
+# One-shot: alias tryesi.com once esi-main serves the 1.8.39 geometry-blob zip.
+name: One-shot alias tryesi geometry blobs 1.8.39
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/oneshot-tryesi-1839.yml"
+  workflow_dispatch: {}
+
+concurrency:
+  group: esi-attach-stage-domains
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    name: Alias tryesi.com to geometry blobs 1.8.39
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wait for geometry-blob zip, then alias tryesi
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+        run: |
+          set -euo pipefail
+
+          latest_prod_uid() {
+            local project_id="$1"
+            curl -fsS \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              "https://api.vercel.com/v6/deployments?projectId=${project_id}&teamId=${VERCEL_ORG_ID}&target=production&limit=10" \
+              | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const d=(j.deployments||[]).find(x=>x.readyState==='READY'); if(!d){process.exit(2)}; console.log(d.uid+' '+d.url);})"
+          }
+
+          api_alias() {
+            local deployment_uid="$1"
+            local alias="$2"
+            echo "=== API alias ${alias} → ${deployment_uid} ==="
+            CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"alias\":\"${alias}\"}" \
+              "https://api.vercel.com/v2/deployments/${deployment_uid}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+            echo "HTTP ${CODE}"
+            cat /tmp/alias.json || true
+            echo
+            if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
+              echo "::error::Alias ${alias} failed (HTTP ${CODE})"
+              return 1
+            fi
+          }
+
+          READY=0
+          for i in $(seq 1 120); do
+            CODE=$(curl -sS -o /tmp/ver.json -w "%{http_code}" -L "https://esi-main.vercel.app/api/rhino/setup/version" || true)
+            if [ "$CODE" = "200" ] && grep -q '"display_mesh":"geometry-blobs"' /tmp/ver.json && grep -q '"plugin_zip_version":"1.8.39"' /tmp/ver.json; then
+              echo "esi-main ready: $(cat /tmp/ver.json)"
+              READY=1
+              break
+            fi
+            echo "waiting ($i/120) HTTP ${CODE} body=$(cat /tmp/ver.json 2>/dev/null || true)"
+            sleep 15
+          done
+          if [ "$READY" != "1" ]; then
+            echo "::error::Timed out waiting for geometry-blobs 1.8.39 on esi-main"
+            exit 1
+          fi
+
+          read -r MAIN_UID MAIN_HOST < <(latest_prod_uid "$VERCEL_PROJECT_ID_ESI_MAIN")
+          echo "esi-main production: https://${MAIN_HOST} (${MAIN_UID})"
+
+          api_alias "$MAIN_UID" "p4x2q8.tryesi.com"
+          api_alias "$MAIN_UID" "esi-main.vercel.app" || true
+          api_alias "$MAIN_UID" "tryesi.com"
+          api_alias "$MAIN_UID" "www.tryesi.com"
+
+          VER=""
+          for j in $(seq 1 12); do
+            sleep 5
+            VER=$(curl -fsSL "https://tryesi.com/api/rhino/setup/version" || true)
+            echo "tryesi probe ($j/12): ${VER}"
+            if echo "$VER" | grep -q '"plugin_zip_version":"1.8.39"' && echo "$VER" | grep -q '"display_mesh":"geometry-blobs"'; then
+              break
+            fi
+          done
+          echo "$VER" | grep -q '"plugin_zip_version":"1.8.39"' || {
+            echo "::error::tryesi.com did not serve plugin_zip_version 1.8.39"
+            exit 1
+          }

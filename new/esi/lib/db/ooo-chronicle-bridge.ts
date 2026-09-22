@@ -1,5 +1,5 @@
 import { ingestOooHistoryRows, listOooChronicleTimeline } from "@/lib/db/ooo-chronicle";
-import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
+import { modelPresentationFromPayload, previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
 import { getVaultLinkByProjectId, getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 import { listOooMoments } from "@/lib/db/ooo-moments";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -153,12 +153,14 @@ export async function enrichFramesWithViewportPreviews(
         key,
         forkParentProjectId,
       );
-      if (!viewportUrl) return frame;
+      const presented = modelPresentationFromPayload(projectId, payload, key);
+      if (!viewportUrl && !presented.modelUrl && !presented.modelRefs?.length) return frame;
 
       return {
         ...frame,
-        previewUrl: viewportUrl,
-        previewKind: "image" as const,
+        ...(viewportUrl ? { previewUrl: viewportUrl, previewKind: "image" as const } : {}),
+        modelUrl: presented.modelUrl ?? frame.modelUrl ?? null,
+        modelRefs: presented.modelRefs ?? frame.modelRefs ?? null,
       };
     }),
   );
@@ -270,6 +272,7 @@ export async function listUnifiedChronicleTimeline(
       previewUrl: frame.previewUrl || moment.previewUrl,
       previewKind: frame.previewUrl ? frame.previewKind : moment.previewKind,
       modelUrl: frame.modelUrl || moment.modelUrl,
+      modelRefs: frame.modelRefs?.length ? frame.modelRefs : moment.modelRefs,
     } : frame);
   }
   const merged = [...byRecord.values()].sort((a, b) =>

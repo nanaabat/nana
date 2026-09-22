@@ -166,10 +166,10 @@ internal static class ViewportIdleService
             return;
         }
 
-        byte[]? mesh = null;
+        IReadOnlyList<EsiPlatformClient.DisplayMeshPiece>? pieces = null;
         try
         {
-            mesh = SealDisplayMesh.Capture(activeDoc);
+            pieces = SealDisplayMesh.CapturePieces(activeDoc);
         }
         catch (Exception ex)
         {
@@ -181,6 +181,6 @@ internal static class ViewportIdleService
             recs.Select(p => (p.RecordId, p.Label)).ToList(),
             png,
             kind == ViewportStillKind.Studio ? "studio" : "witness",
-            mesh);
+            pieces);
     }
 }
