@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleModelOrbit } from "@/components/chronicle/ChronicleModelOrbit";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
@@ -224,6 +224,7 @@ export function ChronicleMachineDisplay({
   openSealMomentsLabel = "Open moments for this Seal",
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
+  const dialGlowId = useId();
   const [forkOpen, setForkOpen] = useState(false);
   const [zipOpen, setZipOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
@@ -234,7 +235,8 @@ export function ChronicleMachineDisplay({
   const [lookingDiff, setLookingDiff] = useState(false);
   const [compareIndex, setCompareIndex] = useState(0);
   const isFeed = variant === "feed";
-  const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
+  const [travelFlash, setTravelFlash] = useState(0);
 
   const sheetOptions = useMemo(() => {
     const names = new Set<string>();
@@ -268,6 +270,7 @@ export function ChronicleMachineDisplay({
     if (active instanceof HTMLElement) {
       active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
     }
+    setTravelFlash((n) => n + 1);
   }, [safeIndex]);
 
   useEffect(() => {
@@ -375,9 +378,11 @@ export function ChronicleMachineDisplay({
   }
 
   return (
-    <div className={machineClass} aria-label={`OOO History for ${title}`}>
+    <div className={machineClass} aria-label={`Time Machine for ${title}`} data-travel={travelFlash}>
+      <div className="esi-tm-machine__atmosphere" aria-hidden />
       <div className="esi-tm-machine__bezel">
         <div className="esi-tm-machine__bezel-left">
+          <span className="esi-tm-machine__bezel-pulse" aria-hidden />
           <span className="esi-tm-machine__bezel-label">Vault</span>
           <span className="esi-tm-machine__bezel-vault">{title}</span>
         </div>
@@ -387,6 +392,7 @@ export function ChronicleMachineDisplay({
           <TimeMachineEngineDial projectId={projectId} variant="bezel" />
         )}
         <div className="esi-tm-machine__bezel-right">
+          <span className="esi-tm-machine__bezel-stamp">CHRONO</span>
           <span className="esi-tm-machine__bezel-ver">{versionLabel}</span>
           <span className="esi-tm-machine__bezel-sep">/</span>
           <span className="esi-tm-machine__bezel-total">{totalLabel}</span>
@@ -482,44 +488,85 @@ export function ChronicleMachineDisplay({
         </div>
       ) : null}
 
-      {isFeed ? (
-        <p className="esi-tm-machine__feed-lede">
-          Vault holds many sheets. Scrub History on web; it matches Rhino for the same vault id.
-        </p>
-      ) : null}
-
       <div className="esi-tm-machine__body">
         <div className="esi-tm-machine__ring" aria-hidden>
           <svg viewBox="0 0 200 200" className="esi-tm-machine__ring-svg">
+            <defs>
+              <radialGradient id={dialGlowId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.08)" />
+                <stop offset="70%" stopColor="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0)" />
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="100" r="98" fill={`url(#${dialGlowId})`} />
             <circle
               cx="100"
               cy="100"
-              r="96"
+              r="94"
               fill="none"
-              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.12)"
+              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.14)"
               strokeWidth="1"
             />
             <circle
               cx="100"
               cy="100"
-              r="88"
+              r="86"
               fill="none"
-              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.22)"
-              strokeWidth="1"
-              strokeDasharray="2 6"
+              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.28)"
+              strokeWidth="1.2"
+              strokeDasharray="2 5"
               className="esi-tm-machine__ring-spin"
             />
-            <g style={{ transform: `rotate(${dialRotation}deg)`, transformOrigin: "100px 100px" }}>
+            <circle
+              cx="100"
+              cy="100"
+              r="78"
+              fill="none"
+              stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.18)"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={`${count > 1 ? (safeIndex / (count - 1)) * 490 : 0} 490`}
+              transform="rotate(-90 100 100)"
+              className="esi-tm-machine__ring-progress"
+            />
+            {Array.from({ length: 72 }, (_, i) => {
+              const a = (i / 72) * Math.PI * 2 - Math.PI / 2;
+              const major = i % 6 === 0;
+              const r1 = major ? 88 : 91;
+              const r2 = 94;
+              return (
+                <line
+                  key={i}
+                  x1={100 + Math.cos(a) * r1}
+                  y1={100 + Math.sin(a) * r1}
+                  x2={100 + Math.cos(a) * r2}
+                  y2={100 + Math.sin(a) * r2}
+                  stroke={`rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), ${major ? 0.55 : 0.22})`}
+                  strokeWidth={major ? 1.4 : 0.8}
+                />
+              );
+            })}
+            <g
+              className="esi-tm-machine__needle"
+              style={{ transform: `rotate(${dialRotation}deg)`, transformOrigin: "100px 100px" }}
+            >
               <line
                 x1="100"
-                y1="100"
+                y1="108"
                 x2="100"
-                y2="18"
-                stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.85)"
-                strokeWidth="1.4"
+                y2="22"
+                stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.92)"
+                strokeWidth="2"
                 strokeLinecap="round"
               />
-              <circle cx="100" cy="18" r="3" fill="var(--esi-tm-hub-fill)" className="esi-tm-machine__hub" />
+              <circle cx="100" cy="22" r="3.5" fill="var(--esi-tm-hub-fill)" className="esi-tm-machine__hub" />
+              <circle
+                cx="100"
+                cy="100"
+                r="5"
+                fill="var(--esi-tm-hub-fill)"
+                stroke="rgba(var(--esi-tm-ink-r), var(--esi-tm-ink-g), var(--esi-tm-ink-b), 0.35)"
+                strokeWidth="1"
+              />
             </g>
           </svg>
         </div>
@@ -529,6 +576,13 @@ export function ChronicleMachineDisplay({
           <span className="esi-tm-machine__corner esi-tm-machine__corner--tr" aria-hidden />
           <span className="esi-tm-machine__corner esi-tm-machine__corner--bl" aria-hidden />
           <span className="esi-tm-machine__corner esi-tm-machine__corner--br" aria-hidden />
+          <div className="esi-tm-machine__hud" aria-hidden>
+            <span className="esi-tm-machine__hud-ver">{versionLabel}</span>
+            <span className="esi-tm-machine__hud-frac">
+              {safeIndex + 1} · {count}
+            </span>
+          </div>
+          <div key={travelFlash} className="esi-tm-machine__travel-flash" aria-hidden />
 
           {lookingDiff && leftFrame && rightFrame ? (
             <div className="esi-tm-looking-diff" aria-label="Looking Diff">
@@ -591,7 +645,9 @@ export function ChronicleMachineDisplay({
         </div>
       </div>
 
-      <div ref={filmstripRef} className="esi-tm-machine__filmstrip" role="list" aria-label="OOO History steps">
+      <div className="esi-tm-machine__reel">
+        <span className="esi-tm-machine__sprocket esi-tm-machine__sprocket--left" aria-hidden />
+        <div ref={filmstripRef} className="esi-tm-machine__filmstrip" role="list" aria-label="Time Machine steps">
         {visibleFrames.map((f, i) => {
           const ver = `v${String(i + 1).padStart(2, "0")}`;
           const isActive = i === safeIndex;
@@ -600,7 +656,7 @@ export function ChronicleMachineDisplay({
               key={f.oooEventId ?? f.stateId}
               type="button"
               role="listitem"
-              className={`esi-tm-machine__frame${isActive ? " is-active" : ""}${f.isLatest ? " is-current" : ""}`}
+              className={`esi-tm-machine__frame${isActive ? " is-active" : ""}${f.isLatest ? " is-current" : ""}${f.isSealTip ? " is-seal" : ""}`}
               onClick={() => onIndexChange(i)}
               onDoubleClick={() => {
                 if (!demoMode && onOpenSealMoments && f.isSealTip) onOpenSealMoments(f);
@@ -626,12 +682,14 @@ export function ChronicleMachineDisplay({
               }}
             >
               <span className="esi-tm-machine__frame-ver">
-                {f.isSealTip ? "◆" : ver}
+                {f.isSealTip ? "SEAL" : ver}
               </span>
               <FrameThumb frame={f} />
             </button>
           );
         })}
+        </div>
+        <span className="esi-tm-machine__sprocket esi-tm-machine__sprocket--right" aria-hidden />
       </div>
 
       <div className="esi-tm-machine__controls">

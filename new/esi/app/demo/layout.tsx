@@ -1,4 +1,5 @@
 import "../workspace.css";
+import "../time-machine-chrono.css";
 import "./demo.css";
 
 export default function DemoLayout({ children }: { children: React.ReactNode }) {
