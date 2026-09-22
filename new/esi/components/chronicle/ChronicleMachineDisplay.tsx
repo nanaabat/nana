@@ -26,6 +26,10 @@ import {
   chronicleMomentDragPayload,
 } from "@/lib/projects/line";
 import { ComparePastPresentDiff } from "@/components/projects/ComparePastPresentDiff";
+import {
+  ChronicleChangesOrbit,
+  chronicleChangesHasMesh,
+} from "@/components/chronicle/ChronicleChangesOrbit";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import {
   VaultChronicleIcon,
@@ -324,7 +328,12 @@ export function ChronicleMachineDisplay({
     leftFrame && leftFrame.previewKind !== "video" ? chronicleFrameThumbSrc(leftFrame) : null;
   const rightStill =
     rightFrame && rightFrame.previewKind !== "video" ? chronicleFrameThumbSrc(rightFrame) : null;
-  const colorDiffReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
+  const colorDiffMeshReady = Boolean(
+    leftFrame &&
+      rightFrame &&
+      (chronicleChangesHasMesh(leftFrame) || chronicleChangesHasMesh(rightFrame)),
+  );
+  const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
   const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}`;
 
   function setScrubIndex(next: number) {
@@ -659,10 +668,22 @@ export function ChronicleMachineDisplay({
                     <span className="esi-tm-looking-diff__legend">
                       <i className="is-add" /> Added
                       <i className="is-del" /> Removed
-                      <i className="is-chg" /> Changed
+                      <i className="is-same" /> Same
+                      <i className="is-chg" /> Moved
                     </span>
                   </div>
-                  {colorDiffReady && leftStill && rightStill ? (
+                  {colorDiffMeshReady && leftFrame && rightFrame ? (
+                    <div className="esi-tm-looking-diff__orbit">
+                      <ChronicleChangesOrbit
+                        pastRefs={leftFrame.modelRefs}
+                        presentRefs={rightFrame.modelRefs}
+                        pastModelUrl={leftFrame.modelUrl}
+                        presentModelUrl={rightFrame.modelUrl}
+                        stillSrc={rightStill}
+                        alt={`Changes from ${leftFrame.label} to ${rightFrame.label}`}
+                      />
+                    </div>
+                  ) : colorDiffStillReady && leftStill && rightStill ? (
                     <ComparePastPresentDiff
                       pastUrl={leftStill}
                       presentUrl={rightStill}
@@ -672,8 +693,8 @@ export function ChronicleMachineDisplay({
                     />
                   ) : (
                     <p className="esi-tm-looking-diff__color-empty">
-                      Need two different viewport stills for a color map. Scrub to moments that have
-                      captures, or Seal / pause in Dood so stills sync.
+                      Need display meshes or two different viewport stills. Scrub to moments that
+                      have captures, or Seal / pause in Dood so stills sync.
                     </p>
                   )}
                 </div>
@@ -862,8 +883,8 @@ export function ChronicleMachineDisplay({
                 icon={<VaultColorDiffIcon />}
                 title={
                   colorDiff
-                    ? "Hide color map (green added, red removed)"
-                    : "Show color map of what changed from A to B"
+                    ? "Hide Changes (orbit off)"
+                    : "Show Changes: orange added, slate removed, cream same. Drag to orbit when meshes exist."
                 }
                 showLabel
                 active={colorDiff}

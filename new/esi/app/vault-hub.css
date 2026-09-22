@@ -1582,15 +1582,47 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 }
 
 .esi-tm-looking-diff__legend i.is-add {
-  background: var(--esi-success);
+  background: #ff6a3d;
 }
 
 .esi-tm-looking-diff__legend i.is-del {
-  background: var(--esi-error);
+  background: color-mix(in srgb, #8b9199 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #8b9199 55%, transparent);
+}
+
+.esi-tm-looking-diff__legend i.is-same {
+  background: #efe9e0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 14%, transparent);
 }
 
 .esi-tm-looking-diff__legend i.is-chg {
-  background: var(--esi-warning);
+  background: #c4a574;
+}
+
+.esi-tm-looking-diff__orbit {
+  position: relative;
+  width: 100%;
+  min-height: 14rem;
+  aspect-ratio: 16 / 9;
+  max-height: min(48vh, 26rem);
+  border-radius: 0.3rem;
+  overflow: hidden;
+  background: #d9d4cc;
+}
+
+.esi-tm-looking-diff__orbit .esi-tm-model,
+.esi-tm-looking-diff__orbit .esi-tm-changes-orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #d9d4cc;
+}
+
+.esi-tm-looking-diff__orbit canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
 }
 
 .esi-tm-looking-diff__color-empty {
@@ -1644,7 +1676,7 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   max-height: min(42vh, 22rem);
   object-fit: contain;
   border-radius: 0.25rem;
-  background: var(--esi-bg);
+  background: #d9d4cc;
 }
 
 .esi-tm-machine.is-looking .esi-tm-machine__progress {
