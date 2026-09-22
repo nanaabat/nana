@@ -43,8 +43,10 @@ public sealed class DocumentSession
     public string? TimelineHead { get; set; }
     public string? GenesisRecordId { get; set; }
     public string? SyncedRecordId { get; set; }
-    /// <summary>SHA-256 of last tip .3dm uploaded to Esi (Chronicle Download). Skip re-upload when unchanged.</summary>
+    /// <summary>File fingerprint (size + mtime) of last tip .3dm upload attempt.</summary>
     public string? LastUploadedTipCadHash { get; set; }
+    /// <summary>Content sha256 of last tip .3dm stored in Esi CAS (Chronicle Download dedupe).</summary>
+    public string? LastUploadedTipCadSha256 { get; set; }
     /// <summary>Core record_id last linked for Chronicle tip CAD Download.</summary>
     public string? LastUploadedTipCadRecordId { get; set; }
     public string Actor { get; set; } = Environment.UserName;
