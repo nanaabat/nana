@@ -237,7 +237,7 @@ Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Fo
 | Connect while already on wrong `Work …` vault | Pick correct vault in dropdown → NewSheet or open ExistingSheet |
 | Two Rhino windows, same vault, different sheets | Each sheet has its own Seals; Chronicle is vault-wide |
 | Save As copy of a live `.3dm` | New vault (does not steal the original’s bind) |
-| Unsaved / “This sheet (unsaved / new)” | Does **not** block Seal or moment sync; named sheet registration waits until Save |
+| Unsaved / “This sheet (unsaved / new)” | Does **not** block Seal or moment sync; named sheet registration waits until Save. Cloud tip CAD exports on Idle. Chronicle outbox + stills **must** LinkVault under device lease (Dood 1.8.42+) |
 | Seal with empty Name | Defaults to time (`h:mm tt`); still syncs |
 | Looking at past (Land highlighted) | Seal still seals **Working tip** after clearing scrub |
 | Lease / sign-in expired | Local Seal may succeed; Esi mirror no-ops until Connect/auth again — check command line |
@@ -255,4 +255,4 @@ Local library (1.8.32+): `Documents\Dood\<VaultName>\` with `.tv/vault.json`. Fo
 | Use **ExistingSheet** to continue a file’s history | Use **NewSheet** when you meant to continue the same `.3dm` |
 | `du` / re-download after DoodSetup version bumps | Assume “Connected.” alone proves Esi Chronicle will update |
 
-Version notes: Connect may mint even when Esi has vaults → **1.8.35**; join-Esi PreferLinked (1.8.34, relaxed); Dood library + Seal without Save → **1.8.32**; pending Ooo join → **1.8.6**.
+Version notes: Connect may mint even when Esi has vaults → **1.8.35**; join-Esi PreferLinked (1.8.34, relaxed); Dood library + Seal without Save → **1.8.32**; pending Ooo join → **1.8.6**; lease-only chronicle outbox + still LinkVault → **1.8.42**.
