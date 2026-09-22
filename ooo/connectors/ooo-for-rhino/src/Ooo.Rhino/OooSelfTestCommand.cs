@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Ooo.Client;
@@ -811,6 +812,9 @@ public class OooSelfTestCommand : Command
             results.Add(("echo history: Seal Clear rebinds node→Working after cache remap",
                 DocumentSession.SelfTestEchoIdentityRemap(),
                 "DropEchoCacheIdentity restores Working Guid"));
+            results.Add(("ground truth: tip-lock Idle photo + Land ignores suspect stamp",
+                SelfLearnService.SelfTestTipLockPolicy(),
+                SelfLearnService.TipLockRule));
 
             // ---- Time Machine: typed commands only (no auto GetOption) ----
             results.Add(("time machine: no auto popup (armed mode required)",
@@ -924,10 +928,44 @@ public class OooSelfTestCommand : Command
             }
         }
 
+        WriteSelfTestReport(allPass, failCount, results);
+
         RhinoApp.WriteLine(allPass
             ? "OOO self-test: ALL PASS. Memory pipeline verified in isolation."
             : "OOO self-test: FAILURES above — do not promote changes to main until resolved.");
         return allPass ? Result.Success : Result.Failure;
+    }
+
+    /// <summary>Last run report for headless / CI checks (%LOCALAPPDATA%\Ooo\selftest-last.json).</summary>
+    private static void WriteSelfTestReport(
+        bool allPass, int failCount, List<(string name, bool pass, string detail)> results)
+    {
+        try
+        {
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ooo");
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, "selftest-last.json");
+            var fails = results.Where(r => !r.pass).Select(r => r.name + ": " + r.detail).ToArray();
+            var tipLock = results.FirstOrDefault(r =>
+                r.name.IndexOf("tip-lock", StringComparison.OrdinalIgnoreCase) >= 0);
+            var json =
+                "{"
+                + $"\"utc\":\"{DateTime.UtcNow:o}\","
+                + $"\"all_pass\":{(allPass ? "true" : "false")},"
+                + $"\"fail_count\":{failCount},"
+                + $"\"total\":{results.Count},"
+                + $"\"tip_lock_pass\":{(tipLock.pass ? "true" : "false")},"
+                + $"\"tip_lock_name\":{System.Text.Json.JsonSerializer.Serialize(tipLock.name ?? "")},"
+                + $"\"failures\":{System.Text.Json.JsonSerializer.Serialize(fails)}"
+                + "}";
+            File.WriteAllText(path, json);
+            RhinoApp.WriteLine($"OOO self-test report: {path}");
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.WriteLine($"OOO self-test: could not write report ({ex.Message})");
+        }
     }
 
     /// <summary>
