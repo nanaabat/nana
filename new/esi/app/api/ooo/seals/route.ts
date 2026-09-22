@@ -1,4 +1,3 @@
-import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { createSupabaseServerClient } from "@/lib/db/server";
@@ -17,11 +16,13 @@ import {
   sealActions,
   sheetLabel,
 } from "@/lib/ooo/echo-seals";
+import { requireCadVaultLink, resolveCadStudioUser } from "@/lib/ooo/cad-vault-actor";
 import { env } from "@/config/env";
 import type { EchoSealKind, EchoSealPromise } from "@/types/ooo-echo-seal";
 
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
+  const studio = await resolveCadStudioUser();
+  const user = studio.user;
   const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
   if (!access.ok) return access.response;
 
@@ -32,10 +33,10 @@ export async function GET(request: Request) {
   const sheetId = searchParams.get("sheet_id")?.trim() || undefined;
   const includeDismissed = searchParams.get("include_dismissed") === "1";
 
-  const links = await listVaultLinksForUser(user!.id);
   const origin = env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") || "";
 
   if (!vaultId) {
+    const links = await listVaultLinksForUser(user!.id);
     const projectIds = [...new Set(links.map((l) => l.esi_project_id))];
     const titles = new Map<string, string>();
     if (projectIds.length > 0) {
@@ -78,15 +79,13 @@ export async function GET(request: Request) {
     return jsonOk(request, { vaults });
   }
 
-  const link = links.find((l) => l.vault_id === vaultId);
-  if (!link) {
-    return jsonError(request, 403, {
-      code: "forbidden",
-      message: "Vault not linked to your account",
-    });
+  const gate = await requireCadVaultLink(vaultId);
+  if (!gate.ok) {
+    return jsonError(request, gate.status, { code: gate.code, message: gate.message });
   }
+  const link = gate.link;
 
-  await backfillSealsFromMoments(user!.id, vaultId).catch(() => 0);
+  await backfillSealsFromMoments(gate.user.id, vaultId).catch(() => 0);
 
   if (sealId || recordId) {
     const seal = sealId
@@ -134,10 +133,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
-  if (!access.ok) return access.response;
-
   let body: {
     vault_id?: string;
     tip_record_id?: string;
@@ -179,18 +174,16 @@ export async function POST(request: Request) {
     });
   }
 
-  const links = await listVaultLinksForUser(user!.id);
-  const link = links.find((l) => l.vault_id === vaultId);
-  if (!link) {
-    return jsonError(request, 403, {
-      code: "vault_not_linked",
-      message: "Connect in Rhino first; vault must be linked to your Esi project",
-    });
+  const gate = await requireCadVaultLink(vaultId);
+  if (!gate.ok) {
+    return jsonError(request, gate.status, { code: gate.code, message: gate.message });
   }
+  const access = await requireOooBetaAccess(request, gate.user.id, gate.user.email);
+  if (!access.ok) return access.response;
 
-    try {
+  try {
     const seal = await upsertEchoSeal({
-      user_id: user!.id,
+      user_id: gate.user.id,
       vault_id: vaultId,
       tip_record_id: tip,
       timeline_id: body.timeline_id,
@@ -207,11 +200,11 @@ export async function POST(request: Request) {
     });
     // Ensure Time Machine vault chip sees history (moments → ooo_events).
     const { syncMomentsToChronicle } = await import("@/lib/db/ooo-chronicle-bridge");
-    await syncMomentsToChronicle(link.esi_project_id, user!.id).catch(() => 0);
+    await syncMomentsToChronicle(gate.link.esi_project_id, gate.user.id).catch(() => 0);
     return jsonOk(request, {
       ok: true,
       seal,
-      esi_project_url: link.esi_project_url,
+      esi_project_url: gate.link.esi_project_url,
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "seal_failed";

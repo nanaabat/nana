@@ -1,54 +1,13 @@
-import { headers } from "next/headers";
-import { getCurrentUser, resolvePresentedUsers } from "@/lib/auth/session";
-import { lookupDeviceLease, readDeviceLeaseHeader } from "@/lib/echo/device-lease";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
-import {
-  chooseStudioAccount,
-  countOwnedProjects,
-  preferHeavierOwnerOnDevice,
-} from "@/lib/db/link-account";
 import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { linkVaultToEsiProject } from "@/lib/db/ooo-vault-links";
 import { mintOooCoreTokenV2 } from "@/lib/ooo/core-token";
 import { listMistVaultGrantsForUser } from "@/lib/ooo/mist-grants";
-import type { User } from "@supabase/supabase-js";
-
-async function studioLinkActor(): Promise<{ user: User | null; adoptFromUserId: string | null }> {
-  const presented = await resolvePresentedUsers();
-  const ticket = presented.ticketUser;
-  const lease = presented.leaseUser;
-  if (!ticket && !lease) {
-    return { user: await getCurrentUser(), adoptFromUserId: null };
-  }
-  const [ticketProjectCount, leaseProjectCount] = await Promise.all([
-    ticket ? countOwnedProjects(ticket.id) : Promise.resolve(0),
-    lease ? countOwnedProjects(lease.id) : Promise.resolve(0),
-  ]);
-  const choice = chooseStudioAccount({
-    ticketUserId: ticket?.id ?? null,
-    leaseUserId: lease?.id ?? null,
-    ticketProjectCount,
-    leaseProjectCount,
-  });
-  if (!choice) return { user: ticket ?? lease, adoptFromUserId: null };
-  const picked = choice.accountUserId === lease?.id && lease ? lease : (ticket ?? lease);
-  if (!picked) return { user: null, adoptFromUserId: null };
-  let user: User = picked;
-  let adoptFromUserId = choice.adoptFromUserId;
-  const hdrs = await headers();
-  const leaseToken = readDeviceLeaseHeader(hdrs);
-  const leaseRow = leaseToken ? await lookupDeviceLease(leaseToken) : null;
-  const preferredId = await preferHeavierOwnerOnDevice(user.id, leaseRow?.device_id);
-  if (preferredId !== user.id) {
-    adoptFromUserId = adoptFromUserId ?? user.id;
-    user = { ...user, id: preferredId } as User;
-  }
-  return { user, adoptFromUserId };
-}
+import { resolveCadStudioUser } from "@/lib/ooo/cad-vault-actor";
 
 export async function POST(request: Request) {
-  const actor = await studioLinkActor();
+  const actor = await resolveCadStudioUser();
   const user = actor.user;
   const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
   if (!access.ok) return access.response;
