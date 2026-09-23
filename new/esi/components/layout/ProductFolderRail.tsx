@@ -1,7 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { FolderRail, type FolderNavGroup } from "@/components/layout/FolderRail";
 import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
+import { loadProjectsFromStorage } from "@/lib/client/projects-store";
+import {
+  formatVaultDisplayTitleForListItem,
+  vaultDisplayTitleDuplicateKeys,
+} from "@/lib/ooo/format-vault-display-title";
+import type { ProjectWithMeta } from "@/types/project";
 
 export type ProductFolderId = "chronicle" | "vault" | "portfolio" | "models" | "dood" | "desk";
 
@@ -15,9 +22,14 @@ type ProductFolderRailProps = {
 };
 
 /** Same pattern as Dashboard: replace main rail with Back + this product's options only. */
-function folderGroups(folder: ProductFolderId, extraDoodModels: boolean): FolderNavGroup[] {
+function folderGroups(
+  folder: ProductFolderId,
+  extraDoodModels: boolean,
+  projects: ProjectWithMeta[] = [],
+): FolderNavGroup[] {
   switch (folder) {
-    case "chronicle":
+    case "chronicle": {
+      const duplicateKeys = vaultDisplayTitleDuplicateKeys(projects);
       return [
         {
           items: [
@@ -25,12 +37,25 @@ function folderGroups(folder: ProductFolderId, extraDoodModels: boolean): Folder
               href: "/studio",
               label: "Time machine",
               hint: "Scrub Seals and moments on each vault sheet",
-              isActive: (p) =>
-                p === "/studio" || p === "/studio/history" || p.startsWith("/studio/history/"),
+              isActive: (p, search) =>
+                (p === "/studio" || p === "/studio/history" || p.startsWith("/studio/history/")) &&
+                !new URLSearchParams(search).get("vault"),
             },
           ],
         },
+        {
+          label: "Vaults",
+          compact: true,
+          items: projects.map((project) => ({
+            href: `/studio?vault=${encodeURIComponent(project.id)}`,
+            label: formatVaultDisplayTitleForListItem(project, duplicateKeys),
+            count: project.state_count,
+            isActive: (p, search) =>
+              p === "/studio" && new URLSearchParams(search).get("vault") === project.id,
+          })),
+        },
       ];
+    }
     case "vault":
       return [
         {
@@ -192,12 +217,35 @@ export function ProductFolderRail({
   isAdmin = false,
 }: ProductFolderRailProps) {
   const { extraDoodModels } = useWorkspaceProducts();
+  const [projects, setProjects] = useState<ProjectWithMeta[]>([]);
+
+  useEffect(() => {
+    if (folder !== "chronicle") return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/projects", { cache: "no-store", credentials: "include" });
+        if (!res.ok || cancelled) {
+          if (!cancelled) setProjects(loadProjectsFromStorage());
+          return;
+        }
+        const list = (await res.json()) as ProjectWithMeta[];
+        if (!cancelled && Array.isArray(list)) setProjects(list);
+      } catch {
+        if (!cancelled) setProjects(loadProjectsFromStorage());
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [folder]);
+
   return (
     <FolderRail
       ariaLabel={LABELS[folder]}
       backHref="/workspace"
       backLabel="Back"
-      groups={folderGroups(folder, extraDoodModels)}
+      groups={folderGroups(folder, extraDoodModels, folder === "chronicle" ? projects : [])}
       userName={userName}
       userEmail={userEmail}
       planLabel={planLabel}
