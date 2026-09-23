@@ -35,7 +35,7 @@ const KEYS = [
   "ESI_II1_MEDIA_S3_REGION",
   "ESI_II1_MEDIA_AWS_ACCESS_KEY_ID",
   "ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY",
-  "ESI_OBJECT_STORE_LEGACY_S3_PREFIX",
+  "ESI_OBJECT_STORE_LEGACY_S3_BUCKET",
   "ESI_DESKTOP_RELEASE_BASE_URL",
   "ESI_DESKTOP_RELEASE_AUTH_TOKEN",
 ];
@@ -56,9 +56,15 @@ const DEFAULTS = {
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
   ESI_DESKTOP_RELEASE_BASE_URL:
     "https://github.com/nanaabat/nana/releases/download/desktop-test/",
-  /** Legacy object store tenant on esi-object-store-test (docs/OBJECT_STORE_S3.md). */
-  ESI_OBJECT_STORE_LEGACY_S3_PREFIX: "stub",
+  /** Flat pre 2026-08-20 mirror, {bucket}/{name} (docs/OBJECT_STORE_S3.md). */
+  ESI_OBJECT_STORE_LEGACY_S3_BUCKET: "esi-object-store-test",
 };
+
+/** Retired keys: removed from the project so a stale value cannot shadow the code default. */
+const REMOVE_KEYS = [
+  // The legacy mirror has no tenant folder; a leftover "stub" prefix breaks legacy reads.
+  "ESI_OBJECT_STORE_LEGACY_S3_PREFIX",
+];
 
 if (!PROJECT_ID || !TEAM_ID || !TOKEN) {
   console.error("Missing VERCEL_PROJECT_ID, VERCEL_ORG_ID, or VERCEL_TOKEN");
@@ -102,7 +108,23 @@ async function upsertEnv(key, value) {
   if (!res.ok) throw new Error(`upsert ${key} failed: ${res.status} ${await res.text()}`);
 }
 
+async function removeEnv(key) {
+  const existing = (await listEnv()).filter((e) => e.key === key);
+  for (const row of existing) {
+    const del = await fetch(
+      `https://api.vercel.com/v9/projects/${PROJECT_ID}/env/${row.id}?teamId=${TEAM_ID}`,
+      { method: "DELETE", headers: { Authorization: `Bearer ${TOKEN}` } },
+    );
+    if (!del.ok) throw new Error(`remove ${key} failed: ${await del.text()}`);
+  }
+  return existing.length;
+}
+
 let synced = 0;
+for (const key of REMOVE_KEYS) {
+  const n = await removeEnv(key);
+  if (n) console.log(`removed ${key} (${n})`);
+}
 for (const key of KEYS) {
   const value = process.env[key] ?? DEFAULTS[key];
   if (!value?.trim()) {
