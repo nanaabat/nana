@@ -214,10 +214,23 @@ public static class CaptureService
         }
     }
 
+    /// <summary>Rhino commands that un-hide every hidden object, Echo warm sets included.</summary>
+    private static bool IsShowLike(string? commandName) =>
+        string.Equals(commandName, "Show", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(commandName, "ShowSelected", StringComparison.OrdinalIgnoreCase);
+
     private static void OnEndCommand(object? sender, CommandEventArgs e)
     {
         var doc = e.Document;
         if (doc is null) return;
+
+        // Show / ShowSelected reveal hidden Echo cache duplicates (and parked Working during a
+        // scrub). Re-hide them before anything else so the canvas never layers Moments.
+        if (IsShowLike(e.CommandEnglishName) && e.CommandResult == Result.Success)
+        {
+            try { SealGeometryCache.ReassertEchoStage(doc); }
+            catch (Exception ex) { OooLog.Debug($"OOO Echo stage reassert skipped: {ex.Message}"); }
+        }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         // AccessPaused must not stop local capture (Seal UI hard lock / Seal-after-first).
