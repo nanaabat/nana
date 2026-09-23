@@ -35,6 +35,7 @@ const KEYS = [
   "ESI_II1_MEDIA_S3_REGION",
   "ESI_II1_MEDIA_AWS_ACCESS_KEY_ID",
   "ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY",
+  "ESI_OBJECT_STORE_LEGACY_S3_PREFIX",
   "ESI_DESKTOP_RELEASE_BASE_URL",
   "ESI_DESKTOP_RELEASE_AUTH_TOKEN",
 ];
@@ -55,6 +56,8 @@ const DEFAULTS = {
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
   ESI_DESKTOP_RELEASE_BASE_URL:
     "https://github.com/nanaabat/nana/releases/download/desktop-test/",
+  /** Legacy object store tenant on esi-object-store-test (docs/OBJECT_STORE_S3.md). */
+  ESI_OBJECT_STORE_LEGACY_S3_PREFIX: "stub",
 };
 
 if (!PROJECT_ID || !TEAM_ID || !TOKEN) {
