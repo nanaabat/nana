@@ -284,15 +284,19 @@ public static class CaptureService
             var moves = new List<RecordBuilder.SpatialMovePayload>();
             var labels = new List<string>();
             var movedGuids = new HashSet<Guid>();
+            // Post-command logical pose per moved object. The session matrix is only advanced in
+            // SubmitBatch, so the reshape check below must read the NEW pose from here, not from
+            // the stale session state (see PoseBeforeShapeRule).
+            var postMatrices = new Dictionary<Guid, double[]>();
 
             // 1. Existing objects transformed in this moment (Move/Rotate/Scale/Gumball, multi-select).
             //    Prefer Rhino's BeforeTransformObjects signal; otherwise observe world-state changes.
             //    Both paths are command-agnostic — the command name is only ever used as a label.
             if (session.PendingTransformItems is { Length: > 0 })
-                CollectPendingMoves(doc, session, commandName, moves, labels, movedGuids);
+                CollectPendingMoves(doc, session, commandName, moves, labels, movedGuids, postMatrices);
 
             if (moves.Count == 0)
-                CollectObservedMoves(doc, session, moves, labels, movedGuids);
+                CollectObservedMoves(doc, session, moves, labels, movedGuids, postMatrices);
 
             // 2. Newly created objects in this moment (Copy, Mirror-copy, drawn lines, Paste, Array),
             //    plus revived objects — ones previously removed that reappear (e.g. Undo of a Delete
@@ -352,7 +356,7 @@ public static class CaptureService
             }
 
             if (reshapeCandidates.Count > 0)
-                CollectReshapes(doc, session, client, reshapeCandidates, modifies, labels);
+                CollectReshapes(doc, session, client, reshapeCandidates, modifies, labels, postMatrices);
 
             // Trim/Boolean/Split: survivors keep their node id but get new pool geometry — must write
             // geometry.modified or Land replays pre-op shapes (rectangle edges + full circles).
@@ -592,7 +596,8 @@ public static class CaptureService
         DocumentSession session,
         List<RecordBuilder.SpatialMovePayload> moves,
         List<string> labels,
-        HashSet<Guid> movedGuids)
+        HashSet<Guid> movedGuids,
+        Dictionary<Guid, double[]>? postMatrices = null)
     {
         foreach (var id in session.TrackedObjectIds.ToList())
         {
@@ -617,6 +622,7 @@ public static class CaptureService
             moves.Add(new RecordBuilder.SpatialMovePayload(state.NodeId, oldMatrix, newMatrix));
             labels.Add(obj.Name ?? obj.ShortDescription(false));
             movedGuids.Add(id);
+            if (postMatrices is not null) postMatrices[id] = newMatrix;
         }
     }
 
@@ -630,7 +636,8 @@ public static class CaptureService
         string commandName,
         List<RecordBuilder.SpatialMovePayload> moves,
         List<string> labels,
-        HashSet<Guid> movedGuids)
+        HashSet<Guid> movedGuids,
+        Dictionary<Guid, double[]>? postMatrices = null)
     {
         if (session.PendingTransformItems is not { Length: > 0 } pending)
             return;
@@ -674,6 +681,7 @@ public static class CaptureService
             moves.Add(new RecordBuilder.SpatialMovePayload(state.NodeId, oldMatrix, newMatrix));
             labels.Add(label);
             movedGuids.Add(id);
+            if (postMatrices is not null) postMatrices[id] = newMatrix;
         }
     }
 
@@ -804,19 +812,94 @@ public static class CaptureService
         }
     }
 
-    /// <summary>Identity-pose geometry bytes for an object (its shape with any logical transform removed).</summary>
-    private static byte[]? IdentityPoseBytes(DocumentSession session, RhinoObject obj, out GeometryBase? identityGeo)
+    /// <summary>
+    /// Identity-pose geometry bytes for an object (its shape with any logical transform removed).
+    /// <paramref name="poseOverride"/> is the post-command matrix for an object moved in this same
+    /// command; the session matrix still holds the pre-move pose until SubmitBatch.
+    /// </summary>
+    private static byte[]? IdentityPoseBytes(
+        DocumentSession session,
+        RhinoObject obj,
+        out GeometryBase? identityGeo,
+        double[]? poseOverride = null)
     {
         identityGeo = null;
         if (obj.Geometry is null) return null;
-        var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
-        var geo = obj.Geometry.Duplicate();
-        if (RhinoTransformUtil.FromMatrix(matrix).TryGetInverse(out var inv))
-            geo.Transform(inv);
+        var matrix = poseOverride is { Length: 16 }
+            ? poseOverride
+            : ObjectRegistry.ObservedLogicalMatrix(session, obj);
+        var geo = IdentityPoseGeometry(obj.Geometry, matrix);
         var bytes = RhinoGeometryBlob.Serialize(geo, AppearanceState.ForGeometryPool(obj.Attributes));
         if (bytes is null || bytes.Length == 0) return null;
         identityGeo = geo;
         return bytes;
+    }
+
+    /// <summary>World geometry with the given logical pose stripped (genesis frame).</summary>
+    internal static GeometryBase IdentityPoseGeometry(GeometryBase world, double[] pose)
+    {
+        var geo = world.Duplicate();
+        if (RhinoTransformUtil.FromMatrix(pose).TryGetInverse(out var inv))
+            geo.Transform(inv);
+        return geo;
+    }
+
+    /// <summary>
+    /// OooSelfTest: a Move / Rotate compared at its post pose is NOT a shape change; compared at the
+    /// stale pre pose it looks like one (the bug). No RhinoDoc required.
+    /// </summary>
+    internal static bool SelfTestMovedObjectIsNotReshape(out string detail)
+    {
+        detail = "";
+        try
+        {
+            var genesis = new Box(Plane.WorldXY, new Interval(0, 10), new Interval(0, 5), new Interval(0, 3))
+                .ToBrep();
+            var pre = TransformMatrix.Identity();
+
+            // Move 20 along X, then a 90° turn about Z at (30, 0, 0): both pure poses.
+            var move = Transform.Translation(20, 0, 0);
+            var turn = Transform.Rotation(Math.PI / 2, Vector3d.ZAxis, new Point3d(30, 0, 0));
+            var post = RhinoTransformUtil.ToMatrix(turn * move);
+
+            var world = genesis.DuplicateBrep();
+            world.Transform(turn * move);
+
+            var atPost = IdentityPoseGeometry(world, post);
+            var atStale = IdentityPoseGeometry(world, pre);
+
+            var samePost = GeometryBase.GeometryEquals(genesis, atPost);
+            var sameStale = GeometryBase.GeometryEquals(genesis, atStale);
+            if (!samePost)
+            {
+                detail = "post-pose strip did not return the genesis shape";
+                return false;
+            }
+            if (sameStale)
+            {
+                detail = "stale-pose strip unexpectedly matched (test not exercising the bug)";
+                return false;
+            }
+
+            // Real reshape at the post pose is still caught: lengthen the box after the move.
+            var longer = new Box(Plane.WorldXY, new Interval(0, 14), new Interval(0, 5), new Interval(0, 3))
+                .ToBrep();
+            longer.Transform(turn * move);
+            var reshapedAtPost = IdentityPoseGeometry(longer, post);
+            if (GeometryBase.GeometryEquals(genesis, reshapedAtPost))
+            {
+                detail = "real reshape hidden by post-pose strip";
+                return false;
+            }
+
+            detail = "Move+Rotate at post pose == genesis; stale pose != genesis; real reshape still != genesis";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            detail = ex.Message;
+            return false;
+        }
     }
 
     /// <summary>
@@ -896,13 +979,28 @@ public static class CaptureService
     /// travels (old records keep the old blob). This is command-agnostic: it fires for any operation that
     /// replaced geometry — even one OOO has never seen — recovering it from the observed result.
     /// </summary>
+    /// <summary>
+    /// Pose before shape (hard rule). Rhino transforms an object by REPLACING it, so Move / Rotate /
+    /// Scale1D / Gumball land in <see cref="DocumentSession.ReshapeWatch"/> like any other replace.
+    /// The reshape check must strip the object's pose AFTER the command (the move's new matrix), not
+    /// the stale session matrix. Reading the stale one turned every transform into a shape change:
+    /// a new genesis blob already at the moved pose plus a spatial move to the same pose, so every
+    /// rebuild (Moments scrub, Land, Esi viewer) applied the transform twice, and the next command
+    /// compounded it (a 90° gumball turn came back as 180°; a Move came back doubled).
+    /// </summary>
+    internal const string PoseBeforeShapeRule =
+        "A transformed object is compared at its post-command pose. Move/Rotate/Scale/Gumball never "
+        + "emit geometry.modified unless the shape itself changed. Never record the same transform "
+        + "as both a spatial move and a new genesis blob.";
+
     public static void CollectReshapes(
         RhinoDoc doc,
         DocumentSession session,
         OooHttpClient client,
         IEnumerable<Guid> candidates,
         List<RecordBuilder.GeometryModifyPayload> modifies,
-        List<string> labels)
+        List<string> labels,
+        IReadOnlyDictionary<Guid, double[]>? postMatrices = null)
     {
         var projectId = session.ProjectId!;
         foreach (var id in candidates.Distinct())
@@ -912,7 +1010,11 @@ public static class CaptureService
             if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
             var node = st.NodeId;
 
-            var bytes = IdentityPoseBytes(session, obj, out var geo);
+            double[]? postPose = null;
+            if (postMatrices is not null && postMatrices.TryGetValue(id, out var moved))
+                postPose = moved;
+
+            var bytes = IdentityPoseBytes(session, obj, out var geo, postPose);
             if (bytes is null || geo is null) continue;
             var (hash, _) = OooHttpClient.PoolAddress(bytes);
 
@@ -940,6 +1042,13 @@ public static class CaptureService
                 {
                     OooLog.Debug(
                         $"OOO: ignored File3dm hash drift for {node}; pure geometry is unchanged.");
+                    continue;
+                }
+                if (postPose is not null && previousGeometry is null)
+                {
+                    // Moved this command and the prior shape is not on hand to compare: a transform
+                    // is a pose change by definition. Never mint a second genesis for it.
+                    OooLog.Debug($"OOO: {node} moved this command; shape kept (no prior blob to diff).");
                     continue;
                 }
             }
