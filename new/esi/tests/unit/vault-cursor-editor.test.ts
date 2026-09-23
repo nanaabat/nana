@@ -23,6 +23,28 @@ describe("vault Cursor IDE editor", () => {
     expect(src).not.toContain("setExperienceOpen");
   });
 
+  it("VaultHub opens side pages as tabs in a wide right column (Cursor image 3)", () => {
+    const src = readFileSync(join(root, "components/projects/VaultHub.tsx"), "utf8");
+    expect(src).toContain("esi-vault-details__screen-tabs");
+    expect(src).toContain("esi-vault-details__screen-tab-x");
+    expect(src).toContain("esi-vault-details__screen-add");
+    expect(src).toContain("esi-vault-details__screen-collapse");
+    expect(src).toContain("is-screen-open is-wide-open");
+    expect(src).toContain("sideTabs");
+    expect(src).toContain("closeSideTab");
+    expect(src).toContain("collapseSidePanel");
+    expect(src).toContain("sidePickerOpen");
+    expect(src).toContain("readStoredSideTabs");
+    expect(src).toContain("esi-vault-details__screen-search");
+    expect(src).toContain('url.searchParams.set("screen", id)');
+    // Closing the last tab collapses back to the Open Tabs column.
+    expect(src).toMatch(/if \(next\.length === 0\) \{\s*openScreen\(null\);/);
+    // No layout toggle chip in the editor header; vault name is plain text.
+    expect(src).not.toContain("esi-vault-layout-toggle");
+    expect(src).not.toContain("esi-vault-details__screen-heading");
+    expect(src).not.toContain("esi-vault-details__screen-lead");
+  });
+
   it("VaultHub flips Moments and Seals on the center screen with visibility and Share", () => {
     const src = readFileSync(join(root, "components/projects/VaultHub.tsx"), "utf8");
     expect(src).toContain("esi-vault-editor__chrome");
@@ -86,6 +108,17 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain("frame.sealNote && frame.isSealTip && !quietChrome");
   });
 
+  it("ChronicleMachineDisplay quiet screen: black field fallback is one dim line, no branch chips", () => {
+    const src = readFileSync(
+      join(root, "components/chronicle/ChronicleMachineDisplay.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("esi-tm-machine__project-file--quiet");
+    expect(src).toContain("esi-tm-machine__quiet-title");
+    expect(src).toContain("quiet={quietChrome}");
+    expect(src).toContain("branches.length > 1 && onBranchChange && !quietChrome");
+  });
+
   it("VaultHub keeps Moments/Seals search off the main page", () => {
     const src = readFileSync(join(root, "components/projects/VaultHub.tsx"), "utf8");
     expect(src).not.toContain("Search OH #, Checks, Crit, Pinup");
@@ -114,7 +147,7 @@ describe("vault Cursor IDE editor", () => {
     expect(css).toContain("font-size: 0.8125rem");
     expect(css).toContain("esi-tm-machine--quiet");
     expect(css).toContain("esi-tm-machine__quiet-dl");
-    expect(css).toContain("border-radius: 1rem");
+    expect(css).toContain("border-radius: 0.875rem");
     expect(css).not.toContain("#7c6cf0");
     const bubbleBlock = css.slice(
       css.indexOf(".esi-vault-editor__stills,"),
@@ -134,9 +167,39 @@ describe("vault Cursor IDE editor", () => {
     );
     expect(finalVaultCenter).toContain("> .esi-tm-machine.esi-tm-machine--quiet");
     expect(finalVaultCenter).toContain("max-width: 52rem");
-    expect(finalVaultCenter).toContain("border-radius: 1rem");
+    expect(finalVaultCenter).toContain("border-radius: 0.875rem");
     expect(finalVaultCenter).toContain("flex-wrap: nowrap");
     expect(finalVaultCenter).toContain(".esi-tm-machine__action-dock");
+    // Black viewport field (screen, not themed ink), 72x44 thumbs, accent ring.
+    expect(finalVaultCenter).toContain("background: #000");
+    expect(finalVaultCenter).toContain(".esi-tm-machine__branch-tabs");
+    expect(finalVaultCenter).toContain(".esi-tm-machine__progress");
+    expect(finalVaultCenter).toContain("esi-tm-machine__project-file--quiet");
+    expect(finalVaultCenter).toContain("esi-tm-machine__quiet-title");
+    expect(finalVaultCenter).toContain("width: 4.5rem");
+    expect(finalVaultCenter).toContain("height: 2.75rem");
+    expect(finalVaultCenter).toContain("box-shadow: 0 0 0 1.5px var(--esi-accent)");
+    expect(finalVaultCenter).not.toContain("\u2014");
+  });
+
+  it("vault-hub CSS widens the right column to half and styles the side tab bar", () => {
+    const css = readFileSync(join(root, "app/vault-hub.css"), "utf8");
+    expect(css).toContain(".esi-vault-details--cursor.is-screen-open.is-wide-open");
+    expect(css).toMatch(
+      /\.esi-vault-details--cursor\.is-screen-open\.is-wide-open \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/,
+    );
+    expect(css).toContain(".esi-vault-details__screen-tabs {");
+    expect(css).toContain(".esi-vault-details__screen-tab.is-active::after");
+    expect(css).toContain(".esi-vault-details__screen-tab-x");
+    expect(css).toContain(".esi-vault-details__screen-add");
+    expect(css).toContain(".esi-vault-details__screen-collapse");
+    expect(css).toContain(".esi-vault-details__screen-search input");
+    // Narrow Open Tabs column is ~15rem with 24px rows.
+    expect(css).toMatch(/\.esi-vault-details--cursor \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) 15rem;/);
+    expect(css).toMatch(/\.esi-vault-side__row \{[\s\S]*?height: 1\.5rem;/);
+    // Left rail rules are scoped to the vault-detail shell only.
+    expect(css).toContain(".esi-workspace--vault-detail .esi-workspace__rail--folder .esi-workspace__rail-link {");
+    expect(css).not.toContain("esi-vault-layout-toggle {");
   });
 
   it("final Time Machine CSS owns the quiet vault center after shared cockpit styles", () => {
@@ -150,7 +213,10 @@ describe("vault Cursor IDE editor", () => {
     const quietBlock = css.slice(css.indexOf("Vault details quiet center"));
     expect(quietBlock).toContain("> .esi-tm-machine--quiet");
     expect(quietBlock).toContain("max-width: 52rem");
-    expect(quietBlock).toContain("border-radius: 1rem");
+    expect(quietBlock).toContain("border-radius: 0.875rem");
+    expect(quietBlock).toContain("background: #000");
+    expect(quietBlock).toContain(".esi-tm-machine__branch-tabs");
+    expect(quietBlock).toContain(".esi-tm-machine__progress");
     expect(quietBlock).toContain("flex-wrap: nowrap");
     expect(quietBlock).toContain(".esi-tm-machine__action-dock");
     expect(quietBlock).toContain("display: none !important");
