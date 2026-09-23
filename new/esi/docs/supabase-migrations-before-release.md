@@ -48,8 +48,19 @@ Promote workflow (`esi-promote-to-production.yml`) runs both after aliasing trye
 
 ## Applying migrations
 
-- **Dashboard:** Supabase → **SQL Editor** → paste the contents of each listed file → run.
-- **CLI:** `supabase link` to the project, then `supabase db push` (or your team’s equivalent).
+Both tiers run self-hosted Supabase on the AWS box (`i-09370716d37d97e1f`); there is no
+public Postgres URL. Apply over SSM:
+
+- **esi-test, automatic:** `esi-web-deploy-test.yml` has a migration gate. When a push to
+  `staging` adds or edits `new/esi/supabase/migrations/*.sql`, the gate assumes the GitHub
+  OIDC role (`AWS_ROLE_TO_ASSUME`) and runs `scripts/apply-aws-supabase-migrations.mjs`
+  for exactly those files before the Vercel deploy. A failing statement fails the deploy.
+  If `ESI_TEST_SUPABASE_DB_URL` is ever added, `supabase db push` is used instead.
+- **esi-main, manual:** `node scripts/apply-aws-supabase-migrations.mjs --files <a.sql,b.sql> --also-main`
+  with AWS creds, or the `esi-apply-aws-mnem-migration.yml` workflow (target `esi-main`)
+  for the files it lists.
+- Write migrations idempotent (`if not exists`, `drop ... if exists`). The SSM path runs
+  files directly with `psql` and does not record versions in `supabase_migrations`.
 
 ## Note on reminders
 
