@@ -31,13 +31,10 @@ internal static class ScrubAppearance
         var fromPull = TryResolveEntities(session, recordId, out var entities) && entities.Length > 0;
         if (!fromPull)
         {
-            var client = OooRhinoPlugin.Instance?.Client;
-            if (client is not null)
-            {
-                try { LandPullCache.Prefetch(client, session, recordId); }
-                catch { /* best-effort */ }
-                fromPull = TryResolveEntities(session, recordId, out entities) && entities.Length > 0;
-            }
+            // Never PullConfiguration on the scrub (UI) thread: that was a Core RTT freeze per hover.
+            // Apply ground-truth layers now; fetch pull appearance in the background and re-apply on
+            // Idle only if the user is still looking at this record.
+            SchedulePullThenReapply(doc, session, recordId, guidByNode);
         }
 
         SelfLearnService.TryGetRecordSnapshot(
@@ -93,6 +90,59 @@ internal static class ScrubAppearance
             OooLog.Debug(
                 $"OOO scrub appearance @ {BranchService.ShortRecordId(recordId)} ({applied} objs"
                 + (fromPull ? ", pull" : ", selflearn") + ")");
+    }
+
+    private static readonly HashSet<string> PullInFlight = new(StringComparer.Ordinal);
+
+    private static void SchedulePullThenReapply(
+        RhinoDoc doc,
+        DocumentSession session,
+        string recordId,
+        IReadOnlyDictionary<string, Guid> guidByNode)
+    {
+        var client = OooRhinoPlugin.Instance?.Client;
+        if (client is null) return;
+        if (CoreWatchService.IsCoreDown || session.AccessPaused) return;
+
+        var vaultId = session.ProjectId!;
+        var key = vaultId + "|" + recordId;
+        lock (PullInFlight)
+        {
+            if (!PullInFlight.Add(key)) return;
+        }
+
+        var docSerial = doc.RuntimeSerialNumber;
+        _ = System.Threading.Tasks.Task.Run(() =>
+        {
+            try
+            {
+                LandPullCache.Prefetch(client, session, recordId);
+            }
+            catch (Exception ex)
+            {
+                OooLog.Debug($"OOO scrub appearance pull skipped: {ex.Message}");
+            }
+            finally
+            {
+                lock (PullInFlight) PullInFlight.Remove(key);
+            }
+
+            RhinoApp.InvokeOnUiThread((Action)(() =>
+            {
+                var liveDoc = RhinoDoc.FromRuntimeSerialNumber(docSerial);
+                if (liveDoc is null) return;
+                var liveSession = DocumentSession.ForDocument(docSerial);
+                if (!string.Equals(liveSession.ProjectId, vaultId, StringComparison.Ordinal)) return;
+                // Only re-apply while this record's Echo set is still the one on screen.
+                if (!SealGeometryCache.IsActiveRecord(vaultId, recordId)) return;
+                if (!TryResolveEntities(liveSession, recordId, out var entities) || entities.Length == 0) return;
+                using (CaptureMute.Begin(liveSession))
+                {
+                    ApplyForRecord(liveDoc, liveSession, recordId, guidByNode);
+                    liveDoc.Views.Redraw();
+                }
+            }));
+        });
     }
 
     /// <summary>Set only the Rhino layer index from a ground-truth layer GUID (used by Seal warm build too).</summary>

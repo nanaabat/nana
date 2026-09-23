@@ -149,23 +149,95 @@ internal static class RhinoTransformUtil
         return TransformMatrix.Equals(ObjectFingerprint(obj), targetMatrix, tolerance);
     }
 
-    /// <summary>Legacy capture stored bbox data in matrix slots; composed transforms use off-diagonal terms.</summary>
-    public static bool IsLegacyFingerprintMatrix(double[] m)
+    /// <summary>
+    /// Delta between two logical (composed) matrices: current world → target world.
+    /// Session / ground-truth matrices are always composed transforms, never bbox fingerprints.
+    /// The old "looks like a legacy fingerprint" sniff (all off-diagonals zero) matched identity,
+    /// every pure Move and every axis-aligned Scale, and then read the translation column as a
+    /// bbox center and the diagonal as a bbox size. That squashed scrubbed Moments into unit cubes
+    /// at the wrong spot. Never route composed matrices through <see cref="LandDeltaFromFingerprint"/>.
+    /// </summary>
+    public static Transform LandDelta(double[] currentMatrix, double[] targetMatrix)
     {
-        if (m is not { Length: 16 }) return false;
-        const double eps = 1e-6;
-        return Math.Abs(m[1]) < eps && Math.Abs(m[2]) < eps && Math.Abs(m[4]) < eps
-            && Math.Abs(m[6]) < eps && Math.Abs(m[8]) < eps && Math.Abs(m[9]) < eps
-            && Math.Abs(m[12]) < eps && Math.Abs(m[13]) < eps && Math.Abs(m[14]) < eps
-            && Math.Abs(m[15] - 1.0) < eps;
+        if (currentMatrix is not { Length: 16 } || targetMatrix is not { Length: 16 })
+            return Transform.Unset;
+        return DeltaToTarget(FromMatrix(currentMatrix), FromMatrix(targetMatrix));
     }
 
     public static Transform LandDeltaFromSession(double[] currentMatrix, double[] targetMatrix, RhinoObject obj)
     {
-        if (IsLegacyFingerprintMatrix(targetMatrix) || IsLegacyFingerprintMatrix(currentMatrix))
-            return LandDeltaFromFingerprint(obj, targetMatrix);
-
+        if (targetMatrix is not { Length: 16 })
+            return Transform.Unset;
         var current = EffectiveWorldTransform(obj, currentMatrix);
         return DeltaToTarget(current, FromMatrix(targetMatrix));
+    }
+
+    /// <summary>
+    /// Pure-math regression guard for OooSelfTest: a composed Move must produce a pure translation
+    /// delta, and identity → identity must be identity (no fingerprint squash).
+    /// </summary>
+    public static bool SelfTestLandDelta(out string detail)
+    {
+        detail = "";
+        var identity = TransformMatrix.Identity();
+        var moved20 = ToMatrix(Transform.Translation(20, 0, 0));
+        var moved5 = ToMatrix(Transform.Translation(5, 0, 0));
+        var scaled = ToMatrix(Transform.Scale(Point3d.Origin, 2.0));
+
+        var a = LandDelta(identity, moved20);
+        var expectA = Transform.Translation(20, 0, 0);
+        if (!a.IsValid || !TransformMatrix.Equals(ToMatrix(a), ToMatrix(expectA), 1e-9))
+        {
+            detail = "identity→(20,0,0) is not a pure translation";
+            return false;
+        }
+
+        var b = LandDelta(moved5, moved20);
+        var expectB = Transform.Translation(15, 0, 0);
+        if (!b.IsValid || !TransformMatrix.Equals(ToMatrix(b), ToMatrix(expectB), 1e-9))
+        {
+            detail = "(5,0,0)→(20,0,0) is not (15,0,0)";
+            return false;
+        }
+
+        var c = LandDelta(identity, identity);
+        if (!c.IsValid || !IsIdentityTransform(c))
+        {
+            detail = "identity→identity is not identity";
+            return false;
+        }
+
+        // Axis-aligned scale used to be sniffed as a legacy bbox fingerprint.
+        var d = LandDelta(identity, scaled);
+        if (!d.IsValid || !TransformMatrix.Equals(ToMatrix(d), scaled, 1e-9))
+        {
+            detail = "identity→uniform scale is not that scale";
+            return false;
+        }
+
+        // A 10x5x3 box at (100,0,0) must stay 10x5x3 after a (20,0,0) delta (was 1x1x1 at (20,0,0)).
+        var box = new Box(
+            Plane.WorldXY,
+            new Interval(95, 105),
+            new Interval(-2.5, 2.5),
+            new Interval(0, 3));
+        var brep = box.ToBrep();
+        if (brep is null)
+        {
+            detail = "box brep null";
+            return false;
+        }
+        brep.Transform(a);
+        var bb = brep.GetBoundingBox(true);
+        var size = bb.Max - bb.Min;
+        if (Math.Abs(size.X - 10) > 1e-6 || Math.Abs(size.Y - 5) > 1e-6 || Math.Abs(size.Z - 3) > 1e-6
+            || Math.Abs(bb.Center.X - 120) > 1e-6)
+        {
+            detail = $"box after delta: size=({size.X:0.###},{size.Y:0.###},{size.Z:0.###}) center.x={bb.Center.X:0.###}";
+            return false;
+        }
+
+        detail = "Move/Scale deltas are composed transforms; no bbox squash";
+        return true;
     }
 }
