@@ -835,7 +835,7 @@ export function ChronicleMachineDisplay({
                 <p className="esi-tm-machine__moment-title">
                   {frame.isSealTip ? `◆ ${frame.label}` : frame.label}
                 </p>
-                {frame.sealNote && frame.isSealTip ? (
+                {frame.sealNote && frame.isSealTip && !quietChrome ? (
                   <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
                 ) : null}
                 <p className="esi-tm-machine__moment-time">
