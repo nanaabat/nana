@@ -67,6 +67,32 @@ function ohSideNumber(id: string): string {
   return compact.slice(0, 6).toUpperCase() || "------";
 }
 
+/** Side pages open as tabs in the wide right column (Cursor image 3). */
+const SIDE_TABS_STORAGE_PREFIX = "esi.vault.sideTabs.";
+
+function readStoredSideTabs(projectId: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(`${SIDE_TABS_STORAGE_PREFIX}${projectId}`);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredSideTabs(projectId: string, tabs: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      `${SIDE_TABS_STORAGE_PREFIX}${projectId}`,
+      JSON.stringify(tabs),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
 type SheetRow = {
   sheet_key: string;
   ext: string;
@@ -145,8 +171,13 @@ export function VaultHub({
   const [pinupFromUrl, setPinupFromUrl] = useState<string | null>(null);
   const [focusVaultLine, setFocusVaultLine] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
-  const [vaultSearch] = useState("");
+  const [vaultSearch, setVaultSearch] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+  /** Side pages currently open as tabs in the wide right column. */
+  const [sideTabs, setSideTabs] = useState<string[]>([]);
+  const [sideTabsHydrated, setSideTabsHydrated] = useState(false);
+  /** "+" in the side tab bar: show the Open Tabs list inside the wide column. */
+  const [sidePickerOpen, setSidePickerOpen] = useState(false);
   const [chronicleView, setChronicleView] = useState<"moments" | "seals">("moments");
   /** Keep Moments (chronicle) mounted after first visit so tab switches stay warm. */
   const [chronicleMounted, setChronicleMounted] = useState(true);
@@ -245,7 +276,25 @@ export function VaultHub({
     if (kind === "office_hours" || kind === "checks" || kind === "pinups") {
       setVisitedScreens((prev) => ({ ...prev, [kind]: true }));
     }
+    if (screen) {
+      setSideTabs((prev) => (prev.includes(screen) ? prev : [...prev, screen]));
+      setSidePickerOpen(false);
+    }
   }, [searchParams]);
+
+  useEffect(() => {
+    setSideTabs((prev) => {
+      const stored = readStoredSideTabs(project.id);
+      const merged = [...stored, ...prev.filter((t) => !stored.includes(t))];
+      return merged;
+    });
+    setSideTabsHydrated(true);
+  }, [project.id]);
+
+  useEffect(() => {
+    if (!sideTabsHydrated) return;
+    writeStoredSideTabs(project.id, sideTabs);
+  }, [project.id, sideTabs, sideTabsHydrated]);
 
   function writeEditorUrl(next: { tab: VaultHubTab; view?: "moments" | "seals"; pinup?: string }) {
     if (typeof window === "undefined") return;
@@ -270,12 +319,14 @@ export function VaultHub({
   function openScreen(id: string | null) {
     setSideOpen(true);
     setAddMenuOpen(false);
+    setSidePickerOpen(false);
     if (id === "line") setFocusVaultLine(true);
     if (id?.startsWith("oh:")) setPinupFromUrl(id.slice(3));
     const kind = id?.startsWith("oh:") ? "office_hours" : id;
     if (kind === "office_hours" || kind === "checks" || kind === "pinups") {
       setVisitedScreens((prev) => ({ ...prev, [kind]: true }));
     }
+    if (id) setSideTabs((prev) => (prev.includes(id) ? prev : [...prev, id]));
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "chronicle");
@@ -467,8 +518,27 @@ export function VaultHub({
     }
   }
 
-  function toggleSide() {
-    setSideOpen((v) => !v);
+  /**
+   * Close one side tab. Closing the active tab moves to its neighbour;
+   * closing the last tab collapses the column back to the Open Tabs list.
+   */
+  function closeSideTab(id: string, activeId: string | null) {
+    const idx = sideTabs.indexOf(id);
+    const next = sideTabs.filter((t) => t !== id);
+    setSideTabs(next);
+    if (id !== activeId) return;
+    if (next.length === 0) {
+      openScreen(null);
+      return;
+    }
+    const fallback = next[Math.min(Math.max(0, idx - 1), next.length - 1)] ?? next[0];
+    openScreen(fallback);
+  }
+
+  /** Collapse the wide column to the narrow Open Tabs list. Tabs stay in state. */
+  function collapseSidePanel() {
+    setSidePickerOpen(false);
+    openScreen(null);
   }
 
   const addableProcesses: VaultOpenTab[] = [
@@ -512,25 +582,26 @@ export function VaultHub({
     return vaultHubTabLabel(id as VaultHubTab);
   }
 
-  function screenLead(id: string) {
-    if (id === "experience") return "CAD experience for the selected moment or Seal.";
-    if (id.startsWith("oh:") || id === "office_hours") return "Reviews and pinups on this vault.";
-    if (id === "checks") return "Checks and readiness for this vault.";
-    if (id === "pinups") return "PinUp progress for this vault.";
-    if (id === "line") return "Terminal for this vault.";
-    if (id === "sheets") return "Files and sheets in this vault.";
-    if (id === "crit") return "Crits on this vault.";
-    if (id === "people") return "People on this vault.";
-    return "Panel for this vault.";
+  const screenKind = panelKind;
+
+  /** Short tab label for the wide side column (OH rows show their number). */
+  function sideTabLabel(id: string) {
+    if (id.startsWith("oh:")) return `OH #${ohSideNumber(id.slice(3))}`;
+    return screenTitle(id);
   }
 
-  const screenKind = panelKind;
+  const sideTabList = screenId && !sideTabs.includes(screenId) ? [...sideTabs, screenId] : sideTabs;
+  const sideSearchable =
+    screenKind === "office_hours" ||
+    screenKind === "checks" ||
+    screenKind === "pinups" ||
+    screenKind === "crit";
 
   return (
     <VaultDeskProvider experienceOpen={experienceOpen} screenEl={screenEl}>
       <div
         className={`esi-vault-details esi-vault-details--cursor${
-          pageOpen ? " is-screen-open" : sideOpen ? "" : " is-side-hidden"
+          pageOpen ? " is-screen-open is-wide-open" : sideOpen ? "" : " is-side-hidden"
         }${isShared ? " is-shared" : ""}`}
       >
         <div className="esi-vault-details__main">
@@ -582,19 +653,10 @@ export function VaultHub({
                 </ul>
               ) : null}
             </div>
-            <p className="esi-vault-process__meta">{project.title}</p>
+            <p className="esi-vault-process__meta" title={project.title}>
+              {project.title}
+            </p>
             <div className="esi-vault-details__actions">
-              {pageOpen ? null : (
-                <button
-                  type="button"
-                  className={`esi-vault-layout-toggle${sideOpen ? " is-on" : ""}`}
-                  aria-pressed={sideOpen}
-                  title={sideOpen ? "Hide Open tabs" : "Show Open tabs"}
-                  onClick={toggleSide}
-                >
-                  <span className="esi-vault-layout-toggle__glyph" aria-hidden />
-                </button>
-              )}
               <VaultOverflowMenu
                 items={overflowItems}
                 footer={
@@ -640,18 +702,18 @@ export function VaultHub({
                     Seals
                   </button>
                 </div>
-                {isOwner ? (
-                  <VaultVisibilityControl
-                    projectId={project.id}
-                    visibility={vis}
-                    onUpdated={onVisibilityUpdated}
-                  />
-                ) : (
-                  <span className={`esi-vault-details__badge esi-vault-details__badge--${vis}`}>
-                    {vis.charAt(0).toUpperCase() + vis.slice(1)}
-                  </span>
-                )}
                 <div className="esi-vault-editor__chrome-actions">
+                  {isOwner ? (
+                    <VaultVisibilityControl
+                      projectId={project.id}
+                      visibility={vis}
+                      onUpdated={onVisibilityUpdated}
+                    />
+                  ) : (
+                    <span className={`esi-vault-details__badge esi-vault-details__badge--${vis}`}>
+                      {vis.charAt(0).toUpperCase() + vis.slice(1)}
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="esi-vault-editor__chrome-btn"
@@ -675,20 +737,89 @@ export function VaultHub({
 
         {pageOpen && screenId ? (
           <aside className="esi-vault-details__screen" aria-label={screenTitle(screenId)}>
-            <div className="esi-vault-details__screen-bar">
-              <span className="esi-vault-details__screen-title">{screenTitle(screenId)}</span>
+            <div className="esi-vault-details__screen-tabs" role="tablist" aria-label="Side pages">
+              <div className="esi-vault-details__screen-tablist">
+                {sideTabList.map((id) => {
+                  const active = id === screenId && !sidePickerOpen;
+                  return (
+                    <div
+                      key={id}
+                      className={`esi-vault-details__screen-tab${active ? " is-active" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        title={screenTitle(id)}
+                        onClick={() => openScreen(id)}
+                      >
+                        {sideTabLabel(id)}
+                      </button>
+                      <button
+                        type="button"
+                        className="esi-vault-details__screen-tab-x"
+                        aria-label={`Close ${sideTabLabel(id)}`}
+                        onClick={() => closeSideTab(id, screenId)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  className={`esi-vault-details__screen-add${sidePickerOpen ? " is-active" : ""}`}
+                  aria-pressed={sidePickerOpen}
+                  title="Open another tab"
+                  onClick={() => setSidePickerOpen((v) => !v)}
+                >
+                  +
+                </button>
+              </div>
               <button
                 type="button"
-                className="esi-vault-details__screen-close"
-                onClick={() => openScreen(null)}
-                aria-label="Close"
+                className="esi-vault-details__screen-collapse"
+                onClick={collapseSidePanel}
+                aria-label="Close panel"
+                title="Close panel"
               >
-                ×
+                <span className="esi-vault-details__screen-collapse-glyph" aria-hidden />
               </button>
             </div>
-            <div className="esi-vault-details__screen-page">
-              <h2 className="esi-vault-details__screen-heading">{screenTitle(screenId)}</h2>
-              <p className="esi-vault-details__screen-lead">{screenLead(screenId)}</p>
+            {sidePickerOpen ? (
+              <div className="esi-vault-details__screen-page esi-vault-details__screen-page--picker">
+                <VaultDetailsSidePanel
+                  ownerSlug={project.owner_slug}
+                  vaultTitle={project.title}
+                  chronicleView={chronicleView}
+                  openTabs={openTabs}
+                  toolTabs={toolTabs}
+                  ohItems={ohSideItems}
+                  openPinups={openPinups}
+                  screen={screenId}
+                  onSelectFile={(t) => {
+                    setSidePickerOpen(false);
+                    activateProcess(t);
+                  }}
+                  onOpenScreen={(id) => openScreen(id)}
+                />
+              </div>
+            ) : null}
+            <div
+              className={`esi-vault-details__screen-page${sidePickerOpen ? " is-hidden" : ""}`}
+              aria-hidden={sidePickerOpen || undefined}
+            >
+              {sideSearchable ? (
+                <label className="esi-vault-details__screen-search">
+                  <span className="sr-only">Search {screenTitle(screenId)}</span>
+                  <input
+                    type="search"
+                    value={vaultSearch}
+                    placeholder={`Search ${screenTitle(screenId)}`}
+                    onChange={(e) => setVaultSearch(e.target.value)}
+                  />
+                </label>
+              ) : null}
               <div
                 className="esi-vault-details__screen-body"
                 ref={experienceOpen ? setScreenEl : undefined}
