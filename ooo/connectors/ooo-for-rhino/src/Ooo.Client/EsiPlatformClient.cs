@@ -653,13 +653,11 @@ public static class EsiPlatformClient
     }
 
     /// <summary>Renew GoTrue JWT using refresh_token stored by Echo Setup.</summary>
-    public static Task<bool> TryRefreshAccessTokenAsync(
-        CancellationToken ct = default,
-        bool forVaultLink = false)
+    public static Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
     {
-        // AWS device lease is the CAD session. Do not rotate GoTrue on capture/poll.
-        // Connect LinkVault may still refresh so Esi project ownership matches tryesi login.
-        if (HasDeviceLease && !forVaultLink)
+        // Device permit is the CAD session. Never rotate GoTrue while it is present,
+        // including vault link. A second ticket was owning new vaults off Time Machine.
+        if (HasDeviceLease)
         {
             LastRefreshFailure = null;
             return Task.FromResult(true);
@@ -1409,8 +1407,11 @@ public static class EsiPlatformClient
         var link = await LinkVaultOnceAsync(vaultId, title, ct).ConfigureAwait(false);
         if (link != null) return link;
 
-        // Connect often remints Core via lease while link still had a stale Bearer.
-        // One force-fresh session + retry registers the vault on Esi cloud.
+        // Permit present: do not remint through GoTrue. One lease-only retry only.
+        if (HasDeviceLease)
+            return await LinkVaultOnceAsync(vaultId, title, ct).ConfigureAwait(false);
+
+        // No permit yet (first sign-in): one fresh session, then retry.
         var remint = await EnsureConnectAllowedAsync(ct, forceFresh: true).ConfigureAwait(false);
         if (!remint.Ok)
         {
@@ -1427,14 +1428,9 @@ public static class EsiPlatformClient
         string? title,
         CancellationToken ct)
     {
-        await TryRefreshAccessTokenAsync(ct, forVaultLink: true).ConfigureAwait(false);
-        var linkToken = AccessToken ?? "";
-        // Prefer a live JWT so LinkVault lands on the tryesi browser account.
-        // Lease-only is fallback when refresh is unavailable (Law 8 parking permit).
-        if (HasDeviceLease
-            && (string.IsNullOrWhiteSpace(linkToken)
-                || TokenExpiresWithin(linkToken, TimeSpan.Zero)))
-            linkToken = "";
+        // Permit present: send the permit only. A live GoTrue bearer on this
+        // request is what attached the vault to the wrong account.
+        var linkToken = HasDeviceLease ? "" : (AccessToken ?? "");
         using var http = CreateAuthedHttp(AppUrl!, linkToken);
         var body = new Dictionary<string, string?> { ["vault_id"] = vaultId, ["title"] = title };
         HttpResponseMessage resp;

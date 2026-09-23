@@ -27,6 +27,18 @@ vi.mock("@/lib/echo/device-lease", () => ({
 vi.mock("@/lib/db/link-account", () => ({
   chooseStudioAccount: (...args: unknown[]) => mockChooseStudioAccount(...args),
   countOwnedProjects: (...args: unknown[]) => mockCountOwnedProjects(...args),
+  studioUserFromPermit: (input: { ticketUserId?: string | null; leaseUserId?: string | null }) => {
+    const ticket = input.ticketUserId?.trim() || null;
+    const lease = input.leaseUserId?.trim() || null;
+    if (lease) {
+      return {
+        accountUserId: lease,
+        adoptFromUserId: ticket && ticket !== lease ? ticket : null,
+      };
+    }
+    if (ticket) return { accountUserId: ticket, adoptFromUserId: null };
+    return null;
+  },
 }));
 
 vi.mock("next/headers", () => ({
