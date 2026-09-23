@@ -162,8 +162,8 @@ function main() {
     if (out) console.log(out);
     if (err) console.error(err);
     if (body.Status !== "Success") process.exit(1);
-    if (!out.includes("public.esi_mnem_burns")) {
-      console.error("Verify did not confirm public.esi_mnem_burns");
+    if (!out.includes("esi_mnem_burns") || !/\|\s+t\b/.test(out)) {
+      console.error("Verify did not confirm esi_mnem_burns with dedupe_key");
       process.exit(1);
     }
     console.log(
