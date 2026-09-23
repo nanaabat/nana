@@ -96,10 +96,11 @@ export async function issueDeviceLease(input: {
   const expiresAt = new Date(Date.now() + ECHO_DEVICE_LEASE_TTL_MS).toISOString();
   const email = input.email?.trim() || null;
 
+  // Law 8: one parking permit per machine per host profile. Revoke every active
+  // row for this device (any prior user) before minting for the signed-in account.
   const { error: revokeErr } = await admin
     .from("echo_device_leases")
     .update({ revoked_at: new Date().toISOString() })
-    .eq("user_id", userId)
     .eq("host_profile", hostProfile)
     .eq("device_id", deviceId)
     .is("revoked_at", null);
@@ -228,4 +229,19 @@ export function hashesMatch(a: string, b: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Law 8 first-link / re-claim: a live GoTrue ticket may take this PC when it
+ * differs from the parking permit user. No project-count vote.
+ */
+export function shouldReissueDeviceLease(input: {
+  leaseUserId: string | null | undefined;
+  ticketUserId: string | null | undefined;
+}): boolean {
+  const lease = String(input.leaseUserId ?? "").trim() || null;
+  const ticket = String(input.ticketUserId ?? "").trim() || null;
+  if (!ticket) return false;
+  if (!lease) return true;
+  return lease !== ticket;
 }

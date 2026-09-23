@@ -62,6 +62,20 @@ def should_skip_gotrue_refresh(cfg: Mapping[str, Any] | None, now_ms: int | None
     return has_live_device_lease(cfg, now_ms)
 
 
+def should_reissue_device_lease(
+    lease_user_id: str | None,
+    ticket_user_id: str | None,
+) -> bool:
+    """Law 8: a live GoTrue ticket may claim this PC when it differs from the permit."""
+    lease = _trim(lease_user_id)
+    ticket = _trim(ticket_user_id)
+    if not ticket:
+        return False
+    if not lease:
+        return True
+    return lease != ticket
+
+
 def esi_home() -> str:
     return os.path.join(os.path.expanduser("~"), ".esi")
 
