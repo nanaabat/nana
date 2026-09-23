@@ -121,10 +121,14 @@ describe("getProjectForMember", () => {
 
   it("loads owned vault with membership_role owner", async () => {
     getProjectRole.mockResolvedValue("owner");
-    projectsQuery(mockSessionFrom, { ...projectRow, owner_id: "owner-1" });
+    const owned = { ...projectRow, owner_id: "owner-1" };
+    // Owner path prefers service role (CAD lease / anon cookie safe), then session enrich.
+    projectsQuery(mockAdminFrom, owned);
+    projectsQuery(mockSessionFrom, owned);
 
     const project = await getProjectForMember("proj-shared", "owner-1");
     expect(project?.membership_role).toBe("owner");
     expect(project?.title).toBe("Shared Vault");
+    expect(mockAdminFrom).toHaveBeenCalled();
   });
 });

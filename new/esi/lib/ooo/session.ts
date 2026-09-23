@@ -62,6 +62,8 @@ export const OOO_PROTOCOL_VERSION = "1.0.0-mvp";
 export type OooSessionPayload = {
   /** True when user has minimum modules and active paid beta subscription (when required). */
   ready: boolean;
+  /** Auth user id for this session (GoTrue ticket and/or device lease). */
+  user_id?: string;
   protocol: string;
   /** Product ship label (Esi platform). */
   mvp1_ship: typeof OOO_MVP1_SHIP;
@@ -247,6 +249,7 @@ export async function buildOooSessionPayload(
 
   return {
     ready,
+    ...(userId ? { user_id: userId } : {}),
     ...(core_token ? { core_token } : {}),
     ...(linked_vaults.length > 0
       ? {
