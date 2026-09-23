@@ -616,20 +616,6 @@ export function VaultHub({
             </div>
           </div>
 
-          {showVaultSearch ? (
-            <label className="esi-vault-details__search-wrap">
-              <span className="sr-only">Search Office Hours, Checks, Crit, and Pinup</span>
-              <input
-                type="search"
-                className="esi-vault-hub__input esi-vault-details__search"
-                value={vaultSearch}
-                onChange={(e) => setVaultSearch(e.target.value)}
-                placeholder="Search OH #, Checks, Crit, Pinup"
-                aria-label="Search vault workflow"
-              />
-            </label>
-          ) : null}
-
           {loadError ? <p className="esi-vault-hub__warn">{loadError}</p> : null}
 
           <div className="esi-vault-details__body esi-vault-details__body--editor">
@@ -665,6 +651,19 @@ export function VaultHub({
             <div className="esi-vault-details__screen-page">
               <h2 className="esi-vault-details__screen-heading">{screenTitle(screenId)}</h2>
               <p className="esi-vault-details__screen-lead">{screenLead(screenId)}</p>
+              {showVaultSearch ? (
+                <label className="esi-vault-details__search-wrap esi-vault-details__search-wrap--side">
+                  <span className="sr-only">Search Office Hours, Checks, Crit, and Pinup</span>
+                  <input
+                    type="search"
+                    className="esi-vault-hub__input esi-vault-details__search"
+                    value={vaultSearch}
+                    onChange={(e) => setVaultSearch(e.target.value)}
+                    placeholder="Search OH #, Checks, Crit, Pinup"
+                    aria-label="Search vault workflow"
+                  />
+                </label>
+              ) : null}
               <div
                 className="esi-vault-details__screen-body"
                 ref={experienceOpen ? setScreenEl : undefined}

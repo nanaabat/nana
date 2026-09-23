@@ -613,21 +613,19 @@ export function VaultChroniclePanel({
             inert={viewMode !== "seals" || undefined}
             data-view="seals"
           >
-            <div className="esi-vault-editor__stills">
-              <VaultChronicleStillsGrid
+            <div className="esi-vault-editor__bubble">
+              <ChronicleMachineDisplay
+                {...machineProps}
                 frames={depthByMode.seals ?? []}
+                emptyTitle={sheetParam || "Seals"}
+                emptyCopy="No Seals yet. Seal in Dood, then Refresh."
                 loading={
                   (loading || (viewMode === "seals" && depthLoading)) &&
-                  !(depthByMode.seals?.length)
+                  !(depthByMode.seals?.length) &&
+                  allFrames.length === 0
                 }
-                activeStateId={(depthByMode.seals ?? [])[index]?.stateId}
-                onSelect={onIndexChange}
-                onOpen={(i) => {
-                  onIndexChange(i);
-                  setPreview(true);
-                }}
-                emptyTitle="No Seals"
-                emptyCopy="Seal in Dood, then Refresh. Click a Seal to select it. Open experience for the CAD screen on the right."
+                onOpenSealMoments={openSealFromFrame}
+                openSealMomentsLabel="Moments"
               />
             </div>
           </div>
@@ -640,21 +638,17 @@ export function VaultChroniclePanel({
             inert={viewMode !== "moments" || undefined}
             data-view="moments"
           >
-            <div className="esi-vault-editor__stills">
-              <VaultChronicleStillsGrid
+            <div className="esi-vault-editor__bubble">
+              <ChronicleMachineDisplay
+                {...machineProps}
                 frames={depthByMode.moments ?? []}
+                emptyTitle={sealDrill ? sealLabel || "Seal" : "Moments"}
+                emptyCopy="No moments yet. Model in Dood, pause, then Refresh."
                 loading={
                   (loading || (viewMode === "moments" && depthLoading)) &&
-                  !(depthByMode.moments?.length)
+                  !(depthByMode.moments?.length) &&
+                  allFrames.length === 0
                 }
-                activeStateId={(depthByMode.moments ?? [])[index]?.stateId}
-                onSelect={onIndexChange}
-                onOpen={(i) => {
-                  onIndexChange(i);
-                  setPreview(true);
-                }}
-                emptyTitle="No moments"
-                emptyCopy="Model in Dood, pause, then Refresh. Click a moment still to select it. Open experience for the CAD screen on the right."
               />
             </div>
           </div>
