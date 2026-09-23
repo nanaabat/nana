@@ -495,6 +495,24 @@ public sealed class DocumentSession
         ReshapeWatch.Clear();
     }
 
+    /// <summary>Copy of node → shape hash memory (taken before Echo scrub borrows it).</summary>
+    public Dictionary<string, string> SnapshotGeomShapes() =>
+        new(_geomShapeByNode, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Put Working shape memory back after Echo stage. Only nodes present in the snapshot are
+    /// restored; nodes first seen while scrubbing keep whatever the stage recorded.
+    /// </summary>
+    public void RestoreGeomShapes(IReadOnlyDictionary<string, string> snapshot)
+    {
+        if (snapshot is null) return;
+        foreach (var kvp in snapshot)
+        {
+            if (string.IsNullOrEmpty(kvp.Key) || string.IsNullOrEmpty(kvp.Value)) continue;
+            _geomShapeByNode[kvp.Key] = kvp.Value;
+        }
+    }
+
     /// <summary>Clear one node's shape memory so the next seed overwrites (post-Land refresh).</summary>
     public void ClearGeomShape(string nodeId)
     {
@@ -582,10 +600,42 @@ public sealed class DocumentSession
             LandHiddenObjectIds.Remove(id);
         }
 
+        // Fill only the gaps the drop opened. Rebinding every node here made the result depend on
+        // dictionary order while another Echo set was still active (node could flip to a cache Guid).
         foreach (var kvp in _objects)
         {
             if (string.IsNullOrEmpty(kvp.Value.NodeId)) continue;
+            if (_nodeToGuid.TryGetValue(kvp.Value.NodeId, out var bound) && _objects.ContainsKey(bound))
+                continue;
             _nodeToGuid[kvp.Value.NodeId] = kvp.Key;
+        }
+    }
+
+    /// <summary>Pure policy check: Echo stage must hand Working shape memory back untouched.</summary>
+    internal static bool SelfTestGeomShapeParkRestore()
+    {
+        const uint serial = 0xEC11u;
+        RemoveDocument(serial);
+        var session = ForDocument(serial);
+        try
+        {
+            session.SetGeomShape("node_a", "sha256:working_a");
+            session.SetGeomShape("node_b", "sha256:working_b");
+            var parked = session.SnapshotGeomShapes();
+
+            // Scrub Activate overwrites with the past record's hashes and sees a new node.
+            session.SetGeomShape("node_a", "sha256:past_a");
+            session.SetGeomShape("node_c", "sha256:past_c");
+
+            session.RestoreGeomShapes(parked);
+            if (!session.TryGetGeomShape("node_a", out var a) || a != "sha256:working_a") return false;
+            if (!session.TryGetGeomShape("node_b", out var b) || b != "sha256:working_b") return false;
+            // Unknown-before node keeps the stage value (no data loss, next seed overwrites).
+            return session.TryGetGeomShape("node_c", out _);
+        }
+        finally
+        {
+            RemoveDocument(serial);
         }
     }
 
