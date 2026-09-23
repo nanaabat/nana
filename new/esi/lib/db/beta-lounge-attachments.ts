@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
-import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { objectStore } from "@/lib/storage/object-store";
 import {
   extensionForInstagramMime,
   INSTAGRAM_MEDIA_MAX_PER_POST,
@@ -111,8 +112,7 @@ export async function createLoungeMediaUploadSlot(input: {
   const storagePath = `uploads/${loungeMediaUserFolder(input.userId)}/${randomUUID()}.${ext}`;
 
   const admin = requireAdminClient();
-  const { data: signed, error: signErr } = await admin.storage
-    .from(BETA_LOUNGE_MEDIA_BUCKET)
+  const { data: signed, error: signErr } = await objectStore(BETA_LOUNGE_MEDIA_BUCKET)
     .createSignedUploadUrl(storagePath, { upsert: false });
 
   if (signErr || !signed?.signedUrl || !signed?.token) {
@@ -140,8 +140,7 @@ export async function createLoungeAttachmentSignedUrl(
   if (!path.startsWith("uploads/") || path.includes("..") || path.includes("\\")) return null;
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
-  const { data, error } = await admin.storage
-    .from(BETA_LOUNGE_MEDIA_BUCKET)
+  const { data, error } = await objectStore(BETA_LOUNGE_MEDIA_BUCKET)
     .createSignedUrl(path, expiresInSeconds);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
@@ -149,8 +148,7 @@ export async function createLoungeAttachmentSignedUrl(
 
 async function assertObjectExists(storagePath: string): Promise<void> {
   const admin = requireAdminClient();
-  const { data, error } = await admin.storage
-    .from(BETA_LOUNGE_MEDIA_BUCKET)
+  const { data, error } = await objectStore(BETA_LOUNGE_MEDIA_BUCKET)
     .createSignedUrl(storagePath, 60);
   if (error || !data?.signedUrl) {
     if (error && (isMissingTable(error.message) || /bucket/i.test(error.message))) {
@@ -250,8 +248,7 @@ export async function listLoungeAttachmentsForMessages(
   const urlByPath = new Map<string, string | null>();
 
   if (paths.length) {
-    const { data: signed, error: signErr } = await admin.storage
-      .from(BETA_LOUNGE_MEDIA_BUCKET)
+    const { data: signed, error: signErr } = await objectStore(BETA_LOUNGE_MEDIA_BUCKET)
       .createSignedUrls(paths, 60 * 60);
     if (!signErr && signed) {
       for (const item of signed) {
@@ -298,8 +295,7 @@ export async function uploadLoungeMediaBytes(input: {
   const storagePath = `uploads/${loungeMediaUserFolder(input.userId)}/${randomUUID()}.${ext}`;
 
   const admin = requireAdminClient();
-  const { error: uploadError } = await admin.storage
-    .from(BETA_LOUNGE_MEDIA_BUCKET)
+  const { error: uploadError } = await objectStore(BETA_LOUNGE_MEDIA_BUCKET)
     .upload(storagePath, input.bytes, { contentType: validation.mime, upsert: false });
 
   if (uploadError) {

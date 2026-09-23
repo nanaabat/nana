@@ -8,7 +8,8 @@ import {
 } from "@/lib/media/ii1-s3-media";
 import { decodeMomentMediaRef } from "@/lib/media/moment-media-ref";
 import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
-import { getIi1DemoPost } from "@/lib/morpho/moment-to-ii1";
+import { getIi1DemoPost } from "@/lib/morpho/moment-to-ii1";
+import { objectStore } from "@/lib/storage/object-store";
 
 const BUCKET = "moment-media";
 
@@ -128,7 +129,7 @@ export async function resolveOgImageFetchUrl(raw: string): Promise<string | null
   if (!storagePath || storagePath.includes("..")) return null;
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
-  const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(storagePath, 60 * 10);
+  const { data, error } = await objectStore(BUCKET).createSignedUrl(storagePath, 60 * 10);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }

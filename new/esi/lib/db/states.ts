@@ -22,7 +22,8 @@ import { listOooChronicleBranches } from "@/lib/db/ooo-chronicle";
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { enrichFramesWithCadDownload } from "@/lib/db/chronicle-cad-download";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
-import { resolveStudioChronicleFocusProjectId } from "@/lib/studio/chronicle-focus";
+import { resolveStudioChronicleFocusProjectId } from "@/lib/studio/chronicle-focus";
+import { objectStore } from "@/lib/storage/object-store";
 import {
   inferChroniclePreviewMime,
   isChronicleInlinePreviewMime,
@@ -276,14 +277,12 @@ export async function createSignedUrlForStoragePath(
   const signOpts = downloadOpt !== undefined ? { download: downloadOpt } : undefined;
 
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.storage
-    .from(STORAGE_BUCKET)
+  const { data } = await objectStore(STORAGE_BUCKET)
     .createSignedUrl(effectiveStoragePath, 60 * 15, signOpts);
   if (data?.signedUrl) return data.signedUrl;
   const service = createSupabaseServiceRoleClient();
   if (!service) return null;
-  const { data: dataSr } = await service.storage
-    .from(STORAGE_BUCKET)
+  const { data: dataSr } = await objectStore(STORAGE_BUCKET)
     .createSignedUrl(effectiveStoragePath, 60 * 15, signOpts);
   return dataSr?.signedUrl ?? null;
 }
@@ -832,7 +831,7 @@ export async function createCommitState(
       };
     }
 
-    const { error: uploadError } = await supabase.storage.from(STORAGE_BUCKET).upload(inputFile.fallbackPath, inputFile.bytes, {
+    const { error: uploadError } = await objectStore(STORAGE_BUCKET).upload(inputFile.fallbackPath, inputFile.bytes, {
       contentType: inputFile.mimeType || "application/octet-stream",
       upsert: false,
     });
@@ -1384,7 +1383,7 @@ export async function createCommitState(
     return state;
   } catch (e) {
     if (uploadedPaths.length > 0) {
-      await supabase.storage.from(STORAGE_BUCKET).remove(uploadedPaths);
+      await objectStore(STORAGE_BUCKET).remove(uploadedPaths);
     }
     if (createdCasObjectIds.length > 0) {
       await supabase.from("cas_objects").delete().in("id", createdCasObjectIds);

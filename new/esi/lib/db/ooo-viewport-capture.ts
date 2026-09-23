@@ -9,7 +9,8 @@ import {
   storedMeshRefsFromPayload,
   type DisplayMeshRef,
 } from "@/lib/chronicle/display-mesh-cas";
-import { commitDisplayMeshRefs } from "@/lib/db/display-mesh-store";
+import { commitDisplayMeshRefs } from "@/lib/db/display-mesh-store";
+import { objectStore } from "@/lib/storage/object-store";
 
 const STORAGE_BUCKET = "state-files";
 
@@ -295,7 +296,7 @@ export async function storageObjectExists(storagePath: string): Promise<boolean>
   const slash = path.lastIndexOf("/");
   const folder = slash >= 0 ? path.slice(0, slash) : "";
   const name = slash >= 0 ? path.slice(slash + 1) : path;
-  const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(folder, { limit: 1000 });
+  const { data, error } = await objectStore(STORAGE_BUCKET).list(folder, { limit: 1000 });
   if (error) return false;
   return (data ?? []).some((o) => o.name === name);
 }
@@ -412,7 +413,7 @@ async function collectViewportIdsFromStorage(
   if (parent && parent !== projectId) prefixes.push(parent);
 
   for (const prefix of prefixes) {
-    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
+    const { data, error } = await objectStore(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
       limit: 1000,
       sortBy: { column: "updated_at", order: "desc" },
     });
@@ -533,7 +534,7 @@ async function resolveLatestViewportIdFromStorage(
   let latest: { eventId: string; updatedAt: number } | null = null;
 
   for (const prefix of prefixes) {
-    const { data, error } = await admin.storage.from(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
+    const { data, error } = await objectStore(STORAGE_BUCKET).list(`${prefix}/ooo-viewports`, {
       limit: 1000,
       sortBy: { column: "updated_at", order: "desc" },
     });

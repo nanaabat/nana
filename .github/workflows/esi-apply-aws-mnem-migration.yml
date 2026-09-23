@@ -23,7 +23,16 @@ on:
         options:
           - apply
           - diagnose
+          - storage-inspect
+          - storage-set-image
+          - storage-s3-layout
+          - s3-inspect
         default: apply
+      storage_image:
+        description: "storage-set-image: supabase/storage-api tag (must match storage.migrations head, e.g. v1.70.7)"
+        required: false
+        type: string
+        default: ""
       diag_vaults:
         description: "diagnose: comma-separated vault ids (proj_...)"
         required: false
@@ -76,7 +85,39 @@ jobs:
           aws-secret-access-key: ${{ env.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: S3 object store layout (read-only, runner credentials)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 's3-inspect' }}
+        env:
+          BUCKET: ${{ vars.ESI_OBJECT_STORE_S3_BUCKET || 'esi-object-store-test' }}
+        run: |
+          set -uo pipefail
+          aws sts get-caller-identity --output text || true
+          for p in "" "stub/" "stub-main/" "stub-main/state-files/"; do
+            echo "== s3://$BUCKET/$p"
+            aws s3 ls "s3://$BUCKET/$p" --page-size 10 2>&1 | head -12
+          done
+          echo "== newest objects under stub-main/state-files (recursive, 8)"
+          aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "stub-main/state-files/" --max-items 400 \
+            --query 'reverse(sort_by(Contents,&LastModified))[:8].[Key,Size,LastModified]' --output text 2>&1 | head -12
+
+      - name: Storage API containers (inspect or set image)
+        if: ${{ github.event_name == 'workflow_dispatch' && startsWith(inputs.mode, 'storage-') }}
+        working-directory: new/esi
+        env:
+          MODE: ${{ inputs.mode }}
+          STORAGE_IMAGE: ${{ inputs.storage_image }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "storage-set-image" ]; then
+            node scripts/aws-storage-api-ops.mjs --set-image "$STORAGE_IMAGE"
+          elif [ "$MODE" = "storage-s3-layout" ]; then
+            node scripts/aws-storage-api-ops.mjs --s3-layout
+          else
+            node scripts/aws-storage-api-ops.mjs --inspect
+          fi
+
       - name: Apply and verify MEU schema
+        if: ${{ github.event_name == 'push' || (!startsWith(inputs.mode, 'storage-') && inputs.mode != 's3-inspect') }}
         working-directory: new/esi
         env:
           TARGET: ${{ github.event_name == 'push' && 'esi-test' || inputs.target }}
@@ -96,6 +137,6 @@ jobs:
       # PostgREST caches the schema. Without this, every insert into the new table
       # fails with "Could not find the table in the schema cache" and the meter stays 0.
       - name: Reload PostgREST schema cache (esi-test + esi-main)
-        if: ${{ github.event_name == 'push' || inputs.mode != 'diagnose' }}
+        if: ${{ github.event_name == 'push' || (inputs.mode != 'diagnose' && !startsWith(inputs.mode, 'storage-') && inputs.mode != 's3-inspect') }}
         working-directory: new/esi
         run: node scripts/apply-aws-pgrst-reload-schema.mjs

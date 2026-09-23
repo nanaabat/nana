@@ -85,7 +85,7 @@
             method: "PUT",
             headers: {
               "Content-Type": pre.mime_type || "application/octet-stream",
-              ...(pre.token ? { Authorization: `Bearer ${pre.token}` } : {}),
+              ...(pre.token && !/[?&]X-Amz-Signature=/i.test(String(pre.signedUrl)) ? { Authorization: `Bearer ${pre.token}` } : {}),
             },
             body: sliceBuf,
           });
@@ -404,7 +404,7 @@
             method: "PUT",
             headers: {
               "Content-Type": pre.mime_type || "application/octet-stream",
-              ...(pre.token ? { Authorization: `Bearer ${pre.token}` } : {}),
+              ...(pre.token && !/[?&]X-Amz-Signature=/i.test(String(pre.signedUrl)) ? { Authorization: `Bearer ${pre.token}` } : {}),
             },
             body: sliceBuf,
           });

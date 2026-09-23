@@ -5,7 +5,8 @@ import { buildMergeEnvelope } from "@/lib/ooo/merge-planner";
 import { tryAutoMergeObj } from "@/lib/ooo/obj-merge";
 import { canReadProject, getProjectRole } from "@/lib/db/project-access";
 import type { StateArtifactRole, StateWithFile } from "@/types/state";
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@supabase/supabase-js";
+import { objectStore } from "@/lib/storage/object-store";
 
 async function getOwnedState(stateId: string, userId: string): Promise<StateWithFile | null> {
   const state = await getStateById(stateId);
@@ -193,9 +194,9 @@ export async function resolveMergeRequest(
       const rf = r.get(p) || null;
       if (bf?.storage_path && lf?.storage_path && rf?.storage_path) {
         const [bBlob, lBlob, rBlob] = await Promise.all([
-          supabase.storage.from("state-files").download(String(bf.storage_path)),
-          supabase.storage.from("state-files").download(String(lf.storage_path)),
-          supabase.storage.from("state-files").download(String(rf.storage_path)),
+          objectStore("state-files").download(String(bf.storage_path)),
+          objectStore("state-files").download(String(lf.storage_path)),
+          objectStore("state-files").download(String(rf.storage_path)),
         ]);
         if (!bBlob.error && !lBlob.error && !rBlob.error && bBlob.data && lBlob.data && rBlob.data) {
           const dec = new TextDecoder("utf-8", { fatal: false });
@@ -207,7 +208,7 @@ export async function resolveMergeRequest(
           if (merged.ok && merged.mergedText) {
             const bytes = new TextEncoder().encode(merged.mergedText);
             const mergedPath = `${user.id}/${input.projectId}/${stateId}/merge-auto-${crypto.randomUUID().slice(0, 8)}.obj`;
-            const up = await supabase.storage.from("state-files").upload(mergedPath, bytes, {
+            const up = await objectStore("state-files").upload(mergedPath, bytes, {
               contentType: "text/plain",
               upsert: false,
             });
