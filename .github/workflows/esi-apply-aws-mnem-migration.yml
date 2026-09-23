@@ -106,7 +106,7 @@ jobs:
       - name: Copy legacy objects into II.I buckets
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 's3-copy-legacy' }}
         working-directory: new/esi
-        run: node scripts/aws-object-store-copy-legacy.mjs
+        run: node scripts/aws-storage-api-ops.mjs --copy-legacy
 
       - name: Clear legacy pointers after copy
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 's3-copy-legacy' }}

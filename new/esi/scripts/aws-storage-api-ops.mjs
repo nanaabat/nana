@@ -90,8 +90,42 @@ const common = [
 ];
 
 const S3_LAYOUT = process.argv.includes("--s3-layout");
+const COPY_LEGACY = process.argv.includes("--copy-legacy");
 const RETIRE = process.argv.includes("--retire");
 const CLEAR_LEGACY = process.argv.includes("--clear-legacy-pointers");
+
+const copyLegacy = [
+  "set -euo pipefail",
+  "EF=$(mktemp)",
+  "sudo docker inspect esi-supabase-storage-main-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_DEFAULT_REGION|REGION|GLOBAL_S3_BUCKET|STORAGE_S3_BUCKET|STORAGE_S3_REGION)=' > \"$EF\"",
+  "RG=$(grep -E '^(REGION|STORAGE_S3_REGION|AWS_DEFAULT_REGION)=' \"$EF\" | head -1 | cut -d= -f2-)",
+  "SRC=esi-object-store-test",
+  "echo \"copy identity:\"",
+  "sudo docker run --rm --env-file \"$EF\" -e AWS_DEFAULT_REGION=\"${RG:-us-east-2}\" amazon/aws-cli:2.22.35 sts get-caller-identity --output text 2>&1 | sed -E 's/AKIA[A-Z0-9]+/AKIA***/g; s/AIDA[A-Z0-9]+/AIDA***/g' | head -2",
+  "AWSCLI() { sudo docker run --rm --env-file \"$EF\" -e AWS_DEFAULT_REGION=\"${RG:-us-east-2}\" amazon/aws-cli:2.22.35 \"$@\"; }",
+  "for dest in esi-ii1-media-test esi-ii1-media-main; do",
+  "  for p in state-files careers-resumes beta-lounge-media admin-finance; do",
+  "    echo \"== sync s3://$SRC/$p/ -> s3://$dest/$p/ (no overwrite of newer dest) ==\"",
+  "    AWSCLI s3 sync \"s3://$SRC/$p/\" \"s3://$dest/$p/\" --only-show-errors",
+  "  done",
+  "done",
+  "echo '== sample heads (first 4 source state-files keys on both dests) =='",
+  "KEYS=$(AWSCLI s3api list-objects-v2 --bucket \"$SRC\" --prefix 'state-files/' --max-items 4 --query 'Contents[].Key' --output text)",
+  "for dest in esi-ii1-media-test esi-ii1-media-main; do",
+  "  for k in $KEYS; do",
+  "    echo -n \"head $dest $k -> \"",
+  "    AWSCLI s3api head-object --bucket \"$dest\" --key \"$k\" --query '[ContentLength,ContentType]' --output text 2>&1 | tr '\\n' ' ' | cut -c1-160; echo",
+  "  done",
+  "done",
+  "echo '== source vs dest prefix counts (max 1000 scan) =='",
+  "for p in state-files careers-resumes beta-lounge-media admin-finance; do",
+  "  echo -n \"src $p: \"; AWSCLI s3api list-objects-v2 --bucket \"$SRC\" --prefix \"$p/\" --max-items 1000 --query 'KeyCount' --output text",
+  "  for dest in esi-ii1-media-test esi-ii1-media-main; do",
+  "    echo -n \"  $dest $p: \"; AWSCLI s3api list-objects-v2 --bucket \"$dest\" --prefix \"$p/\" --max-items 1000 --query 'KeyCount' --output text",
+  "  done",
+  "done",
+  "rm -f \"$EF\"",
+];
 
 const INDEX_COUNTS =
   "select count(*) as indexed, count(*) filter (where legacy_version is not null) as legacy_pointers from public.esi_object_index;";
@@ -329,11 +363,13 @@ const setImage = SET_IMAGE
 
 const remoteCommands = S3_LAYOUT
   ? [...common.slice(0, 9), ...s3Layout, "echo DONE"]
-  : RETIRE
-    ? [...common, ...retire, "echo DONE"]
-    : CLEAR_LEGACY
-      ? [...common, ...clearLegacy, "echo DONE"]
-      : [...common, ...setImage, "echo DONE"];
+  : COPY_LEGACY
+    ? [...common, ...copyLegacy, "echo DONE"]
+    : RETIRE
+      ? [...common, ...retire, "echo DONE"]
+      : CLEAR_LEGACY
+        ? [...common, ...clearLegacy, "echo DONE"]
+        : [...common, ...setImage, "echo DONE"];
 
 function main() {
   const paramsPath = path.join(os.tmpdir(), "esi-ssm-storage-ops.json");
@@ -342,12 +378,14 @@ function main() {
     JSON.stringify({
       DocumentName: "AWS-RunShellScript",
       InstanceIds: [INSTANCE_ID],
-      Parameters: { commands: remoteCommands, executionTimeout: ["900"] },
+      Parameters: { commands: remoteCommands, executionTimeout: [COPY_LEGACY ? "1200" : "900"] },
     }),
   );
 
   console.log(
-    RETIRE
+    COPY_LEGACY
+      ? "Copying legacy objects into II.I buckets via SSM (storage credentials)"
+      : RETIRE
       ? "Retiring storage-api containers via SSM (stop + compose profile)"
       : CLEAR_LEGACY
         ? "Clearing esi_object_index.legacy_version via SSM"
