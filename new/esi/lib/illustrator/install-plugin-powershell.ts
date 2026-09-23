@@ -1,15 +1,18 @@
 /**
  * CEP install for Dood on Illustrator (student path).
- * Window > Extensions > Dood - no UXP Developer Tool required.
+ * The panel auto-opens with Illustrator (manifest StartOn); Window > Extensions > Dood is the fallback.
+ * No UXP Developer Tool required.
  */
 export const ILLUSTRATOR_PLUGIN_INSTALL_PS = `
 function Enable-EchoCepDebugMode {
-  $versions = @('11', '12', '13')
+  # Unsigned CEP bundles load only with PlayerDebugMode per CSXS runtime (Illustrator 2023 -> 2026).
+  $versions = @('11', '12', '13', '14')
   foreach ($v in $versions) {
     $key = 'HKCU:\\Software\\Adobe\\CSXS.' + $v
     try {
       New-Item -Path $key -Force | Out-Null
       Set-ItemProperty -Path $key -Name 'PlayerDebugMode' -Value '1' -Type String
+      Set-ItemProperty -Path $key -Name 'LogLevel' -Value '1' -Type String -ErrorAction SilentlyContinue
       Write-Host ('  [OK] CEP debug enabled for CSXS.' + $v) -ForegroundColor Green
     } catch {
       Write-Host ('  [CEP] could not set CSXS.' + $v + ' registry') -ForegroundColor Yellow
@@ -20,23 +23,27 @@ function Enable-EchoCepDebugMode {
 function Install-EchoIllustratorPlugin {
   $cepRoot = Join-Path $env:APPDATA 'Adobe\\CEP\\extensions'
   $extDir = Join-Path $cepRoot 'com.esi.echo.illustrator'
-  $zipPath = Join-Path $env:TEMP ('echo-illustrator-cep-' + [guid]::NewGuid().ToString('n') + '.zip')
+  $zipPath = Join-Path $env:TEMP ('dood-illustrator-cep-' + [guid]::NewGuid().ToString('n') + '.zip')
   try {
-    Write-Host '  [Illustrator] downloading CEP extension...' -ForegroundColor Cyan
+    $running = Get-Process -Name 'Illustrator' -ErrorAction SilentlyContinue
+    if ($running) {
+      Write-Host '  [Illustrator] Illustrator is open. The new panel loads after you quit and reopen it.' -ForegroundColor Yellow
+    }
+    Write-Host '  [Illustrator] downloading the Dood panel...' -ForegroundColor Cyan
     Invoke-WebRequest -Uri "$AppUrl/api/illustrator/download?format=cep" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
     New-Item -ItemType Directory -Force -Path $cepRoot | Out-Null
     if (Test-Path $extDir) { Remove-Item -Recurse -Force $extDir }
     Expand-Archive -LiteralPath $zipPath -DestinationPath $cepRoot -Force
     $manifest = Join-Path $extDir 'CSXS\\manifest.xml'
     if (-not (Test-Path $manifest)) {
-      Write-Host '  [Illustrator] CEP bundle invalid (missing manifest)' -ForegroundColor Red
+      Write-Host '  [Illustrator] Dood bundle invalid (missing manifest)' -ForegroundColor Red
       return $false
     }
     Enable-EchoCepDebugMode
-    Write-Host ('  [OK] CEP extension -> ' + $extDir) -ForegroundColor Green
-    Write-Host '  Quit and reopen Illustrator' -ForegroundColor Yellow
-    Write-Host '  Window -> Extensions -> Dood' -ForegroundColor Yellow
-    Write-Host '  Save your .ai file, then Connect in the panel' -ForegroundColor Yellow
+    Write-Host ('  [OK] Dood panel -> ' + $extDir) -ForegroundColor Green
+    Write-Host '  Quit and reopen Illustrator. Dood opens by itself.' -ForegroundColor Yellow
+    Write-Host '  If it does not: Window -> Extensions -> Dood' -ForegroundColor Yellow
+    Write-Host '  Open a file; previously connected files reconnect on their own.' -ForegroundColor Yellow
     return $true
   } catch {
     $err = $_.Exception.Message
