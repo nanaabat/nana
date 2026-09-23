@@ -101,6 +101,19 @@ public static class BranchService
         // Session-local only on EndCommand (no GetHistory RTT for any Rhino geometry command).
         _ = client;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
+
+        // Canvas truth: Working physically at a past record (committed Land) is a past edit even
+        // when every preview flag was cleared by a tip click / Clear (DocumentSession.CanvasTruthRule).
+        if (!string.IsNullOrEmpty(session.WorkingRecordId)
+            && !string.IsNullOrEmpty(session.TimelineHead)
+            && !session.WorkingIsTip)
+        {
+            if (string.IsNullOrEmpty(session.LandedRecordId))
+                session.LandedRecordId = session.WorkingRecordId;
+            session.SetPastEditBase(session.WorkingRecordId!, session.LandedRecordLabel);
+            return true;
+        }
+
         // HARD LOCK: Time Machine only after explicit History/Seal preview Land.
         // Ordinary tip modeling after Seal must never prompt StayOnMain / Branch*.
         if (!session.HistoryPreviewActive)
@@ -138,8 +151,10 @@ public static class BranchService
         session.LandedRecordLabel = null;
         session.PendingPastEditMode = null;
         session.ClearPastEditBase();
-        if (!string.IsNullOrEmpty(session.TimelineHead))
-            session.ViewingRecordId = session.TimelineHead;
+        // Viewing follows the geometry that is really on screen, not the tip label.
+        var working = session.WorkingRecordIdOrHead;
+        if (!string.IsNullOrEmpty(working))
+            session.ViewingRecordId = working;
     }
 
     public static WriteTarget? ResolveWriteTarget(DocumentSession session, OooHttpClient client)

@@ -126,11 +126,8 @@ public static class ExploreService
 
         session.TimelineId = exploreId;
         session.TimelineHead = forkRecordId;
-        session.LandedRecordId = null;
-        session.LandedRecordLabel = null;
-        session.ViewingRecordId = forkRecordId;
-        session.HistoryPreviewActive = false;
-        session.ClearPastEditBase();
+        // Canvas bytes unchanged: Working IS the fork record on the new line.
+        session.SetCanvasWorking(forkRecordId);
 
         OooLog.Line("OOO: New explore - geometry unchanged (hard lock).");
         OooLog.Line(
