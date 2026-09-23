@@ -109,6 +109,8 @@ jobs:
           set -euo pipefail
           if [ "$MODE" = "storage-set-image" ]; then
             node scripts/aws-storage-api-ops.mjs --set-image "$STORAGE_IMAGE"
+          elif [ "$MODE" = "storage-s3-layout" ]; then
+            node scripts/aws-storage-api-ops.mjs --s3-layout
           else
             node scripts/aws-storage-api-ops.mjs --inspect
           fi

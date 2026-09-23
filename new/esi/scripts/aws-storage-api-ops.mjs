@@ -83,6 +83,37 @@ const common = [
   "status",
 ];
 
+const S3_LAYOUT = process.argv.includes("--s3-layout");
+
+// Read-only: list the S3 bucket the storage containers write to, using the
+// credentials the storage-main container already holds (never printed). Tells us the
+// key layout before the web app talks to S3 directly.
+const s3Layout = S3_LAYOUT
+  ? [
+      "echo '== storage-main S3 related env (names only) =='",
+      "sudo docker inspect esi-supabase-storage-main-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(AWS|S3|STORAGE_S3|GLOBAL_S3|REGION|TENANT|STORAGE_BACKEND|IS_MULTITENANT|FILE_STORAGE)[A-Z0-9_]*=' | sed -E 's/=.*$/=***/' || true",
+      "echo '== instance profile =='",
+      "TOK=$(curl -s -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' || true)",
+      "curl -s -m 2 -H \"X-aws-ec2-metadata-token: $TOK\" http://169.254.169.254/latest/meta-data/iam/security-credentials/ || echo '(none)'; echo",
+      "EF=$(mktemp)",
+      "sudo docker inspect esi-supabase-storage-main-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_DEFAULT_REGION|REGION|GLOBAL_S3_BUCKET|STORAGE_S3_BUCKET|STORAGE_S3_REGION)=' > \"$EF\"",
+      "BUCKET=$(grep -E '^(GLOBAL_S3_BUCKET|STORAGE_S3_BUCKET)=' \"$EF\" | head -1 | cut -d= -f2-)",
+      "RG=$(grep -E '^(REGION|STORAGE_S3_REGION|AWS_DEFAULT_REGION)=' \"$EF\" | head -1 | cut -d= -f2-)",
+      "echo \"bucket: ${BUCKET:-?} region: ${RG:-?}\"",
+      "AWSCLI() { sudo docker run --rm --env-file \"$EF\" -e AWS_DEFAULT_REGION=\"${RG:-us-east-2}\" amazon/aws-cli:2.22.35 \"$@\"; }",
+      "AWSCLI sts get-caller-identity --output text 2>&1 | sed -E 's/AKIA[A-Z0-9]+/AKIA***/g' | head -2 || true",
+      "for p in '' 'stub/' 'stub-main/' 'stub-main/state-files/' 'stub-main/state-files/tip-cad/'; do",
+      "  echo \"== s3://$BUCKET/$p\"",
+      "  AWSCLI s3 ls \"s3://$BUCKET/$p\" --page-size 12 2>&1 | head -12",
+      "done",
+      "echo '== newest 8 keys under stub-main/ (recursive scan of 1000) =='",
+      "AWSCLI s3api list-objects-v2 --bucket \"$BUCKET\" --prefix 'stub-main/' --max-items 1000 --query 'reverse(sort_by(Contents,&LastModified))[:8].[Key,Size,LastModified]' --output text 2>&1 | head -10",
+      "echo '== one full key path sample under stub-main/state-files (depth) =='",
+      "AWSCLI s3api list-objects-v2 --bucket \"$BUCKET\" --prefix 'stub-main/state-files/' --max-items 3 --query 'Contents[].Key' --output text 2>&1 | head -3",
+      "rm -f \"$EF\"",
+    ]
+  : [];
+
 const setImage = SET_IMAGE
   ? [
       `TAG=${JSON.stringify(SET_IMAGE)}`,
@@ -129,7 +160,7 @@ const setImage = SET_IMAGE
     ]
   : ["logs_tail"];
 
-const remoteCommands = [...common, ...setImage, "echo DONE"];
+const remoteCommands = S3_LAYOUT ? [...common.slice(0, 3), ...s3Layout, "echo DONE"] : [...common, ...setImage, "echo DONE"];
 
 function main() {
   const paramsPath = path.join(os.tmpdir(), "esi-ssm-storage-ops.json");
@@ -142,7 +173,7 @@ function main() {
     }),
   );
 
-  console.log(SET_IMAGE ? `Setting storage-api image to ${SET_IMAGE} via SSM` : "Inspecting storage-api via SSM (read-only)");
+  console.log(SET_IMAGE ? `Setting storage-api image to ${SET_IMAGE} via SSM` : S3_LAYOUT ? "Listing S3 layout via SSM (read-only)" : "Inspecting storage-api via SSM (read-only)");
 
   const send = spawnSync(
     "aws",
@@ -188,7 +219,7 @@ function main() {
     if (get.status !== 0) continue;
     const body = JSON.parse(get.stdout);
     if (body.Status === "Pending" || body.Status === "InProgress") continue;
-    const mask = (s) => (s || "").replace(/postgresql:\/\/[^@\s]+@/g, "postgresql://***@");
+    const mask = (s) => (s || "").replace(/postgresql:\/\/[^@\s]+@/g, "postgresql://***@").replace(/AKIA[A-Z0-9]{12,}/g, "AKIA***");
     if (body.StandardOutputContent) console.log(mask(body.StandardOutputContent));
     if (body.StandardErrorContent) console.error(mask(body.StandardErrorContent));
     if (body.Status !== "Success") process.exit(1);
