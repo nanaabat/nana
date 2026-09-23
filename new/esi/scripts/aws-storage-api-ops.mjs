@@ -90,15 +90,38 @@ const setImage = SET_IMAGE
       "sudo sed -i -E \"s#(image:[[:space:]]*supabase/storage-api:)[A-Za-z0-9._-]+#\\1${TAG}#g\" \"$CF\"",
       "echo '== compose image lines after =='",
       "sudo grep -nE 'supabase/storage-api' \"$CF\" || true",
-      "SVCS=$(for c in esi-supabase-storage-1 esi-supabase-storage-main-1; do sudo docker inspect \"$c\" --format '{{ index .Config.Labels \"com.docker.compose.service\" }}' 2>/dev/null; done | sort -u | tr '\\n' ' ')",
+      // Storage services in the compose file (the running containers were started outside
+      // compose, so labels are empty; derive service names from the file itself).
+      "SVCS=$(sudo awk '/^  [a-zA-Z][a-zA-Z0-9_-]*:$/{svc=$1} /image:[[:space:]]*supabase\\/storage-api/{sub(\":\",\"\",svc); print svc}' \"$CF\" | sort -u | tr '\\n' ' ')",
       "echo \"compose services: $SVCS\"",
+      "if [ -z \"$SVCS\" ]; then echo 'no storage-api services in compose' >&2; exit 1; fi",
       "cd \"$(dirname \"$CF\")\"",
       "if sudo docker compose version >/dev/null 2>&1; then DC='sudo docker compose'; else DC='sudo docker-compose'; fi",
       "$DC -f \"$CF\" pull $SVCS",
+      // Move the hand-made containers aside (rollback stays possible), then let compose own them
+      // so kong resolves the service aliases again.
+      "TS=$(date +%s)",
+      "for c in esi-supabase-storage-1 esi-supabase-storage-main-1; do",
+      "  if sudo docker inspect \"$c\" >/dev/null 2>&1; then",
+      "    sudo docker stop \"$c\" >/dev/null 2>&1 || true",
+      "    sudo docker rename \"$c\" \"$c-old-$TS\" || true",
+      "  fi",
+      "done",
       "$DC -f \"$CF\" up -d --no-deps --force-recreate $SVCS",
-      "sleep 25",
+      "sleep 30",
       "status",
       "logs_tail",
+      "echo '== kong -> storage resolution =='",
+      "for k in esi-supabase-kong-1:storage esi-supabase-kong-main-1:storage-main; do",
+      "  kc=${k%%:*}; svc=${k##*:}",
+      "  echo -n \"$kc -> $svc: \"",
+      "  sudo docker exec \"$kc\" sh -c \"getent hosts $svc >/dev/null 2>&1 && echo resolves || (nslookup $svc >/dev/null 2>&1 && echo resolves || echo NO)\" || echo 'exec failed'",
+      "done",
+      "echo '== storage health (inside container network) =='",
+      "for c in esi-supabase-storage-1 esi-supabase-storage-main-1; do",
+      "  echo -n \"$c: \"",
+      "  sudo docker run --rm --network \"container:$c\" curlimages/curl:8.10.1 -s -o /dev/null -w '%{http_code}\\n' http://localhost:5000/status || echo 'probe failed'",
+      "done",
     ]
   : ["logs_tail"];
 
