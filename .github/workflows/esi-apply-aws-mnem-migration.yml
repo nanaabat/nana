@@ -1,6 +1,10 @@
 name: Apply MEU migration on AWS
 
 on:
+  push:
+    branches: [staging]
+    paths:
+      - ".github/workflows/esi-apply-aws-mnem-migration.yml"
   workflow_dispatch:
     inputs:
       target:
@@ -13,7 +17,7 @@ on:
         default: esi-test
 
 concurrency:
-  group: esi-aws-mnem-migration-${{ inputs.target }}
+  group: esi-aws-mnem-migration-${{ github.event_name == 'push' && 'esi-test' || inputs.target }}
   cancel-in-progress: false
 
 permissions:
@@ -28,7 +32,7 @@ env:
 
 jobs:
   migrate:
-    name: Apply MEU schema (${{ inputs.target }})
+    name: Apply MEU schema (${{ github.event_name == 'push' && 'esi-test' || inputs.target }})
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +60,7 @@ jobs:
       - name: Apply and verify MEU schema
         working-directory: new/esi
         env:
-          TARGET: ${{ inputs.target }}
+          TARGET: ${{ github.event_name == 'push' && 'esi-test' || inputs.target }}
         run: |
           set -euo pipefail
           if [ "$TARGET" = "esi-main" ]; then
