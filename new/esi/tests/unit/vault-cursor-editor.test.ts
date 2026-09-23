@@ -128,6 +128,15 @@ describe("vault Cursor IDE editor", () => {
     expect(css).toMatch(
       /\.esi-vault-details--cursor \.esi-vault-editor__bubble \.esi-tm-machine__action-dock \{[\s\S]*?display: none !important/,
     );
+    const finalVaultCenter = css.slice(css.indexOf("Final vault-details center"));
+    expect(finalVaultCenter).toContain(
+      ".esi-vault-details.esi-vault-details--cursor",
+    );
+    expect(finalVaultCenter).toContain("> .esi-tm-machine.esi-tm-machine--quiet");
+    expect(finalVaultCenter).toContain("max-width: 52rem");
+    expect(finalVaultCenter).toContain("border-radius: 1rem");
+    expect(finalVaultCenter).toContain("flex-wrap: nowrap");
+    expect(finalVaultCenter).toContain(".esi-tm-machine__action-dock");
   });
 
   it("final Time Machine CSS owns the quiet vault center after shared cockpit styles", () => {
