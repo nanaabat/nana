@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { getCurrentUser } from "@/lib/auth/session";
-import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServerClient } from "@/lib/db/server";
+import { objectStore } from "@/lib/storage/object-store";
 
 const STORAGE_BUCKET = "state-files";
 
@@ -65,7 +66,7 @@ export async function POST(
       continue;
     }
 
-    const { data: blob, error: dlErr } = await supabase.storage.from(STORAGE_BUCKET).download(storagePath);
+    const { data: blob, error: dlErr } = await objectStore(STORAGE_BUCKET).download(storagePath);
     if (dlErr || !blob) {
       out.push({
         file_id: fileId,
