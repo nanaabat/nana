@@ -4,6 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+import {
+  attachChronicleWorldAxes,
+  CHRONICLE_ORBIT_VIEW,
+  configureChronicleOrbitControls,
+  createChronicleOrbitRenderer,
+  fitChronicleOrbitLights,
+} from "@/lib/chronicle/chronicle-orbit-rig";
+import { ChronicleOrbitAxesHud } from "@/components/chronicle/ChronicleOrbitAxesHud";
 
 export type ChronicleModelRef = {
   url: string;
@@ -63,6 +71,7 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt }: Prop
     let controls: OrbitControls | null = null;
     let observer: ResizeObserver | null = null;
     let frame = 0;
+    let disposeAxes: (() => void) | null = null;
     const geos: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
 
@@ -70,6 +79,8 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt }: Prop
       dead = true;
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      disposeAxes?.();
+      disposeAxes = null;
       controls?.dispose();
       for (const geo of geos) geo.dispose();
       for (const material of materials) material.dispose();
@@ -85,11 +96,11 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt }: Prop
         if (loaded.some((mesh) => !mesh)) throw new Error("mesh missing");
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color("#c5c8cc");
+        scene.background = new THREE.Color(CHRONICLE_ORBIT_VIEW.bg);
         const material = new THREE.MeshStandardMaterial({
-          color: "#e7e7e4",
-          roughness: 0.62,
-          metalness: 0.04,
+          color: CHRONICLE_ORBIT_VIEW.mesh,
+          roughness: CHRONICLE_ORBIT_VIEW.meshRoughness,
+          metalness: CHRONICLE_ORBIT_VIEW.meshMetalness,
         });
         materials.push(material);
         const group = new THREE.Group();
@@ -116,23 +127,17 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt }: Prop
         const span = box.getSize(new THREE.Vector3()).length() || 1;
         group.position.sub(center);
 
-        scene.add(new THREE.AmbientLight("#ffffff", 0.72));
-        const key = new THREE.DirectionalLight("#ffffff", 1.15);
-        key.position.set(span, span * 1.4, span * 0.8);
-        scene.add(key);
+        fitChronicleOrbitLights(scene, span);
+        disposeAxes = attachChronicleWorldAxes(scene, span);
 
         const camera = new THREE.PerspectiveCamera(32, 1, span / 100, span * 20);
         camera.position.set(span * 0.72, span * 0.48, span * 0.86);
         camera.lookAt(0, 0, 0);
 
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        host.appendChild(renderer.domElement);
+        renderer = createChronicleOrbitRenderer(host);
 
         controls = new OrbitControls(camera, renderer.domElement);
-        controls.enablePan = false;
-        controls.enableDamping = true;
-        controls.target.set(0, 0, 0);
+        configureChronicleOrbitControls(controls, span);
 
         const resize = () => {
           const w = host.clientWidth || 1;
@@ -176,6 +181,7 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt }: Prop
         // eslint-disable-next-line @next/next/no-img-element
         <img src={stillSrc} alt="" className="esi-tm-machine__project-img" draggable={false} />
       ) : null}
+      <ChronicleOrbitAxesHud />
       <p className="esi-tm-orbit__hint">Drag to orbit</p>
     </div>
   );

@@ -2207,7 +2207,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   inset: 0;
   cursor: grab;
   touch-action: none;
-  background: #c5c8cc;
+  background: #a3abb6;
 }
 
 .esi-tm-model:active {
@@ -2220,6 +2220,35 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   width: 100% !important;
   height: 100% !important;
   display: block;
+}
+
+.esi-tm-orbit__axes {
+  position: absolute;
+  left: 0.65rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--esi-surface) 88%, transparent);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.esi-tm-orbit__axes-x {
+  color: #c94444;
+}
+
+.esi-tm-orbit__axes-y {
+  color: #3a9a58;
+}
+
+.esi-tm-orbit__axes-z {
+  color: #3d7fbf;
 }
 
 .esi-tm-orbit__hint {
