@@ -105,6 +105,7 @@ type VaultHubProps = {
 /**
  * Vault details: Cursor IDE chrome.
  * Left explorer is the folder rail. Center is the editor (tabs + file).
+ * Experience is the third screen (Cursor Simple Browser): splits beside the file, closes to leave the editor.
  * Open tabs / Main / Panels on the right switch the editor.
  */
 export function VaultHub({
@@ -307,6 +308,16 @@ export function VaultHub({
     if (next.pinup) url.searchParams.set("pinup", next.pinup);
     else if (next.tab !== "office_hours") url.searchParams.delete("pinup");
     url.searchParams.delete("mode");
+    if (next.tab !== "chronicle") url.searchParams.delete("preview");
+    router.replace(`${url.pathname}${url.search}`, { scroll: false });
+  }
+
+  function setExperienceOpen(open: boolean) {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", "chronicle");
+    if (open) url.searchParams.set("preview", "experience");
+    else url.searchParams.delete("preview");
     router.replace(`${url.pathname}${url.search}`, { scroll: false });
   }
 
@@ -532,6 +543,7 @@ export function VaultHub({
     activeOpen.id.startsWith("oh:") ? "office_hours" : activeOpen.kind
   ) as VaultHubTab | "chronicle";
   const chronicleActive = activeOpen.kind === "chronicle";
+  const experienceOpen = searchParams.get("preview") === "experience";
   const searchTabs: VaultHubTab[] = ["office_hours", "checks", "crit", "pinups"];
   const showVaultSearch = Boolean(
     !chronicleActive && searchTabs.includes(editorKind as VaultHubTab),
@@ -569,6 +581,21 @@ export function VaultHub({
                 </button>
               </div>
             ))}
+            {chronicleActive && experienceOpen ? (
+              <div className="esi-vault-process__tab is-active is-preview">
+                <button type="button" role="tab" aria-selected>
+                  Experience
+                </button>
+                <button
+                  type="button"
+                  className="esi-vault-process__x"
+                  aria-label="Close experience"
+                  onClick={() => setExperienceOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
           </div>
           <div className="esi-vault-process__add-wrap">
             <button
@@ -589,11 +616,33 @@ export function VaultHub({
                     </button>
                   </li>
                 ))}
+                {chronicleActive ? (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setExperienceOpen(true);
+                      }}
+                    >
+                      Experience
+                    </button>
+                  </li>
+                ) : null}
               </ul>
             ) : null}
           </div>
           <p className="esi-vault-process__meta">{project.title}</p>
           <div className="esi-vault-details__actions">
+            {chronicleActive && !experienceOpen ? (
+              <button
+                type="button"
+                className="esi-vault-editor__open-preview esi-vault-editor__open-preview--tab"
+                onClick={() => setExperienceOpen(true)}
+              >
+                Open experience
+              </button>
+            ) : null}
             <button
               type="button"
               className={`esi-vault-layout-toggle${sideOpen ? " is-on" : ""}`}
