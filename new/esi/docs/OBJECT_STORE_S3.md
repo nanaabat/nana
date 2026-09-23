@@ -9,8 +9,9 @@ request touches the `supabase/storage-api` containers any more.
 
 - The storage containers on the AWS box crash looped for two weeks (storage-api
   downgrade vs `storage.migrations`), which stalled tip CAD and Seal stills.
-- The IAM user those containers run as (`esi-ii1-media`) has **no** rights on the
-  legacy bucket `esi-object-store-test`. Nothing has been written there since
+- The IAM user those containers run as (`esi-ii1-media`) had **no** rights on the
+  legacy bucket `esi-object-store-test` until 2026-09-23 (inline policy
+  `esi-legacy-object-store-s3`). Nothing has been written there since
   2026-08-20. It does have full object rights on `esi-ii1-media-test` /
   `esi-ii1-media-main`, which the web app already uses for II.I media and chronicle
   captures (`s3m:` refs). The object store now uses those buckets.
@@ -70,8 +71,14 @@ Both steps below are done (2026-09-23). Kept here for reference:
 - Apply the index migration on both tiers: workflow `esi-apply-aws-mnem-migration.yml`,
   target `esi-main` (applies esi-test then esi-main) mode `apply`. It reloads the
   PostgREST schema cache afterwards.
-- Storage containers: `scripts/aws-storage-api-ops.mjs --inspect` / `--set-image`.
-  They can be stopped once tryesi.com has run on S3 direct for a few days:
-  `sudo docker stop esi-supabase-storage-1 esi-supabase-storage-main-1`.
+- Copy the flat mirror into the II.I buckets (skip keys that already exist), then
+  drop `legacy_version` so every host reads one bucket per tier:
+  workflow `esi-apply-aws-mnem-migration.yml` mode `s3-copy-legacy`.
+- Storage containers: `scripts/aws-storage-api-ops.mjs --inspect` / `--set-image` /
+  `--retire`. Mode `storage-retire` stops `esi-supabase-storage-1` and
+  `esi-supabase-storage-main-1`, sets restart to no, and pins those compose
+  services to profile `retired`. GoTrue, PostgREST, and Kong stay. Rollback is
+  the compose backup next to the file (`*.bak-retire-*`) plus
+  `docker update --restart=unless-stopped` and `docker start`.
 - `scripts/cleanup-state-files-storage.mjs` still targets the Storage API and is
-  only useful for the legacy bucket.
+  only useful for the leftover legacy bucket.
