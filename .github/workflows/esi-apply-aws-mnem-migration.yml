@@ -16,6 +16,24 @@ on:
           - esi-test
           - esi-main
         default: esi-test
+      mode:
+        description: "apply schema, or read-only diagnose of the MEU pipeline"
+        required: false
+        type: choice
+        options:
+          - apply
+          - diagnose
+        default: apply
+      diag_vaults:
+        description: "diagnose: comma-separated vault ids (proj_...)"
+        required: false
+        type: string
+        default: ""
+      diag_project:
+        description: "diagnose: Esi project uuid"
+        required: false
+        type: string
+        default: ""
 
 concurrency:
   group: esi-aws-mnem-migration-${{ github.event_name == 'push' && 'esi-test' || inputs.target }}
@@ -62,10 +80,22 @@ jobs:
         working-directory: new/esi
         env:
           TARGET: ${{ github.event_name == 'push' && 'esi-test' || inputs.target }}
+          MODE: ${{ github.event_name == 'push' && 'apply' || (inputs.mode || 'apply') }}
+          MEU_DIAG_VAULTS: ${{ inputs.diag_vaults }}
+          MEU_DIAG_PROJECT: ${{ inputs.diag_project }}
         run: |
           set -euo pipefail
+          FLAGS=""
+          if [ "$MODE" = "diagnose" ]; then FLAGS="--diagnose"; fi
           if [ "$TARGET" = "esi-main" ]; then
-            node scripts/apply-aws-mnem-burns-migration.mjs --also-main
+            node scripts/apply-aws-mnem-burns-migration.mjs --also-main $FLAGS
           else
-            node scripts/apply-aws-mnem-burns-migration.mjs
+            node scripts/apply-aws-mnem-burns-migration.mjs $FLAGS
           fi
+
+      # PostgREST caches the schema. Without this, every insert into the new table
+      # fails with "Could not find the table in the schema cache" and the meter stays 0.
+      - name: Reload PostgREST schema cache (esi-test + esi-main)
+        if: ${{ github.event_name == 'push' || inputs.mode != 'diagnose' }}
+        working-directory: new/esi
+        run: node scripts/apply-aws-pgrst-reload-schema.mjs
