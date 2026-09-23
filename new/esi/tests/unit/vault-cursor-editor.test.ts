@@ -83,6 +83,7 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain("esi-tm-machine__quiet-dl");
     expect(src).toContain("esi-tm-machine__readout--quiet");
     expect(src).toMatch(/quietChrome \? \(/);
+    expect(src).toContain("frame.sealNote && frame.isSealTip && !quietChrome");
   });
 
   it("VaultHub keeps Moments/Seals search off the main page", () => {
@@ -127,5 +128,23 @@ describe("vault Cursor IDE editor", () => {
     expect(css).toMatch(
       /\.esi-vault-details--cursor \.esi-vault-editor__bubble \.esi-tm-machine__action-dock \{[\s\S]*?display: none !important/,
     );
+  });
+
+  it("final Time Machine CSS owns the quiet vault center after shared cockpit styles", () => {
+    const layout = readFileSync(join(root, "app/(app)/layout.tsx"), "utf8");
+    const vaultImport = layout.indexOf('import "../vault-hub.css"');
+    const chronoImport = layout.indexOf('import "../time-machine-chrono.css"');
+    expect(vaultImport).toBeGreaterThanOrEqual(0);
+    expect(chronoImport).toBeGreaterThan(vaultImport);
+
+    const css = readFileSync(join(root, "app/time-machine-chrono.css"), "utf8");
+    const quietBlock = css.slice(css.indexOf("Vault details quiet center"));
+    expect(quietBlock).toContain("> .esi-tm-machine--quiet");
+    expect(quietBlock).toContain("max-width: 52rem");
+    expect(quietBlock).toContain("border-radius: 1rem");
+    expect(quietBlock).toContain("flex-wrap: nowrap");
+    expect(quietBlock).toContain(".esi-tm-machine__action-dock");
+    expect(quietBlock).toContain("display: none !important");
+    expect(quietBlock).toContain("animation: none");
   });
 });
