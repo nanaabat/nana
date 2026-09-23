@@ -1,11 +1,16 @@
-#!/usr/bin/env node
 /**
- * Gate: esi-test and production preview must match before tryesi.com ships.
+ * Gate: p4x2q8 must not be newer than esi-test before tryesi.com ships.
+ *
+ * esi-test ahead of p4x2q8 is the next QA build. That warns and still passes.
+ * p4x2q8 ahead of esi-test fails: do not promote a build test has not served.
+ * Sampled HTTP routes must still match.
  *
  * Usage:
  *   node scripts/promote-parity-check.mjs
  *   node scripts/promote-parity-check.mjs --preview https://p4x2q8.tryesi.com
  */
+
+import { pathToFileURL } from "node:url";
 
 const ESI_TEST_WEB_URL = "https://esi-test.vercel.app";
 const ESI_DEV_PREVIEW_WEB_URL = "https://m7k9n2.tryesi.com";
@@ -83,6 +88,74 @@ function isTryesiProductionHost(base) {
   }
 }
 
+/** @returns {1 | -1 | 0 | null} positive when a is newer than b */
+export function compareDottedVersion(a, b) {
+  const pa = String(a || "").trim().split(".");
+  const pb = String(b || "").trim().split(".");
+  if (pa.length < 2 || pa.length !== pb.length) return null;
+  const na = pa.map((part) => (/^\d+$/.test(part) ? Number(part) : Number.NaN));
+  const nb = pb.map((part) => (/^\d+$/.test(part) ? Number(part) : Number.NaN));
+  if (na.some((n) => Number.isNaN(n)) || nb.some((n) => Number.isNaN(n))) return null;
+  for (let i = 0; i < na.length; i += 1) {
+    if (na[i] !== nb[i]) return na[i] > nb[i] ? 1 : -1;
+  }
+  return 0;
+}
+
+/**
+ * @returns {{ ok: boolean, message: string }}
+ */
+export function echoVersionGate(testVersion, previewVersion, opts = {}) {
+  const allowPreviewAhead = Boolean(opts.allowPreviewAhead);
+  const test = String(testVersion || "").trim();
+  const preview = String(previewVersion || "").trim();
+  if (!test || !preview) {
+    return { ok: false, message: "FAIL: missing Echo version" };
+  }
+  if (test === preview) {
+    return { ok: true, message: "OK: Echo versions match" };
+  }
+
+  const cmp = compareDottedVersion(test, preview);
+  if (cmp === null) {
+    if (allowPreviewAhead) {
+      return {
+        ok: true,
+        message: `WARN: Echo mismatch allowed test ${test} vs preview ${preview}`,
+      };
+    }
+    return {
+      ok: false,
+      message:
+        `FAIL: Echo mismatch test ${test} vs preview ${preview}. ` +
+        "Versions are not comparable, so promote stays blocked.",
+    };
+  }
+
+  if (cmp > 0) {
+    return {
+      ok: true,
+      message:
+        `WARN: esi-test Echo ${test} is ahead of preview ${preview}. ` +
+        "That is the next QA build. Promoting this older preview is allowed.",
+    };
+  }
+
+  if (allowPreviewAhead) {
+    return {
+      ok: true,
+      message: `WARN: Echo mismatch allowed test ${test} vs preview ${preview}`,
+    };
+  }
+
+  return {
+    ok: false,
+    message:
+      `FAIL: preview Echo ${preview} is ahead of esi-test ${test}. ` +
+      "Do not promote a build esi-test has not served.",
+  };
+}
+
 async function main() {
   const { testBase, previewBase, allowPreviewAhead } = parseArgs(process.argv.slice(2));
   const test = normalizeBase(testBase);
@@ -111,20 +184,13 @@ async function main() {
     ok = false;
   }
 
-  if (testVersion && previewVersion && testVersion !== previewVersion) {
-    if (!allowPreviewAhead) {
-      console.error(
-        `FAIL: Echo mismatch test ${testVersion} vs preview ${previewVersion}. ` +
-          "Merge staging → main and deploy beta before promoting tryesi.com.",
-      );
+  if (testVersion && previewVersion) {
+    const gate = echoVersionGate(testVersion, previewVersion, { allowPreviewAhead });
+    if (gate.ok) console.log(gate.message);
+    else {
+      console.error(gate.message);
       ok = false;
-    } else {
-      console.warn(
-        `WARN: Echo mismatch allowed test ${testVersion} vs preview ${previewVersion}`,
-      );
     }
-  } else if (testVersion && previewVersion) {
-    console.log("OK: Echo versions match");
   }
 
   try {
@@ -190,7 +256,15 @@ async function main() {
   console.log("\nParity check passed safe to promote tryesi.com to this build.");
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+function invokedDirectly() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  return import.meta.url === pathToFileURL(entry).href;
+}
+
+if (invokedDirectly()) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
