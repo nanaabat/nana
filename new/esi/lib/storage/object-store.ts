@@ -9,10 +9,12 @@
  *
  * Layout: `{ESI_OBJECT_STORE_S3_PREFIX}/{bucket}/{name}` in the II.I media bucket
  * (same bucket + IAM user as chronicle captures, `s3m:state-files/...`). Objects the
- * old Supabase Storage API wrote live in `esi-object-store-test` under
- * `{tenant}/{bucket}/{name}/{version}`; `public.esi_object_index.legacy_version`
- * (seeded from `storage.objects`) tells us which key to read once
- * `ESI_OBJECT_STORE_LEGACY_S3_PREFIX` is set and IAM allows it.
+ * old Supabase Storage API wrote (pre 2026-08-20) were mirrored flat into
+ * `esi-object-store-test` as `{bucket}/{name}` (no tenant, no version) on 2026-08-21;
+ * `public.esi_object_index.legacy_version` (seeded from `storage.objects`) marks
+ * the rows to read from there once `ESI_OBJECT_STORE_LEGACY_S3_BUCKET` is set and
+ * IAM allows it. `ESI_OBJECT_STORE_LEGACY_S3_PREFIX` is an optional folder inside
+ * that bucket (empty for the 2026-08-21 mirror).
  *
  * `ESI_OBJECT_STORE_MODE=supabase` keeps the old Storage API path for a rollback.
  */
@@ -115,13 +117,18 @@ function objectStorePrefix(): string {
   return (process.env.ESI_OBJECT_STORE_S3_PREFIX ?? "").trim().replace(/^\/+|\/+$/g, "");
 }
 
+/** Bucket holding the pre 2026-08-20 mirror. Legacy reads stay off until this is set. */
 function legacyBucket(): string {
-  return (process.env.ESI_OBJECT_STORE_LEGACY_S3_BUCKET ?? "esi-object-store-test").trim();
+  return (process.env.ESI_OBJECT_STORE_LEGACY_S3_BUCKET ?? "").trim();
 }
 
-/** Tenant prefix the Supabase Storage API used (`stub` on esi-test, `stub-main` on prod). */
+/** Optional folder inside the legacy bucket. The 2026-08-21 mirror is flat (empty). */
 function legacyPrefix(): string {
   return (process.env.ESI_OBJECT_STORE_LEGACY_S3_PREFIX ?? "").trim().replace(/^\/+|\/+$/g, "");
+}
+
+function legacyEnabled(): boolean {
+  return legacyBucket().length > 0;
 }
 
 function credentials(): { accessKeyId: string; secretAccessKey: string } {
@@ -166,8 +173,9 @@ export function objectStoreKey(bucket: string, name: string): string {
   return `${prefix ? `${prefix}/` : ""}${bucket}/${normalizeObjectPath(name)}`;
 }
 
-function legacyKey(bucket: string, name: string, version: string): string {
-  return `${legacyPrefix()}/${bucket}/${normalizeObjectPath(name)}/${version}`;
+function legacyKey(bucket: string, name: string): string {
+  const prefix = legacyPrefix();
+  return `${prefix ? `${prefix}/` : ""}${bucket}/${normalizeObjectPath(name)}`;
 }
 
 function errorOf(e: unknown, fallback: string): ObjectStoreError {
@@ -316,8 +324,8 @@ class S3ObjectStore implements ObjectStoreBucket {
 
   private async locate(name: string): Promise<{ bucket: string; key: string; legacy: boolean }> {
     const row = await indexRow(this.bucket, name);
-    if (row?.legacy_version && legacyPrefix()) {
-      return { bucket: legacyBucket(), key: legacyKey(this.bucket, name, row.legacy_version), legacy: true };
+    if (row?.legacy_version && legacyEnabled()) {
+      return { bucket: legacyBucket(), key: legacyKey(this.bucket, name), legacy: true };
     }
     return { bucket: objectStoreS3Bucket(), key: objectStoreKey(this.bucket, name), legacy: false };
   }
@@ -511,7 +519,7 @@ class S3ObjectStore implements ObjectStoreBucket {
       for (const name of names) {
         const row = await indexRow(this.bucket, name);
         primaryKeys.push(objectStoreKey(this.bucket, name));
-        if (row?.legacy_version && legacyPrefix()) legacyKeys.push(legacyKey(this.bucket, name, row.legacy_version));
+        if (row?.legacy_version && legacyEnabled()) legacyKeys.push(legacyKey(this.bucket, name));
         removed.push(
           row
             ? fileFromRow(row, name)
