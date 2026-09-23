@@ -151,6 +151,14 @@ public static class CaptureService
         if (session.SuppressCapture) return;
         if (ShouldSkipCommand(e.CommandEnglishName)) return;
 
+        // Click = Here overlay (never Lands). The first geometry command started from a clicked
+        // past moment makes it Working here, before the pre-command snapshot (LazyLandOnEdit.Rule).
+        if (session.CommandCaptureDepth == 0)
+        {
+            try { LazyLandOnEdit.TryApply(e.Document, session, e.CommandEnglishName); }
+            catch (Exception ex) { OooLog.Debug($"OOO lazy Land skipped: {ex.Message}"); }
+        }
+
         session.CommandCaptureDepth++;
 
         // Snapshot object ids only so EndCommand can detect creates. Do not Snapshot appearance
@@ -399,11 +407,8 @@ public static class CaptureService
                 removedNodeIds, removedGuids, materials, modifies, labels);
             if (recorded)
             {
-                session.LandedRecordId = null;
-                session.HistoryPreviewActive = false;
-                session.ClearPastEditBase();
-                if (!string.IsNullOrEmpty(session.TimelineHead))
-                    session.ViewingRecordId = session.TimelineHead;
+                // The canvas the user just edited is the new tip (DocumentSession.CanvasTruthRule).
+                session.SetCanvasWorking(session.TimelineHead);
             }
         }
         catch (Exception ex)
@@ -483,7 +488,7 @@ public static class CaptureService
                     pending.Modifies,
                     pending.Labels);
                 if (recorded && !string.IsNullOrEmpty(session.TimelineHead))
-                    session.ViewingRecordId = session.TimelineHead;
+                    session.SetCanvasWorking(session.TimelineHead);
             }
             catch (Exception ex)
             {
@@ -518,11 +523,7 @@ public static class CaptureService
                 pending.Modifies,
                 pending.Labels);
             if (recorded)
-            {
-                session.LandedRecordId = null;
-                session.HistoryPreviewActive = false;
-                session.ClearPastEditBase();
-            }
+                session.SetCanvasWorking(session.TimelineHead);
         }
         catch (Exception ex)
         {
@@ -1174,6 +1175,31 @@ public static class CaptureService
             doc, session, client, target.Predecessor, removedGuids);
         if (!string.Equals(head, target.Predecessor, StringComparison.Ordinal))
             session.TimelineHead = head;
+
+        // Canvas truth: the delta above was measured against what is on screen. When that is a
+        // past record (committed Land) and we append to the tip, extend the batch so Core's new
+        // state equals the canvas (PastEditReconcile.Rule). Never guesses geometry.
+        if (target.Mode == BranchService.PastEditMode.None
+            && !string.IsNullOrEmpty(session.WorkingRecordId)
+            && !string.IsNullOrEmpty(head)
+            && !session.WorkingIs(head))
+        {
+            var rec = PastEditReconcile.ExtendFromSession(session, head, moves, removedNodeIds);
+            if (rec.Applied)
+            {
+                OooLog.Line(
+                    $"OOO: edit from {BranchService.ShortRecordId(session.WorkingRecordId!)} appended to tip - "
+                    + $"reconciled {rec.Removed} removed, {rec.Reposed} re-posed"
+                    + (rec.Unresolved > 0 ? $", {rec.Unresolved} need Land to verify" : "") + ".");
+            }
+            else
+            {
+                OooLog.Line(
+                    $"OOO: edit from a past moment appended to tip without reconcile ({rec.Reason}). "
+                    + "Land the tip afterwards to verify geometry.");
+            }
+        }
+
         var action = DescribeCommand(string.IsNullOrWhiteSpace(commandName) ? session.ActiveCommandName : commandName);
 
         var recordLabel = modifies.Count > 0 && moves.Count == 0 && creates.Count == 0

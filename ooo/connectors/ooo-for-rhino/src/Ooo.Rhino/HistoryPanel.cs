@@ -1660,11 +1660,16 @@ public partial class HistoryPanel : Panel, IPanel
             return;
         }
 
+        // Click = Here: same Echo stage as hover (0 s, never Lands). Working becomes this moment
+        // only on Land, Return to latest, or the first geometry command from here (LazyLandOnEdit).
         var label = RowTravelLabel(session, row);
-        TravelToRecord(row.RecordId, label, previewOnly: false, cacheOnly: false);
+        TravelToRecord(row.RecordId, label, previewOnly: false, cacheOnly: true);
         _hoverPreviewRecordId = row.RecordId;
         SetHereRecord(row.RecordId, label);
-        _status.Text = $"Here: {label} - model from here, or hover another Seal/Moment to peek.";
+        if (session.WorkingIs(row.RecordId))
+            _status.Text = $"Here: {label} - this is your Working geometry.";
+        else if (SealGeometryCache.IsActiveRecord(session.ProjectId, row.RecordId))
+            _status.Text = $"Here: {label} - model from here (it becomes Working on your first edit) or press Land.";
     }
 
     private void SetPeekRecord(string recordId, string? label, bool fromScrub)
@@ -2090,18 +2095,41 @@ public partial class HistoryPanel : Panel, IPanel
         // Never cold Land here (that misplaced tip geometry between Seals). Click travels.
         TravelToRecord(landId, label, previewOnly: true, cacheOnly: true);
 
+        // Warm the whole drill (bounded) so ↑↓ / hover inside it never waits on a cold build.
+        PrefetchDrillMoments(session);
+
         var gridCount = (_momentsGrid.DataStore as System.Collections.ICollection)?.Count ?? 0;
         _status.Text = isWorking
             ? $"Working · {gridCount} moments · hover to peek · click to stay"
             : $"{label} · {gridCount} moments · hover to peek · click to stay";
     }
 
+    private const int DrillPrefetchCap = 40;
+
+    private void PrefetchDrillMoments(DocumentSession session)
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null || string.IsNullOrEmpty(session.ProjectId)) return;
+        if (_momentsGrid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> store) return;
+        var count = 0;
+        foreach (var row in store)
+        {
+            if (count >= DrillPrefetchCap) break;
+            var id = row.RecordId;
+            if (string.IsNullOrWhiteSpace(id) || id.StartsWith("(", StringComparison.Ordinal)) continue;
+            if (session.WorkingIs(id)) continue;
+            SealWarmQueue.Enqueue(doc, session, id, SealWarmQueue.Priority.Neighbor);
+            count++;
+        }
+    }
+
     /// <summary>
-    /// Hybrid EchoHistory API: Hover / ↑↓ use cacheOnly → <see cref="EchoHistory.ShowMode.Preview"/>
+    /// Hybrid EchoHistory API: Hover / ↑↓ / click use cacheOnly → <see cref="EchoHistory.ShowMode.Preview"/>
     /// (warm Activate only, never cold Land). Click / commit → <see cref="EchoHistory.ShowMode.Commit"/>
     /// (warm Activate if ready, else cold Land as last resort). Land is the sole Echo → Working write.
     /// </summary>
-    private void TravelToRecord(string recordId, string label, bool previewOnly, bool cacheOnly = false)
+    private void TravelToRecord(
+        string recordId, string label, bool previewOnly, bool cacheOnly = false, bool explicitLand = false)
     {
         var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
         var session = DocumentSession.ForDocument(_docSerial);
@@ -2113,8 +2141,12 @@ public partial class HistoryPanel : Panel, IPanel
         }
 
         EnqueueNeighborWarm(doc, session, recordId);
+        // Label first so the single flag owner (SetCanvasWorking / SetCanvasEchoStage) sees it.
+        session.LandedRecordLabel = label;
 
-        var mode = cacheOnly ? EchoHistory.ShowMode.Preview : EchoHistory.ShowMode.Commit;
+        var mode = explicitLand
+            ? EchoHistory.ShowMode.Land
+            : cacheOnly ? EchoHistory.ShowMode.Preview : EchoHistory.ShowMode.Commit;
         var result = EchoHistory.Show(doc, session, recordId, mode, TryApplyLand, label);
 
         switch (result.Status)
@@ -2144,9 +2176,12 @@ public partial class HistoryPanel : Panel, IPanel
             case EchoHistory.ShowStatus.Warming:
                 session.ViewingRecordId = recordId;
                 var warm = SealWarmQueue.StatusLine;
+                // Honest lag: the canvas still shows the previous moment until this one is built.
                 _status.Text = warm is null
-                    ? $"{label} · warming… (scrub stays live · Enter/click travels)"
-                    : $"{label} · {warm} · scrub stays live";
+                    ? $"Loading {label}… canvas still shows the previous moment"
+                    : $"Loading {label}… {warm}";
+                _scrubState.Text = $"Loading · {label}";
+                _scrubState.TextColor = EsiPanelTheme.Muted;
                 return;
 
             case EchoHistory.ShowStatus.Landed:
@@ -2176,21 +2211,32 @@ public partial class HistoryPanel : Panel, IPanel
     private void ApplyTravelSticky(
         DocumentSession session, string recordId, string label, bool previewOnly)
     {
+        // Flags are owned by SetCanvasWorking / SetCanvasEchoStage (DocumentSession.CanvasTruthRule);
+        // the panel only refreshes chrome. A Here overlay stays a stage (HistoryPreviewActive) so
+        // Undo skip and lazy Land keep working.
+        _ = recordId;
+        _ = previewOnly;
         session.LandedRecordLabel = label;
-        var isTip = string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal);
-        if (!previewOnly && !isTip)
-            session.HistoryPreviewActive = false;
-        else if (previewOnly && !isTip)
-            session.HistoryPreviewActive = true;
         UpdateComposerChrome();
     }
 
     private void EnqueueNeighborWarm(RhinoDoc doc, DocumentSession session, string recordId)
     {
-        if (_grid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> store) return;
-        var list = store.ToList();
-        var idx = list.FindIndex(r => string.Equals(r.RecordId, recordId, StringComparison.Ordinal));
-        if (idx < 0) return;
+        // Prefetch from the grid the user is actually scrubbing (Moments drill on the right,
+        // Seals on the left). Reading only _grid made every Moments scrub a cold Warming hit.
+        List<HistoryRow>? list = null;
+        var idx = -1;
+        if (_momentsGrid.DataStore is System.Collections.Generic.IEnumerable<HistoryRow> momentStore)
+        {
+            list = momentStore.ToList();
+            idx = list.FindIndex(r => string.Equals(r.RecordId, recordId, StringComparison.Ordinal));
+        }
+        if (idx < 0 && _grid.DataStore is System.Collections.Generic.IEnumerable<HistoryRow> store)
+        {
+            list = store.ToList();
+            idx = list.FindIndex(r => string.Equals(r.RecordId, recordId, StringComparison.Ordinal));
+        }
+        if (list is null || idx < 0) return;
         // Prefetch a wider window while scrubbing so drag feels continuous.
         var radius = _scrubDragging ? 4 : 1;
         for (var i = Math.Max(0, idx - radius); i <= Math.Min(list.Count - 1, idx + radius); i++)
@@ -3028,7 +3074,11 @@ public partial class HistoryPanel : Panel, IPanel
 
 
 
-        TravelToRecord(row.RecordId, row.Label, previewOnly: false);
+        // Land button: Working must become this moment (exact rebuild), even if an overlay shows it.
+        TravelToRecord(row.RecordId, row.Label, previewOnly: false, cacheOnly: false, explicitLand: true);
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (session.WorkingIs(row.RecordId))
+            _status.Text = $"Landed: {row.Label} is now your Working geometry.";
 
     }
 

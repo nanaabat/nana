@@ -101,6 +101,29 @@ export function resolveSpanFromMoments(
   return { from_record_id: prevSealTip, to_record_id: tipRecordId };
 }
 
+/** Merge two moment lists by record id. Table rows win on label / command. */
+export function mergeMomentsByRecordId(
+  primary: OooMoment[],
+  extra: OooMoment[],
+): OooMoment[] {
+  const byId = new Map<string, OooMoment>();
+  for (const m of extra) {
+    const id = String(m.record_id || "").trim();
+    if (id) byId.set(id, m);
+  }
+  for (const m of primary) {
+    const id = String(m.record_id || "").trim();
+    if (!id) continue;
+    const prior = byId.get(id);
+    byId.set(id, prior ? { ...prior, ...m, label: m.label || prior.label } : m);
+  }
+  return [...byId.values()].sort(
+    (a, b) =>
+      String(a.recorded_at).localeCompare(String(b.recorded_at)) ||
+      String(a.record_id).localeCompare(String(b.record_id)),
+  );
+}
+
 /** Moments in a Seal's span (exclusive previous tip → inclusive this tip). */
 export function momentsInSealSpan(
   moments: OooMoment[],
