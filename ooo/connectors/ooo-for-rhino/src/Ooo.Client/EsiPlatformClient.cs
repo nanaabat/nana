@@ -33,6 +33,7 @@ public static class EsiPlatformClient
     /// </summary>
     private static readonly Mutex RefreshMutex = new(false, @"Local\OooEsiDesktopRefresh");
     private static readonly object ConnectGateFlightLock = new();
+    private static readonly object ConfigWriteLock = new();
     private static Task<ConnectGateResult>? _connectGateInFlight;
 
     /// <summary>Last refresh failure code for diagnostics (OooEsiStatus / Connect messages).</summary>
@@ -231,27 +232,26 @@ public static class EsiPlatformClient
         {
             EnsureLegacyProfileMigration();
             var path = ConfigFilePath();
-            if (!File.Exists(path)) return null;
-            var cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
-            if (cfg is null) return null;
+            var cfg = TryReadConfigFile(path);
+            if (cfg is null || string.IsNullOrWhiteSpace(cfg.AppUrl)) return null;
 
             // Prefer the dedicated profile file when activeProfile points at one.
+            // A wiped profile must not hide a good config.json (Connect then looks signed out).
             var profileId = !string.IsNullOrWhiteSpace(cfg.ActiveProfile)
                 ? SanitizeProfileId(cfg.ActiveProfile!)
-                : (!string.IsNullOrWhiteSpace(cfg.AppUrl) ? ResolveProfileId(cfg.AppUrl) : null);
+                : ResolveProfileId(cfg.AppUrl);
             if (!string.IsNullOrWhiteSpace(profileId))
             {
                 var profilePath = ProfileFilePath(profileId!);
-                if (File.Exists(profilePath))
+                var fromProfile = TryReadConfigFile(profilePath);
+                if (fromProfile is not null && !string.IsNullOrWhiteSpace(fromProfile.AppUrl))
                 {
-                    var fromProfile = JsonSerializer.Deserialize<EsiLocalConfig>(
-                        File.ReadAllText(profilePath), JsonOptions);
-                    if (fromProfile is not null)
-                    {
-                        fromProfile.ActiveProfile = profileId;
-                        return fromProfile;
-                    }
+                    fromProfile.ActiveProfile = profileId;
+                    return fromProfile;
                 }
+
+                if (File.Exists(profilePath))
+                    TryHealProfileFromActive(profilePath, cfg, profileId!);
             }
 
             return cfg;
@@ -259,6 +259,50 @@ public static class EsiPlatformClient
         catch
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Read one config file. Returns null when the file is missing, empty, or not JSON.
+    /// Win32 ReplaceFile has zero-filled a profile (same length, all NULs) while leaving
+    /// the previous bytes in a ~RF*.TMP. That must not throw out of <see cref="TryLoadConfig"/>.
+    /// </summary>
+    private static EsiLocalConfig? TryReadConfigFile(string? path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
+            var info = new FileInfo(path);
+            if (info.Length < 2) return null;
+            var text = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(text) || IsAllNul(text)) return null;
+            return JsonSerializer.Deserialize<EsiLocalConfig>(text.TrimStart('\uFEFF'), JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool IsAllNul(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] != '\0') return false;
+        }
+        return text.Length > 0;
+    }
+
+    private static void TryHealProfileFromActive(string profilePath, EsiLocalConfig cfg, string profileId)
+    {
+        try
+        {
+            cfg.ActiveProfile = profileId;
+            AtomicWriteUtf8(profilePath, JsonSerializer.Serialize(cfg, JsonOptions));
+        }
+        catch
+        {
+            // Read path must still return the active config.
         }
     }
 
@@ -319,9 +363,7 @@ public static class EsiPlatformClient
         try
         {
             var id = SanitizeProfileId(profileId);
-            var path = ProfileFilePath(id);
-            if (!File.Exists(path)) return null;
-            var cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            var cfg = TryReadConfigFile(ProfileFilePath(id));
             if (cfg is not null)
                 cfg.ActiveProfile = id;
             return cfg;
@@ -376,8 +418,24 @@ public static class EsiPlatformClient
             {
                 if (Directory.Exists(lockDir))
                 {
-                    Thread.Sleep(250);
-                    continue;
+                    // A crashed refresh leaves the dir forever. Live refreshes finish
+                    // well inside 45s (HTTP timeout is 15s). Steal only a stale dir.
+                    try
+                    {
+                        var age = DateTime.UtcNow - Directory.GetCreationTimeUtc(lockDir);
+                        if (age > TimeSpan.FromSeconds(45))
+                            Directory.Delete(lockDir, recursive: false);
+                    }
+                    catch
+                    {
+                        // Still held, or not empty.
+                    }
+
+                    if (Directory.Exists(lockDir))
+                    {
+                        Thread.Sleep(250);
+                        continue;
+                    }
                 }
 
                 Directory.CreateDirectory(lockDir);
@@ -408,23 +466,37 @@ public static class EsiPlatformClient
 
     private static void AtomicWriteUtf8(string path, string contents)
     {
-        var dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir))
-            Directory.CreateDirectory(dir);
-        var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        File.WriteAllText(tmp, contents, utf8);
-        try
+        // File.Replace uses Win32 ReplaceFile. On this PC that zero-filled
+        // profiles/tryesi.json (same length, all NULs) and parked the real JSON
+        // in a ~RF*.TMP, so Connect treated a signed-in machine as signed out.
+        lock (ConfigWriteLock)
         {
-            if (File.Exists(path))
-                File.Replace(tmp, path, destinationBackupFileName: null);
-            else
-                File.Move(tmp, path);
-        }
-        catch
-        {
-            File.Copy(tmp, path, overwrite: true);
-            try { File.Delete(tmp); } catch { /* ignore */ }
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var bytes = utf8.GetBytes(contents ?? "");
+            using (var fs = new FileStream(
+                       tmp,
+                       FileMode.CreateNew,
+                       FileAccess.Write,
+                       FileShare.None,
+                       4096,
+                       FileOptions.WriteThrough))
+            {
+                fs.Write(bytes, 0, bytes.Length);
+                fs.Flush(true);
+            }
+
+            try
+            {
+                File.Copy(tmp, path, overwrite: true);
+            }
+            finally
+            {
+                try { File.Delete(tmp); } catch { /* ignore */ }
+            }
         }
     }
 
@@ -2826,6 +2898,10 @@ public static class EsiPlatformClient
         [JsonPropertyName("ready")]
         public bool Ready { get; set; }
 
+        /// <summary>Auth user id for this session (GoTrue ticket and/or device lease).</summary>
+        [JsonPropertyName("user_id")]
+        public string? UserId { get; set; }
+
         [JsonPropertyName("block_reason")]
         public string? BlockReason { get; set; }
 
@@ -3393,18 +3469,45 @@ public static class EsiPlatformClient
         public string? ExpiresAt { get; set; }
     }
 
-    /// <summary>First successful session mints the AWS parking permit. Later remints skip GoTrue.</summary>
+    /// <summary>First successful session mints the AWS parking permit. Later remints skip GoTrue
+    /// unless a live GoTrue ticket claims a different account (Law 8 PC re-claim).</summary>
     private static async Task IssueDeviceLeaseIfNeededAsync(
         string appUrl,
         string token,
         CancellationToken ct)
     {
-        if (HasDeviceLease) return;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        if (string.IsNullOrWhiteSpace(appUrl)) return;
+
+        var ticketSub = TryJwtSubject(token);
+        var hasLiveTicket = !string.IsNullOrWhiteSpace(ticketSub)
+            && !string.IsNullOrWhiteSpace(token)
+            && !TokenExpiresWithin(token, TimeSpan.Zero);
+
+        if (HasDeviceLease && !hasLiveTicket) return;
+
+        if (HasDeviceLease && hasLiveTicket)
+        {
+            try
+            {
+                // Lease-only session: who does the parking permit currently belong to?
+                var leaseSession = await FetchSessionAsync(appUrl, "", ct).ConfigureAwait(false);
+                var leaseUser = leaseSession.Session?.UserId?.Trim();
+                if (!string.IsNullOrWhiteSpace(leaseUser)
+                    && string.Equals(leaseUser, ticketSub, StringComparison.OrdinalIgnoreCase))
+                    return;
+                // Ticket differs from permit: fall through and reissue for the signed-in account.
+            }
+            catch
+            {
+                return;
+            }
+        }
+
+        if (!hasLiveTicket) return;
         try
         {
             var deviceId = EnsureDeviceId();
-            using var http = CreateAuthedHttp(appUrl, token, includeHostModelHeader: false);
+            using var http = CreateAuthedHttp(appUrl, token!, includeHostModelHeader: false);
             var resp = await http
                 .PostAsJsonAsync(
                     "api/echo/device-lease",
@@ -3422,6 +3525,30 @@ public static class EsiPlatformClient
         catch
         {
             // Lease is optional until the table is on AWS; GoTrue path still works.
+        }
+    }
+
+    private static string? TryJwtSubject(string? jwt)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(jwt)) return null;
+            var parts = jwt.Split('.');
+            if (parts.Length < 2) return null;
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            switch (payload.Length % 4)
+            {
+                case 2: payload += "=="; break;
+                case 3: payload += "="; break;
+            }
+            using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+            if (!doc.RootElement.TryGetProperty("sub", out var sub)) return null;
+            var id = sub.GetString()?.Trim();
+            return string.IsNullOrWhiteSpace(id) ? null : id;
+        }
+        catch
+        {
+            return null;
         }
     }
 

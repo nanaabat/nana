@@ -397,21 +397,20 @@ export async function getProjectForMember(
   const role = await getProjectRole(projectId, userId);
   if (role === "none") return null;
 
+  const admin = createSupabaseServiceRoleClient();
+
   if (role === "owner") {
+    // Prefer service role for CAD lease requests: cookie session may be anon, and
+    // projects RLS calling user_can_access_project_ooo then throws permission denied.
+    if (admin) {
+      const adminOwned = await getOwnedProjectWithClient(admin, projectId, userId);
+      if (adminOwned) return { ...adminOwned, membership_role: "owner" };
+    }
     const owned = await getProjectById(projectId, userId);
-    if (owned) return { ...owned, membership_role: "owner" };
-    // Role came from service role. The session client can miss a row it just
-    // created (RLS / GoTrue ticket). Still only this owner's vault.
-    const adminOwned = await getOwnedProjectWithClient(
-      createSupabaseServiceRoleClient(),
-      projectId,
-      userId,
-    );
-    return adminOwned ? { ...adminOwned, membership_role: "owner" } : null;
+    return owned ? { ...owned, membership_role: "owner" } : null;
   }
 
   const supabase = await createSupabaseServerClient();
-  const admin = createSupabaseServiceRoleClient();
 
   async function fetchRow(client: SupabaseClient) {
     const primary = await client.from("projects").select(PROJECT_SELECT).eq("id", projectId).maybeSingle();
@@ -426,14 +425,18 @@ export async function getProjectForMember(
     return { data: primary.data, error: primary.error };
   }
 
-  let { data, error } = await fetchRow(supabase);
+  let { data, error } = await fetchRow(admin ?? supabase);
   if ((error || !data) && admin) {
     ({ data, error } = await fetchRow(admin));
+  }
+  if ((error || !data) && !admin) {
+    ({ data, error } = await fetchRow(supabase));
   }
   if (error || !data) return null;
 
   const base = normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>);
-  const enriched = await enrichProjectSessionMeta(supabase, base, userId);
+  const enrichClient = admin ?? supabase;
+  const enriched = await enrichProjectSessionMeta(enrichClient, base, userId);
   return { ...enriched, membership_role: role };
 }
 
@@ -493,32 +496,46 @@ async function enrichListedProjects(
 
 export async function listProjectsForUser(ownerId: string): Promise<ProjectWithMeta[]> {
   const supabase = await createSupabaseServerClient();
-  const primary = await supabase
-    .from("projects")
-    .select(PROJECT_SELECT)
-    .eq("owner_id", ownerId)
-    .order("updated_at", { ascending: false });
+  const admin = createSupabaseServiceRoleClient();
+
+  async function query(client: SupabaseClient, select: string) {
+    return client
+      .from("projects")
+      .select(select)
+      .eq("owner_id", ownerId)
+      .order("updated_at", { ascending: false });
+  }
+
+  let primary = await query(supabase, PROJECT_SELECT);
+  // CAD lease requests often have no cookie JWT. Anon cannot execute
+  // user_can_access_project_ooo, so fall back to service role for this owner.
+  if (
+    primary.error &&
+    admin &&
+    /permission denied|user_can_access_project_ooo/i.test(primary.error.message)
+  ) {
+    primary = await query(admin, PROJECT_SELECT);
+  }
 
   const fallback =
     primary.error && isMissingForkPackageColumn(primary.error.message)
-      ? await supabase
-          .from("projects")
-          .select(PROJECT_SELECT_CORE)
-          .eq("owner_id", ownerId)
-          .order("updated_at", { ascending: false })
+      ? await query(supabase, PROJECT_SELECT_CORE)
       : primary.error && isMissingCoverColumn(primary.error.message)
-        ? await supabase
-            .from("projects")
-            .select(
-              PROJECT_SELECT_CORE_NO_COVER +
-                ", fork_package, fork_credit, fork_license_accepted_at",
-            )
-            .eq("owner_id", ownerId)
-            .order("updated_at", { ascending: false })
+        ? await query(
+            supabase,
+            PROJECT_SELECT_CORE_NO_COVER +
+              ", fork_package, fork_credit, fork_license_accepted_at",
+          )
         : null;
 
-  const error = fallback?.error ?? primary.error;
-  const data = fallback?.data ?? primary.data;
+  let error = fallback?.error ?? primary.error;
+  let data = fallback?.data ?? primary.data;
+
+  if (error && admin && /permission denied|user_can_access_project_ooo/i.test(error.message)) {
+    const retry = await query(admin, PROJECT_SELECT_CORE);
+    error = retry.error;
+    data = retry.data;
+  }
 
   if (error) {
     throw new Error(`Failed to list projects: ${error.message}`);
@@ -526,7 +543,8 @@ export async function listProjectsForUser(ownerId: string): Promise<ProjectWithM
 
   const rows = (data ?? []) as unknown as Record<string, unknown>[];
   const projects = rows.map(normalizeProjectWithMetaRow);
-  return enrichListedProjects(supabase, projects, ownerId);
+  const enrichClient = admin ?? supabase;
+  return enrichListedProjects(enrichClient, projects, ownerId);
 }
 
 /**
