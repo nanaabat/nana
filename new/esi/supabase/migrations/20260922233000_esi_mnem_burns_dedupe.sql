@@ -5,3 +5,7 @@ alter table public.esi_mnem_burns
 
 create unique index if not exists esi_mnem_burns_user_dedupe_uidx
   on public.esi_mnem_burns (user_id, dedupe_key);
+
+-- PostgREST must see the new table, otherwise every burn insert fails with
+-- "Could not find the table 'public.esi_mnem_burns' in the schema cache".
+notify pgrst, 'reload schema';
