@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachineDisplay";
 import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
 import { TimeMachineIgnition } from "@/components/studio/TimeMachineIgnition";
@@ -115,6 +115,7 @@ export function TimeMachineCockpit({
   const stickyFramesRef = useRef<PublicChronicleFrame[]>([]);
   const stickyVaultIdRef = useRef<string | null>(null);
   const prefetchingRef = useRef<Set<string>>(new Set());
+  const vaultRailRef = useRef<HTMLDivElement>(null);
 
   const warmUserIsh = useMemo(() => {
     if (creatorHandle) return creatorHandle;
@@ -422,6 +423,20 @@ export function TimeMachineCockpit({
     }
   }, [selectedVaultId, activeBranch, liveFrames.length, paintFrames.length]);
 
+  useEffect(() => {
+    const rail = vaultRailRef.current;
+    if (!rail || !selectedVaultId) return;
+    const active = rail.querySelector<HTMLElement>(".esi-tm-cockpit__vault-tab.is-active");
+    if (!active) return;
+    const railRect = rail.getBoundingClientRect();
+    const itemRect = active.getBoundingClientRect();
+    if (itemRect.top < railRect.top) {
+      rail.scrollTop -= railRect.top - itemRect.top;
+    } else if (itemRect.bottom > railRect.bottom) {
+      rail.scrollTop += itemRect.bottom - railRect.bottom;
+    }
+  }, [selectedVaultId, vaults]);
+
   function selectVault(id: string) {
     // Click first: paint from cache immediately; fetch only if miss.
     setSelectedVaultId(id);
@@ -474,6 +489,55 @@ export function TimeMachineCockpit({
   const machineLoading =
     (branchLoading || vaultFramesSoftLoading) && paintFrames.length === 0;
 
+  function onVaultTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const key = event.key;
+    if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return;
+    event.preventDefault();
+    const nextIndex =
+      key === "Home"
+        ? 0
+        : key === "End"
+          ? vaults.length - 1
+          : key === "ArrowDown"
+            ? Math.min(vaults.length - 1, index + 1)
+            : Math.max(0, index - 1);
+    const next = vaults[nextIndex];
+    if (!next) return;
+    selectVault(next.project.id);
+    const tabs = vaultRailRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    tabs?.[nextIndex]?.focus();
+  }
+
+  const machine = activeVault && activeHasTimeline ? (
+    <ChronicleMachineDisplay
+      projectId={activeVault.project.id}
+      projectTitle={activeVault.project.title}
+      frames={paintFrames}
+      index={selectedIndex}
+      onIndexChange={setSelectedIndex}
+      variant="studio"
+      demoMode={demoProjectLinks}
+      loading={machineLoading}
+      branches={branches}
+      activeBranch={activeBranch}
+      onBranchChange={setActiveBranch}
+      creatorHandle={creatorHandle}
+      forkParentId={activeVault.project.fork_parent_id}
+    />
+  ) : activeVault ? (
+    <ChronicleMachineDisplay
+      projectId={activeVault.project.id}
+      projectTitle={activeVault.project.title}
+      frames={[]}
+      index={0}
+      onIndexChange={() => {}}
+      variant="studio"
+      forkParentId={activeVault.project.fork_parent_id}
+    />
+  ) : waitingProject ? (
+    <TimeMachineIgnition variant="awaiting-history" project={waitingProject} />
+  ) : null;
+
   return (
     <section className="esi-tm-cockpit" aria-labelledby="tm-cockpit-heading">
       <header className="esi-tm-cockpit__header esi-tm-cockpit__header--chrono">
@@ -487,68 +551,49 @@ export function TimeMachineCockpit({
           </h2>
           <p className="esi-tm-cockpit__lede">{TIME_MACHINE_STUDIO.cockpit.lede}</p>
         </div>
-
-        {vaults.length > 1 ? (
-          <div className="esi-tm-cockpit__vault-tabs" role="tablist" aria-label="Vaults">
-            {vaults.map((vault) => {
-              const stepCount =
-                vault.frames.length || vault.project.event_count || vault.project.state_count;
-              return (
-                <button
-                  key={vault.project.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={vault.project.id === selectedVaultId}
-                  className={`esi-tm-cockpit__vault-tab${vault.project.id === selectedVaultId ? " is-active" : ""}`}
-                  onClick={() => selectVault(vault.project.id)}
-                  onMouseEnter={() => onVaultTabIntent(vault.project.id)}
-                  onFocus={() => onVaultTabIntent(vault.project.id)}
-                  onPointerDown={() => onVaultTabIntent(vault.project.id)}
-                >
-                  {vault.project.title}
-                  <span>{stepCount}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
       </header>
 
-      {activeVault && activeHasTimeline ? (
-        <>
-          <ZipInboxPanel projectId={activeVault.project.id} />
-          <ChronicleMachineDisplay
-            projectId={activeVault.project.id}
-            projectTitle={activeVault.project.title}
-            frames={paintFrames}
-            index={selectedIndex}
-            onIndexChange={setSelectedIndex}
-            variant="studio"
-            demoMode={demoProjectLinks}
-            loading={machineLoading}
-            branches={branches}
-            activeBranch={activeBranch}
-            onBranchChange={setActiveBranch}
-            creatorHandle={creatorHandle}
-            forkParentId={activeVault.project.fork_parent_id}
-          />
-        </>
-      ) : activeVault ? (
-        <>
-          <ZipInboxPanel projectId={activeVault.project.id} />
-          <ChronicleMachineDisplay
-            projectId={activeVault.project.id}
-            projectTitle={activeVault.project.title}
-            frames={[]}
-            index={0}
-            onIndexChange={() => {}}
-            variant="studio"
-            forkParentId={activeVault.project.fork_parent_id}
-          />
-        </>
-      ) : waitingProject ? (
-        <TimeMachineIgnition variant="awaiting-history" project={waitingProject} />
-      ) : null}
+      {activeVault ? <ZipInboxPanel projectId={activeVault.project.id} /> : null}
+
+      <div className="esi-tm-cockpit__stage">
+        {vaults.length > 1 ? (
+          <div className="esi-tm-cockpit__vault-rail">
+            <div
+              ref={vaultRailRef}
+              className="esi-tm-cockpit__vault-rail-scroll"
+              role="tablist"
+              aria-label="Vaults"
+              aria-orientation="vertical"
+            >
+              <p className="esi-tm-cockpit__vault-rail-label">Vaults</p>
+              {vaults.map((vault, index) => {
+                const stepCount =
+                  vault.frames.length || vault.project.event_count || vault.project.state_count;
+                const title = vault.project.title;
+                return (
+                  <button
+                    key={vault.project.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={vault.project.id === selectedVaultId}
+                    className={`esi-tm-cockpit__vault-tab${vault.project.id === selectedVaultId ? " is-active" : ""}`}
+                    title={title}
+                    onClick={() => selectVault(vault.project.id)}
+                    onKeyDown={(event) => onVaultTabKeyDown(event, index)}
+                    onMouseEnter={() => onVaultTabIntent(vault.project.id)}
+                    onFocus={() => onVaultTabIntent(vault.project.id)}
+                    onPointerDown={() => onVaultTabIntent(vault.project.id)}
+                  >
+                    <span className="esi-tm-cockpit__vault-name">{title}</span>
+                    <span>{stepCount}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+        <div className="esi-tm-cockpit__machine">{machine}</div>
+      </div>
     </section>
   );
 }
