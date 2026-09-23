@@ -146,4 +146,32 @@ describe("Echo device lease", () => {
     expect(ECHO_DEVICE_LEASE_PATH).toBe("/api/echo/device-lease");
     expect(ECHO_DEVICE_LEASE_TTL_MS).toBe(30 * 24 * 60 * 60 * 1000);
   });
+
+  it("reissues when a GoTrue ticket claims a different account than the permit", async () => {
+    const { shouldReissueDeviceLease } = await import("@/lib/echo/device-lease");
+    expect(
+      shouldReissueDeviceLease({
+        leaseUserId: "permit-aba",
+        ticketUserId: "browser-turkson",
+      }),
+    ).toBe(true);
+    expect(
+      shouldReissueDeviceLease({
+        leaseUserId: "same",
+        ticketUserId: "same",
+      }),
+    ).toBe(false);
+    expect(
+      shouldReissueDeviceLease({
+        leaseUserId: null,
+        ticketUserId: "first-link",
+      }),
+    ).toBe(true);
+    expect(
+      shouldReissueDeviceLease({
+        leaseUserId: "permit",
+        ticketUserId: null,
+      }),
+    ).toBe(false);
+  });
 });

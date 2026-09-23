@@ -168,7 +168,10 @@ function Ensure-EchoDeviceLease {
       if ($disk.ooo_endpoint) { $oooEndpoint = [string]$disk.ooo_endpoint }
     } catch {}
   }
-  if ($leaseToken -and $leaseExp) {
+  # Keep a still-valid permit only when there is no GoTrue ticket claiming this PC.
+  # Signed-in download / Connect must reissue so Time Machine and Dood share one account.
+  $hasTicket = -not [string]::IsNullOrWhiteSpace($Token)
+  if ($leaseToken -and $leaseExp -and -not $hasTicket) {
     try {
       $exp = [datetime]::Parse($leaseExp).ToUniversalTime()
       if ($exp -gt (Get-Date).ToUniversalTime().AddHours(24)) {
@@ -177,6 +180,13 @@ function Ensure-EchoDeviceLease {
         return $true
       }
     } catch {}
+  }
+  if (-not $hasTicket) {
+    if ($leaseToken) {
+      if (-not $script:AuthHeaders) { $script:AuthHeaders = @{} }
+      $script:AuthHeaders['x-echo-device-lease'] = $leaseToken
+    }
+    return [bool]$leaseToken
   }
   if (-not $deviceId -or $deviceId.Length -lt 8) {
     $deviceId = ([guid]::NewGuid().ToString('N'))
@@ -420,7 +430,8 @@ ensure_echo_device_lease() {
     exp=$(json_field "$p" deviceLeaseExpiresAt)
   fi
   if [ -n "\${DEVICE_LEASE_TOKEN:-}" ]; then lease="\$DEVICE_LEASE_TOKEN"; fi
-  if [ -n "$lease" ] && [ -n "$exp" ]; then
+  # Keep a still-valid permit only when there is no GoTrue ticket claiming this PC.
+  if [ -z "\${TOKEN:-}" ] && [ -n "$lease" ] && [ -n "$exp" ]; then
     still=$(EXP="$exp" python3 - <<'PY'
 from datetime import datetime, timezone, timedelta
 import os
