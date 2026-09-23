@@ -1,211 +1,368 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en" data-dood-theme="dark">
   <head>
     <meta charset="utf-8" />
+    <title>Dood</title>
     <style>
       :root {
-        --esi-bg: #f4f4f5;
-        --esi-surface: #ffffff;
-        --esi-text: #18181b;
-        --esi-text-muted: #71717a;
-        --esi-accent: #0d9488;
-        --esi-on-accent: #f4f4f5;
-        --esi-border-subtle: #e4e4e7;
+        --esi-bg: #323232;
+        --esi-surface: #3c3c3c;
+        --esi-surface-hover: #3f4744;
+        --esi-text: #f4f4f5;
+        --esi-text-muted: #a1a1aa;
+        --esi-border-subtle: #545454;
+        --esi-accent: #2dd4bf;
+        --esi-on-accent: #18181b;
+        --esi-danger: #f87171;
+        --dood-font-size: 12px;
+        --dood-radius: 6px;
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --esi-bg: #18181b;
-          --esi-surface: #27272a;
-          --esi-text: #f4f4f5;
-          --esi-text-muted: #a1a1aa;
-          --esi-accent: #2dd4bf;
-          --esi-on-accent: #18181b;
-          --esi-border-subtle: #3f3f46;
-        }
+      * {
+        box-sizing: border-box;
       }
-      * { box-sizing: border-box; }
+      html,
       body {
         margin: 0;
-        font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: var(--esi-text);
+        height: 100%;
         background: var(--esi-bg);
+        color: var(--esi-text);
+        font: var(--dood-font-size) / 1.4 "Segoe UI", "SF Pro Text", -apple-system, system-ui, sans-serif;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
       }
-      .wrap {
-        padding: 10px;
+      body {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        height: 100vh;
+        padding: 8px 8px 6px;
+        gap: 6px;
       }
-      h1 { font-size: 15px; margin: 0; font-weight: 650; }
-      .title-row {
+      .hidden {
+        display: none !important;
+      }
+      header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 8px;
+        min-height: 26px;
       }
-      .model-chip {
-        font-size: 10px;
-        font-weight: 600;
-        color: var(--esi-on-accent);
+      .brand {
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        font-size: 11px;
+        text-transform: uppercase;
+        color: var(--esi-text-muted);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--esi-border-subtle);
+        flex: none;
+      }
+      .dot[data-state="on"] {
         background: var(--esi-accent);
-        border-radius: 999px;
-        padding: 3px 8px;
+        outline: 2px solid var(--esi-border-subtle);
+      }
+      .dot[data-state="busy"] {
+        background: var(--esi-text-muted);
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.4;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      .vault {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .vault-name {
+        font-weight: 600;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        cursor: text;
+      }
+      .doc-name {
+        color: var(--esi-text-muted);
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .inline-rename {
+        width: 100%;
+        font: inherit;
+        color: var(--esi-text);
+        background: var(--esi-surface);
+        border: 1px solid var(--esi-accent);
+        border-radius: 4px;
+        padding: 2px 6px;
+        outline: none;
+      }
+      .inline-rename.vault {
+        font-weight: 600;
       }
       #status {
         color: var(--esi-text-muted);
-        min-height: 1.4em;
+        font-size: 11px;
+        min-height: 2.8em;
+        max-height: 4.2em;
+        overflow: hidden;
+        padding: 4px 8px;
+        border-radius: var(--dood-radius);
+        background: var(--esi-surface);
+        border: 1px solid transparent;
       }
-      .composer {
-        display: flex;
-        gap: 6px;
-        align-items: center;
+      #status[data-kind="warn"] {
+        color: var(--esi-text);
+        border-color: var(--esi-border-subtle);
       }
-      .options-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
+      #status[data-kind="error"] {
+        color: var(--esi-text);
+        border-color: var(--esi-danger);
       }
       .list-head {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
+        padding: 0 2px;
       }
-      .list-title {
+      .list-head h2 {
+        flex: 1;
+        margin: 0;
         font-size: 11px;
         font-weight: 600;
-        color: var(--esi-text-muted);
-        text-transform: uppercase;
         letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--esi-text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .history-shell {
-        flex: 1;
-        min-height: 0;
-        display: grid;
-        grid-template-columns: 28px 1fr 28px;
-        gap: 4px;
-        align-items: stretch;
-      }
-      .scroll-btn,
-      button {
-        border: 1px solid var(--esi-border-subtle);
-        background: var(--esi-surface);
-        color: var(--esi-text);
-        border-radius: 6px;
-        cursor: pointer;
-      }
-      .scroll-btn {
-        padding: 0;
-        font-size: 12px;
-        align-self: stretch;
-      }
-      .scroll-btn:hover,
-      button:hover { filter: brightness(0.98); }
       #history {
-        overflow-y: auto;
-        overflow-x: hidden;
-        background: var(--esi-surface);
-        border: 1px solid var(--esi-border-subtle);
-        border-radius: 6px;
+        flex: 1;
         list-style: none;
         margin: 0;
         padding: 0;
-        min-height: 120px;
+        overflow-y: auto;
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: var(--dood-radius);
+        background: var(--esi-surface);
+        outline: none;
+      }
+      #history:focus {
+        border-color: var(--esi-accent);
       }
       #history li {
-        padding: 8px 10px;
+        padding: 6px 8px 7px;
         border-bottom: 1px solid var(--esi-border-subtle);
         cursor: pointer;
+        position: relative;
       }
-      #history li:hover { background: color-mix(in srgb, var(--esi-accent) 8%, var(--esi-surface)); }
+      #history li:last-child {
+        border-bottom: 0;
+      }
+      #history li:hover {
+        background: var(--esi-surface-hover);
+      }
       #history li.selected {
-        background: var(--esi-accent);
-        color: var(--esi-on-accent);
+        box-shadow: inset 3px 0 0 var(--esi-accent);
       }
-      #history li.selected .row-time { color: var(--esi-on-accent); opacity: 0.8; }
-      .row-time { font-size: 10px; color: var(--esi-text-muted); }
-      .row-label { font-weight: 500; }
-      .row-kind {
-        font-size: 9px;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+      #history li.staged {
+        background: var(--esi-surface-hover);
+        box-shadow: inset 0 0 0 1px var(--esi-accent);
+      }
+      #history li.staged.selected {
+        box-shadow: inset 0 0 0 1px var(--esi-accent), inset 3px 0 0 var(--esi-accent);
+      }
+      #history li.working .row-label {
+        font-weight: 600;
+      }
+      #history li.empty {
+        cursor: default;
         color: var(--esi-text-muted);
+        text-align: center;
+        padding: 18px 10px;
       }
-      #history li.selected .row-kind { color: var(--esi-on-accent); opacity: 0.8; }
-      .actions, .tools-row, .seal-name-row {
+      #history li.empty:hover {
+        background: transparent;
+      }
+      .row-top {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
         align-items: center;
+        gap: 6px;
+        font-size: 10.5px;
+        color: var(--esi-text-muted);
+        margin-bottom: 1px;
       }
-      button { padding: 6px 10px; font-size: 11px; }
-      button.primary {
+      .row-kind {
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 600;
+      }
+      .row-time {
+        margin-left: auto;
+      }
+      .row-badge {
+        font-size: 10px;
+        padding: 0 6px;
+        border-radius: 999px;
+        border: 1px solid var(--esi-border-subtle);
+        color: var(--esi-text-muted);
+        line-height: 1.5;
+      }
+      .row-badge.accent {
         background: var(--esi-accent);
         color: var(--esi-on-accent);
         border-color: var(--esi-accent);
       }
-      button:disabled { opacity: 0.5; cursor: default; }
-      #seal-name {
-        flex: 1;
-        min-width: 120px;
-        border: 1px solid var(--esi-border-subtle);
-        background: var(--esi-surface);
+      .row-badge.ok {
+        border-color: var(--esi-accent);
+        color: var(--esi-accent);
+      }
+      .row-label {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row-actions {
+        position: absolute;
+        right: 8px;
+        bottom: 6px;
+        opacity: 0;
+        transition: opacity 0.12s;
+      }
+      #history li:hover .row-actions {
+        opacity: 1;
+      }
+      button {
+        font: inherit;
         color: var(--esi-text);
-        border-radius: 6px;
-        padding: 6px 8px;
+        background: var(--esi-surface);
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: var(--dood-radius);
+        padding: 5px 10px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:hover:not(:disabled) {
+        background: var(--esi-surface-hover);
+        border-color: var(--esi-accent);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button.primary {
+        background: var(--esi-accent);
+        color: var(--esi-on-accent);
+        border-color: var(--esi-accent);
+        font-weight: 600;
+      }
+      button.primary:hover:not(:disabled) {
+        filter: brightness(1.06);
+      }
+      button.link {
+        background: transparent;
+        border: 0;
+        padding: 0 2px;
+        color: var(--esi-accent);
         font-size: 11px;
       }
-      #seal-name::placeholder { color: var(--esi-text-muted); }
-      .hidden { display: none !important; }
+      button.icon {
+        padding: 3px 7px;
+        line-height: 1;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+      }
+      .actions .grow {
+        flex: 1;
+      }
+      .options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px;
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: var(--dood-radius);
+        background: var(--esi-surface);
+      }
+      .options button {
+        flex: 1 1 45%;
+      }
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--esi-text-muted);
+        font-size: 10px;
+        padding: 0 2px;
+      }
+      .law {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     </style>
   </head>
   <body>
-    <div class="wrap">
-      <div class="title-row">
-        <h1>Dood</h1>
+    <header>
+      <span class="dot" id="conn-dot" data-state="off"></span>
+      <span class="brand">Dood</span>
+      <div class="vault">
+        <span class="vault-name" id="vault-name" title="Double-click to rename">Not connected</span>
+        <span class="doc-name" id="doc-name"></span>
       </div>
+      <button type="button" class="icon" id="btn-options" title="Connection and tools">···</button>
+    </header>
 
-      <div class="list-head">
-        <div class="list-title" id="list-title">Seals</div>
-        <button id="btn-back" class="hidden" type="button">Back</button>
-      </div>
+    <div id="status" data-kind="info">Starting Dood…</div>
 
-      <div id="status">Connect to start.</div>
-
-      <div class="history-shell">
-        <button id="btn-scroll-up" class="scroll-btn" type="button" title="Scroll up">&#9650;</button>
-        <ul id="history"></ul>
-        <button id="btn-scroll-down" class="scroll-btn" type="button" title="Scroll down">&#9660;</button>
-      </div>
-
-      <div class="composer" id="seal-name-row">
-        <input id="seal-name" type="text" maxlength="80" placeholder="Name" />
-        <button id="btn-seal" class="primary" type="button" disabled>Seal</button>
-        <button id="btn-seal-save" class="primary hidden" type="button">Seal</button>
-        <button id="btn-seal-cancel" class="hidden" type="button">Cancel</button>
-        <button id="btn-land" class="primary hidden" type="button" disabled>Land</button>
-      </div>
-
-      <div class="actions">
-        <button id="btn-options" type="button">Options</button>
-      </div>
-      <div class="options-row hidden" id="options-row">
-        <div class="model-chip" id="model-chip" title="Active model inside Dood">Echo</div>
-        <button id="btn-connect" type="button">Connect</button>
-        <button id="btn-refresh" type="button">Refresh</button>
-        <button id="btn-latest" type="button" disabled>Latest</button>
-        <button id="btn-retry-sync" type="button" title="Flush local offline capture journal">Retry sync</button>
-      </div>
+    <div class="options hidden" id="options-row">
+      <button type="button" id="btn-connect" class="primary">Connect</button>
+      <button type="button" id="btn-refresh">Refresh</button>
+      <button type="button" id="btn-retry-sync">Retry sync</button>
+      <button type="button" id="btn-open-esi">Open in Esi</button>
+      <button type="button" id="btn-selftest">Self test</button>
     </div>
 
-    <script src="js/CSInterface.js"></script>
-    <script src="js/echo-device-lease.js"></script>
-    <script src="js/capture-journal.js"></script>
-    <script src="js/dood-seals.js"></script>
-    <script src="js/dood-geometry.js"></script>
-    <script src="js/panel.js"></script>
+    <div class="list-head">
+      <button type="button" class="icon hidden" id="btn-back" title="Back to Seals">←</button>
+      <h2 id="list-title">Seals</h2>
+      <button type="button" class="icon" id="btn-scroll-up" title="Earlier moment (Up)">↑</button>
+      <button type="button" class="icon" id="btn-scroll-down" title="Later moment (Down)">↓</button>
+    </div>
+
+    <ul id="history" tabindex="0" aria-label="Seals and moments"></ul>
+
+    <div class="actions">
+      <button type="button" id="btn-seal" class="primary grow" title="Seal this moment with today's date and time. Never changes your drawing.">Seal</button>
+      <button type="button" id="btn-land" class="hidden" title="Make the shown moment your Working geometry">Land</button>
+      <button type="button" id="btn-working" class="hidden">Back to Working</button>
+    </div>
+
+    <footer>
+      <span class="law">Hover previews · click holds Here · Seal never Lands</span>
+      <span id="panel-version">Dood 2.0.0</span>
+    </footer>
+
+    <script src="./js/CSInterface.js"></script>
+    <script src="./js/echo-device-lease.js"></script>
+    <script src="./js/dood-http.js"></script>
+    <script src="./js/dood-theme.js"></script>
+    <script src="./js/dood-diff.js"></script>
+    <script src="./js/dood-canvas-truth.js"></script>
+    <script src="./js/dood-seals.js"></script>
+    <script src="./js/capture-journal.js"></script>
+    <script src="./js/panel.js"></script>
   </body>
 </html>

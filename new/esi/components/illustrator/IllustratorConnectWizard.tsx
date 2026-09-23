@@ -77,29 +77,36 @@ export function IllustratorConnectWizard({ session }: Props) {
       <div>
         <h2 className="text-lg font-semibold text-[var(--esi-text)]">Install Dood for Illustrator</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          Same Dood install as Rhino. Echo is the model inside Dood. Open{" "}
-          <strong>Window - Extensions - Dood</strong> after setup (no developer tools).
+          Same Dood install and the same parking permit as Rhino. The Dood panel opens with
+          Illustrator, matches your UI brightness, and shows Seals and Moments for the open file.
         </p>
       </div>
 
       <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
         Setup version:{" "}
-        <code className="text-[var(--esi-text)]">EchoSetup Illustrator v{displayVersion}</code>
+        <code className="text-[var(--esi-text)]">Dood Setup Illustrator v{displayVersion}</code>
       </p>
 
       {endpoint ? (
         <p className="rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-          Echo cloud: <code className="text-[var(--esi-text)]">{endpoint}</code>
+          Dood cloud: <code className="text-[var(--esi-text)]">{endpoint}</code>
         </p>
       ) : null}
 
       <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--esi-text-muted)]">
-        <li>Download and run the setup file on this PC.</li>
-        <li>Quit Illustrator completely, then reopen it.</li>
+        <li>Download and run the setup file on this PC (signed in here first).</li>
+        <li>Quit Illustrator completely, then reopen it. Dood opens by itself.</li>
         <li>
-          <strong>Window - Extensions - Dood</strong>
+          If it does not: <strong>Window - Extensions - Dood</strong>
         </li>
-        <li>Save your <code className="text-xs">.ai</code> file, then click Connect.</li>
+        <li>
+          Open any <code className="text-xs">.ai</code> file. Documents you connected before
+          reconnect on their own; new ones show a Connect button.
+        </li>
+        <li>
+          Press <strong>Seal</strong> to name the moment by date and time. Hover a moment to preview,
+          click to hold it, Land to make it your Working drawing.
+        </li>
       </ol>
 
       {error ? (
