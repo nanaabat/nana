@@ -136,7 +136,18 @@ const remoteCommands = [
         "sudo docker run --rm --network \"container:${REST_CTR}\" curlimages/curl:8.10.1 -s -w '\\nHTTP %{http_code}\\n' 'http://localhost:3000/esi_mnem_burns?select=id&limit=1' || true",
         "echo '== storage container status + last log lines =='",
         "sudo docker ps -a --format '{{.Names}} {{.Status}}' | grep -i storage || true",
-        `sudo docker logs --tail 12 ${ALSO_MAIN ? "esi-supabase-storage-main-1" : "esi-supabase-storage-1"} 2>&1 | sed -E 's/(password|secret|key)=[^ ]+/\\1=***/Ig' || true`,
+        `sudo docker logs --tail 4 ${ALSO_MAIN ? "esi-supabase-storage-main-1" : "esi-supabase-storage-1"} 2>&1 | sed -E 's/(password|secret|key)=[^ ]+/\\1=***/Ig' | cut -c1-400 || true`,
+        "echo '== storage container image + env (secrets masked) =='",
+        `STG_CTR=${ALSO_MAIN ? "esi-supabase-storage-main-1" : "esi-supabase-storage-1"}`,
+        "sudo docker inspect --format '{{.Config.Image}} created={{.Created}}' \"$STG_CTR\" || true",
+        "sudo docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' \"$STG_CTR\" | sed -E 's/^([A-Z0-9_]*(KEY|SECRET|PASSWORD|JWT|TOKEN|DATABASE_URL|MULTITENANT_DATABASE_URL)[A-Z0-9_]*)=.*/\\1=***/I' | sort || true",
+        "echo '== storage image history (old containers) =='",
+        "sudo docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}' | grep -i storage || true",
+        "echo '== storage.migrations (latest 12) + objects per bucket =='",
+        `STG_SQL="select id, name, hash, executed_at from storage.migrations order by id desc limit 12; select bucket_id, count(*), pg_size_pretty(sum((metadata->>'size')::bigint)) as bytes from storage.objects group by 1 order by 2 desc; select id, name, public from storage.buckets order by 1;"`,
+        ALSO_MAIN
+          ? "sudo docker run --rm postgres:15-alpine psql \"$URL_MAIN\" -v ON_ERROR_STOP=0 -c \"$STG_SQL\" || true"
+          : "sudo docker run --rm postgres:15-alpine psql \"$URL\" -v ON_ERROR_STOP=0 -c \"$STG_SQL\" || true",
         "echo esi_mnem_burns diagnose complete",
       ]
     : [
