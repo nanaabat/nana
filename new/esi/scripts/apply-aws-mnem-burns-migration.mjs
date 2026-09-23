@@ -129,6 +129,14 @@ const remoteCommands = [
         ALSO_MAIN
           ? "run_psql_file_soft esi-main-diagnose \"$URL_MAIN\" \"$MIG\""
           : "run_psql_file_soft esi-test-diagnose \"$URL\" \"$MIG\"",
+        // Is the table in PostgREST's schema cache? anon + RLS gives 200 [] when yes,
+        // 404 PGRST205 when the cache is stale.
+        "echo '== postgrest schema cache probe =='",
+        `REST_CTR=${ALSO_MAIN ? "esi-supabase-rest-main-1" : "esi-supabase-rest-1"}`,
+        "sudo docker run --rm --network \"container:${REST_CTR}\" curlimages/curl:8.10.1 -s -w '\\nHTTP %{http_code}\\n' 'http://localhost:3000/esi_mnem_burns?select=id&limit=1' || true",
+        "echo '== storage container status + last log lines =='",
+        "sudo docker ps -a --format '{{.Names}} {{.Status}}' | grep -i storage || true",
+        `sudo docker logs --tail 12 ${ALSO_MAIN ? "esi-supabase-storage-main-1" : "esi-supabase-storage-1"} 2>&1 | sed -E 's/(password|secret|key)=[^ ]+/\\1=***/Ig' || true`,
         "echo esi_mnem_burns diagnose complete",
       ]
     : [
