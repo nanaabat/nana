@@ -25,6 +25,7 @@ on:
           - diagnose
           - storage-inspect
           - storage-set-image
+          - storage-s3-layout
           - s3-inspect
         default: apply
       storage_image:
