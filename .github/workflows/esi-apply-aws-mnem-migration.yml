@@ -23,7 +23,14 @@ on:
         options:
           - apply
           - diagnose
+          - storage-inspect
+          - storage-set-image
         default: apply
+      storage_image:
+        description: "storage-set-image: supabase/storage-api tag (must match storage.migrations head, e.g. v1.70.7)"
+        required: false
+        type: string
+        default: ""
       diag_vaults:
         description: "diagnose: comma-separated vault ids (proj_...)"
         required: false
@@ -76,7 +83,22 @@ jobs:
           aws-secret-access-key: ${{ env.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Storage API containers (inspect or set image)
+        if: ${{ github.event_name == 'workflow_dispatch' && startsWith(inputs.mode, 'storage-') }}
+        working-directory: new/esi
+        env:
+          MODE: ${{ inputs.mode }}
+          STORAGE_IMAGE: ${{ inputs.storage_image }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "storage-set-image" ]; then
+            node scripts/aws-storage-api-ops.mjs --set-image "$STORAGE_IMAGE"
+          else
+            node scripts/aws-storage-api-ops.mjs --inspect
+          fi
+
       - name: Apply and verify MEU schema
+        if: ${{ github.event_name == 'push' || !startsWith(inputs.mode, 'storage-') }}
         working-directory: new/esi
         env:
           TARGET: ${{ github.event_name == 'push' && 'esi-test' || inputs.target }}
@@ -96,6 +118,6 @@ jobs:
       # PostgREST caches the schema. Without this, every insert into the new table
       # fails with "Could not find the table in the schema cache" and the meter stays 0.
       - name: Reload PostgREST schema cache (esi-test + esi-main)
-        if: ${{ github.event_name == 'push' || inputs.mode != 'diagnose' }}
+        if: ${{ github.event_name == 'push' || (inputs.mode != 'diagnose' && !startsWith(inputs.mode, 'storage-')) }}
         working-directory: new/esi
         run: node scripts/apply-aws-pgrst-reload-schema.mjs
