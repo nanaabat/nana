@@ -51,16 +51,16 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain("esi-vault-side__row--work");
   });
 
-  it("VaultChroniclePanel uses a time-machine screen for Moments and Seals, not a stills gallery", () => {
+  it("VaultChroniclePanel uses a quiet time-machine screen for Moments and Seals", () => {
     const src = readFileSync(join(root, "components/projects/VaultChroniclePanel.tsx"), "utf8");
     expect(src).toContain("esi-vault-editor__bubble");
     expect(src).toContain("ChronicleMachineDisplay");
+    expect(src).toContain("quietChrome");
     expect(src).toContain("VaultExperiencePortal");
     expect(src).toContain("onHistoryModeChange");
     expect(src).toMatch(/viewMode === "moments"/);
     expect(src).toMatch(/viewMode === "seals"/);
     expect(src).not.toContain("esi-vault-editor-split");
-    // Gallery is not the Moments/Seals primary UI
     const momentsBlock = src.slice(
       src.indexOf('data-view="moments"'),
       src.indexOf('data-view="seal3d"') > 0
@@ -69,16 +69,28 @@ describe("vault Cursor IDE editor", () => {
     );
     expect(momentsBlock).toContain("esi-vault-editor__bubble");
     expect(momentsBlock).toContain("ChronicleMachineDisplay");
+    expect(momentsBlock).toContain("quietChrome");
     expect(momentsBlock).not.toContain("VaultChronicleStillsGrid");
+  });
+
+  it("ChronicleMachineDisplay quietChrome hides the icon dock and keeps Download", () => {
+    const src = readFileSync(
+      join(root, "components/chronicle/ChronicleMachineDisplay.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("quietChrome");
+    expect(src).toContain("esi-tm-machine--quiet");
+    expect(src).toContain("esi-tm-machine__quiet-dl");
+    expect(src).toContain("esi-tm-machine__readout--quiet");
+    expect(src).toMatch(/quietChrome \? \(/);
   });
 
   it("VaultHub keeps Moments/Seals search off the main page", () => {
     const src = readFileSync(join(root, "components/projects/VaultHub.tsx"), "utf8");
-    expect(src).toContain("esi-vault-details__search-wrap--side");
-    expect(src).toContain("showVaultSearch");
-    // Search lives inside the side screen page, not above the Moments screen
+    expect(src).not.toContain("Search OH #, Checks, Crit, Pinup");
+    expect(src).not.toContain("esi-vault-details__search-wrap--side");
     const mainBeforeScreen = src.slice(0, src.indexOf("pageOpen && screenId"));
-    expect(mainBeforeScreen).not.toContain("Search OH #, Checks, Crit, Pinup");
+    expect(mainBeforeScreen).not.toContain('type="search"');
   });
 
   it("Vault folder rail opens Moments and Seals as explorer files", () => {
@@ -89,7 +101,7 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain("view=seals");
   });
 
-  it("vault-hub CSS matches the vault-home feed column width (52rem)", () => {
+  it("vault-hub CSS matches the vault-home feed column width and quiet center", () => {
     const css = readFileSync(join(root, "app/vault-hub.css"), "utf8");
     expect(css).toContain("max-width: 52rem");
     expect(css).toContain("Match .esi-vaurs vault-home feed column");
@@ -99,13 +111,21 @@ describe("vault Cursor IDE editor", () => {
     expect(css).toContain("esi-vault-editor__flip");
     expect(css).toContain("font-size: 1.25rem");
     expect(css).toContain("font-size: 0.8125rem");
+    expect(css).toContain("esi-tm-machine--quiet");
+    expect(css).toContain("esi-tm-machine__quiet-dl");
+    expect(css).toContain("border-radius: 1rem");
     expect(css).not.toContain("#7c6cf0");
-    // Center screen must not stay on the old skinny bubble cap
     const bubbleBlock = css.slice(
       css.indexOf(".esi-vault-editor__stills,"),
       css.indexOf("/* Compact chrome on the same column"),
     );
     expect(bubbleBlock).toContain("max-width: 52rem");
     expect(bubbleBlock).not.toContain("max-width: 40rem");
+    expect(css).toContain(
+      ".esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__action-dock",
+    );
+    expect(css).toMatch(
+      /\.esi-vault-details--cursor \.esi-vault-editor__bubble \.esi-tm-machine__action-dock \{[\s\S]*?display: none !important/,
+    );
   });
 });

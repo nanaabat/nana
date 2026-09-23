@@ -145,7 +145,7 @@ export function VaultHub({
   const [pinupFromUrl, setPinupFromUrl] = useState<string | null>(null);
   const [focusVaultLine, setFocusVaultLine] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
-  const [vaultSearch, setVaultSearch] = useState("");
+  const [vaultSearch] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
   const [chronicleView, setChronicleView] = useState<"moments" | "seals">("moments");
   /** Keep Moments (chronicle) mounted after first visit so tab switches stay warm. */
@@ -499,8 +499,6 @@ export function VaultHub({
     | VaultHubTab
     | "experience"
     | null;
-  const searchTabs: VaultHubTab[] = ["office_hours", "checks", "crit", "pinups"];
-  const showVaultSearch = Boolean(panelKind && searchTabs.includes(panelKind as VaultHubTab));
 
   function screenTitle(id: string) {
     if (id === "experience") return "Browser";
@@ -691,19 +689,6 @@ export function VaultHub({
             <div className="esi-vault-details__screen-page">
               <h2 className="esi-vault-details__screen-heading">{screenTitle(screenId)}</h2>
               <p className="esi-vault-details__screen-lead">{screenLead(screenId)}</p>
-              {showVaultSearch ? (
-                <label className="esi-vault-details__search-wrap esi-vault-details__search-wrap--side">
-                  <span className="sr-only">Search Office Hours, Checks, Crit, and Pinup</span>
-                  <input
-                    type="search"
-                    className="esi-vault-hub__input esi-vault-details__search"
-                    value={vaultSearch}
-                    onChange={(e) => setVaultSearch(e.target.value)}
-                    placeholder="Search OH #, Checks, Crit, Pinup"
-                    aria-label="Search vault workflow"
-                  />
-                </label>
-              ) : null}
               <div
                 className="esi-vault-details__screen-body"
                 ref={experienceOpen ? setScreenEl : undefined}
