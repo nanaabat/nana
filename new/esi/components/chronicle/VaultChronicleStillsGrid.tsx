@@ -9,6 +9,7 @@ type Props = {
   loading?: boolean;
   activeStateId?: string | null;
   onSelect: (index: number) => void;
+  onOpen?: (index: number) => void;
   emptyTitle?: string;
   emptyCopy?: string;
 };
@@ -19,6 +20,7 @@ export function VaultChronicleStillsGrid({
   loading,
   activeStateId,
   onSelect,
+  onOpen,
   emptyTitle = "No stills yet",
   emptyCopy = "Pause after a command (or Seal) in Dood so the witness still can sync, then Refresh.",
 }: Props) {
@@ -48,6 +50,7 @@ export function VaultChronicleStillsGrid({
               type="button"
               className={`esi-vault-chronicle-still${active ? " is-active" : ""}`}
               onClick={() => onSelect(i)}
+              onDoubleClick={() => onOpen?.(i)}
               title={frame.label}
             >
               <span className="esi-vault-chronicle-still__cover">

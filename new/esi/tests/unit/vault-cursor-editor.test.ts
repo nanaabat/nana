@@ -13,13 +13,19 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain("chronicleActive");
     expect(src).toContain("MOMENTS_TAB");
     expect(src).toContain("SEALS_TAB");
+    expect(src).toContain("setExperienceOpen");
+    expect(src).toContain("Experience");
     expect(src).not.toContain("esi-vault-details__body--split");
   });
 
-  it("VaultChroniclePanel lists Moments and Seals as stills under the experience", () => {
+  it("VaultChroniclePanel lists Moments and Seals as the editor file; CAD is a closable third screen", () => {
     const src = readFileSync(join(root, "components/projects/VaultChroniclePanel.tsx"), "utf8");
-    expect(src).toContain("esi-vault-editor__experience");
+    expect(src).toContain("esi-vault-editor-split");
+    expect(src).toContain("esi-vault-editor__preview");
     expect(src).toContain("esi-vault-editor__stills");
+    expect(src).toContain('preview", "experience"');
+    expect(src).toContain("Open experience");
+    expect(src).toContain("Close experience");
     expect(src).toContain("VaultChronicleStillsGrid");
     expect(src).toMatch(/viewMode === "moments"/);
     expect(src).toMatch(/viewMode === "seals"/);
