@@ -74,6 +74,7 @@ const common = [
   "echo '== compose labels on storage-main =='",
   "sudo docker inspect esi-supabase-storage-main-1 --format '{{ index .Config.Labels \"com.docker.compose.project\" }} / {{ index .Config.Labels \"com.docker.compose.service\" }} / {{ index .Config.Labels \"com.docker.compose.project.working_dir\" }}' 2>/dev/null || true",
   "if [ -n \"$CF\" ]; then echo '== compose storage services (secrets masked) =='; sudo awk '/^  [a-zA-Z][a-zA-Z0-9_-]*:$/{svc=$0} /storage-api/{print \"service:\" svc; p=1} p&&/^  [a-zA-Z][a-zA-Z0-9_-]*:$/&&$0!=svc{p=0} p{print}' \"$CF\" | sed -E 's/((KEY|SECRET|PASSWORD|JWT|TOKEN|DATABASE_URL)[A-Z0-9_]*[:=][[:space:]]*).*/\\1***/I' | head -90; fi",
+  "if [ -n \"$CF\" ]; then echo \"storage services detected: [$(sudo awk '/^  [A-Za-z][A-Za-z0-9_-]*:/{s=$1; sub(/:.*/,\"\",s)} /^    image:[[:space:]]*supabase\\/storage-api/{if (s!=\"\") print s}' \"$CF\" | sort -u | xargs)]\"; fi",
   "echo '== docker compose availability + project view =='",
   "(sudo docker compose version || sudo docker-compose version) 2>&1 | head -2 || true",
   "(cd \"$(dirname \"$CF\")\" && sudo docker compose -f \"$CF\" ps --format '{{.Name}} {{.Service}} {{.Status}}' 2>&1 | head -20) || true",
@@ -86,15 +87,18 @@ const setImage = SET_IMAGE
   ? [
       `TAG=${JSON.stringify(SET_IMAGE)}`,
       "if [ -z \"$CF\" ]; then echo 'compose file not found' >&2; exit 1; fi",
+      // Storage services in the compose file (the running containers were started outside
+      // compose, so labels are empty; derive service names from the file itself).
+      // HARD GUARD: compose up must always get explicit service names. An empty list would
+      // force-recreate auth / kong / rest as well.
+      "SVCS=$(sudo awk '/^  [A-Za-z][A-Za-z0-9_-]*:/{s=$1; sub(/:.*/,\"\",s)} /^    image:[[:space:]]*supabase\\/storage-api/{if (s!=\"\") print s}' \"$CF\" | sort -u | xargs)",
+      "echo \"compose services: [$SVCS]\"",
+      "if [ -z \"$SVCS\" ] || [ \"$(echo $SVCS | wc -w)\" -lt 1 ]; then echo 'no storage-api services found in compose; refusing to recreate' >&2; exit 1; fi",
+      "for s in $SVCS; do case \"$s\" in storage|storage-main) ;; *) echo \"unexpected service name '$s'; refusing\" >&2; exit 1;; esac; done",
       "sudo cp \"$CF\" \"$CF.bak-$(date +%s)\"",
       "sudo sed -i -E \"s#(image:[[:space:]]*supabase/storage-api:)[A-Za-z0-9._-]+#\\1${TAG}#g\" \"$CF\"",
       "echo '== compose image lines after =='",
       "sudo grep -nE 'supabase/storage-api' \"$CF\" || true",
-      // Storage services in the compose file (the running containers were started outside
-      // compose, so labels are empty; derive service names from the file itself).
-      "SVCS=$(sudo awk '/^  [a-zA-Z][a-zA-Z0-9_-]*:$/{svc=$1} /image:[[:space:]]*supabase\\/storage-api/{sub(\":\",\"\",svc); print svc}' \"$CF\" | sort -u | tr '\\n' ' ')",
-      "echo \"compose services: $SVCS\"",
-      "if [ -z \"$SVCS\" ]; then echo 'no storage-api services in compose' >&2; exit 1; fi",
       "cd \"$(dirname \"$CF\")\"",
       "if sudo docker compose version >/dev/null 2>&1; then DC='sudo docker compose'; else DC='sudo docker-compose'; fi",
       "$DC -f \"$CF\" pull $SVCS",
