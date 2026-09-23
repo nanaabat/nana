@@ -15,10 +15,10 @@ import { spawnSync } from "node:child_process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
-const migrationPath = path.join(
-  root,
-  "supabase/migrations/20260922120000_esi_mnem_burns.sql",
-);
+const migrationPaths = [
+  "20260922120000_esi_mnem_burns.sql",
+  "20260922233000_esi_mnem_burns_dedupe.sql",
+].map((name) => path.join(root, "supabase/migrations", name));
 
 const INSTANCE_ID = process.argv.includes("--instance-id")
   ? process.argv[process.argv.indexOf("--instance-id") + 1]
@@ -30,11 +30,13 @@ const REGION = process.argv.includes("--region")
 
 const ALSO_MAIN = process.argv.includes("--also-main");
 
-const sql = fs.readFileSync(migrationPath, "utf8");
+const sql = migrationPaths.map((file) => fs.readFileSync(file, "utf8")).join("\n\n");
 const sqlB64 = Buffer.from(sql, "utf8").toString("base64");
 
 const VERIFY =
-  "select to_regclass('public.esi_mnem_burns')::text as reg;";
+  "select to_regclass('public.esi_mnem_burns')::text as reg, " +
+  "exists(select 1 from information_schema.columns where table_schema='public' " +
+  "and table_name='esi_mnem_burns' and column_name='dedupe_key') as dedupe_ready;";
 
 const remoteCommands = [
   "set -euo pipefail",
@@ -84,8 +86,9 @@ const remoteCommands = [
 ];
 
 function main() {
-  if (!fs.existsSync(migrationPath)) {
-    console.error("Missing migration:", migrationPath);
+  const missing = migrationPaths.filter((file) => !fs.existsSync(file));
+  if (missing.length > 0) {
+    console.error("Missing migration:", missing.join(", "));
     process.exit(1);
   }
 
@@ -159,8 +162,8 @@ function main() {
     if (out) console.log(out);
     if (err) console.error(err);
     if (body.Status !== "Success") process.exit(1);
-    if (!out.includes("public.esi_mnem_burns")) {
-      console.error("Verify did not confirm public.esi_mnem_burns");
+    if (!out.includes("esi_mnem_burns") || !/\|\s+t\b/.test(out)) {
+      console.error("Verify did not confirm esi_mnem_burns with dedupe_key");
       process.exit(1);
     }
     console.log(

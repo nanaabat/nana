@@ -96,6 +96,11 @@ type ChronicleMachineDisplayProps = {
   /** Hide Moments/Seals toggle when parent chrome already owns it. */
   hideFocusToggle?: boolean;
   /**
+   * Vault details center: viewport + filmstrip + scrubber only.
+   * No Compare / Refresh / Post / Line dock. Download stays as one quiet control.
+   */
+  quietChrome?: boolean;
+  /**
    * Vault desk: compact top rectangle opens the CAD / still experience.
    * Esc or Close returns to the Moments / Seals stage.
    */
@@ -246,6 +251,7 @@ export function ChronicleMachineDisplay({
   iconActions = false,
   stageMode = false,
   hideFocusToggle = false,
+  quietChrome = false,
   experienceToggle = false,
   onOpenSealMoments,
   openSealMomentsLabel = "Open moments for this Seal",
@@ -365,7 +371,7 @@ export function ChronicleMachineDisplay({
   const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
   const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
   const experienceActive = experienceToggle && experienceOpen;
-  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}${experienceToggle ? " esi-tm-machine--experience" : ""}${experienceActive ? " esi-tm-machine--experience-open" : ""}`;
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}${experienceToggle ? " esi-tm-machine--experience" : ""}${experienceActive ? " esi-tm-machine--experience-open" : ""}${quietChrome ? " esi-tm-machine--quiet" : ""}`;
 
   function setScrubIndex(next: number) {
     const clamped = Math.min(Math.max(0, next), Math.max(0, count - 1));
@@ -680,7 +686,9 @@ export function ChronicleMachineDisplay({
             <div className="esi-tm-machine__hud" aria-hidden>
               <span className="esi-tm-machine__hud-ver">{versionLabel}</span>
               <span className="esi-tm-machine__hud-frac">
-                {safeIndex + 1} · {count}
+                {quietChrome
+                  ? `${safeIndex + 1} / ${count}`
+                  : `${safeIndex + 1} · ${count}`}
               </span>
             </div>
           ) : null}
@@ -834,6 +842,23 @@ export function ChronicleMachineDisplay({
                   {frame.actorLabel ? `${frame.actorLabel} · ` : ""}
                   {formatRelativeTime(frame.createdAt)}
                 </p>
+                {quietChrome && !demoMode ? (
+                  <button
+                    type="button"
+                    className="esi-tm-machine__quiet-dl"
+                    disabled={!frame.canDownload || downloadBusy}
+                    title={
+                      frame.canDownload
+                        ? frame.isSealTip
+                          ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
+                          : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
+                        : "Seal or Save in Dood while connected, then Refresh"
+                    }
+                    onClick={() => void onDownloadExact()}
+                  >
+                    {downloadBusy ? "…" : "Download"}
+                  </button>
+                ) : null}
               </>
             )}
           </div>
@@ -907,6 +932,25 @@ export function ChronicleMachineDisplay({
         />
       </div>
 
+      {quietChrome ? (
+        <div className="esi-tm-machine__readout esi-tm-machine__readout--quiet">
+          {newSealNotice ? (
+            <p className="esi-tm-machine__download-note" role="status">
+              {newSealNotice}
+            </p>
+          ) : null}
+          {downloadError ? (
+            <p className="esi-tm-machine__download-error" role="alert">
+              {downloadError}
+            </p>
+          ) : null}
+          {downloadNote && !downloadError ? (
+            <p className="esi-tm-machine__download-note" role="status">
+              {downloadNote}
+            </p>
+          ) : null}
+        </div>
+      ) : (
       <div className="esi-tm-machine__readout esi-tm-machine__readout--icons esi-tm-machine__readout--dock">
         {newSealNotice ? (
           <p className="esi-tm-machine__download-note" role="status">
@@ -1090,6 +1134,7 @@ export function ChronicleMachineDisplay({
           </p>
         ) : null}
       </div>
+      )}
 
       {!demoMode ? (
         <>

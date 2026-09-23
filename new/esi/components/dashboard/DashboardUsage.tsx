@@ -189,8 +189,7 @@ export function DashboardUsage({ usage }: Props) {
         <MnemChart points={points} />
         {mnems.totalUsed <= 0 ? (
           <p className="esi-dash__chart-empty">
-            No Mnem burns yet this period. Land exact geometry (Echo) or run Orwrd suggest to start
-            the chart.
+            No Mnem burns yet this period. Synced OOO work, Land, or Orwrd suggest starts the chart.
           </p>
         ) : null}
         <div className="esi-dash__card-actions esi-dash__card-actions--end">
@@ -250,8 +249,8 @@ export function DashboardUsage({ usage }: Props) {
           </li>
         </ul>
         <p className="esi-dash__note">
-          Echo Mnems: exact materialize (Land). Orwrd Mnems: suggest and branch. Capture and scrub do
-          not spend Mnems.
+          Echo Mnems: synced OOO work and Land. Orwrd Mnems: suggest and branch. Scrub does not spend
+          Mnems.
         </p>
       </section>
     </div>

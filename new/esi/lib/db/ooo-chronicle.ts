@@ -1,4 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { isBillableEchoMoment } from "@/lib/billing/mnem-burn-map";
+import { recordEchoMomentBurns } from "@/lib/db/mnem-burns";
 import { getStateByIdWithResolvedFiles } from "@/lib/db/states";
 import {
   listStoredStudioViewportClientEventIds,
@@ -531,6 +533,7 @@ export async function ingestOooHistoryRows(input: {
   let inserted = 0;
   let skipped = 0;
   const ids: string[] = [];
+  const momentBurns: { recordId: string; happenedAt: string }[] = [];
 
   for (const row of input.rows) {
     if (existing.has(row.client_event_id)) {
@@ -605,6 +608,27 @@ export async function ingestOooHistoryRows(input: {
     ids.push(id);
     existing.add(row.client_event_id);
     parentClientToId.set(row.client_event_id, id);
+    if (
+      isBillableEchoMoment({
+        clientEventId: row.client_event_id,
+        eventKind: row.event_kind ?? "action",
+      })
+    ) {
+      momentBurns.push({
+        recordId: row.client_event_id,
+        happenedAt: row.happened_at ?? new Date().toISOString(),
+      });
+    }
+  }
+
+  if (momentBurns.length > 0) {
+    await recordEchoMomentBurns({
+      userId: input.userId,
+      projectId: input.projectId,
+      moments: momentBurns,
+    }).catch((error) => {
+      console.error("[mnem-burns] chronicle sync", error);
+    });
   }
 
   if (inserted > 0) {
