@@ -2281,54 +2281,32 @@ public partial class HistoryPanel : Panel, IPanel
             defaultLabel = session.LandedRecordLabel ?? defaultLabel;
         }
 
-        if (SealStore.TryGet(session.ProjectId!, recordId!, out var already)
-            && string.Equals(already.RecordId, recordId, StringComparison.Ordinal))
+        if (SealStore.TryGet(session.ProjectId!, recordId!, out var already))
         {
-            var working = Array.Empty<string>();
-            try
-            {
-                var hist = RecoverHistory.LoadMerged(
-                    plugin.Client, session.ProjectId!, session.TimelineId);
-                hist = EchoSheetScope.FilterHistory(
-                    session, hist, RhinoDoc.FromRuntimeSerialNumber(_docSerial));
-                working = SealSpan.RecordIdsUnsealedWorking(
-                    session.ProjectId!,
-                    session.TimelineId,
-                    recordId!,
-                    hist.Entries,
-                    sheetScoped: true,
-                    session,
-                    RhinoDoc.FromRuntimeSerialNumber(_docSerial)).ToArray();
-            }
-            catch { /* status only */ }
-
-            if (working.Length == 0)
-            {
-                // Same tip already sealed: require at least one new local moment first.
-                ResumeWorkingCapture(session);
-                _historyTab = HistoryTabKind.Seals;
-                _sealFocusTipId = null;
-                UpdateHistoryTabChrome();
-                RefreshHistory();
-                _status.Text = session.AccessPaused
-                    ? $"Tip already sealed as \"{already.Name}\". Model once (local capture still runs), then Seal again. Retry sync when Core is back."
-                    : $"Tip already sealed as \"{already.Name}\" - keep modeling, then Seal again.";
-                return;
-            }
+            // Same tip already sealed: always refuse (SoftSealService.NoSilentRenameRule).
+            // The old "unsealed working after tip" probe failed open when the tip was a local
+            // journal id or the Seal sat on another sheet id, and Upsert then renamed the
+            // previous Seal instead of making a new one.
+            ResumeWorkingCapture(session);
+            _historyTab = HistoryTabKind.Seals;
+            _sealFocusTipId = null;
+            UpdateHistoryTabChrome();
+            RefreshHistory();
+            _status.Text = SoftSealService.AlreadySealedMessage(already.Name, session.AccessPaused);
+            return;
         }
 
         var typed = (_sealName.Text ?? "").Trim();
-        var existing = SealStore.NameFor(session.ProjectId!, recordId!);
         var name = typed.Length > 0
             ? typed
-            : (existing ?? StripHistoryPrefixes(defaultLabel) ?? DoodCopy.DefaultSealName());
+            : (StripHistoryPrefixes(defaultLabel) ?? DoodCopy.DefaultSealName());
 
         // Leave preview sticky only - never Land (geometry hard lock).
         ResumeWorkingCapture(session);
 
         if (!SoftSealService.TrySeal(session, recordId!, name, doc: doc))
         {
-            _status.Text = "Seal name cannot be empty.";
+            _status.Text = SoftSealService.LastRefusal ?? "Seal name cannot be empty.";
             return;
         }
 
