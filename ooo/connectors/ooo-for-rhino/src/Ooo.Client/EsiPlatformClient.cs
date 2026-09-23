@@ -264,19 +264,16 @@ public static class EsiPlatformClient
 
     /// <summary>
     /// Read one config file. Returns null when the file is missing, empty, or not JSON.
-    /// Win32 ReplaceFile has zero-filled a profile (same length, all NULs) while leaving
-    /// the previous bytes in a ~RF*.TMP. That must not throw out of <see cref="TryLoadConfig"/>.
+    /// A hard power-off (or Win32 ReplaceFile) can zero-fill the file: same length, all
+    /// NULs. That must not throw out of <see cref="TryLoadConfig"/>, and it must not sign
+    /// the machine out: <see cref="DurableConfigFile"/> heals from the last good .bak copy.
     /// </summary>
     private static EsiLocalConfig? TryReadConfigFile(string? path)
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
-            var info = new FileInfo(path);
-            if (info.Length < 2) return null;
-            var text = File.ReadAllText(path);
-            if (string.IsNullOrWhiteSpace(text) || IsAllNul(text)) return null;
-            return JsonSerializer.Deserialize<EsiLocalConfig>(text.TrimStart('\uFEFF'), JsonOptions);
+            var text = DurableConfigFile.ReadWithBackup(path, t => ParseConfigText(t) is not null);
+            return text is null ? null : ParseConfigText(text);
         }
         catch
         {
@@ -284,13 +281,16 @@ public static class EsiPlatformClient
         }
     }
 
-    private static bool IsAllNul(string text)
+    private static EsiLocalConfig? ParseConfigText(string text)
     {
-        for (var i = 0; i < text.Length; i++)
+        try
         {
-            if (text[i] != '\0') return false;
+            return JsonSerializer.Deserialize<EsiLocalConfig>(text.TrimStart('\uFEFF'), JsonOptions);
         }
-        return text.Length > 0;
+        catch
+        {
+            return null;
+        }
     }
 
     private static void TryHealProfileFromActive(string profilePath, EsiLocalConfig cfg, string profileId)
@@ -313,7 +313,7 @@ public static class EsiPlatformClient
         {
             var path = ConfigFilePath();
             if (!File.Exists(path)) return;
-            var cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            var cfg = TryReadConfigFile(path);
             if (cfg is null || string.IsNullOrWhiteSpace(cfg.AppUrl)) return;
             var id = !string.IsNullOrWhiteSpace(cfg.ActiveProfile)
                 ? SanitizeProfileId(cfg.ActiveProfile!)
@@ -322,8 +322,8 @@ public static class EsiPlatformClient
             if (File.Exists(profilePath)) return;
             Directory.CreateDirectory(ProfilesDir());
             cfg.ActiveProfile = id;
-            File.WriteAllText(profilePath, JsonSerializer.Serialize(cfg, JsonOptions));
-            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+            AtomicWriteUtf8(profilePath, JsonSerializer.Serialize(cfg, JsonOptions));
+            AtomicWriteUtf8(path, JsonSerializer.Serialize(cfg, JsonOptions));
         }
         catch
         {
@@ -348,9 +348,7 @@ public static class EsiPlatformClient
     {
         try
         {
-            var path = ConfigFilePath();
-            if (!File.Exists(path)) return null;
-            return JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+            return TryReadConfigFile(ConfigFilePath());
         }
         catch
         {
@@ -466,37 +464,12 @@ public static class EsiPlatformClient
 
     private static void AtomicWriteUtf8(string path, string contents)
     {
-        // File.Replace uses Win32 ReplaceFile. On this PC that zero-filled
-        // profiles/tryesi.json (same length, all NULs) and parked the real JSON
-        // in a ~RF*.TMP, so Connect treated a signed-in machine as signed out.
+        // Power loss right after a write zero-filled config.json + profiles/tryesi.json
+        // (same length, all NULs) and signed Dood out mid-session. DurableConfigFile
+        // flushes the destination and keeps the last good bytes in .bak.
         lock (ConfigWriteLock)
         {
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-                Directory.CreateDirectory(dir);
-            var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-            var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            var bytes = utf8.GetBytes(contents ?? "");
-            using (var fs = new FileStream(
-                       tmp,
-                       FileMode.CreateNew,
-                       FileAccess.Write,
-                       FileShare.None,
-                       4096,
-                       FileOptions.WriteThrough))
-            {
-                fs.Write(bytes, 0, bytes.Length);
-                fs.Flush(true);
-            }
-
-            try
-            {
-                File.Copy(tmp, path, overwrite: true);
-            }
-            finally
-            {
-                try { File.Delete(tmp); } catch { /* ignore */ }
-            }
+            DurableConfigFile.WriteUtf8(path, contents);
         }
     }
 
