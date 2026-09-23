@@ -1,9 +1,32 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
 /**
- * Rhino sends a GoTrue bearer and/or a device lease. Those can be two auth users
- * on the same PC (stale parking permit vs the tryesi login that owns LAD, PLUS, …).
- * Time Machine lists projects for the browser user, so the link must use that account.
+ * Who owns a vault created from Dood.
+ * The device permit is the account. A GoTrue ticket on the same request must not
+ * win, even if that ticket owns more projects. That vote hid new vaults from
+ * Time Machine after the permit was already valid.
+ * Before a permit exists (first Dood sign-in), the ticket is the account.
+ * If this vault was just written to the ticket user, adopt it onto the permit.
+ */
+export function studioUserFromPermit(input: {
+  ticketUserId: string | null;
+  leaseUserId: string | null;
+}): { accountUserId: string; adoptFromUserId: string | null } | null {
+  const ticket = input.ticketUserId?.trim() || null;
+  const lease = input.leaseUserId?.trim() || null;
+  if (lease) {
+    return {
+      accountUserId: lease,
+      adoptFromUserId: ticket && ticket !== lease ? ticket : null,
+    };
+  }
+  if (ticket) return { accountUserId: ticket, adoptFromUserId: null };
+  return null;
+}
+
+/**
+ * Legacy helper. Vault creates use studioUserFromPermit.
+ * Do not use project counts to pick an owner.
  */
 export function chooseStudioAccount(input: {
   ticketUserId: string | null;
