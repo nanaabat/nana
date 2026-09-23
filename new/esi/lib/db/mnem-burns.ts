@@ -148,9 +148,16 @@ export async function recordEchoMomentBurns(input: {
   return recorded;
 }
 
-/** Backfill old OOO actions onto the same profile meter. */
-export async function reconcileEchoMomentBurns(userId: string): Promise<void> {
-  const db = await burnClient();
+type ReconcileMoment = { recordId: string; happenedAt: string | null; projectId: string | null };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isMissingRelation(message: string): boolean {
+  return /relation|does not exist|schema cache/i.test(message);
+}
+
+/** Chronicle rows the user actually performed (Rhino history sync). */
+async function loadChronicleMoments(db: SupabaseClient, userId: string): Promise<ReconcileMoment[]> {
   const { data, error } = await db
     .from("ooo_events")
     .select("project_id, client_event_id, event_kind, happened_at")
@@ -159,19 +166,77 @@ export async function reconcileEchoMomentBurns(userId: string): Promise<void> {
     .order("happened_at", { ascending: true })
     .limit(5000);
   if (error) {
-    if (!/ooo_events|relation|does not exist/i.test(error.message)) {
-      console.error("[mnem-burns] reconcile failed", error.message);
+    if (!isMissingRelation(error.message)) {
+      console.error("[mnem-burns] reconcile ooo_events failed", error.message);
     }
-    return;
+    return [];
   }
-  await recordEchoMomentBurns({
-    userId,
-    moments: (data ?? []).map((row) => ({
-      recordId: String(row.client_event_id || ""),
-      happenedAt: typeof row.happened_at === "string" ? row.happened_at : null,
-      projectId: typeof row.project_id === "string" ? row.project_id : null,
-    })),
-  });
+  return (data ?? []).map((row) => ({
+    recordId: String(row.client_event_id || ""),
+    happenedAt: typeof row.happened_at === "string" ? row.happened_at : null,
+    projectId: typeof row.project_id === "string" ? row.project_id : null,
+  }));
+}
+
+/**
+ * Rhino moments that reached Esi through the CAD moment route but never made it
+ * into the chronicle (link race, mirror failure). Same dedupe key, so a moment
+ * that later lands in ooo_events is still counted once.
+ */
+async function loadVaultMoments(db: SupabaseClient, userId: string): Promise<ReconcileMoment[]> {
+  const { data, error } = await db
+    .from("ooo_moments")
+    .select("vault_id, record_id, recorded_at")
+    .eq("owner_id", userId)
+    .order("recorded_at", { ascending: true })
+    .limit(5000);
+  if (error) {
+    if (!isMissingRelation(error.message)) {
+      console.error("[mnem-burns] reconcile ooo_moments failed", error.message);
+    }
+    return [];
+  }
+  const rows = data ?? [];
+  const vaultIds = [...new Set(rows.map((row) => String(row.vault_id || "")).filter(Boolean))];
+  const projectByVault = new Map<string, string>();
+  if (vaultIds.length > 0) {
+    const { data: links } = await db
+      .from("ooo_vault_links")
+      .select("vault_id, esi_project_id")
+      .in("vault_id", vaultIds.slice(0, 500));
+    for (const link of links ?? []) {
+      const projectId = String(link.esi_project_id || "");
+      if (UUID_RE.test(projectId)) projectByVault.set(String(link.vault_id), projectId);
+    }
+  }
+  return rows.map((row) => ({
+    recordId: String(row.record_id || ""),
+    happenedAt: typeof row.recorded_at === "string" ? row.recorded_at : null,
+    projectId: projectByVault.get(String(row.vault_id || "")) ?? null,
+  }));
+}
+
+/** Backfill old OOO actions onto the same profile meter. */
+export async function reconcileEchoMomentBurns(userId: string): Promise<void> {
+  const db = await burnClient();
+  const [chronicle, vault] = await Promise.all([
+    loadChronicleMoments(db, userId),
+    loadVaultMoments(db, userId),
+  ]);
+  const byRecord = new Map<string, ReconcileMoment>();
+  for (const moment of [...chronicle, ...vault]) {
+    const id = moment.recordId.trim();
+    if (!id) continue;
+    const prev = byRecord.get(id);
+    if (!prev) {
+      byRecord.set(id, moment);
+      continue;
+    }
+    if (!prev.projectId && moment.projectId) prev.projectId = moment.projectId;
+    if (!prev.happenedAt && moment.happenedAt) prev.happenedAt = moment.happenedAt;
+  }
+  if (byRecord.size === 0) return;
+  await recordEchoMomentBurns({ userId, moments: [...byRecord.values()] });
 }
 
 function periodStartIso(now = new Date()): string {
