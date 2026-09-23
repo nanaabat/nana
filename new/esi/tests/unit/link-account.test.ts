@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseStudioAccount, pickHeavierVaultOwner } from "@/lib/db/link-account";
+import { chooseStudioAccount, pickHeavierVaultOwner, studioUserFromPermit } from "@/lib/db/link-account";
 
 describe("chooseStudioAccount", () => {
   it("prefers the identity that already owns Time Machine vaults", () => {
@@ -63,5 +63,34 @@ describe("chooseStudioAccount", () => {
         leaseProjectCount: 0,
       }),
     ).toEqual({ accountUserId: "lease", adoptFromUserId: null });
+  });
+});
+
+describe("studioUserFromPermit", () => {
+  it("keeps the device permit even when the GoTrue ticket owns more vaults", () => {
+    expect(
+      studioUserFromPermit({
+        ticketUserId: "stale-ticket",
+        leaseUserId: "permit",
+      }),
+    ).toEqual({ accountUserId: "permit", adoptFromUserId: "stale-ticket" });
+  });
+
+  it("uses the ticket only before a permit exists", () => {
+    expect(
+      studioUserFromPermit({
+        ticketUserId: "first-signin",
+        leaseUserId: null,
+      }),
+    ).toEqual({ accountUserId: "first-signin", adoptFromUserId: null });
+  });
+
+  it("does not adopt when the ticket and the permit are the same user", () => {
+    expect(
+      studioUserFromPermit({
+        ticketUserId: "permit",
+        leaseUserId: "permit",
+      }),
+    ).toEqual({ accountUserId: "permit", adoptFromUserId: null });
   });
 });
