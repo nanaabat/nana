@@ -2310,13 +2310,12 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 
 .esi-vault-details--cursor {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem);
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem);
   gap: 0;
   align-items: stretch;
   min-height: 0;
   height: 100%;
-  /* Cursor: shade only — no hairline column borders */
-  background: var(--esi-bg, #f5f5f7);
+  background: var(--esi-bg);
   border-radius: 0;
   overflow: hidden;
   border: 0;
@@ -2327,6 +2326,10 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   grid-template-columns: minmax(0, 1fr);
 }
 
+.esi-vault-details--cursor.is-screen-open {
+  grid-template-columns: minmax(16rem, 1fr) minmax(22rem, 1.2fr);
+}
+
 .esi-vault-details--cursor > .esi-vault-rail--left {
   border-right: 0;
   background: var(--esi-rail, #efeff1);
@@ -2334,19 +2337,21 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 
 .esi-vault-details--cursor > .esi-vault-details__main {
   padding: 0;
-  background: var(--esi-surface, #fff);
+  background: var(--esi-bg);
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0;
   overflow: hidden;
+  border: 0;
+  box-shadow: none;
 }
 
-.esi-vault-details--cursor > .esi-vault-side {
-  /* Image 4 blends into the feed — same field, no seam */
-  border-left: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
-  background: var(--esi-surface, #fff);
+.esi-vault-details--cursor > .esi-vault-side,
+.esi-vault-details--cursor > .esi-vault-details__screen {
+  border-left: 0;
+  background: var(--esi-bg);
   min-height: 0;
   overflow: auto;
   z-index: 2;
@@ -3561,37 +3566,35 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 .esi-vault-side {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.55rem 0.55rem 0.75rem;
+  gap: 0.15rem;
+  padding: 0.65rem 0.7rem 0.85rem;
   min-width: 0;
   overflow: auto;
-  max-height: min(78vh, 52rem);
-  position: sticky;
-  top: 0;
+  height: 100%;
+  max-height: none;
+  position: relative;
+  top: auto;
+  font-family: system-ui, "Segoe UI", sans-serif;
 }
 
 .esi-vault-side__head {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0.15rem 0.25rem 0.35rem;
-}
-
-.esi-vault-side__ide {
-  font-size: 0.72rem;
-  color: var(--esi-text-muted);
-  font-weight: 550;
+  display: none;
 }
 
 .esi-vault-side__section {
-  margin: 0.55rem 0 0.25rem;
+  margin: 0.7rem 0 0.2rem;
   padding: 0 0.35rem;
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--esi-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.esi-vault-side__section:first-child {
+  margin-top: 0.15rem;
 }
 
 .esi-vault-side__tabs,
@@ -3601,13 +3604,13 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.08rem;
+  gap: 0;
 }
 
 .esi-vault-side__row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   width: 100%;
   text-align: left;
   appearance: none;
@@ -3615,9 +3618,11 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   background: transparent;
   color: var(--esi-text);
   font: inherit;
-  font-size: 0.82rem;
-  padding: 0.4rem 0.5rem;
-  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.25;
+  padding: 0.28rem 0.35rem;
+  border-radius: 0.25rem;
   cursor: pointer;
   text-decoration: none;
   min-width: 0;
@@ -3628,15 +3633,20 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 }
 
 .esi-vault-side__row.is-active {
-  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+  background: color-mix(in srgb, var(--esi-text) 7%, transparent);
+}
+
+.esi-vault-side__row--work,
+.esi-vault-side__row--work .esi-vault-side__label {
+  color: var(--esi-accent);
 }
 
 .esi-vault-side__ico {
   display: inline-flex;
-  width: 1rem;
-  height: 1rem;
+  width: 0.95rem;
+  height: 0.95rem;
   flex-shrink: 0;
-  opacity: 0.7;
+  opacity: 0.65;
   color: var(--esi-text-muted);
 }
 
@@ -3645,18 +3655,19 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   height: 100%;
 }
 
-.esi-vault-side__ico--accent {
-  color: #7c6cf0;
-  opacity: 1;
+.esi-vault-side__ico--work {
+  color: var(--esi-accent);
+  opacity: 0.95;
 }
 
 .esi-vault-side__glyph {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
-  width: 1rem;
+  font-size: 0.7rem;
+  width: 0.95rem;
   text-align: center;
-  opacity: 0.75;
+  opacity: 0.7;
   flex-shrink: 0;
+  color: var(--esi-text-muted);
 }
 
 .esi-vault-side__label {
@@ -3700,10 +3711,12 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 .esi-vault-details__body--editor {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
   padding: 0;
   display: flex;
   flex-direction: column;
+  background: var(--esi-bg);
+  border: 0;
 }
 
 .esi-vault-details--cursor .esi-vault-desk__keepalive-panel.is-active {
@@ -3712,6 +3725,10 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   height: 100%;
   display: flex;
   flex-direction: column;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
 }
 
 .esi-vault-editor-tabs {
@@ -3769,37 +3786,35 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 0.75rem 1rem 1rem;
+  padding: 1.25rem 1.5rem 2rem;
+  max-width: 40rem;
+  width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
-/* Cursor Simple Browser: file | optional third screen */
-.esi-vault-editor-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-  flex: 1 1 auto;
-  height: 100%;
+.esi-vault-details--cursor .esi-vault-chronicle-stills {
+  border: 0;
+  gap: 0.85rem;
 }
 
-.esi-vault-editor-split.is-preview-open {
-  grid-template-columns: minmax(16rem, 1fr) minmax(22rem, 1.2fr);
+.esi-vault-details--cursor .esi-vault-chronicle-still {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.esi-vault-editor__file {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+.esi-vault-details--cursor .esi-vault-chronicle-still:hover,
+.esi-vault-details--cursor .esi-vault-chronicle-still.is-active {
+  border: 0;
+  outline: 1px solid color-mix(in srgb, var(--esi-text) 18%, transparent);
+  outline-offset: 0;
 }
 
-.esi-vault-editor__file-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 0 0 auto;
-  padding: 0.35rem 0.75rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
+.esi-vault-details--cursor .esi-vault-chronicle-still__cover {
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
 }
 
 .esi-vault-editor__open-preview {
@@ -3822,37 +3837,39 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   margin-right: 0.2rem;
 }
 
-.esi-vault-editor__preview {
+/* Right column: Open Tabs list, or side page in the same slot */
+.esi-vault-details__screen {
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
+  border: 0;
   background: var(--esi-bg);
+  font-family: system-ui, "Segoe UI", sans-serif;
 }
 
-.esi-vault-editor__preview-bar {
+.esi-vault-details__screen-bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex: 0 0 auto;
-  padding: 0.28rem 0.55rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
-  background: color-mix(in srgb, var(--esi-text) 3%, var(--esi-surface));
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  background: transparent;
 }
 
-.esi-vault-editor__preview-title {
+.esi-vault-details__screen-title {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--esi-text);
+  font-weight: 500;
+  color: var(--esi-text-muted);
 }
 
-.esi-vault-editor__preview-close {
+.esi-vault-details__screen-close {
   appearance: none;
   border: 0;
   background: transparent;
@@ -3864,50 +3881,75 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   border-radius: 0.35rem;
 }
 
-.esi-vault-editor__preview-close:hover {
+.esi-vault-details__screen-close:hover {
   background: color-mix(in srgb, var(--esi-text) 8%, transparent);
   color: var(--esi-text);
 }
 
-.esi-vault-editor__preview-body {
+.esi-vault-details__screen-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 1.1rem 1.1rem;
+  overflow: auto;
+}
+
+.esi-vault-details__screen-heading {
+  margin: 0.35rem 0 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+  line-height: 1.25;
+}
+
+.esi-vault-details__screen-lead {
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--esi-text-muted);
+  line-height: 1.4;
+}
+
+.esi-vault-details__screen-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 0.55rem 0.65rem 0.75rem;
   display: flex;
   flex-direction: column;
 }
 
-.esi-vault-editor__preview-body .esi-tm-machine,
-.esi-vault-editor__preview-body .esi-tm-machine--stage {
+.esi-vault-details__screen-panel.is-hidden {
+  display: none !important;
+}
+
+.esi-vault-details__screen-panel.is-active {
+  display: block;
+}
+
+.esi-vault-details__screen-body .esi-tm-machine,
+.esi-vault-details__screen-body .esi-tm-machine--stage {
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
 }
 
-.esi-vault-details--cursor .esi-vault-editor__preview-body .esi-tm-machine--stage .esi-tm-machine__viewport,
-.esi-vault-details--cursor .esi-vault-editor__preview-body .esi-tm-machine--stage .esi-tm-machine__screen {
+.esi-vault-details--cursor.is-screen-open .esi-vault-details__screen-body .esi-tm-machine--stage .esi-tm-machine__viewport,
+.esi-vault-details--cursor.is-screen-open .esi-vault-details__screen-body .esi-tm-machine--stage .esi-tm-machine__screen {
   min-height: 12rem;
   max-height: none;
-  height: min(52vh, 28rem);
+  height: min(58vh, 34rem);
   aspect-ratio: auto;
 }
 
-.esi-vault-process__tab.is-preview.is-active {
-  background: color-mix(in srgb, var(--esi-text) 10%, var(--esi-surface));
-}
-
 @media (max-width: 840px) {
-  .esi-vault-editor-split.is-preview-open {
+  .esi-vault-details--cursor.is-screen-open {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .esi-vault-editor-split.is-preview-open .esi-vault-editor__file {
+  .esi-vault-details--cursor.is-screen-open > .esi-vault-details__main {
     display: none;
-  }
-
-  .esi-vault-editor__preview {
-    border-left: 0;
   }
 }
 
@@ -4144,13 +4186,14 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   text-overflow: ellipsis;
 }
 
-/* Borderless Moments/Seals feed — machine bezel, sheets crumb, and viewport frame stay off */
+/* Borderless Moments/Seals feed: machine bezel, sheets crumb, and viewport frame stay off */
 html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__bezel,
 .esi-vault-details--cursor .esi-tm-machine__bezel,
 .esi-vault-details--cursor .esi-tm-machine__sheets,
 .esi-vault-details--cursor .esi-vault-chronicle__nav,
 .esi-vault-details--cursor .esi-tm-machine__corner,
-.esi-vault-details--cursor .esi-tm-machine__hud {
+.esi-vault-details--cursor .esi-tm-machine__hud,
+.esi-vault-details--cursor .esi-vault-chronicle__memory {
   display: none !important;
 }
 
@@ -4290,8 +4333,8 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   border-radius: 0.4rem;
   font-size: 0.68rem;
   font-weight: 650;
-  background: color-mix(in srgb, #7c6cf0 18%, var(--esi-surface));
-  color: color-mix(in srgb, #5b4fd1 70%, var(--esi-text));
+  background: color-mix(in srgb, var(--esi-accent) 18%, var(--esi-surface));
+  color: color-mix(in srgb, var(--esi-accent) 70%, var(--esi-text));
 }
 
 .esi-vault-oh__num {
@@ -4422,7 +4465,7 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
 }
 
 .esi-vault-oh__dot--seal {
-  background: color-mix(in srgb, #7c6cf0 70%, var(--esi-text));
+  background: color-mix(in srgb, var(--esi-accent) 70%, var(--esi-text));
 }
 
 .esi-vault-oh__dot--review {
