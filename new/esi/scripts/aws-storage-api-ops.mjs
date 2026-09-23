@@ -116,7 +116,28 @@ const s3Layout = S3_LAYOUT
       "AWSCLI s3api list-objects-v2 --bucket \"$BUCKET\" --prefix 'stub-main/' --max-items 1000 --query 'reverse(sort_by(Contents,&LastModified))[:8].[Key,Size,LastModified]' --output text 2>&1 | head -10",
       "echo '== one full key path sample under stub-main/state-files (depth) =='",
       "AWSCLI s3api list-objects-v2 --bucket \"$BUCKET\" --prefix 'stub-main/state-files/' --max-items 3 --query 'Contents[].Key' --output text 2>&1 | head -3",
-      "rm -f \"$EF\"",
+      "echo '== legacy key layout check: newest storage.objects rows (main) -> head-object =='",
+      "URL_MAIN=$(url_from_env GOTRUE_DATABASE_URL_MAIN)",
+      "ROWS=$(sudo docker run --rm postgres:15-alpine psql \"$URL_MAIN\" -At -F '|' -c \"select bucket_id, name, coalesce(version,''), coalesce(metadata->>'size','') from storage.objects order by created_at desc limit 3\" 2>/dev/null || true)",
+      "echo \"$ROWS\" | while IFS='|' read -r b n v sz; do",
+      "  [ -z \"$b\" ] && continue",
+      "  echo \"row: bucket=$b name=$n version=${v:-<null>} size=$sz\"",
+      "  for k in \"stub-main/$b/$n/$v\" \"stub-main/$b/$n\"; do",
+      "    echo -n \"  head $k -> \"",
+      "    AWSCLI s3api head-object --bucket \"$BUCKET\" --key \"$k\" --query '[ContentLength,ContentType]' --output text 2>&1 | head -1",
+      "  done",
+      "done",
+      "echo '== permission probe with the storage creds (put/head/get/copy/delete on a scratch key) =='",
+      "PK=\"stub-main/_probe/esi-object-store-probe-$(date +%s).txt\"",
+      "echo probe > /tmp/esi-probe.txt",
+      "sudo docker run --rm --env-file \"$EF\" -e AWS_DEFAULT_REGION=\"${RG:-us-east-2}\" -v /tmp/esi-probe.txt:/tmp/p.txt:ro amazon/aws-cli:2.22.35 s3api put-object --bucket \"$BUCKET\" --key \"$PK\" --body /tmp/p.txt --content-type text/plain --output text 2>&1 | head -2 && echo 'put: ok'",
+      "AWSCLI s3api head-object --bucket \"$BUCKET\" --key \"$PK\" --query '[ContentLength,ContentType]' --output text 2>&1 | head -2 && echo 'head: ok'",
+      "AWSCLI s3api get-object --bucket \"$BUCKET\" --key \"$PK\" /tmp/out.txt --query 'ContentLength' --output text 2>&1 | head -2 && echo 'get: ok'",
+      "AWSCLI s3api copy-object --bucket \"$BUCKET\" --copy-source \"$BUCKET/$PK\" --key \"$PK.copy\" --query 'CopyObjectResult.ETag' --output text 2>&1 | head -2 && echo 'copy: ok'",
+      "AWSCLI s3api delete-objects --bucket \"$BUCKET\" --delete \"{\\\"Objects\\\":[{\\\"Key\\\":\\\"$PK\\\"},{\\\"Key\\\":\\\"$PK.copy\\\"}],\\\"Quiet\\\":true}\" --output text 2>&1 | head -2 && echo 'delete: ok'",
+      "AWSCLI s3api get-bucket-cors --bucket \"$BUCKET\" --output json 2>&1 | head -30",
+      "AWSCLI s3api head-object --bucket \"$BUCKET\" --key \"$PK\" --output text 2>&1 | grep -qi 'Not Found\\|404' && echo 'after delete: gone' || echo 'after delete: still there or denied'",
+      "rm -f /tmp/esi-probe.txt \"$EF\"",
       "echo '== same listing with the EC2 instance profile (host network, no static keys) =='",
       "AWSHOST() { sudo docker run --rm --network host -e AWS_DEFAULT_REGION=\"${RG:-us-east-2}\" -e AWS_EC2_METADATA_DISABLED=false amazon/aws-cli:2.22.35 \"$@\"; }",
       "AWSHOST sts get-caller-identity --output text 2>&1 | head -2 || true",
@@ -172,7 +193,7 @@ const setImage = SET_IMAGE
     ]
   : ["logs_tail"];
 
-const remoteCommands = S3_LAYOUT ? [...common.slice(0, 3), ...s3Layout, "echo DONE"] : [...common, ...setImage, "echo DONE"];
+const remoteCommands = S3_LAYOUT ? [...common.slice(0, 9), ...s3Layout, "echo DONE"] : [...common, ...setImage, "echo DONE"];
 
 function main() {
   const paramsPath = path.join(os.tmpdir(), "esi-ssm-storage-ops.json");
