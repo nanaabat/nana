@@ -815,6 +815,15 @@ public class OooSelfTestCommand : Command
             results.Add(("ground truth: tip-lock Idle photo + Land ignores suspect stamp",
                 SelfLearnService.SelfTestTipLockPolicy(),
                 SelfLearnService.TipLockRule));
+            var landDeltaOk = RhinoTransformUtil.SelfTestLandDelta(out var landDeltaDetail);
+            results.Add(("scrub pose: composed Move/Scale delta is never a bbox fingerprint squash",
+                landDeltaOk, landDeltaDetail));
+            results.Add(("echo history: Clear hands Working shape memory back (no false geometry.modified)",
+                DocumentSession.SelfTestGeomShapeParkRestore(),
+                "SnapshotGeomShapes / RestoreGeomShapes"));
+            results.Add(("seal: sealing an already sealed tip refuses (never renames the earlier Seal)",
+                SoftSealService.SelfTestNoSilentRenamePolicy(),
+                SoftSealService.NoSilentRenameRule));
 
             // ---- Time Machine: typed commands only (no auto GetOption) ----
             results.Add(("time machine: no auto popup (armed mode required)",

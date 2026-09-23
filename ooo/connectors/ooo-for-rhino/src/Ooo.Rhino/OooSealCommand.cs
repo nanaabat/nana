@@ -75,8 +75,15 @@ public class OooSealCommand : Command
             return Result.Nothing;
         }
 
-        var existing = SealStore.NameFor(session.ProjectId!, recordId);
-        var defaultName = existing ?? session.LandedRecordLabel ?? DoodCopy.DefaultSealName();
+        // Same tip already sealed: refuse. Sealing again used to overwrite the earlier Seal's
+        // name (SealStore is keyed by record id). Rename is its own explicit action.
+        if (SealStore.TryGet(session.ProjectId!, recordId, out var already))
+        {
+            OooLog.Line(SoftSealService.AlreadySealedMessage(already.Name, session.AccessPaused));
+            return Result.Nothing;
+        }
+
+        var defaultName = session.LandedRecordLabel ?? DoodCopy.DefaultSealName();
 
         string name;
         if (mode == RunMode.Scripted)
@@ -96,7 +103,7 @@ public class OooSealCommand : Command
 
         if (!SoftSealService.TrySeal(session, recordId, name, doc: doc))
         {
-            OooLog.Line(DoodCopy.SealNeedsName);
+            OooLog.Line(SoftSealService.LastRefusal ?? DoodCopy.SealNeedsName);
             return Result.Nothing;
         }
 

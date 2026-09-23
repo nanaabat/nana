@@ -536,6 +536,19 @@ public static class LandService
             if (session.TryGetGenesisByHash(hash, out var cached))
                 return cached;
 
+            // Local mirror first: PoolGetAsync tries Core before the mirror, which made every
+            // "local-fast" Land pay one blocking RTT per object (block instances already did this).
+            if (LocalGeometryPool.TryGet(session.ProjectId!, hash, out var localBytes)
+                && localBytes.Length > 0
+                && RhinoGeometryBlob.TryDeserialize(localBytes, out var localGeo, out var localAttrs)
+                && localGeo is not null)
+            {
+                session.CacheGenesisByHash(hash, localGeo);
+                attrs = localAttrs;
+                rebuiltFromPool++;
+                return localGeo;
+            }
+
             try
             {
                 var bytes = client.PoolGetAsync(session.ProjectId!, hash).GetAwaiter().GetResult();
