@@ -92,6 +92,12 @@ const s3Layout = S3_LAYOUT
   ? [
       "echo '== storage-main S3 related env (names only) =='",
       "sudo docker inspect esi-supabase-storage-main-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(AWS|S3|STORAGE_S3|GLOBAL_S3|REGION|TENANT|STORAGE_BACKEND|IS_MULTITENANT|FILE_STORAGE)[A-Z0-9_]*=' | sed -E 's/=.*$/=***/' || true",
+      "echo '== storage-main backend settings (non-secret values) =='",
+      "sudo docker inspect esi-supabase-storage-main-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(STORAGE_BACKEND|GLOBAL_S3_ENDPOINT|GLOBAL_S3_PROTOCOL|GLOBAL_S3_FORCE_PATH_STYLE|FILE_STORAGE_BACKEND_PATH|TENANT_ID|REGION|GLOBAL_S3_BUCKET)=' || true",
+      "echo '== storage-main mounts =='",
+      "sudo docker inspect esi-supabase-storage-main-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}' || true",
+      "echo '== other containers that look like an S3 server (minio / seaweed / rustfs) =='",
+      "sudo docker ps -a --format '{{.Names}} {{.Image}} {{.Status}} {{.Ports}}' | grep -iE 'minio|seaweed|rustfs|garage|s3' || echo '(none)'",
       "echo '== instance profile =='",
       "TOK=$(curl -s -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' || true)",
       "curl -s -m 2 -H \"X-aws-ec2-metadata-token: $TOK\" http://169.254.169.254/latest/meta-data/iam/security-credentials/ || echo '(none)'; echo",
@@ -111,6 +117,12 @@ const s3Layout = S3_LAYOUT
       "echo '== one full key path sample under stub-main/state-files (depth) =='",
       "AWSCLI s3api list-objects-v2 --bucket \"$BUCKET\" --prefix 'stub-main/state-files/' --max-items 3 --query 'Contents[].Key' --output text 2>&1 | head -3",
       "rm -f \"$EF\"",
+      "echo '== same listing with the EC2 instance profile (host network, no static keys) =='",
+      "AWSHOST() { sudo docker run --rm --network host -e AWS_DEFAULT_REGION=\"${RG:-us-east-2}\" -e AWS_EC2_METADATA_DISABLED=false amazon/aws-cli:2.22.35 \"$@\"; }",
+      "AWSHOST sts get-caller-identity --output text 2>&1 | head -2 || true",
+      "AWSHOST s3 ls \"s3://$BUCKET/stub-main/\" --page-size 12 2>&1 | head -12",
+      "AWSHOST s3api list-objects-v2 --bucket \"$BUCKET\" --prefix 'stub-main/' --max-items 1000 --query 'reverse(sort_by(Contents,&LastModified))[:8].[Key,Size,LastModified]' --output text 2>&1 | head -10",
+      "AWSHOST s3api get-bucket-location --bucket \"$BUCKET\" 2>&1 | head -3",
     ]
   : [];
 
