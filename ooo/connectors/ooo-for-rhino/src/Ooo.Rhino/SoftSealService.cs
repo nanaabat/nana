@@ -31,8 +31,29 @@ internal static class SoftSealService
     }
 
     /// <summary>
+    /// Why the last <see cref="TrySeal"/> returned false when it was a policy refusal
+    /// (already sealed under another name). Null when the failure was empty name / not connected.
+    /// </summary>
+    internal static string? LastRefusal { get; private set; }
+
+    /// <summary>
+    /// Hard rule: a Seal names a new tip. It never silently renames an existing Seal.
+    /// SealStore is keyed by record id, so sealing an already-sealed tip under a new name used to
+    /// overwrite the earlier Seal ("third Seal renamed the second"). Rename is explicit only.
+    /// </summary>
+    internal const string NoSilentRenameRule =
+        "Seal never renames an existing Seal. Same tip already sealed: refuse and ask for one new "
+        + "moment, or use Rename Seal. Only TryRename may replace a Seal name.";
+
+    internal static string AlreadySealedMessage(string existingName, bool accessPaused) =>
+        accessPaused
+            ? $"Tip already sealed as \"{existingName}\". Model once (local capture still runs), then Seal again. Rename Seal changes the name. Retry sync when Core is back."
+            : $"Tip already sealed as \"{existingName}\". Keep modeling, then Seal again. Use Rename Seal to change the name.";
+
+    /// <summary>
     /// Seal a named tip. Returns false if skipped (empty name, already sealed when
-    /// <paramref name="skipIfAlreadySealed"/>, or Land off).
+    /// <paramref name="skipIfAlreadySealed"/>, already sealed under another name unless
+    /// <paramref name="allowRename"/>, or Land off).
     /// </summary>
     internal static bool TrySeal(
         DocumentSession session,
@@ -42,15 +63,31 @@ internal static class SoftSealService
         bool quiet = false,
         SealKind kind = SealKind.Manual,
         SealPromise? promise = null,
-        RhinoDoc? doc = null)
+        RhinoDoc? doc = null,
+        bool allowRename = false)
     {
+        LastRefusal = null;
         // Echo Land or Solo ORWD (Accept → Seal moments without Echo Capture).
         if (!OooRhinoFeature.LandEnabled && !OooRhinoFeature.ForwardEnabled) return false;
         if (string.IsNullOrWhiteSpace(session.ProjectId)) return false;
         if (string.IsNullOrWhiteSpace(recordId)) return false;
 
-        if (skipIfAlreadySealed && SealStore.TryGet(session.ProjectId!, recordId, out _))
-            return false;
+        if (SealStore.TryGet(session.ProjectId!, recordId, out var alreadySealed))
+        {
+            if (skipIfAlreadySealed) return false;
+
+            // Same tip, different name, not an explicit rename: refuse instead of overwriting.
+            var wanted = SealStore.SanitizeName(name);
+            if (!allowRename
+                && wanted is not null
+                && !string.Equals(alreadySealed.Name, wanted, StringComparison.Ordinal))
+            {
+                LastRefusal = AlreadySealedMessage(alreadySealed.Name, session.AccessPaused);
+                OooLog.Debug(
+                    $"OOO: Seal refused @ {recordId} (already \"{alreadySealed.Name}\", asked \"{wanted}\")");
+                return false;
+            }
+        }
 
         // One exit door: Seal never Lands, but must leave Echo stage synchronously.
         // Flags-only resume left parked Working + visible past cache after scrub→Seal.
@@ -256,7 +293,20 @@ internal static class SoftSealService
             quiet: false,
             kind: SealKind.Manual,
             promise: SealPromise.NamedTip,
-            doc: doc);
+            doc: doc,
+            allowRename: true);
+    }
+
+    /// <summary>Pure policy check for OooSelfTest: the rule text and the refusal copy exist.</summary>
+    internal static bool SelfTestNoSilentRenamePolicy()
+    {
+        if (NoSilentRenameRule.IndexOf("never renames", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        if (NoSilentRenameRule.IndexOf("Only TryRename", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        var msg = AlreadySealedMessage("Second", accessPaused: false);
+        return msg.IndexOf("\"Second\"", StringComparison.Ordinal) >= 0
+               && msg.IndexOf("Rename Seal", StringComparison.Ordinal) >= 0;
     }
 
     /// <summary>
