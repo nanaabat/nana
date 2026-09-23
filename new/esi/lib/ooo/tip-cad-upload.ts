@@ -9,6 +9,7 @@ import { ensureCadDownloadFilename } from "@/lib/db/states";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { casBlobStorageObjectPath } from "@/lib/cas/blob-path";
 import { setProjectTipCadPointer } from "@/lib/ooo/tip-cad-pointer";
+import { objectStore } from "@/lib/storage/object-store";
 
 const MAX_TIP_BYTES = 80 * 1024 * 1024;
 
@@ -107,40 +108,13 @@ async function resolveCasObject(input: {
   return { storagePath: fallbackPath, casObjectId: null };
 }
 
-/** Confirm tip bytes landed in Storage even when cas_objects is unavailable. */
+/** Confirm tip bytes landed in the object store even when cas_objects is unavailable. */
 async function assertTipBlobInStorage(storagePath: string): Promise<void> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) throw new Error("Service role unavailable for tip CAD");
-  // createSignedUrl alone does not prove existence; HEAD the signed URL.
-  const { data: signed, error: signErr } = await admin.storage
-    .from("state-files")
-    .createSignedUrl(storagePath, 60);
-  if (!signErr && signed?.signedUrl) {
-    try {
-      const head = await fetch(signed.signedUrl, { method: "HEAD" });
-      if (head.ok) return;
-      // Some Storage gateways reject HEAD; fall through to GET range / list.
-      if (head.status === 405 || head.status === 501) {
-        const get = await fetch(signed.signedUrl, {
-          headers: { Range: "bytes=0-0" },
-        });
-        if (get.ok || get.status === 206) return;
-      }
-    } catch {
-      /* fall through to list */
-    }
-  }
-
-  const parent = storagePath.split("/").slice(0, -1).join("/");
-  const leaf = storagePath.split("/").pop() || "";
-  const { data: listed, error } = await admin.storage
-    .from("state-files")
-    .list(parent, { search: leaf, limit: 20 });
+  const { data: stat, error } = await objectStore("state-files").stat(storagePath);
   if (error) {
-    throw new Error(`Tip storage check failed: ${error.message || signErr?.message || "unknown"}`);
+    throw new Error(`Tip storage check failed: ${error.message || "unknown"}`);
   }
-  const row = (listed ?? []).find((f) => f.name === leaf);
-  if (!row) {
+  if (!stat) {
     throw new Error("Tip CAD blob not found in storage. Retry Seal/Save after Connect.");
   }
 }
@@ -250,12 +224,10 @@ async function ensureCasBytes(input: {
   if (existing.casObjectId) return existing;
 
   const path = existing.storagePath || casBlobStorageObjectPath(input.userId, input.sha256);
-  const { error: upErr } = await admin.storage
-    .from("state-files")
-    .upload(path, input.bytes, {
-      contentType: input.mime,
-      upsert: true,
-    });
+  const { error: upErr } = await objectStore("state-files").upload(path, input.bytes, {
+    contentType: input.mime,
+    upsert: true,
+  });
   if (upErr && !/already exists|Duplicate|resource already/i.test(upErr.message || "")) {
     throw new Error(upErr.message);
   }

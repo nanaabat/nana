@@ -3,7 +3,8 @@ import crypto from "node:crypto";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getStateById } from "@/lib/db/states";
 import { getProjectById } from "@/lib/db/projects";
-import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServerClient } from "@/lib/db/server";
+import { objectStore } from "@/lib/storage/object-store";
 
 const STORAGE_BUCKET = "state-files";
 
@@ -59,7 +60,7 @@ export async function POST(
   const sha = crypto.createHash("sha256").update(bytes).digest("hex");
 
   const supabase = await createSupabaseServerClient();
-  const { error: uploadErr } = await supabase.storage.from(STORAGE_BUCKET).upload(pathKey, bytes, {
+  const { error: uploadErr } = await objectStore(STORAGE_BUCKET).upload(pathKey, bytes, {
     contentType: previewFile.type || "application/octet-stream",
     upsert: true,
   });

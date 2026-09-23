@@ -1458,7 +1458,9 @@ async function uploadCasBlobViaPresigned(primaryFile, primaryHash, projectId) {
   }
   const signedUrl = presignJson?.signedUrl;
   const token = presignJson?.token;
-  if (!signedUrl || !token) {
+  // AWS S3 presigned PUT carries its signature in the query string and rejects a bearer header.
+  const s3Signed = typeof signedUrl === "string" && /[?&]X-Amz-Signature=/i.test(signedUrl);
+  if (!signedUrl || (!token && !s3Signed)) {
     return { ok: false, error: "Invalid presign response (missing signedUrl/token)" };
   }
   const buf = await primaryFile.arrayBuffer();
@@ -1466,7 +1468,7 @@ async function uploadCasBlobViaPresigned(primaryFile, primaryHash, projectId) {
     method: "PUT",
     body: buf,
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(s3Signed ? {} : { Authorization: `Bearer ${token}` }),
       "Content-Type": String(primaryFile.type || "application/octet-stream"),
     },
   });

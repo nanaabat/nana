@@ -10,7 +10,8 @@ import { createSupabaseServerClient } from "@/lib/db/server";
 import { getStateById } from "@/lib/db/states";
 import { getProjectById } from "@/lib/db/projects";
 import { buildPreviewPlan } from "@/lib/ooo/preview-planner";
-import type { PreviewJobStatus } from "@/types/state";
+import type { PreviewJobStatus } from "@/types/state";
+import { objectStore } from "@/lib/storage/object-store";
 
 type JobRow = {
   id: string;
@@ -312,7 +313,7 @@ async function tryGenerateRenderedPreviewPng(
     }
   | { ok: false; error: string }
 > {
-  const dl = await supabase.storage.from(STORAGE_BUCKET).download(input.storagePath);
+  const dl = await objectStore(STORAGE_BUCKET).download(input.storagePath);
   if (dl.error || !dl.data) {
     return { ok: false, error: dl.error?.message || "Could not download source artifact for preview generation." };
   }
@@ -507,7 +508,7 @@ export async function POST(request: Request) {
           useStub ? "svg" : "png"
         }`;
         const mimeType = useStub ? "image/svg+xml" : "image/png";
-        const { error: uploadErr } = await supabase.storage.from(STORAGE_BUCKET).upload(generatedStoragePath, bytes, {
+        const { error: uploadErr } = await objectStore(STORAGE_BUCKET).upload(generatedStoragePath, bytes, {
           contentType: mimeType,
           upsert: true,
         });
@@ -531,7 +532,7 @@ export async function POST(request: Request) {
                 return { viewId: v.id, storagePath: p, bytes: v.bytes, mime: v.mime };
               });
             for (const v of extraPreviewRows) {
-              const up = await supabase.storage.from(STORAGE_BUCKET).upload(v.storagePath, v.bytes, {
+              const up = await objectStore(STORAGE_BUCKET).upload(v.storagePath, v.bytes, {
                 contentType: v.mime,
                 upsert: true,
               });
@@ -550,7 +551,7 @@ export async function POST(request: Request) {
             }
             if (rendered.animation?.bytes) {
               const animPath = `${user.id}/${project.id}/${state.id}/preview-turntable.gif`;
-              const upAnim = await supabase.storage.from(STORAGE_BUCKET).upload(animPath, rendered.animation.bytes, {
+              const upAnim = await objectStore(STORAGE_BUCKET).upload(animPath, rendered.animation.bytes, {
                 contentType: rendered.animation.mime,
                 upsert: true,
               });

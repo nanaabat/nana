@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { encodeMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { encodeMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { objectStore } from "@/lib/storage/object-store";
 import {
   encodeIi1S3MediaRef,
   ii1MediaS3Configured,
@@ -48,7 +49,7 @@ export async function uploadMomentMedia(input: MomentMediaUploadInput): Promise<
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required for moment-media upload");
 
-  const { error } = await admin.storage.from(BUCKET).upload(storagePath, bytes, {
+  const { error } = await objectStore(BUCKET).upload(storagePath, bytes, {
     contentType: input.contentType,
     upsert: true,
   });
