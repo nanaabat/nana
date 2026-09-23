@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   deriveSealsFromMoments,
   isSealMoment,
+  mergeMomentsByRecordId,
   momentsInSealSpan,
   momentsUnderSeal,
   resolveSpanFromMoments,
@@ -103,6 +104,20 @@ describe("echo-seals", () => {
     const under = momentsUnderSeal(moments, "e");
     expect(under.seal?.name).toBe("Second");
     expect(under.moments.map((x) => x.record_id)).toEqual(["c", "e"]);
+  });
+
+  it("merges chronicle events under a Seal tip without dropping leading moments", () => {
+    const table = [
+      m({ record_id: "tip", recorded_at: "2026-01-04T00:00:00Z", command: "OooSeal", label: "[seal] Tip" }),
+    ];
+    const events = [
+      m({ record_id: "a", recorded_at: "2026-01-01T00:00:00Z", command: "Rectangle", label: "Rectangle" }),
+      m({ record_id: "b", recorded_at: "2026-01-02T00:00:00Z", command: "ExtrudeCrv", label: "Extrude" }),
+      m({ record_id: "tip", recorded_at: "2026-01-04T00:00:00Z", command: "OooSeal", label: "[seal] Tip" }),
+    ];
+    const merged = mergeMomentsByRecordId(table, events);
+    const under = momentsInSealSpan(merged, seal({ tip_record_id: "tip" }));
+    expect(under.map((x) => x.record_id)).toEqual(["a", "b", "tip"]);
   });
 
   it("builds seal action ports", () => {

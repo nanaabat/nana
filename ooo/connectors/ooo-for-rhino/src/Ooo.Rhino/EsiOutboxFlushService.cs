@@ -118,6 +118,24 @@ internal static class EsiOutboxFlushService
                             item.BranchLabel)
                         .ConfigureAwait(false);
 
+                    try
+                    {
+                        await EsiPlatformClient.SyncMomentAsync(
+                                item.VaultId,
+                                resolvedId,
+                                entry.TimelineId ?? "tl_main",
+                                entry.Label,
+                                entry.Actor,
+                                entry.Tool,
+                                item.BranchLabel)
+                            .ConfigureAwait(false);
+                    }
+                    catch (Exception momentEx)
+                    {
+                        OooLog.Debug(
+                            $"OOO: Esi moment mirror skipped after outbox - {momentEx.Message}");
+                    }
+
                     EsiChronicleOutbox.Remove(item.VaultId, item.Entry.RecordId);
                     if (!string.Equals(item.Entry.RecordId, resolvedId, StringComparison.Ordinal))
                         EsiChronicleOutbox.Remove(item.VaultId, resolvedId);

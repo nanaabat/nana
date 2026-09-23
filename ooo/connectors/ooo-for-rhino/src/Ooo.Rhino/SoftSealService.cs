@@ -183,6 +183,21 @@ internal static class SoftSealService
                         BranchService.DisplayLabel(sealVaultId, sealTimeline))
                     .ConfigureAwait(false);
                 EsiOutboxFlushService.RequestFlush("after-seal-sync");
+                // Journal-first never POSTed leading moments. Push local History so
+                // Esi Open Seal is the span (Rectangle → … → tip), not the tip alone.
+                try
+                {
+                    var client = OooRhinoPlugin.Instance.Client;
+                    if (client is not null)
+                    {
+                        var hist = RecoverHistory.LoadMerged(client, sealVaultId, sealTimeline);
+                        EsiLocalChronicleBackfill.PushAfterConnectFireAndForget(session, hist.Entries);
+                    }
+                }
+                catch
+                {
+                    /* Connect-time backfill still runs */
+                }
             }
             catch (Exception ex)
             {
