@@ -4926,3 +4926,172 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   min-height: 22rem;
 }
 
+/*
+ * Final vault-details center. These selectors intentionally outrank the
+ * shared Time Machine sheet that loads later. Studio and public Chronicle do
+ * not have the vault-details cursor ancestor.
+ */
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet {
+  width: 100%;
+  max-width: 52rem;
+  margin: 0 auto;
+  gap: 0.55rem;
+  background: var(--esi-bg);
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  :is(
+    .esi-tm-machine__bezel,
+    .esi-tm-machine__sheets,
+    .esi-tm-machine__depth,
+    .esi-tm-machine__action-dock
+  ) {
+  display: none !important;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  :is(.esi-tm-machine__body, .esi-tm-machine__stage, .esi-tm-machine__viewport) {
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  animation: none;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__screen {
+  width: 100%;
+  min-height: 20rem !important;
+  max-height: min(56vh, 34rem) !important;
+  aspect-ratio: 16 / 10;
+  border: 0;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--esi-text) 5%, var(--esi-bg));
+  box-shadow: none;
+  overflow: hidden;
+  animation: none;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__hud {
+  display: flex !important;
+  top: 0.7rem;
+  left: 0.85rem;
+  gap: 0.08rem;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__screen-meta {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0.85rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.65rem 0 0.25rem;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  :is(.esi-tm-machine__moment-title, .esi-tm-machine__moment-time) {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: none;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__progress {
+  height: 1px;
+  margin: 0.2rem 0 0.1rem;
+  border-radius: 0;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  :is(.esi-tm-machine__reel, .esi-tm-machine__filmstrip) {
+  display: flex !important;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__filmstrip {
+  gap: 0.4rem;
+  padding: 0.45rem 0 0.2rem;
+  overflow-x: auto;
+  mask-image: none;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__frame {
+  width: 3.15rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 0.3rem;
+  box-shadow: none;
+  opacity: 0.75;
+  transform: none;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__frame.is-active {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--esi-text) 25%, transparent);
+  opacity: 1;
+  transform: none;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__voyage {
+  display: block;
+  margin: 0.15rem 0 0;
+  padding: 0;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__readout--quiet {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
