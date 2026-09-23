@@ -2,13 +2,14 @@
  * Persist and query Mnem burns (no mesh bytes).
  */
 
+import {
+  echoMomentDedupeKey,
+  isBillableEchoMoment,
+  planMnemBurnFromAnalyticsEvent,
+} from "@/lib/billing/mnem-burn-map";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import {
-  MNEMS_PER_BRANCH,
-  MNEMS_PER_MATERIALIZE,
-  MNEMS_PER_SUGGEST,
-} from "@/lib/billing/mnem-allowance";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type MnemChannel = "echo" | "orwd";
 export type MnemKind = "materialize" | "suggest" | "branch";
@@ -21,6 +22,8 @@ export type MnemBurnInput = {
   mnems?: number;
   sourceEvent?: string | null;
   props?: Record<string, unknown>;
+  dedupeKey?: string | null;
+  createdAt?: string | null;
 };
 
 export type MnemPeriodTotals = {
@@ -48,27 +51,42 @@ function sanitizeBurnProps(props: Record<string, unknown> | undefined): Record<s
   return out;
 }
 
-export async function recordMnemBurn(input: MnemBurnInput): Promise<void> {
+function burnClient(): Promise<SupabaseClient> | SupabaseClient {
+  return createSupabaseServiceRoleClient() ?? createSupabaseServerClient();
+}
+
+function burnRow(input: MnemBurnInput, includeDedupe = true): Record<string, unknown> {
   const mnems = Math.max(1, Math.min(100_000, Math.floor(input.mnems ?? 1)));
-  const row = {
+  const props = sanitizeBurnProps(input.props);
+  const dedupeKey = input.dedupeKey?.trim() || null;
+  if (dedupeKey) props.dedupe_key = dedupeKey;
+  const row: Record<string, unknown> = {
     user_id: input.userId,
     project_id: input.projectId ?? null,
     channel: input.channel,
     kind: input.kind,
     mnems,
     source_event: input.sourceEvent ?? null,
-    props: sanitizeBurnProps(input.props),
+    props,
   };
+  if (includeDedupe) row.dedupe_key = dedupeKey;
+  if (input.createdAt) row.created_at = input.createdAt;
+  return row;
+}
 
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("esi_mnem_burns").insert(row);
-  if (!error) return;
-  if (/esi_mnem_burns|relation|does not exist|schema cache/i.test(error.message)) {
-    const admin = createSupabaseServiceRoleClient();
-    if (!admin) return;
-    await admin.from("esi_mnem_burns").insert(row);
-    return;
+export async function recordMnemBurn(input: MnemBurnInput): Promise<void> {
+  const db = await burnClient();
+  let row = burnRow(input);
+  let { error } = await db.from("esi_mnem_burns").insert(row);
+  if (error && /dedupe_key|schema cache|column/i.test(error.message)) {
+    row = burnRow(input, false);
+    ({ error } = await db.from("esi_mnem_burns").insert(row));
   }
+  if (error && /foreign key|projects/i.test(error.message)) {
+    ({ error } = await db.from("esi_mnem_burns").insert({ ...row, project_id: null }));
+  }
+  if (!error || /duplicate|unique/i.test(error.message)) return;
+  if (/esi_mnem_burns|relation|does not exist/i.test(error.message)) return;
   console.error("[mnem-burns] insert failed", error.message);
 }
 
@@ -78,58 +96,82 @@ export async function recordMnemBurnFromAnalyticsEvent(params: {
   event: string;
   props?: Record<string, unknown>;
 }): Promise<void> {
-  const event = params.event;
-  const props = params.props ?? {};
-  const projectId =
-    typeof props.project_id === "string"
-      ? props.project_id
-      : typeof props.vault_id === "string"
-        ? props.vault_id
-        : null;
+  const burn = planMnemBurnFromAnalyticsEvent(params.event, params.props);
+  if (!burn) return;
+  await recordMnemBurn({
+    userId: params.userId,
+    projectId: burn.projectId,
+    channel: burn.channel,
+    kind: burn.kind,
+    mnems: burn.mnems,
+    sourceEvent: burn.sourceEvent,
+    props: burn.props,
+    dedupeKey: burn.dedupeKey,
+  });
+}
 
-  if (event === "land.completed" || event === "share.landed") {
-    const fetched =
-      typeof props.pool_bytes_fetched === "number" && Number.isFinite(props.pool_bytes_fetched)
-        ? Math.max(0, props.pool_bytes_fetched)
-        : null;
-    const mnems =
-      fetched != null && fetched > 0
-        ? Math.max(1, Math.ceil(fetched / (256 * 1024)))
-        : MNEMS_PER_MATERIALIZE;
+export async function recordEchoMomentBurns(input: {
+  userId: string;
+  projectId?: string | null;
+  moments: { recordId: string; happenedAt?: string | null; projectId?: string | null }[];
+}): Promise<number> {
+  const db = await burnClient();
+  const { data: existing } = await db
+    .from("esi_mnem_burns")
+    .select("dedupe_key")
+    .eq("user_id", input.userId)
+    .not("dedupe_key", "is", null)
+    .limit(20_000);
+  const seen = new Set(
+    (existing ?? [])
+      .map((row) => String(row.dedupe_key || "").trim())
+      .filter(Boolean),
+  );
+  let recorded = 0;
+  for (const moment of input.moments) {
+    if (!isBillableEchoMoment({ clientEventId: moment.recordId, eventKind: "action" })) continue;
+    const dedupeKey = echoMomentDedupeKey(moment.recordId);
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
     await recordMnemBurn({
-      userId: params.userId,
-      projectId,
+      userId: input.userId,
+      projectId: moment.projectId ?? input.projectId,
       channel: "echo",
       kind: "materialize",
-      mnems,
-      sourceEvent: event,
-      props: { pool_bytes_fetched: fetched },
+      sourceEvent: "record.submitted",
+      dedupeKey,
+      createdAt: moment.happenedAt,
+      props: { record_id: moment.recordId },
     });
+    recorded += 1;
+  }
+  return recorded;
+}
+
+/** Backfill old OOO actions onto the same profile meter. */
+export async function reconcileEchoMomentBurns(userId: string): Promise<void> {
+  const db = await burnClient();
+  const { data, error } = await db
+    .from("ooo_events")
+    .select("project_id, client_event_id, event_kind, happened_at")
+    .eq("actor_user_id", userId)
+    .eq("event_kind", "action")
+    .order("happened_at", { ascending: true })
+    .limit(5000);
+  if (error) {
+    if (!/ooo_events|relation|does not exist/i.test(error.message)) {
+      console.error("[mnem-burns] reconcile failed", error.message);
+    }
     return;
   }
-
-  if (event === "orwd.suggest" || event === "orwd.suggest.completed") {
-    await recordMnemBurn({
-      userId: params.userId,
-      projectId,
-      channel: "orwd",
-      kind: "suggest",
-      mnems: MNEMS_PER_SUGGEST,
-      sourceEvent: event,
-    });
-    return;
-  }
-
-  if (event === "echo.knife" || event === "branch.forked" || event === "orwd.explore") {
-    await recordMnemBurn({
-      userId: params.userId,
-      projectId,
-      channel: "orwd",
-      kind: "branch",
-      mnems: MNEMS_PER_BRANCH,
-      sourceEvent: event,
-    });
-  }
+  await recordEchoMomentBurns({
+    userId,
+    moments: (data ?? []).map((row) => ({
+      recordId: String(row.client_event_id || ""),
+      happenedAt: typeof row.happened_at === "string" ? row.happened_at : null,
+      projectId: typeof row.project_id === "string" ? row.project_id : null,
+    })),
+  });
 }
 
 function periodStartIso(now = new Date()): string {
@@ -141,7 +183,7 @@ export async function sumMnemBurnsForUser(
   sinceIso?: string
 ): Promise<MnemPeriodTotals> {
   const since = sinceIso ?? periodStartIso();
-  const supabase = await createSupabaseServerClient();
+  const supabase = await burnClient();
   const { data, error } = await supabase
     .from("esi_mnem_burns")
     .select("channel, mnems")
@@ -172,7 +214,7 @@ export async function listMnemBurnDaysForUser(
   userId: string,
   opts?: { sinceIso?: string; untilIso?: string }
 ): Promise<MnemBurnDay[]> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await burnClient();
   let q = supabase
     .from("esi_mnem_burns")
     .select("channel, mnems, created_at")

@@ -15,6 +15,7 @@ import {
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import {
   listMnemBurnDaysForUser,
+  reconcileEchoMomentBurns,
   sumMnemBurnsForUser,
 } from "@/lib/db/mnem-burns";
 import type { PlanSlug } from "@/types/user";
@@ -31,7 +32,7 @@ export type {
 } from "@/lib/dashboard/model-usage-types";
 
 const LIVE_MODELS: ModelUsageRow[] = [
-  { id: "echo", label: "Echo", status: "live", hint: "Echo Mnems (exact materialize)" },
+  { id: "echo", label: "Echo", status: "live", hint: "Echo Mnems (OOO work)" },
 ];
 
 const SOON_MODELS: ModelUsageRow[] = [
@@ -47,12 +48,11 @@ function periodStartIso(now = new Date()): string {
 async function buildMnemSnapshot(userId: string, plan: PlanSlug): Promise<DashboardMnemSnapshot> {
   const allowance = mnemAllowanceForPlan(plan);
   const since = periodStartIso();
-  const yearAgo = new Date();
-  yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
+  await reconcileEchoMomentBurns(userId);
 
   const [totals, burnDays] = await Promise.all([
     sumMnemBurnsForUser(userId, since),
-    listMnemBurnDaysForUser(userId, { sinceIso: yearAgo.toISOString() }),
+    listMnemBurnDaysForUser(userId),
   ]);
 
   const totalIncluded =

@@ -80,7 +80,7 @@ export async function GET(
     });
 
     if (user?.id) {
-      void recordMnemBurn({
+      await recordMnemBurn({
         userId: user.id,
         projectId,
         channel: "orwd",
@@ -88,7 +88,9 @@ export async function GET(
         mnems: MNEMS_PER_SUGGEST,
         sourceEvent: "orwd.suggest",
         props: { host_tool: hostTool, timeline },
-      }).catch(() => {});
+      }).catch((err) => {
+        console.error("[projects/orwd/suggest] mnem burn", err);
+      });
     }
 
     return jsonOk(request, payload);
