@@ -112,6 +112,8 @@ Admin: **Products** console. Travel marks are operator signals in v1; they do no
 
 Never clone production data into test. Same migration filenames and ordering on both projects.
 
+The promote parity gate fails when p4x2q8 Echo is newer than esi-test, or when sampled routes disagree. esi-test ahead of p4x2q8 is the next QA build: it warns and does not block Promote.
+
 ---
 
 ## Security / PII
