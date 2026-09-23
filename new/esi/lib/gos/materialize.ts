@@ -2,9 +2,8 @@
  * Materialize a GOS moment: signed download URLs for each piece (exact assemble client-side).
  */
 
-import { createSupabaseServerClient } from "@/lib/db/server";
-import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { CAS_BUCKET } from "@/lib/cas/blob-path";
+import { objectStore } from "@/lib/storage/object-store";
 import { gosLookupPiece } from "@/lib/gos/piece-store";
 import {
   isGosHostDeltaManifest,
@@ -45,10 +44,7 @@ export async function materializeGosMoment(params: {
 }): Promise<GosMaterializeResult> {
   const expiresIn = Math.min(Math.max(params.expiresInSec ?? DEFAULT_TTL_SEC, 60), 60 * 60);
   const pieceOwner = params.pieceOwnerUserId || params.moment.created_by;
-  const admin = createSupabaseServiceRoleClient();
-  const storage = admin
-    ? admin.storage.from(CAS_BUCKET)
-    : (await createSupabaseServerClient()).storage.from(CAS_BUCKET);
+  const storage = objectStore(CAS_BUCKET);
 
   const manifest = params.moment.manifest;
   const pieceRefs = isGosSheetManifest(manifest)

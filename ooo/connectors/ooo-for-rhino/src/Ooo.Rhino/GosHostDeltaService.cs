@@ -18,6 +18,17 @@ namespace Ooo.Rhino;
 public static class GosHostDeltaService
 {
     public const string HostTool = "rhino";
+
+    /// <summary>
+    /// Shared PUT for presigned piece uploads. S3 URLs carry their signature in the query
+    /// string and reject a bearer header, so those go through a client without the Esi token.
+    /// </summary>
+    static readonly HttpClient BarePutHttp = new() { Timeout = TimeSpan.FromMinutes(10) };
+
+    static Task<HttpResponseMessage> PutPieceAsync(HttpClient esiHttp, string signedUrl, HttpContent content, CancellationToken ct)
+        => Ooo.Client.EsiPlatformClient.IsS3SignedUrl(signedUrl)
+            ? BarePutHttp.PutAsync(signedUrl, content, ct)
+            : esiHttp.PutAsync(signedUrl, content, ct);
     public const string ModeHostDelta = "host_delta";
 
     static readonly JsonSerializerOptions JsonOpts = new()
@@ -91,7 +102,7 @@ public static class GosHostDeltaService
                         ?? throw new InvalidOperationException("presign missing signedUrl");
                     using var putContent = new ByteArrayContent(bytes);
                     putContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-                    var putRes = await http.PutAsync(signedUrl, putContent, ct).ConfigureAwait(false);
+                    var putRes = await PutPieceAsync(http, signedUrl, putContent, ct).ConfigureAwait(false);
                     if (!putRes.IsSuccessStatusCode)
                         return GosHostDeltaSealResult.Fail($"upload piece {i} failed ({(int)putRes.StatusCode})");
 
@@ -233,7 +244,7 @@ public static class GosHostDeltaService
                         ?? throw new InvalidOperationException("presign missing signedUrl");
                     using var putContent = new ByteArrayContent(bytes);
                     putContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-                    var putRes = await http.PutAsync(signedUrl, putContent, ct).ConfigureAwait(false);
+                    var putRes = await PutPieceAsync(http, signedUrl, putContent, ct).ConfigureAwait(false);
                     if (!putRes.IsSuccessStatusCode)
                         return GosHostDeltaSealResult.Fail($"upload piece {i} failed ({(int)putRes.StatusCode})");
 

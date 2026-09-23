@@ -3,8 +3,8 @@
  */
 
 import { createSupabaseServerClient } from "@/lib/db/server";
-import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { casBlobStorageObjectPath, CAS_BUCKET } from "@/lib/cas/blob-path";
+import { objectStore } from "@/lib/storage/object-store";
 import { assertSha256Hex } from "@/lib/gos/sheet-key";
 import { GOS_HASH_ALGO, type GosPieceDescriptor } from "@/lib/gos/types";
 
@@ -88,13 +88,12 @@ export async function gosPresignPieceUpload(params: {
   if (existing.exists) return existing;
 
   const objectPath = casBlobStorageObjectPath(params.ownerUserId, blobHash);
-  const supabase = await createSupabaseServerClient();
   const mime =
     String(params.piece.mime_type || "application/octet-stream").trim() ||
     "application/octet-stream";
-  const { data: signed, error: signErr } = await supabase.storage
-    .from(CAS_BUCKET)
-    .createSignedUploadUrl(objectPath, { upsert: true });
+  const { data: signed, error: signErr } = await objectStore(CAS_BUCKET).createSignedUploadUrl(objectPath, {
+    upsert: true,
+  });
 
   if (signErr || !signed?.signedUrl || !signed?.token) {
     throw new Error(signErr?.message || "Could not create signed upload URL");
@@ -123,23 +122,12 @@ export async function gosCompletePieceUpload(params: {
     "application/octet-stream";
   const objectPath = casBlobStorageObjectPath(params.ownerUserId, blobHash);
 
-  const admin = createSupabaseServiceRoleClient();
-  const storageClient = admin
-    ? admin.storage.from(CAS_BUCKET)
-    : (await createSupabaseServerClient()).storage.from(CAS_BUCKET);
-
-  const parent = objectPath.split("/").slice(0, -1).join("/");
-  const leafName = objectPath.split("/").pop() || blobHash;
-  const { data: listed, error: listErr } = await storageClient.list(parent, { limit: 500 });
-  if (listErr) throw new Error(`Storage check failed: ${listErr.message}`);
-  const row = (listed ?? []).find((f) => f.name === leafName);
-  if (!row) {
+  const { data: stat, error: statErr } = await objectStore(CAS_BUCKET).stat(objectPath);
+  if (statErr) throw new Error(`Storage check failed: ${statErr.message}`);
+  if (!stat) {
     throw new Error("Uploaded object not found in storage. Retry the upload step.");
   }
-  const metaSize =
-    row.metadata && typeof row.metadata === "object" && "size" in row.metadata
-      ? Number((row.metadata as { size?: unknown }).size)
-      : NaN;
+  const metaSize = Number(stat.size);
   if (Number.isFinite(metaSize) && metaSize > 0 && metaSize !== byteSize) {
     throw new Error("Uploaded size does not match declared byte_size (hash mismatch?).");
   }
