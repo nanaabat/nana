@@ -1,0 +1,66 @@
+name: Apply MEU migration on AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Database tier"
+        required: true
+        type: choice
+        options:
+          - esi-test
+          - esi-main
+        default: esi-test
+
+concurrency:
+  group: esi-aws-mnem-migration-${{ inputs.target }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+  AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+jobs:
+  migrate:
+    name: Apply MEU schema (${{ inputs.target }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Configure AWS credentials (OIDC)
+        if: ${{ env.AWS_ROLE_TO_ASSUME != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: esi-mnem-migration
+
+      - name: Configure AWS credentials (access keys)
+        if: ${{ env.AWS_ROLE_TO_ASSUME == '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ env.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Apply and verify MEU schema
+        working-directory: new/esi
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = "esi-main" ]; then
+            node scripts/apply-aws-mnem-burns-migration.mjs --also-main
+          else
+            node scripts/apply-aws-mnem-burns-migration.mjs
+          fi
