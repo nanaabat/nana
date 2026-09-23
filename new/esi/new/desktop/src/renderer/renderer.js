@@ -2440,7 +2440,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json · fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.95";
+const DESK_PACKAGE_VERSION = "0.7.96";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
