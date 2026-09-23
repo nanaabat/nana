@@ -69,6 +69,164 @@ public sealed class DocumentSession
     public string? LandedRecordLabel { get; set; }
 
     /// <summary>
+    /// The record the real (Working) geometry physically is. Written only by Land, by a recorded
+    /// capture (new tip), and by history moves that keep the canvas (Connect, ReturnToLatest, fork,
+    /// merge). Null means "same as <see cref="TimelineHead"/>" (fresh Connect). Never infer Working
+    /// from TimelineHead alone: after a past Land the tip is not on the canvas.
+    /// </summary>
+    public string? WorkingRecordId { get; set; }
+
+    internal const string CanvasTruthRule =
+        "WorkingRecordId is the only answer to 'which moment is the real geometry'. "
+        + "TimelineHead is the tip of history, not the canvas. Tip Seal click after a past Land "
+        + "must rebuild the tip, never just un-hide Working. Clear/Back/Seal keep LandedRecordId "
+        + "when Working is a past record so past-edit detection survives.";
+
+    /// <summary>Record the Working geometry represents (tip when unknown).</summary>
+    public string? WorkingRecordIdOrHead => WorkingRecordId ?? TimelineHead;
+
+    /// <summary>True when the real geometry on the canvas is <paramref name="recordId"/>.</summary>
+    public bool WorkingIs(string? recordId)
+    {
+        if (string.IsNullOrEmpty(recordId)) return false;
+        var working = WorkingRecordIdOrHead;
+        if (string.IsNullOrEmpty(working)) return false;
+        if (string.Equals(working, recordId, StringComparison.Ordinal)) return true;
+        if (string.IsNullOrEmpty(ProjectId)) return false;
+        return string.Equals(
+            IdRemapStore.ResolveRecord(ProjectId!, working!),
+            IdRemapStore.ResolveRecord(ProjectId!, recordId!),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>True when Working is the tip of the active timeline.</summary>
+    public bool WorkingIsTip => !string.IsNullOrEmpty(TimelineHead) && WorkingIs(TimelineHead);
+
+    /// <summary>
+    /// Single owner for canvas flags when the Working geometry IS <paramref name="recordId"/>
+    /// (after Land, after a recorded capture, after Clear with no stage up).
+    /// </summary>
+    public void SetCanvasWorking(string? recordId, string? label = null)
+    {
+        if (string.IsNullOrEmpty(recordId)) recordId = TimelineHead;
+        WorkingRecordId = recordId;
+        ViewingRecordId = recordId;
+        HistoryPreviewActive = false;
+        if (!string.IsNullOrEmpty(label)) LandedRecordLabel = label;
+        if (WorkingIsTip || string.IsNullOrEmpty(recordId))
+        {
+            LandedRecordId = null;
+            LandedRecordLabel = null;
+            ClearPastEditBase();
+        }
+        else
+        {
+            LandedRecordId = recordId;
+            SetPastEditBase(recordId!, LandedRecordLabel);
+        }
+    }
+
+    /// <summary>
+    /// Single owner for canvas flags while an Echo stage (hidden Working + visible cache set) shows
+    /// <paramref name="recordId"/>. Working geometry is untouched; <see cref="WorkingRecordId"/> stays.
+    /// </summary>
+    public void SetCanvasEchoStage(string recordId, string? label = null)
+    {
+        if (string.IsNullOrEmpty(recordId)) return;
+        ViewingRecordId = recordId;
+        HistoryPreviewActive = true;
+        if (!string.IsNullOrEmpty(label)) LandedRecordLabel = label;
+        LandedRecordId = recordId;
+        SetPastEditBase(recordId, LandedRecordLabel);
+    }
+
+    /// <summary>
+    /// Leave the Echo stage without touching geometry: flags go back to what Working really is.
+    /// If Working is a past record (committed Land), LandedRecordId stays set so edits are still
+    /// detected as past edits and the tip Seal is still rebuilt on click.
+    /// </summary>
+    public void ExitEchoStageFlags()
+    {
+        var working = WorkingRecordIdOrHead;
+        WorkingRecordId = working;
+        ViewingRecordId = working;
+        HistoryPreviewActive = false;
+        PendingPastEditMode = null;
+        if (WorkingIsTip || string.IsNullOrEmpty(working))
+        {
+            LandedRecordId = null;
+            LandedRecordLabel = null;
+            ClearPastEditBase();
+        }
+        else
+        {
+            LandedRecordId = working;
+            SetPastEditBase(working!, LandedRecordLabel);
+        }
+    }
+
+    /// <summary>Journal flush replaced a local record id: keep canvas truth pointing at the same moment.</summary>
+    public void RemapCanvasRecord(string localId, string serverId)
+    {
+        if (string.IsNullOrEmpty(localId) || string.IsNullOrEmpty(serverId)) return;
+        if (string.Equals(WorkingRecordId, localId, StringComparison.Ordinal))
+            WorkingRecordId = serverId;
+        if (string.Equals(ViewingRecordId, localId, StringComparison.Ordinal))
+            ViewingRecordId = serverId;
+        if (string.Equals(LandedRecordId, localId, StringComparison.Ordinal))
+            LandedRecordId = serverId;
+        if (string.Equals(PastEditBaseRecordId, localId, StringComparison.Ordinal))
+            PastEditBaseRecordId = serverId;
+    }
+
+    /// <summary>Pure policy test (no Rhino doc): canvas truth survives tip clicks after a past Land.</summary>
+    internal static bool SelfTestCanvasTruth(out string detail)
+    {
+        var s = new DocumentSession { TimelineHead = "rec_tip" };
+        if (!s.WorkingIsTip) { detail = "fresh session must read Working as tip"; return false; }
+
+        // Committed Land at a past record.
+        s.SetCanvasWorking("rec_past", "plus · Move");
+        if (s.WorkingIs("rec_tip")) { detail = "after past Land, Working must not be tip"; return false; }
+        if (!string.Equals(s.LandedRecordId, "rec_past", StringComparison.Ordinal))
+        { detail = "past Land must keep LandedRecordId"; return false; }
+        if (s.HistoryPreviewActive) { detail = "committed Land is not a preview"; return false; }
+
+        // Tip Seal clicked: the old code treated this as 'restore Working'. It must not.
+        if (s.WorkingIs("rec_tip")) { detail = "tip must need a rebuild"; return false; }
+
+        // Echo stage over the past Working, then Clear: truth must still say past.
+        s.SetCanvasEchoStage("rec_other");
+        if (!s.HistoryPreviewActive || !string.Equals(s.ViewingRecordId, "rec_other", StringComparison.Ordinal))
+        { detail = "stage must set viewing"; return false; }
+        s.ExitEchoStageFlags();
+        if (!string.Equals(s.LandedRecordId, "rec_past", StringComparison.Ordinal)
+            || !string.Equals(s.ViewingRecordId, "rec_past", StringComparison.Ordinal))
+        { detail = "Clear must not claim tip while Working is past"; return false; }
+
+        // Land back at tip clears past state.
+        s.SetCanvasWorking("rec_tip");
+        if (s.LandedRecordId is not null || !s.WorkingIsTip)
+        { detail = "Land at tip must clear LandedRecordId"; return false; }
+
+        // Recorded capture: new tip is Working.
+        s.TimelineHead = "rec_new";
+        s.SetCanvasWorking("rec_new");
+        if (!s.WorkingIsTip || s.LandedRecordId is not null)
+        { detail = "recorded capture must make new tip Working"; return false; }
+
+        // Journal remap keeps truth.
+        s.SetCanvasWorking("rec_local_1");
+        s.TimelineHead = "rec_local_1";
+        s.RemapCanvasRecord("rec_local_1", "rec_server_1");
+        s.TimelineHead = "rec_server_1";
+        if (!s.WorkingIsTip) { detail = "remap must follow server id"; return false; }
+
+        detail = CanvasTruthRule;
+        return true;
+    }
+
+    /// <summary>
     /// Sticky past-edit base: survives accidental LandedRecordId clears so StayOnMain /
     /// BranchMerge / BranchExplore keep working until the edit is recorded or the user
     /// returns to tip.

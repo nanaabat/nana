@@ -14,8 +14,12 @@ internal static class EchoHistory
 {
     internal enum ShowMode
     {
+        /// <summary>Hover, ↑↓, click = Here: Echo stage only (cache / genesis clone / warm). Never Lands.</summary>
         Preview,
+        /// <summary>Compare Looking and legacy callers: warm Activate if ready, else cold Land.</summary>
         Commit,
+        /// <summary>Land button / Return to latest: Working must become this record (skips the overlay).</summary>
+        Land,
     }
 
     internal enum ShowStatus
@@ -39,6 +43,8 @@ internal static class EchoHistory
         "EchoHistory: Show(Preview) never Lands and never mutates Working geometry. "
         + "Warm cache Activate is Echo-only. Land is the sole EchoΓåÆWorking write. "
         + "Seals and Moments share Show(record). "
+        + "Click = Here = Show(Preview) too; only the Land button, Return to latest, or the first "
+        + "geometry command from a Here overlay rewrites Working (Show(Land) / LazyLandOnEdit). "
         + "Clear exits Echo stage (restore Working, hide cache, rebind identity). "
         + "Seal must Clear before naming the tip — flags-only resume is not enough.";
 
@@ -63,7 +69,21 @@ internal static class EchoHistory
         var vaultId = session.ProjectId!;
         var resolved = SelfLearnService.ResolveRecordId(vaultId, recordId);
 
-        // A: warm Activate (~0s). Tip Activate restores Working (no tip-cache overlay).
+        // Explicit Land: Working must become this record. If Working already is it, just leave
+        // the stage (0 s); otherwise skip the overlay paths and rebuild.
+        if (mode == ShowMode.Land)
+        {
+            if (session.WorkingIs(resolved) || session.WorkingIs(recordId))
+            {
+                var sw0 = Stopwatch.StartNew();
+                Clear(doc, session);
+                sw0.Stop();
+                return new ShowResult { Status = ShowStatus.Ready, ElapsedMs = sw0.ElapsedMilliseconds, Path = "working" };
+            }
+            return ColdLand(doc, session, vaultId, resolved, recordId, landCommit, label);
+        }
+
+        // A: warm Activate (~0s). Showing the record Working already is restores Working (no overlay).
         if (SealGeometryCache.TryActivate(doc, session, resolved, out var swapMs)
             || (!string.Equals(resolved, recordId, StringComparison.Ordinal)
                 && SealGeometryCache.TryActivate(doc, session, recordId, out swapMs)))
@@ -102,7 +122,19 @@ internal static class EchoHistory
             };
         }
 
-        // Commit: cancel warm race, cold Land, promote viewport into cache.
+        return ColdLand(doc, session, vaultId, resolved, recordId, landCommit, label);
+    }
+
+    private static ShowResult ColdLand(
+        RhinoDoc doc,
+        DocumentSession session,
+        string vaultId,
+        string resolved,
+        string recordId,
+        Func<string, string, bool, bool, LandService.LandResult?>? landCommit,
+        string label)
+    {
+        // Cancel warm race, cold Land, promote viewport into cache.
         SealWarmQueue.CancelRecord(vaultId, resolved);
         SealWarmQueue.CancelRecord(vaultId, recordId);
         var sw = Stopwatch.StartNew();
@@ -172,12 +204,9 @@ internal static class EchoHistory
     {
         if (doc is null || session is null) return;
         SealGeometryCache.RestoreWorking(doc, session);
-        session.HistoryPreviewActive = false;
-        session.ViewingRecordId = session.TimelineHead;
-        session.LandedRecordId = null;
-        session.LandedRecordLabel = null;
-        session.PendingPastEditMode = null;
-        session.ClearPastEditBase();
+        // Flags follow what Working really is. After a committed past Land this keeps
+        // LandedRecordId so the tip Seal still rebuilds on click (DocumentSession.CanvasTruthRule).
+        session.ExitEchoStageFlags();
         CaptureService.CancelPendingPastEdit("echo clear");
     }
 
@@ -207,6 +236,7 @@ internal static class EchoHistory
         if (Rule.IndexOf("Clear exits Echo stage", StringComparison.OrdinalIgnoreCase) < 0)
             return false;
         if (Rule.IndexOf("Seal must Clear", StringComparison.OrdinalIgnoreCase) < 0) return false;
+        if (Rule.IndexOf("Click = Here", StringComparison.OrdinalIgnoreCase) < 0) return false;
         // Clone-on-write transform scrub is allowed for Preview (Moments); Working still immutable.
         if (!SealGeometryCache.PreviewMayTransformScrub) return false;
         if (SealGeometryCache.MayMutateGeometryForScrub(false)) return false;
