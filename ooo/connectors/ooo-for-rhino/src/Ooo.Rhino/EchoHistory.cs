@@ -76,16 +76,17 @@ internal static class EchoHistory
             };
         }
 
-        // B: hash-stable clone-on-write transform (Moments feel); never mutates source Seal set.
-        if (SealGeometryCache.TryTransformScrub(doc, session, resolved, out var xformMs)
+        // B: genesis(hash) * matrix from in-memory shapes (Moments feel). Same materializer as
+        // Land and the warm queue; never derives pose from another cache set, never touches Working.
+        if (SealGeometryCache.TryMaterializeScrub(doc, session, resolved, out var cloneMs)
             || (!string.Equals(resolved, recordId, StringComparison.Ordinal)
-                && SealGeometryCache.TryTransformScrub(doc, session, recordId, out xformMs)))
+                && SealGeometryCache.TryMaterializeScrub(doc, session, recordId, out cloneMs)))
         {
             return new ShowResult
             {
                 Status = ShowStatus.Ready,
-                ElapsedMs = xformMs,
-                Path = "transform_clone",
+                ElapsedMs = cloneMs,
+                Path = "genesis_clone",
             };
         }
 
