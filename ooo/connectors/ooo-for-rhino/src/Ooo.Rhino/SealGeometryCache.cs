@@ -22,8 +22,8 @@ internal static class SealGeometryCache
     internal const string MarkerKey = "ooo_seal_cache";
 
     /// <summary>
-    /// Preview may transform scrub when content hashes match, but only via clone-on-write
-    /// (never mutates/drops the source Seal/Moment cache set).
+    /// Preview may build a Moment synchronously from in-memory genesis shapes (clone-on-write into
+    /// a new hidden set). It never transforms another set and never mutates Working.
     /// </summary>
     internal const bool PreviewMayTransformScrub = true;
 
@@ -35,6 +35,11 @@ internal static class SealGeometryCache
     private static string? _activeKey;
     /// <summary>Guid → prior Visible before park (exact restore).</summary>
     private static Dictionary<Guid, bool>? _parkedWorkingVisibility;
+    /// <summary>
+    /// Working node → shape hash before Echo stage. Activate overwrites SetGeomShape with the past
+    /// record's hash; without restoring, the next reshape check false-fires geometry.modified.
+    /// </summary>
+    private static Dictionary<string, string>? _parkedGeomShapes;
 
     internal sealed class CacheSet
     {
@@ -265,10 +270,14 @@ internal static class SealGeometryCache
     internal static bool MayMutateGeometryForScrub(bool isCacheObject) => isCacheObject;
 
     /// <summary>
-    /// B path: when content hashes match any warm Echo set, clone-on-write into a new set.
-    /// Never mutates/drops the source Seal/Moment cache; never touches Working.
+    /// B path (~0s): every alive node's genesis shape is already in memory (deserialized by a prior
+    /// warm build, Land, or capture), so build this Moment's hidden set synchronously as
+    /// <c>genesis(content_hash) * matrix</c>, the exact same materializer Land and the warm queue
+    /// use. Never derives pose from another cache set (the old delta-clone path misread composed
+    /// matrices as bbox fingerprints and squashed Moments into unit cubes). Never touches Working.
+    /// Falls back (returns false → Warming) when any shape would need pool deserialization.
     /// </summary>
-    internal static bool TryTransformScrub(
+    internal static bool TryMaterializeScrub(
         RhinoDoc doc,
         DocumentSession session,
         string recordId,
@@ -283,18 +292,24 @@ internal static class SealGeometryCache
             || target.Alive.Count == 0)
             return false;
 
-        var sw = Stopwatch.StartNew();
         var vaultId = session.ProjectId!;
         var targetKey = Key(vaultId, recordId);
 
-        // Prefer active set, else any warm set whose hashes cover the target (tip has no active cache).
-        if (!TryFindTransformSource(vaultId, targetKey, target, out var sourceSet, out _))
-            return false;
+        // All shapes must be in the in-memory genesis cache; otherwise let the Idle warm queue
+        // deserialize them in slices (never stall the scrub thread on File3dm decode).
+        var genesisByNode = new Dictionary<string, GeometryBase>(StringComparer.Ordinal);
+        foreach (var kvp in target.Alive)
+        {
+            var want = kvp.Value;
+            if (string.IsNullOrEmpty(want.ContentHash)) return false;
+            if (string.Equals(want.Format, BlockDefinitionBlob.Format, StringComparison.Ordinal))
+                return false; // block instances: warm/Land path only
+            if (!session.TryGetGenesisByHash(want.ContentHash, out var genesis) || genesis is null)
+                return false;
+            genesisByNode[kvp.Key] = genesis;
+        }
 
-        var nodeToGuid = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        foreach (var kvp in sourceSet.GuidByNode)
-            nodeToGuid[kvp.Key] = kvp.Value;
-
+        var sw = Stopwatch.StartNew();
         var newSet = new CacheSet();
         var stagedIds = new List<Guid>();
         try
@@ -302,44 +317,17 @@ internal static class SealGeometryCache
             using (CaptureMute.Begin(session))
             using (DisableUndoRecording(doc))
             {
-                // Build clones hidden first so a mid-loop failure never blanks the viewport.
+                // Build hidden first so a mid-loop failure never blanks the viewport.
                 foreach (var kvp in target.Alive)
                 {
                     var nodeId = kvp.Key;
                     var want = kvp.Value;
-                    var srcId = nodeToGuid[nodeId];
-                    var srcObj = doc.Objects.FindId(srcId);
-                    if (srcObj is null || srcObj.IsDeleted)
-                    {
-                        DeleteSet(doc, newSet);
-                        return false;
-                    }
-                    if (!MayMutateGeometryForScrub(IsCacheObject(srcObj)))
-                    {
-                        OooLog.Debug(
-                            $"OOO transform scrub refused Working object {srcId} (geometry hard lock)");
-                        DeleteSet(doc, newSet);
-                        return false;
-                    }
-
-                    var geo = srcObj.Geometry?.Duplicate();
-                    if (geo is null)
-                    {
-                        DeleteSet(doc, newSet);
-                        return false;
-                    }
-                    var current = sourceSet.MatrixByNode.TryGetValue(nodeId, out var sm) && sm is { Length: 16 }
-                        ? sm
-                        : ObjectRegistry.ObservedLogicalMatrix(session, srcObj);
+                    var geo = genesisByNode[nodeId].Duplicate();
                     if (want.Matrix is { Length: 16 })
-                    {
-                        var delta = RhinoTransformUtil.LandDeltaFromSession(current, want.Matrix, srcObj);
-                        if (delta.IsValid && !delta.Equals(Transform.Identity))
-                            geo.Transform(delta);
-                    }
+                        geo.Transform(RhinoTransformUtil.FromMatrix(want.Matrix));
 
                     var id = AddHiddenCacheObject(
-                        doc, geo, AppearanceState.ForGeometryPool(srcObj.Attributes), recordId);
+                        doc, geo, AppearanceState.ForGeometryPool(null), recordId);
                     if (id == Guid.Empty)
                     {
                         DeleteSet(doc, newSet);
@@ -347,27 +335,21 @@ internal static class SealGeometryCache
                     }
 
                     stagedIds.Add(id);
-                    var matrix = want.Matrix is { Length: 16 } ? want.Matrix : current;
+                    var matrix = want.Matrix is { Length: 16 } ? want.Matrix : TransformMatrix.Identity();
                     newSet.Guids.Add(id);
                     newSet.NodeByGuid[id] = nodeId;
                     newSet.GuidByNode[nodeId] = id;
                     newSet.HashByNode[nodeId] = want.ContentHash;
                     newSet.MatrixByNode[nodeId] = matrix;
+
+                    // Ground-truth layer first (pull appearance is layered on by ScrubAppearance).
+                    if (!string.IsNullOrEmpty(want.LayerId)
+                        && doc.Objects.FindId(id) is { IsDeleted: false } added)
+                        ScrubAppearance.ApplyLayerOnly(doc, added, want.LayerId!);
                 }
 
                 ParkWorkingIfNeeded(doc, session);
-
-                // Hide prior Echo stage (source stays in ByKey for later Activate).
                 HideActiveCache(doc);
-                foreach (var kvp in sourceSet.GuidByNode)
-                {
-                    var hideObj = doc.Objects.FindId(kvp.Value);
-                    if (hideObj is null || hideObj.IsDeleted || !IsCacheObject(hideObj)) continue;
-                    var hideAttrs = hideObj.Attributes.Duplicate();
-                    if (!hideAttrs.Visible) continue;
-                    hideAttrs.Visible = false;
-                    doc.Objects.ModifyAttributes(hideObj, hideAttrs, quiet: true);
-                }
 
                 foreach (var id in stagedIds)
                 {
@@ -378,10 +360,7 @@ internal static class SealGeometryCache
                     doc.Objects.ModifyAttributes(added, show, quiet: true);
                     if (newSet.NodeByGuid.TryGetValue(id, out var nodeId))
                     {
-                        var matrix = newSet.MatrixByNode.TryGetValue(nodeId, out var m) && m is { Length: 16 }
-                            ? m
-                            : ObjectRegistry.ObservedLogicalMatrix(session, added);
-                        session.SetObject(id, nodeId, matrix);
+                        session.SetObject(id, nodeId, newSet.MatrixByNode[nodeId]);
                         if (newSet.HashByNode.TryGetValue(nodeId, out var hash))
                             session.SetGeomShape(nodeId, hash);
                     }
@@ -389,7 +368,8 @@ internal static class SealGeometryCache
 
                 lock (Gate)
                 {
-                    // Keep source set (immutable). Never drop sourceKey — that caused Seal pose drift.
+                    if (ByKey.TryGetValue(targetKey, out var prior) && !ReferenceEquals(prior, newSet))
+                        DeleteSet(doc, prior);
                     ByKey[targetKey] = newSet;
                     _activeKey = targetKey;
                     TouchLruUnlocked(targetKey);
@@ -409,70 +389,26 @@ internal static class SealGeometryCache
                 ["record_id"] = recordId,
                 ["ms"] = elapsedMs,
                 ["objects"] = newSet.Guids.Count,
-                ["path"] = "transform_clone",
+                ["path"] = "genesis_clone",
             });
             OooLog.Debug(
-                $"OOO Seal transform scrub (clone) @ {BranchService.ShortRecordId(recordId)} in {elapsedMs}ms");
+                $"OOO Seal scrub (genesis clone) @ {BranchService.ShortRecordId(recordId)} in {elapsedMs}ms");
             return true;
         }
         catch (Exception ex)
         {
             DeleteSet(doc, newSet);
-            OooLog.Debug($"OOO Seal transform scrub failed: {ex.Message}");
+            OooLog.Debug($"OOO Seal scrub (genesis clone) failed: {ex.Message}");
             return false;
         }
     }
 
-    /// <summary>Find a warm set that covers every target alive node with matching content hashes.</summary>
-    private static bool TryFindTransformSource(
-        string vaultId,
-        string targetKey,
-        SelfLearnService.RecordSnapshot target,
-        out CacheSet sourceSet,
-        out string sourceKey)
+    /// <summary>True when this record's Echo set is the one currently shown.</summary>
+    internal static bool IsActiveRecord(string? vaultId, string? recordId)
     {
-        sourceSet = null!;
-        sourceKey = "";
+        if (string.IsNullOrEmpty(vaultId) || string.IsNullOrEmpty(recordId)) return false;
         lock (Gate)
-        {
-            if (_activeKey is not null
-                && !string.Equals(_activeKey, targetKey, StringComparison.Ordinal)
-                && ByKey.TryGetValue(_activeKey, out var active)
-                && HashesCover(active, target))
-            {
-                sourceSet = active;
-                sourceKey = _activeKey;
-                return true;
-            }
-
-            var prefix = vaultId + "|";
-            foreach (var kvp in ByKey)
-            {
-                if (!kvp.Key.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                if (string.Equals(kvp.Key, targetKey, StringComparison.Ordinal)) continue;
-                if (!HashesCover(kvp.Value, target)) continue;
-                sourceSet = kvp.Value;
-                sourceKey = kvp.Key;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static bool HashesCover(CacheSet source, SelfLearnService.RecordSnapshot target)
-    {
-        if (source.Guids.Count == 0) return false;
-        foreach (var kvp in target.Alive)
-        {
-            var nodeId = kvp.Key;
-            var want = kvp.Value;
-            if (string.IsNullOrEmpty(want.ContentHash)) return false;
-            if (!source.GuidByNode.ContainsKey(nodeId)) return false;
-            if (!source.HashByNode.TryGetValue(nodeId, out var have)
-                || !string.Equals(have, want.ContentHash, StringComparison.Ordinal))
-                return false;
-        }
-        return true;
+            return string.Equals(_activeKey, Key(vaultId!, recordId!), StringComparison.Ordinal);
     }
 
     /// <summary>Pure policy checks for OooSelfTest (no RhinoDoc required).</summary>
@@ -583,10 +519,13 @@ internal static class SealGeometryCache
         {
             HideActiveCache(doc);
             Dictionary<Guid, bool>? parked;
+            Dictionary<string, string>? parkedShapes;
             lock (Gate)
             {
                 parked = _parkedWorkingVisibility;
                 _parkedWorkingVisibility = null;
+                parkedShapes = _parkedGeomShapes;
+                _parkedGeomShapes = null;
                 _activeKey = null;
             }
 
@@ -606,6 +545,56 @@ internal static class SealGeometryCache
             }
 
             RemapSessionIdentityToWorking(doc, session);
+
+            // Working shape memory back to what it was before the Echo stage borrowed it.
+            if (parkedShapes is not null)
+                session.RestoreGeomShapes(parkedShapes);
+        }
+    }
+
+    /// <summary>
+    /// After Rhino's Show / ShowSelected (which un-hide every hidden object, warm sets included):
+    /// re-hide every non-active Echo cache object and, while an Echo stage is up, re-park Working.
+    /// Otherwise one keystroke layers up to <see cref="MaxCachedRecords"/> Moments over the canvas.
+    /// </summary>
+    internal static void ReassertEchoStage(RhinoDoc doc)
+    {
+        if (doc is null) return;
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+
+        HashSet<Guid>? activeGuids = null;
+        Dictionary<Guid, bool>? parked;
+        lock (Gate)
+        {
+            if (_activeKey is not null && ByKey.TryGetValue(_activeKey, out var active))
+                activeGuids = new HashSet<Guid>(active.Guids);
+            parked = _parkedWorkingVisibility is null
+                ? null
+                : new Dictionary<Guid, bool>(_parkedWorkingVisibility);
+        }
+
+        var hidden = 0;
+        using (CaptureMute.Begin(session))
+        {
+            foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject).ToList())
+            {
+                if (obj.IsDeleted || !obj.Attributes.Visible) continue;
+                var isCache = IsCacheObject(obj);
+                var shouldHide = isCache
+                    ? activeGuids is null || !activeGuids.Contains(obj.Id)
+                    : parked is not null && parked.ContainsKey(obj.Id);
+                if (!shouldHide) continue;
+                var attrs = obj.Attributes.Duplicate();
+                attrs.Visible = false;
+                doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+                hidden++;
+            }
+        }
+
+        if (hidden > 0)
+        {
+            doc.Views.Redraw();
+            OooLog.Debug($"OOO Echo stage reasserted after Show ({hidden} re-hidden)");
         }
     }
 
@@ -728,12 +717,16 @@ internal static class SealGeometryCache
         if (target is null) return;
         foreach (var set in doomed)
             DeleteSet(target, set);
+        var orphans = new List<Guid>();
         foreach (var obj in target.Objects.GetObjectList(ObjectType.AnyObject).ToList())
         {
             if (obj.IsDeleted) continue;
-            if (IsCacheObject(obj))
-                target.Objects.Delete(obj, quiet: true);
+            if (!IsCacheObject(obj)) continue;
+            orphans.Add(obj.Id);
+            target.Objects.Delete(obj, quiet: true);
         }
+        if (orphans.Count > 0)
+            DocumentSession.ForDocument(target.RuntimeSerialNumber).DropEchoCacheIdentity(orphans);
     }
 
     internal static void InvalidateAll()
@@ -796,6 +789,7 @@ internal static class SealGeometryCache
         {
             if (_parkedWorkingVisibility is not null) return;
             _parkedWorkingVisibility = new Dictionary<Guid, bool>();
+            _parkedGeomShapes = session.SnapshotGeomShapes();
         }
 
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
@@ -836,15 +830,23 @@ internal static class SealGeometryCache
 
     private static void DeleteSet(RhinoDoc doc, CacheSet set)
     {
+        var guids = set.Guids.ToList();
         using (DisableUndoRecording(doc))
         {
-            foreach (var id in set.Guids.ToList())
+            foreach (var id in guids)
             {
                 var obj = doc.Objects.FindId(id);
                 if (obj is null || obj.IsDeleted) continue;
                 doc.Objects.Delete(obj, quiet: true);
             }
         }
+
+        // Activate had bound these Guids into the session as tracked objects. Deleting the doc
+        // objects without dropping identity left "tracked but missing" Guids that the next
+        // EndCommand recorded as removed nodes (live Working object vanished from later Lands).
+        if (guids.Count > 0)
+            DocumentSession.ForDocument(doc.RuntimeSerialNumber).DropEchoCacheIdentity(guids);
+
         set.Guids.Clear();
         set.NodeByGuid.Clear();
         set.GuidByNode.Clear();

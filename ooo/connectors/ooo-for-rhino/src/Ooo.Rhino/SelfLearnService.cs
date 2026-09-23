@@ -483,10 +483,23 @@ internal static class SelfLearnService
         }
     }
 
-    /// <summary>Session or disk ground-truth snapshot for Seal warm / transform scrub.</summary>
+    /// <summary>
+    /// Session or disk ground-truth snapshot for Seal warm / scrub materialize / scrub appearance.
+    /// Applies the same tip-lock trust rule as Land (<see cref="MergeGroundTruthIntoDesired"/>), so
+    /// hover and click can never show two different geometries for one Moment.
+    /// </summary>
     internal static bool TryGetRecordSnapshot(
-        DocumentSession session, string projectId, string recordId, out RecordSnapshot snap) =>
-        TryGetSnapshot(session, projectId, recordId, out snap);
+        DocumentSession session, string projectId, string recordId, out RecordSnapshot snap)
+    {
+        if (!TryGetSnapshot(session, projectId, recordId, out snap)) return false;
+        if (IsTrustedGroundTruth(projectId, recordId, snap)) return true;
+
+        OooLog.Debug(
+            $"OOO scrub: ignore suspect ground truth for {BranchService.ShortRecordId(recordId)} "
+            + $"(captured_at_head={BranchService.ShortRecordId(snap.CapturedAtHead ?? "")}); click travels via Core.");
+        snap = new RecordSnapshot();
+        return false;
+    }
 
     private static bool TryGetSnapshot(
         DocumentSession session, string projectId, string recordId, out RecordSnapshot snap)

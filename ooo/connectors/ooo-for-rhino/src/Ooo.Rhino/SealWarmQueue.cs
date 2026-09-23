@@ -75,10 +75,13 @@ internal static class SealWarmQueue
             return;
         if (recordId.StartsWith("(", StringComparison.Ordinal)) return;
         if (SealGeometryCache.Has(session.ProjectId!, recordId)) return;
-        if (!SelfLearnService.HasRecoverableGeometry(session.ProjectId!, recordId)
-            && !SelfLearnService.HasLocalGeometry(session.ProjectId!, recordId))
+        if ((!SelfLearnService.HasRecoverableGeometry(session.ProjectId!, recordId)
+             && !SelfLearnService.HasLocalGeometry(session.ProjectId!, recordId))
+            // Same trust rule as Land: a snapshot stamped under the wrong tip must not warm either.
+            || !SelfLearnService.TryGetRecordSnapshot(session, session.ProjectId!, recordId, out var trusted)
+            || trusted.Alive.Count == 0)
         {
-            // Still prefetch pull/pool via existing warm path; cannot build A without GT/pool.
+            // Still prefetch pull/pool via existing warm path; cannot build A without trusted GT/pool.
             var client = OooRhinoPlugin.Instance?.Client;
             if (client is not null)
                 LandWarmService.ScheduleSealTips(doc, session, client, new[] { recordId });
@@ -388,10 +391,25 @@ internal static class SealWarmQueue
     {
         if (job.Buffer is null) return false;
         if (string.IsNullOrWhiteSpace(node.ContentHash)) return false;
-        if (!LocalGeometryPool.TryGet(job.VaultId, node.ContentHash, out var bytes) || bytes.Length == 0)
-            return false;
-        if (!RhinoGeometryBlob.TryDeserialize(bytes, out var geo, out var attrs) || geo is null)
-            return false;
+
+        // One materializer for every reader: genesis(content_hash) * matrix. Reuse the in-memory
+        // genesis when Land / capture / a prior warm already decoded it; otherwise decode once and
+        // cache so the synchronous scrub path (TryMaterializeScrub) can serve neighbours at ~0s.
+        GeometryBase geo;
+        ObjectAttributes? attrs = null;
+        if (session.TryGetGenesisByHash(node.ContentHash, out var cached) && cached is not null)
+        {
+            geo = cached;
+        }
+        else
+        {
+            if (!LocalGeometryPool.TryGet(job.VaultId, node.ContentHash, out var bytes) || bytes.Length == 0)
+                return false;
+            if (!RhinoGeometryBlob.TryDeserialize(bytes, out var decoded, out attrs) || decoded is null)
+                return false;
+            geo = decoded;
+            session.CacheGenesisByHash(node.ContentHash, decoded);
+        }
 
         var placed = geo.Duplicate();
         if (node.Matrix is { Length: 16 })
