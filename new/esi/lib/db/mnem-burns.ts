@@ -86,7 +86,12 @@ export async function recordMnemBurn(input: MnemBurnInput): Promise<void> {
     ({ error } = await db.from("esi_mnem_burns").insert({ ...row, project_id: null }));
   }
   if (!error || /duplicate|unique/i.test(error.message)) return;
-  if (/esi_mnem_burns|relation|does not exist/i.test(error.message)) return;
+  if (/schema cache|PGRST205|relation|does not exist/i.test(error.message)) {
+    // Table exists in Postgres but PostgREST has not reloaded its schema cache
+    // (self-hosted stack, DDL via psql). Ops: run scripts/apply-aws-pgrst-reload-schema.mjs.
+    console.error("[mnem-burns] esi_mnem_burns not visible to PostgREST; reload schema cache", error.message);
+    return;
+  }
   console.error("[mnem-burns] insert failed", error.message);
 }
 
