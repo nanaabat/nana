@@ -12,11 +12,19 @@ describe("chronicle instant dock guardrails", () => {
   it("TimeMachineCockpit never blanks when paintFrames exist", () => {
     const src = readFileSync(join(root, "components/studio/TimeMachineCockpit.tsx"), "utf8");
     expect(src).toContain("prefetchProjectChronicle");
-    expect(src).toContain("onMouseEnter");
     expect(src).toContain("paintFrames");
     expect(src).toContain("machineLoading");
     expect(src).toMatch(/paintFrames\.length === 0/);
     expect(src).toContain("stickyFramesRef");
+  });
+
+  it("Chronicle sidebar warms a vault before selection", () => {
+    const rail = readFileSync(join(root, "components/layout/FolderRail.tsx"), "utf8");
+    const productRail = readFileSync(join(root, "components/layout/ProductFolderRail.tsx"), "utf8");
+    expect(rail).toContain("onMouseEnter");
+    expect(rail).toContain("onPointerDown");
+    expect(productRail).toContain("prefetchProjectChronicle");
+    expect(productRail).toContain("onIntent");
   });
 
   it("VaultChroniclePanel keeps mode panels mounted", () => {
