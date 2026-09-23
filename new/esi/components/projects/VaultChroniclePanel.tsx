@@ -514,6 +514,15 @@ export function VaultChroniclePanel({
     iconActions: true,
     stageMode: true,
     hideFocusToggle: true,
+    historyMode: (viewMode === "seals" ? "seals" : "moments") as "moments" | "seals",
+    onHistoryModeChange: (mode: "moments" | "seals") => {
+      setVisitedModes((prev) => ({ ...prev, [mode]: true }));
+      writeUrl({
+        view: mode,
+        sheet: sheetParam || undefined,
+        seal: mode === "moments" && sealParam ? sealParam : undefined,
+      });
+    },
   };
 
   return (

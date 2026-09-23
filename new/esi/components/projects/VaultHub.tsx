@@ -623,6 +623,46 @@ export function VaultHub({
               className="esi-vault-details__panel esi-vault-desk__keepalive-panel is-active"
               data-vault-tab="chronicle"
             >
+              <div className="esi-vault-editor__chrome" aria-label="Moments and Seals">
+                <div className="esi-vault-editor__flip" role="group" aria-label="Flip Moments or Seals">
+                  <button
+                    type="button"
+                    className={`esi-vault-editor__flip-btn${chronicleView === "moments" ? " is-active" : ""}`}
+                    aria-pressed={chronicleView === "moments"}
+                    onClick={() => goChronicleView("moments")}
+                  >
+                    Moments
+                  </button>
+                  <button
+                    type="button"
+                    className={`esi-vault-editor__flip-btn${chronicleView === "seals" ? " is-active" : ""}`}
+                    aria-pressed={chronicleView === "seals"}
+                    onClick={() => goChronicleView("seals")}
+                  >
+                    Seals
+                  </button>
+                </div>
+                {isOwner ? (
+                  <VaultVisibilityControl
+                    projectId={project.id}
+                    visibility={vis}
+                    onUpdated={onVisibilityUpdated}
+                  />
+                ) : (
+                  <span className={`esi-vault-details__badge esi-vault-details__badge--${vis}`}>
+                    {vis.charAt(0).toUpperCase() + vis.slice(1)}
+                  </span>
+                )}
+                <div className="esi-vault-editor__chrome-actions">
+                  <button
+                    type="button"
+                    className="esi-vault-editor__chrome-btn"
+                    onClick={() => void copyPublicLink()}
+                  >
+                    {linkCopied ? "Copied" : "Share"}
+                  </button>
+                </div>
+              </div>
               {childrenChronicle}
             </section>
           </div>
