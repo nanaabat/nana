@@ -5,12 +5,18 @@
  * Usage:
  *   node scripts/aws-storage-api-ops.mjs --inspect
  *   node scripts/aws-storage-api-ops.mjs --set-image v1.70.7
+ *   node scripts/aws-storage-api-ops.mjs --clear-legacy-pointers
+ *   node scripts/aws-storage-api-ops.mjs --retire
  *
  * --inspect   read-only: compose file image lines, container status, last log lines,
  *             storage.migrations head on both DBs.
  * --set-image rewrite the storage-api image tag in the compose file, recreate only the
  *             storage services, then print status + logs. The DB decides the tag:
  *             storage.migrations max id must match the image's tenant migrations.
+ * --clear-legacy-pointers  after a successful II.I copy, null esi_object_index.legacy_version
+ *             on esi-test and esi-main so reads use the II.I key.
+ * --retire    stop esi-supabase-storage-1 / -main-1, disable restart, pin those compose
+ *             services to profile "retired". Never compose up. Auth / Kong / PostgREST stay.
  *
  * Needs AWS CLI + SSM. Never prints DB passwords.
  */
@@ -84,6 +90,83 @@ const common = [
 ];
 
 const S3_LAYOUT = process.argv.includes("--s3-layout");
+const RETIRE = process.argv.includes("--retire");
+const CLEAR_LEGACY = process.argv.includes("--clear-legacy-pointers");
+
+const INDEX_COUNTS =
+  "select count(*) as indexed, count(*) filter (where legacy_version is not null) as legacy_pointers from public.esi_object_index;";
+const CLEAR_POINTERS =
+  "update public.esi_object_index set legacy_version = null, updated_at = now() where legacy_version is not null;";
+
+const clearLegacy = [
+  "set -euo pipefail",
+  "echo '== esi_object_index before =='",
+  `run_psql esi-test-index-before "$URL" ${JSON.stringify(INDEX_COUNTS)}`,
+  `run_psql esi-main-index-before "$URL_MAIN" ${JSON.stringify(INDEX_COUNTS)}`,
+  "if [ -z \"$URL\" ] || [ -z \"$URL_MAIN\" ]; then echo 'missing GOTRUE_DATABASE_URL(_MAIN)' >&2; exit 1; fi",
+  "echo '== clearing legacy_version on both tiers =='",
+  "sudo docker run --rm postgres:15-alpine psql \"$URL\" -v ON_ERROR_STOP=1 -c " + JSON.stringify(CLEAR_POINTERS),
+  "sudo docker run --rm postgres:15-alpine psql \"$URL_MAIN\" -v ON_ERROR_STOP=1 -c " + JSON.stringify(CLEAR_POINTERS),
+  "echo '== esi_object_index after =='",
+  `run_psql esi-test-index-after "$URL" ${JSON.stringify(INDEX_COUNTS)}`,
+  `run_psql esi-main-index-after "$URL_MAIN" ${JSON.stringify(INDEX_COUNTS)}`,
+];
+
+const retire = [
+  "set -euo pipefail",
+  "if [ -z \"$CF\" ]; then echo 'compose file not found' >&2; exit 1; fi",
+  "echo '== stopping storage containers only =='",
+  "for c in esi-supabase-storage-1 esi-supabase-storage-main-1; do",
+  "  echo \"stop $c\"",
+  "  sudo docker stop \"$c\" || true",
+  "  sudo docker update --restart=no \"$c\" || true",
+  "done",
+  "sudo cp \"$CF\" \"$CF.bak-retire-$(date +%s)\"",
+  "sudo python3 - \"$CF\" <<'PY'",
+  "import pathlib, sys",
+  "path = pathlib.Path(sys.argv[1])",
+  "lines = path.read_text().splitlines(True)",
+  "targets = {'storage', 'storage-main'}",
+  "out = []",
+  "i = 0",
+  "while i < len(lines):",
+  "    line = lines[i]",
+  "    out.append(line)",
+  "    stripped = line.rstrip('\\n')",
+  "    name = None",
+  "    if stripped.startswith('  ') and not stripped.startswith('   ') and stripped.endswith(':') and ' ' not in stripped.strip():",
+  "        name = stripped.strip()[:-1]",
+  "    if name in targets:",
+  "        j = i + 1",
+  "        while j < len(lines) and lines[j].strip() == '':",
+  "            out.append(lines[j])",
+  "            j += 1",
+  "        nxt = lines[j] if j < len(lines) else ''",
+  "        if 'profiles:' not in nxt:",
+  "            out.append('    profiles: [\"retired\"]\\n')",
+  "        i = j - 1",
+  "    i += 1",
+  "path.write_text(''.join(out))",
+  "print('wrote retired profile on storage / storage-main')",
+  "PY",
+  "echo '== compose storage services after (secrets masked) =='",
+  "sudo awk '/^  [a-zA-Z][a-zA-Z0-9_-]*:$/{svc=$0} /storage-api/{print \"service:\" svc; p=1} p&&/^  [a-zA-Z][a-zA-Z0-9_-]*:$/&&$0!=svc{p=0} p{print}' \"$CF\" | sed -E 's/((KEY|SECRET|PASSWORD|JWT|TOKEN|DATABASE_URL)[A-Z0-9_]*[:=][[:space:]]*).*/\\1***/I' | head -50",
+  "echo '== esi-supabase containers =='",
+  "sudo docker ps -a --format '{{.Names}} {{.Status}}' | grep -E 'esi-supabase' | head -40",
+  "echo '== keep-alive (auth / kong / rest) =='",
+  "missing=0",
+  "for c in esi-supabase-auth-1 esi-supabase-kong-1 esi-supabase-rest-1 esi-supabase-auth-main-1 esi-supabase-kong-main-1 esi-supabase-rest-main-1; do",
+  "  st=$(sudo docker inspect -f '{{.State.Status}}' \"$c\" 2>/dev/null || echo missing)",
+  "  echo \"$c $st\"",
+  "  if [ \"$st\" != running ]; then missing=1; fi",
+  "done",
+  "if [ \"$missing\" -ne 0 ]; then echo 'a keep-alive service is not running' >&2; exit 1; fi",
+  "for c in esi-supabase-storage-1 esi-supabase-storage-main-1; do",
+  "  st=$(sudo docker inspect -f '{{.State.Status}}' \"$c\" 2>/dev/null || echo missing)",
+  "  echo \"$c $st\"",
+  "  if [ \"$st\" = running ]; then echo 'storage still running' >&2; exit 1; fi",
+  "done",
+];
 
 // Read-only: list the S3 bucket the storage containers write to, using the
 // credentials the storage-main container already holds (never printed). Tells us the
@@ -244,7 +327,13 @@ const setImage = SET_IMAGE
     ]
   : ["logs_tail"];
 
-const remoteCommands = S3_LAYOUT ? [...common.slice(0, 9), ...s3Layout, "echo DONE"] : [...common, ...setImage, "echo DONE"];
+const remoteCommands = S3_LAYOUT
+  ? [...common.slice(0, 9), ...s3Layout, "echo DONE"]
+  : RETIRE
+    ? [...common, ...retire, "echo DONE"]
+    : CLEAR_LEGACY
+      ? [...common, ...clearLegacy, "echo DONE"]
+      : [...common, ...setImage, "echo DONE"];
 
 function main() {
   const paramsPath = path.join(os.tmpdir(), "esi-ssm-storage-ops.json");
@@ -257,7 +346,17 @@ function main() {
     }),
   );
 
-  console.log(SET_IMAGE ? `Setting storage-api image to ${SET_IMAGE} via SSM` : S3_LAYOUT ? "Listing S3 layout via SSM (read-only)" : "Inspecting storage-api via SSM (read-only)");
+  console.log(
+    RETIRE
+      ? "Retiring storage-api containers via SSM (stop + compose profile)"
+      : CLEAR_LEGACY
+        ? "Clearing esi_object_index.legacy_version via SSM"
+        : SET_IMAGE
+          ? `Setting storage-api image to ${SET_IMAGE} via SSM`
+          : S3_LAYOUT
+            ? "Listing S3 layout via SSM (read-only)"
+            : "Inspecting storage-api via SSM (read-only)",
+  );
 
   const send = spawnSync(
     "aws",
