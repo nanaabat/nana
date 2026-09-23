@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachineDisplay";
 import { VaultSheetChronicleGrid } from "@/components/chronicle/VaultSheetChronicleGrid";
 import { VaultChronicleStillsGrid } from "@/components/chronicle/VaultChronicleStillsGrid";
 import { ProjectMemoryPanel } from "@/components/projects/ProjectMemoryPanel";
+import { VaultExperiencePortal } from "@/components/projects/VaultDeskContext";
 import {
   CHRONICLE_PRIMARY_MODES,
   CHRONICLE_VIEW_MODES,
@@ -48,57 +49,6 @@ type CachedChronicle = {
 };
 
 type DepthCache = Partial<Record<ChronicleViewMode, PublicChronicleFrame[]>>;
-
-function ChronicleEditorSplit({
-  previewOpen,
-  previewTitle,
-  onOpenPreview,
-  onClosePreview,
-  stills,
-  machine,
-}: {
-  previewOpen: boolean;
-  previewTitle: string;
-  onOpenPreview: () => void;
-  onClosePreview: () => void;
-  stills: ReactNode;
-  machine: ReactNode;
-}) {
-  return (
-    <div className={`esi-vault-editor-split${previewOpen ? " is-preview-open" : ""}`}>
-      <div className="esi-vault-editor__file">
-        {previewOpen ? null : (
-          <div className="esi-vault-editor__file-bar">
-            <button
-              type="button"
-              className="esi-vault-editor__open-preview"
-              onClick={onOpenPreview}
-            >
-              Open experience
-            </button>
-          </div>
-        )}
-        <div className="esi-vault-editor__stills">{stills}</div>
-      </div>
-      {previewOpen ? (
-        <aside className="esi-vault-editor__preview" aria-label="Experience">
-          <div className="esi-vault-editor__preview-bar">
-            <span className="esi-vault-editor__preview-title">{previewTitle}</span>
-            <button
-              type="button"
-              className="esi-vault-editor__preview-close"
-              onClick={onClosePreview}
-              aria-label="Close experience"
-            >
-              ×
-            </button>
-          </div>
-          <div className="esi-vault-editor__preview-body">{machine}</div>
-        </aside>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * Vault Chronicle desk:
@@ -663,44 +613,23 @@ export function VaultChroniclePanel({
             inert={viewMode !== "seals" || undefined}
             data-view="seals"
           >
-            <ChronicleEditorSplit
-              previewOpen={previewOpen}
-              previewTitle={projectTitle}
-              onOpenPreview={() => setPreview(true)}
-              onClosePreview={() => setPreview(false)}
-              stills={
-                <VaultChronicleStillsGrid
-                  frames={depthByMode.seals ?? []}
-                  loading={
-                    (loading || (viewMode === "seals" && depthLoading)) &&
-                    !(depthByMode.seals?.length)
-                  }
-                  activeStateId={(depthByMode.seals ?? [])[index]?.stateId}
-                  onSelect={onIndexChange}
-                  onOpen={(i) => {
-                    onIndexChange(i);
-                    setPreview(true);
-                  }}
-                  emptyTitle="No Seals"
-                  emptyCopy="Seal in Dood, then Refresh. Click a Seal to select it. Open experience (or double-click) for the CAD screen beside this file."
-                />
-              }
-              machine={
-                <ChronicleMachineDisplay
-                  {...machineProps}
-                  frames={depthByMode.seals ?? []}
-                  emptyTitle={sheetParam || "Seals"}
-                  emptyCopy="No Seals"
-                  loading={
-                    (loading || (viewMode === "seals" && depthLoading)) &&
-                    !(depthByMode.seals?.length) &&
-                    allFrames.length === 0
-                  }
-                  onOpenSealMoments={openSealFromFrame}
-                  openSealMomentsLabel="Moments"
-                />
-              }
-            />
+            <div className="esi-vault-editor__stills">
+              <VaultChronicleStillsGrid
+                frames={depthByMode.seals ?? []}
+                loading={
+                  (loading || (viewMode === "seals" && depthLoading)) &&
+                  !(depthByMode.seals?.length)
+                }
+                activeStateId={(depthByMode.seals ?? [])[index]?.stateId}
+                onSelect={onIndexChange}
+                onOpen={(i) => {
+                  onIndexChange(i);
+                  setPreview(true);
+                }}
+                emptyTitle="No Seals"
+                emptyCopy="Seal in Dood, then Refresh. Click a Seal to select it. Open experience for the CAD screen on the right."
+              />
+            </div>
           </div>
         ) : null}
 
@@ -711,44 +640,23 @@ export function VaultChroniclePanel({
             inert={viewMode !== "moments" || undefined}
             data-view="moments"
           >
-            <ChronicleEditorSplit
-              previewOpen={previewOpen}
-              previewTitle={projectTitle}
-              onOpenPreview={() => setPreview(true)}
-              onClosePreview={() => setPreview(false)}
-              stills={
-                <VaultChronicleStillsGrid
-                  frames={depthByMode.moments ?? []}
-                  loading={
-                    (loading || (viewMode === "moments" && depthLoading)) &&
-                    !(depthByMode.moments?.length)
-                  }
-                  activeStateId={(depthByMode.moments ?? [])[index]?.stateId}
-                  onSelect={onIndexChange}
-                  onOpen={(i) => {
-                    onIndexChange(i);
-                    setPreview(true);
-                  }}
-                  emptyTitle="No moments"
-                  emptyCopy="Model in Dood, pause, then Refresh. Click a moment still to select it. Open experience (or double-click) for the CAD screen beside this file."
-                />
-              }
-              machine={
-                <ChronicleMachineDisplay
-                  {...machineProps}
-                  frames={depthByMode.moments ?? []}
-                  emptyTitle={
-                    sealDrill ? sealLabel || "Seal" : "Moments"
-                  }
-                  emptyCopy="No moments"
-                  loading={
-                    (loading || (viewMode === "moments" && depthLoading)) &&
-                    !(depthByMode.moments?.length) &&
-                    allFrames.length === 0
-                  }
-                />
-              }
-            />
+            <div className="esi-vault-editor__stills">
+              <VaultChronicleStillsGrid
+                frames={depthByMode.moments ?? []}
+                loading={
+                  (loading || (viewMode === "moments" && depthLoading)) &&
+                  !(depthByMode.moments?.length)
+                }
+                activeStateId={(depthByMode.moments ?? [])[index]?.stateId}
+                onSelect={onIndexChange}
+                onOpen={(i) => {
+                  onIndexChange(i);
+                  setPreview(true);
+                }}
+                emptyTitle="No moments"
+                emptyCopy="Model in Dood, pause, then Refresh. Click a moment still to select it. Open experience for the CAD screen on the right."
+              />
+            </div>
           </div>
         ) : null}
 
@@ -775,6 +683,21 @@ export function VaultChroniclePanel({
           </div>
         ) : null}
       </div>
+
+      <VaultExperiencePortal>
+        <ChronicleMachineDisplay
+          {...machineProps}
+          frames={
+            viewMode === "seals"
+              ? (depthByMode.seals ?? [])
+              : (depthByMode.moments ?? [])
+          }
+          emptyTitle={emptyTitle}
+          emptyCopy={emptyCopy}
+          onOpenSealMoments={viewMode === "seals" ? openSealFromFrame : undefined}
+          openSealMomentsLabel="Moments"
+        />
+      </VaultExperiencePortal>
 
       {(viewMode === "seals" || viewMode === "seal3d") &&
       depthFrames[index]?.isSealTip ? (

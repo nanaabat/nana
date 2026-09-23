@@ -1,19 +1,15 @@
 import { headers } from "next/headers";
 import { getCurrentUser, resolvePresentedUsers } from "@/lib/auth/session";
 import { lookupDeviceLease, readDeviceLeaseHeader } from "@/lib/echo/device-lease";
-import {
-  chooseStudioAccount,
-  countOwnedProjects,
-} from "@/lib/db/link-account";
+import { studioUserFromPermit } from "@/lib/db/link-account";
 import { getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 import type { OooVaultLink } from "@/types/ooo-moment";
 import type { User } from "@supabase/supabase-js";
 
 /**
  * CAD Connect / Seal identity for Esi cloud.
- * Only choose between the presented GoTrue ticket and this device lease.
- * Never morph onto a third co-tenant (that created "Vault not found" for
- * tryesi browser sessions while Rhino printed a project URL).
+ * A valid device permit is the account. Do not pick a second GoTrue user
+ * by who owns more vaults. That split stopped new vaults showing in Time Machine.
  */
 export async function resolveCadStudioUser(): Promise<{
   user: User | null;
@@ -31,15 +27,10 @@ export async function resolveCadStudioUser(): Promise<{
   if (!ticket && !lease) {
     return { user: await getCurrentUser(), adoptFromUserId: null, deviceId };
   }
-  const [ticketProjectCount, leaseProjectCount] = await Promise.all([
-    ticket ? countOwnedProjects(ticket.id) : Promise.resolve(0),
-    lease ? countOwnedProjects(lease.id) : Promise.resolve(0),
-  ]);
-  const choice = chooseStudioAccount({
+
+  const choice = studioUserFromPermit({
     ticketUserId: ticket?.id ?? null,
     leaseUserId: lease?.id ?? null,
-    ticketProjectCount,
-    leaseProjectCount,
   });
   if (!choice) return { user: ticket ?? lease, adoptFromUserId: null, deviceId };
   const picked = choice.accountUserId === lease?.id && lease ? lease : (ticket ?? lease);
