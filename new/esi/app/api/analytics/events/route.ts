@@ -40,27 +40,31 @@ export async function POST(request: Request) {
     connector,
   };
 
-  await insertAnalyticsEvent({
-    ...common,
-    event,
-  });
+  try {
+    await insertAnalyticsEvent({
+      ...common,
+      event,
+    });
 
-  if (event !== "command.used") {
-    const cmd = normalizeCommandName(props.command);
-    if (cmd) {
-      await insertAnalyticsEvent({
-        ...common,
-        event: "command.used",
-        props: {
-          command: cmd,
-          source: event,
-          host_model_id: props.host_model_id,
-        },
-      });
+    if (event !== "command.used") {
+      const cmd = normalizeCommandName(props.command);
+      if (cmd) {
+        await insertAnalyticsEvent({
+          ...common,
+          event: "command.used",
+          props: {
+            command: cmd,
+            source: event,
+            host_model_id: props.host_model_id,
+          },
+        });
+      }
     }
+  } catch (err) {
+    console.error("[analytics/events] insert", err);
   }
 
-  void recordMnemBurnFromAnalyticsEvent({
+  await recordMnemBurnFromAnalyticsEvent({
     userId: user.id,
     event,
     props,
