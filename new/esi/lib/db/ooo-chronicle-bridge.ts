@@ -166,6 +166,67 @@ export async function enrichFramesWithViewportPreviews(
   );
 }
 
+/** Recover ooo_moments rows from chronicle events when journal-first never POSTed moments. */
+export async function listMomentsFromChronicleEvents(
+  vaultId: string,
+  timelineId?: string,
+): Promise<OooMoment[]> {
+  const link = await getVaultLinkByVaultId(vaultId);
+  if (!link) return [];
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("ooo_events")
+    .select("client_event_id, event_kind, event_name, change_unit_label, happened_at, payload, branch_name")
+    .eq("project_id", link.esi_project_id)
+    .order("happened_at", { ascending: true })
+    .limit(500);
+
+  if (error || !data?.length) return [];
+
+  const wantTimeline = timelineId?.trim() || "";
+  const out: OooMoment[] = [];
+  for (const row of data) {
+    const payload =
+      row.payload && typeof row.payload === "object"
+        ? (row.payload as Record<string, unknown>)
+        : {};
+    const recordId = String(payload.record_id || row.client_event_id || "").trim();
+    if (!recordId) continue;
+    const kind = String(row.event_kind || "action");
+    if (kind === "genesis" || kind === "decision") continue;
+    const eventTimeline = String(payload.timeline_id || "tl_main");
+    if (wantTimeline && eventTimeline !== wantTimeline) continue;
+    out.push({
+      id: recordId,
+      vault_id: vaultId,
+      record_id: recordId,
+      timeline_id: eventTimeline,
+      label: row.change_unit_label != null ? String(row.change_unit_label) : null,
+      actor: typeof payload.actor_label === "string" ? payload.actor_label : "Owner",
+      command: row.event_name != null ? String(row.event_name) : null,
+      branch_label: row.branch_name != null ? String(row.branch_name) : null,
+      recorded_at: String(row.happened_at),
+    });
+  }
+  return out;
+}
+
+/** Table rows plus chronicle events so Open Seal still lists leading moments. */
+export async function listOooMomentsWithChronicleFallback(
+  vaultId: string,
+  timelineId?: string,
+): Promise<OooMoment[]> {
+  const { mergeMomentsByRecordId } = await import("@/lib/ooo/echo-seals");
+  const [table, events] = await Promise.all([
+    listOooMoments(vaultId, timelineId),
+    listMomentsFromChronicleEvents(vaultId, timelineId).catch(() => [] as OooMoment[]),
+  ]);
+  return mergeMomentsByRecordId(table, events);
+}
+
 /** Chronicle frames from Rhino moments when ooo_events is still empty. */
 export async function listMomentsChronicleFrames(projectId: string): Promise<PublicChronicleFrame[]> {
   const link = await getVaultLinkByProjectId(projectId);

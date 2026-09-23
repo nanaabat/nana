@@ -325,6 +325,26 @@ internal static class CaptureJournalFlushService
                                             new[] { entry },
                                             entry.TimelineId == "tl_main" ? "main" : entry.TimelineId)
                                         .ConfigureAwait(false);
+                                    // Journal-first skips AfterRecord, so this is the only
+                                    // path that writes ooo_moments. Without it Esi Open Seal
+                                    // shows the tip Seal and none of the leading moments.
+                                    try
+                                    {
+                                        await EsiPlatformClient.SyncMomentAsync(
+                                                vaultId,
+                                                serverId,
+                                                entryTimeline,
+                                                entry.Label,
+                                                entry.Actor,
+                                                entry.Tool,
+                                                entry.TimelineId == "tl_main" ? "main" : entry.TimelineId)
+                                            .ConfigureAwait(false);
+                                    }
+                                    catch (Exception momentEx)
+                                    {
+                                        OooLog.Debug(
+                                            $"OOO: Esi moment mirror skipped after flush - {momentEx.Message}");
+                                    }
                                 }
                                 else
                                 {
@@ -555,10 +575,7 @@ internal static class CaptureJournalFlushService
                 session.TimelineHead = serverHead;
         }
 
-        if (string.Equals(session.ViewingRecordId, localId, StringComparison.Ordinal))
-            session.ViewingRecordId = serverId;
-        if (string.Equals(session.LandedRecordId, localId, StringComparison.Ordinal))
-            session.LandedRecordId = serverId;
+        session.RemapCanvasRecord(localId, serverId);
         if (string.Equals(session.SyncedRecordId, localId, StringComparison.Ordinal))
             session.SyncedRecordId = serverId;
     }

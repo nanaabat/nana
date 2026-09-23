@@ -824,6 +824,18 @@ public class OooSelfTestCommand : Command
             results.Add(("seal: sealing an already sealed tip refuses (never renames the earlier Seal)",
                 SoftSealService.SelfTestNoSilentRenamePolicy(),
                 SoftSealService.NoSilentRenameRule));
+            var canvasTruthOk = DocumentSession.SelfTestCanvasTruth(out var canvasTruthDetail);
+            results.Add(("canvas truth: tip Seal after a past Land rebuilds the tip (never 'Already at' on stale Working)",
+                canvasTruthOk,
+                canvasTruthDetail));
+            var lazyLandOk = LazyLandOnEdit.SelfTest(out var lazyLandDetail);
+            results.Add(("click = Here: overlay only; first geometry command from Here Lands (view/select never do)",
+                lazyLandOk,
+                lazyLandDetail));
+            var reconcileOk = PastEditReconcile.SelfTest(out var reconcileDetail);
+            results.Add(("past edit to tip: Core state equals canvas (tip-only nodes removed, poses re-synced, nothing invented)",
+                reconcileOk,
+                reconcileDetail));
             var poseOk = CaptureService.SelfTestMovedObjectIsNotReshape(out var poseDetail);
             results.Add(("capture: Move/Rotate/Gumball is a pose change, never a second genesis blob (no double transform on rebuild)",
                 poseOk, poseDetail));

@@ -55,6 +55,9 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
    - **BranchMerge** - folds onto a branch in Core; canvas stays as the user modeled.
    - **BranchExplore** - opens explore line; canvas stays as the user modeled.
    Core may replay parent future onto the timeline; the host must not auto-Land that replay onto the viewport.
+9. **Canvas truth (Dood 1.8.52+):** the host keeps one variable for "which moment the real geometry is" (`DocumentSession.WorkingRecordId`). The timeline tip is history, not the canvas: after a committed Land at a past moment, the tip is **not** on screen, and selecting the tip Seal must rebuild it (never "Already at" on stale Working). Clear / Back / Seal keep that truth. Every canvas flag is written through one owner (`SetCanvasWorking` / `SetCanvasEchoStage` / `ExitEchoStageFlags`).
+10. **Past edit appended to tip must equal the canvas:** when a past edit is recorded onto the tip without an armed past-edit mode, the record is extended so Core's new state equals what the user sees (tip-only nodes removed, poses re-synced). Nothing is invented; anything not expressible is counted and reported (`past_edit.reconciled`).
+11. **Click = Here, Land is explicit:** hover and click both stage the moment (0 s, overlay). Working is rewritten only by the Land button, Return to latest, Compare Looking, Zip, or the first geometry command started from a Here overlay (lazy Land at BeginCommand with selection carried by node id). View / select / Undo commands never trigger it.
 
 ---
 
@@ -62,8 +65,8 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 
 1. **Newest-first list** with time + label per moment.
 2. **Scroll** when history grows (buttons or native scrollbar).
-3. **Select a row** → **preview** that moment on canvas (scrub step-by-step through the process). Sealed tips show a Seal mark; selecting them still previews geometry.
-4. **Land here** commits the preview; **Latest** returns to the newest moment.
+3. **Select a row** → **preview** that moment on canvas (scrub step-by-step through the process). Sealed tips show a Seal mark; selecting them still previews geometry. Hover = Peek (amber), click = Here (blue); both are overlay only. Opening a Seal prefetches its whole drill (bounded) so scrubbing never waits; while a moment is still building the status says "Loading X… canvas still shows the previous moment".
+4. **Land** commits the preview (Working becomes that exact moment); the first geometry command from a Here overlay does the same automatically; **Latest** returns to the newest moment.
 5. **Show state** — `[viewing]` while previewing; `[landed]` after commit.
 6. **Auto-refresh** after capture submit (user should not need manual Refresh to see new moments).
 7. **Seal picker** (Look Seal / Seal list) → filter History to moments that led to that Seal, then same preview Land as a row click (with or without Compare). Clicking a ◆ Seal row in History does the same.

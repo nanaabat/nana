@@ -1,4 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.51: Journal flush also POSTs each moment to Esi so Open Seal lists the leading moments, not only the Seal tip. */
+/** 1.8.52: Canvas truth (WorkingRecordId): tip Seal after a past Land rebuilds the tip instead of "Already at" on stale Working. Click = Here overlay, never Lands; Land button or first edit from Here rewrites Working (selection kept). Past edit appended to tip reconciles Core state to the canvas. Moments drill prefetch + honest Loading status. */
 /** 1.8.50: Move/Rotate/Scale/Gumball are captured once as a pose change (never also as a new shape), so Moments, Land and the Esi viewer no longer apply a transform twice. */
 /** 1.8.49: Tip CAD and GOS piece uploads PUT straight to AWS S3 presigned URLs (no bearer); Supabase Storage retired. */
 /** 1.8.48: Moments scrub rebuilds from genesis * matrix (no bbox fingerprint drift); Seal on an already sealed tip refuses instead of renaming the earlier Seal. */
@@ -63,13 +65,13 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.50";
+export const ECHO_SETUP_VERSION = "1.8.52";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.50";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.52";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
