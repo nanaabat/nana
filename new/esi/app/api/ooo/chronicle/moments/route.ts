@@ -1,5 +1,6 @@
 ﻿import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { recordEchoMomentBurns } from "@/lib/db/mnem-burns";
 import { listOooMoments, upsertOooMoment } from "@/lib/db/ooo-moments";
 import { requireCadVaultLink } from "@/lib/ooo/cad-vault-actor";
 
@@ -68,6 +69,14 @@ export async function POST(request: Request) {
     command: body.command ?? null,
     branch_label: body.branch_label ?? null,
   });
+
+  // MEU: every Rhino moment that reaches Esi burns one Echo Mnem, even when the
+  // chronicle mirror is skipped. Dedupe key keeps chronicle + moment paths to one burn.
+  await recordEchoMomentBurns({
+    userId: gate.user.id,
+    projectId: gate.link.esi_project_id,
+    moments: [{ recordId }],
+  }).catch((err) => console.error("[mnem-burns] moment route", err));
 
   return jsonOk(request, { ok: true, esi_project_url: gate.link.esi_project_url });
 }
