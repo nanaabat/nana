@@ -3787,14 +3787,92 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 1.25rem 1.5rem 2rem;
-  max-width: 40rem;
+  padding: 0.75rem 1rem 1.5rem;
+  /* Match .esi-vaurs vault-home feed column (profile left → feed right). */
+  max-width: 52rem;
   width: 100%;
   margin-inline: auto;
   box-sizing: border-box;
 }
 
-/* Compact sheet time-machine bubble (Moments / Seals) */
+/* Compact chrome on the same column as the time-machine screen */
+.esi-vault-editor__chrome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  max-width: 52rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.55rem 1rem 0.35rem;
+  box-sizing: border-box;
+}
+
+.esi-vault-editor__flip {
+  display: inline-flex;
+  padding: 0.12rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  gap: 0.08rem;
+}
+
+.esi-vault-editor__flip-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.28rem 0.55rem;
+  cursor: pointer;
+}
+
+.esi-vault-editor__flip-btn:hover {
+  color: var(--esi-text);
+}
+
+.esi-vault-editor__flip-btn.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-vault-editor__chrome-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.esi-vault-editor__chrome-btn {
+  appearance: none;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.4rem;
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.28rem 0.55rem;
+  cursor: pointer;
+}
+
+.esi-vault-editor__chrome-btn:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+}
+
+.esi-vault-editor__chrome .esi-vault-vis {
+  flex: 0 1 auto;
+}
+
+.esi-vault-editor__chrome .esi-vault-details__badge {
+  font-size: 0.72rem;
+}
+
+/* Compact sheet time-machine screen (Moments / Seals), feed column width */
 .esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine {
   gap: 0.55rem;
 }
@@ -3843,11 +3921,11 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 
 .esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine--stage .esi-tm-machine__viewport,
 .esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine--stage .esi-tm-machine__screen {
-  min-height: 11rem !important;
-  max-height: 16rem !important;
+  min-height: 14rem !important;
+  max-height: min(42vh, 24rem) !important;
   height: auto;
   aspect-ratio: 16 / 10;
-  border-radius: 0.55rem;
+  border-radius: 0.65rem;
   background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
 }
 
