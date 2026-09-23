@@ -281,11 +281,11 @@ export function EchoSealsPageClient() {
           <p className="esi-echo-card__body">{error}</p>
         ) : vaults.length === 0 ? (
           <p className="esi-echo-card__body">
-            No linked vaults yet. Connect in Rhino from{" "}
-            <Link href="/echo" className="esi-echo-card__link">
-              Echo Connect
+            No linked vaults yet. Install Dood from{" "}
+            <Link href="/dood" className="esi-echo-card__link">
+              Dood
             </Link>
-            , then capture moments (Seal when you want a named tip).
+            , connect in Rhino or Illustrator, then capture moments (Seal when you want a named tip).
           </p>
         ) : (
           <>
@@ -398,7 +398,7 @@ export function EchoSealsPageClient() {
                 </p>
                 {allMoments.length === 0 ? (
                   <p className="esi-echo-card__body">
-                    No moments synced yet. Model in Rhino with Echo connected.
+                    No moments synced yet. Draw or model with Dood connected in your host app.
                   </p>
                 ) : (
                   <ul className="esi-echo-seal__moments">
@@ -427,8 +427,8 @@ export function EchoSealsPageClient() {
                 <p className="esi-echo-card__vaults-label">Seals</p>
                 {visibleSeals.length === 0 ? (
                   <p className="esi-echo-card__body">
-                    No Seals on this vault yet. Every capture is still a Moment. In Rhino History,
-                    name a tip and Seal it.
+                    No Seals on this vault yet. Every capture is still a Moment. Press Seal in the
+                    Dood panel (Rhino History or the Illustrator Dood panel) to name a tip.
                   </p>
                 ) : (
                   <ul className="esi-echo-seal__list">
@@ -577,7 +577,7 @@ export function EchoSealsPageClient() {
                                 <Link
                                   href={activeVault.esi_project_url}
                                   className="esi-echo-card__link"
-                                  title="Open project; in Rhino History select this tip to preview exact geometry"
+                                  title="Open project; in the Dood panel of your host app select this tip to preview exact geometry"
                                 >
                                   Open in project
                                 </Link>

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import { TimeMachineScrubber } from "@/components/studio/TimeMachineScrubber";
+import { cadHostDisplayName, cadHostFromActor } from "@/lib/ooo/cad-host";
 import { formatRelativeTime } from "@/lib/utils/format";
 import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
 
@@ -107,7 +108,12 @@ export function TimeMachineMomentsDisplay({
         />
         <div className="esi-tm-machine__viewport">
           <div className="esi-tm-machine__project-file">
-            <p className="esi-tm-machine__file-kind">Rhino moment</p>
+            <p className="esi-tm-machine__file-kind">
+              {(() => {
+                const host = cadHostFromActor(moment.actor, moment.command);
+                return host === "unknown" ? "Moment" : `${cadHostDisplayName(host)} moment`;
+              })()}
+            </p>
             <p className="esi-tm-machine__file-name">{label}</p>
             <p className="esi-tm-machine__file-ver">
               {laneLabel} · {formatRelativeTime(moment.recorded_at)}
