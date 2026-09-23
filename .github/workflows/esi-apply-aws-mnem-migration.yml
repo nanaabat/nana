@@ -5,6 +5,7 @@ on:
     branches: [staging]
     paths:
       - ".github/workflows/esi-apply-aws-mnem-migration.yml"
+      - "new/esi/scripts/apply-aws-mnem-burns-migration.mjs"
   workflow_dispatch:
     inputs:
       target:
