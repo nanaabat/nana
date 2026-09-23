@@ -625,6 +625,7 @@ export function VaultChroniclePanel({
             <div className="esi-vault-editor__bubble">
               <ChronicleMachineDisplay
                 {...machineProps}
+                quietChrome
                 frames={depthByMode.seals ?? []}
                 emptyTitle={sheetParam || "Seals"}
                 emptyCopy="No Seals yet. Seal in Dood, then Refresh."
@@ -650,6 +651,7 @@ export function VaultChroniclePanel({
             <div className="esi-vault-editor__bubble">
               <ChronicleMachineDisplay
                 {...machineProps}
+                quietChrome
                 frames={depthByMode.moments ?? []}
                 emptyTitle={sealDrill ? sealLabel || "Seal" : "Moments"}
                 emptyCopy="No moments yet. Model in Dood, pause, then Refresh."
