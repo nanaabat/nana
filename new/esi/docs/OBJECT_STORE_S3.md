@@ -31,12 +31,16 @@ must **not** send `Authorization`. `token` in presign responses is `"s3"`; the
 
 ## Legacy objects (pre 2026-08-20)
 
-Rows with `legacy_version` point at
-`esi-object-store-test/{tenant}/{bucket}/{name}/{version}` (`tenant` = `stub` on
-esi-test, `stub-main` on prod). They are unreadable today because no identity we run
-as can read that bucket. To bring them back:
+Rows with `legacy_version` are the 880 objects the Storage API held before the
+outage. They were mirrored **flat** into `esi-object-store-test` on 2026-08-21 as
+`{bucket}/{name}` (864 `state-files`, 14 `careers-resumes`, 1 `beta-lounge-media`,
+1 `admin-finance`). There is no tenant folder and no version suffix: the `stub/` and
+`stub-main/` prefixes the Storage API containers were configured with are empty, and
+nothing was written there after 2026-08-20. `legacy_version` is only a marker.
 
-1. AWS console, IAM, user `esi-ii1-media`, add an inline policy:
+Both steps below are done (2026-09-23). Kept here for reference:
+
+1. AWS IAM, user `esi-ii1-media`, inline policy `esi-legacy-object-store-s3`:
 
 ```json
 {
@@ -48,11 +52,18 @@ as can read that bucket. To bring them back:
 }
 ```
 
-2. Set `ESI_OBJECT_STORE_LEGACY_S3_PREFIX=stub-main` on esi-main and `stub` on
-   esi-test (bucket defaults to `esi-object-store-test`). The store then signs and
-   downloads legacy rows from the versioned key; new writes stay in the II.I bucket.
+2. `ESI_OBJECT_STORE_LEGACY_S3_BUCKET=esi-object-store-test` on both tiers, set by
+   `esi-web-deploy-test.yml` / `esi-web-deploy-main.yml` through
+   `scripts/sync-esi-*-vercel-env.mjs` (tryesi picks it up at the next Promote).
+   Legacy reads stay off until this is set. `ESI_OBJECT_STORE_LEGACY_S3_PREFIX` is an
+   optional folder inside that bucket and must stay **unset** for the 2026-08-21
+   mirror; the sync scripts remove it. The store then signs and downloads legacy rows
+   from `{bucket}/{name}` in the legacy bucket; new writes stay in the II.I bucket.
 3. Verify with the ops workflow: `esi-apply-aws-mnem-migration.yml`, mode
-   `storage-s3-layout` (read only, prints head-object results with masked identity).
+   `storage-s3-layout` (read only). Its head-object probes still use the Storage API
+   `{tenant}/{bucket}/{name}/{version}` guess and 404; the flat keys are what the
+   `s3 ls` sections list. With the IAM policy in place the identity line shows
+   `esi-ii1-media` and the `s3 ls` sections return the four bucket folders.
 
 ## Ops
 
