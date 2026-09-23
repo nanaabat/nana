@@ -43,7 +43,7 @@ internal static class DoodCopy
     public const string TipThisSeal = "The changes that led here.";
     public const string TipOpen = "See the changes that led here.";
     public const string TipBack = "Back to Seals.";
-    public const string TipLand = "Stay at this moment.";
+    public const string TipLand = "Make this moment your Working geometry (exact rebuild). Clicking a row only shows it.";
     public const string TipLatest = "Return to now.";
     public const string TipOptions = "More.";
     public const string TipSetup = "Vault and model.";

@@ -56,6 +56,16 @@ internal static class GeometryLock
                 viewportAlreadyAtTip: true,
                 viewportShowsRecord: true))
             return false;
+
+        // Canvas truth: after a committed past Land, the tip is NOT on the canvas even when
+        // every legacy flag has been cleared (this was the "Already at tip shows 2 crosses" bug).
+        var pastLand = new DocumentSession { TimelineHead = "record_head" };
+        pastLand.SetCanvasWorking("record_past");
+        pastLand.LandedRecordId = null;
+        pastLand.HistoryPreviewActive = false;
+        if (ViewportAlreadyAtTip(pastLand, "record_head")) return false;
+        if (ViewportShowsRecord(pastLand, "record_head")) return false;
+        if (!ViewportShowsRecord(pastLand, "record_past")) return false;
         return SealGeometryCache.SelfTestHardLockPolicy();
     }
 
@@ -69,11 +79,17 @@ internal static class GeometryLock
         if (!string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal))
             return false;
 
+        // Canvas truth: Working must physically be this record (DocumentSession.CanvasTruthRule).
+        if (!session.WorkingIs(recordId)) return false;
+
         // A committed historical Land also sets HistoryPreviewActive=false. LandedRecordId is
         // therefore the authoritative indication that Working is still on an older record.
         if (!string.IsNullOrEmpty(session.LandedRecordId)
             && !string.Equals(session.LandedRecordId, session.TimelineHead, StringComparison.Ordinal))
             return false;
+
+        // An Echo stage (parked Working + visible cache) means the canvas is not Working right now.
+        if (session.HistoryPreviewActive) return false;
 
         return true;
     }
@@ -85,6 +101,9 @@ internal static class GeometryLock
     {
         if (string.IsNullOrWhiteSpace(recordId)) return false;
         if (ViewportAlreadyAtTip(session, recordId)) return true;
+
+        // Working physically is this record and no Echo stage hides it.
+        if (!session.HistoryPreviewActive && session.WorkingIs(recordId)) return true;
 
         if (!string.IsNullOrEmpty(session.LandedRecordId)
             && string.Equals(session.LandedRecordId, recordId, StringComparison.Ordinal))
@@ -132,11 +151,12 @@ internal static class GeometryLock
     {
         if (ViewportShowsRecord(session, recordId))
         {
-            session.ViewingRecordId = recordId;
-            session.HistoryPreviewActive = false;
-            session.LandedRecordId = null;
-            session.LandedRecordLabel = null;
-            session.ClearPastEditBase();
+            // Only claim "Working is this record" when it physically is; an Echo stage overlay
+            // that shows the record keeps its stage flags (DocumentSession.CanvasTruthRule).
+            if (session.WorkingIs(recordId))
+                session.SetCanvasWorking(recordId);
+            else
+                session.ViewingRecordId = recordId;
             OooLog.Line($"OOO: {reason} - geometry unchanged (hard lock).");
             return new LandService.LandResult(true, 0, 0, recordId, null);
         }

@@ -366,6 +366,10 @@ public static class ConnectService
         session.Actor = Environment.UserName;
         session.LandedRecordId = null;
         session.ViewingRecordId = null;
+        // Fresh bind: the file on screen is taken as the tip. A reconnect to the same vault keeps
+        // canvas truth (a committed past Land must not be forgotten by Connect).
+        if (bindAsNewSheet || switchingAway || !string.Equals(priorProjectId, projectId, StringComparison.Ordinal))
+            session.WorkingRecordId = null;
         // Drop Seal show/hide cache when (re)binding a vault or switching sheets.
         if (switchingAway && !string.IsNullOrWhiteSpace(priorProjectId))
             SealGeometryCache.InvalidateVault(priorProjectId, doc);

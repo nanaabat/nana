@@ -27,6 +27,7 @@ public static class DisconnectService
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
         session.ViewingRecordId = null;
+        session.WorkingRecordId = null;
         session.SyncedRecordId = null;
         session.ConnectedDocumentPath = null;
         session.EchoSheetId = null;

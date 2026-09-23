@@ -575,10 +575,7 @@ internal static class CaptureJournalFlushService
                 session.TimelineHead = serverHead;
         }
 
-        if (string.Equals(session.ViewingRecordId, localId, StringComparison.Ordinal))
-            session.ViewingRecordId = serverId;
-        if (string.Equals(session.LandedRecordId, localId, StringComparison.Ordinal))
-            session.LandedRecordId = serverId;
+        session.RemapCanvasRecord(localId, serverId);
         if (string.Equals(session.SyncedRecordId, localId, StringComparison.Ordinal))
             session.SyncedRecordId = serverId;
     }

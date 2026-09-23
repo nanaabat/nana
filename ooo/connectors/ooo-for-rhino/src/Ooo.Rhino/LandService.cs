@@ -140,14 +140,10 @@ public static class LandService
                 GeometryLock.ViewportAlreadyAtTip(session, atRecordId),
                 GeometryLock.ViewportShowsRecord(session, atRecordId)))
         {
-            session.ViewingRecordId = atRecordId;
-            if (GeometryLock.ViewportAlreadyAtTip(session, atRecordId))
-            {
-                session.HistoryPreviewActive = false;
-                session.LandedRecordId = null;
-                session.LandedRecordLabel = null;
-                session.ClearPastEditBase();
-            }
+            if (!session.HistoryPreviewActive && session.WorkingIs(atRecordId))
+                session.SetCanvasWorking(atRecordId);
+            else
+                session.ViewingRecordId = atRecordId;
             OooLog.Debug(
                 $"OOO Land: skip rebuild @ {BranchService.ShortRecordId(atRecordId)} "
                 + "(canvas already shows this moment; geometry hard lock).");
@@ -396,30 +392,14 @@ public static class LandService
                     doc.EndUndoRecord(undo);
             }
 
-            session.ViewingRecordId = atRecordId;
-            if (previewOnly
-                && !string.IsNullOrEmpty(history.TimelineHead)
-                && string.Equals(atRecordId, history.TimelineHead, StringComparison.Ordinal))
-            {
-                session.LandedRecordId = null;
-                session.LandedRecordLabel = null;
-                session.HistoryPreviewActive = false;
-                session.ClearPastEditBase();
-            }
-            else
-            {
-                session.LandedRecordId = atRecordId;
-                // Sticky base so Time Machine options survive until the edit is recorded.
-                session.SetPastEditBase(atRecordId, session.LandedRecordLabel);
-                if (previewOnly)
-                    session.HistoryPreviewActive = true;
-                else
-                {
-                    session.HistoryPreviewActive = false;
-                    if (landUsedUndoRecord)
-                        session.ExpectLandUndoRevert = true;
-                }
-            }
+            // Land is the sole Echo -> Working write: Working now physically IS this record.
+            // One owner for the flags (DocumentSession.CanvasTruthRule); sticky past-edit base is
+            // set inside when the record is not the tip.
+            session.SetCanvasWorking(atRecordId);
+            if (previewOnly && !session.WorkingIsTip)
+                session.HistoryPreviewActive = true;
+            else if (!previewOnly && landUsedUndoRecord)
+                session.ExpectLandUndoRevert = true;
 
             session.LastLandSkipped = skipped;
             LearningJournal.RecordLand(applied, skipped, removed, rebuiltFromPool);
@@ -756,6 +736,16 @@ public static class LandService
 
         if (string.IsNullOrEmpty(target))
             return LandResult.Fail("No timeline head — Connect (dc) first.");
+
+        // Canvas truth: when Working already is the tip and no stage is up, keep the geometry.
+        if (session.WorkingIs(target))
+        {
+            if (SealGeometryCache.IsEchoStageUp() || session.HistoryPreviewActive)
+                EchoHistory.Clear(doc, session);
+            session.SetCanvasWorking(target);
+            OooLog.Debug("OOO Return to latest: Working already is the tip (no rebuild).");
+            return new LandResult(true, 0, 0, target!, null);
+        }
 
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
