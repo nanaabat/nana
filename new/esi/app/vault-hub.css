@@ -3700,8 +3700,18 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 .esi-vault-details__body--editor {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
-  padding: 0.75rem 1rem 1rem;
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.esi-vault-details--cursor .esi-vault-desk__keepalive-panel.is-active {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .esi-vault-editor-tabs {
@@ -3733,34 +3743,172 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
 .esi-vault-editor {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0;
   min-height: 0;
+  flex: 1 1 auto;
+  height: 100%;
 }
 
-.esi-vault-editor__experience {
-  flex: 0 0 auto;
+.esi-vault-details--cursor .esi-vault-chronicle {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  gap: 0;
+}
+
+.esi-vault-details--cursor .esi-vault-chronicle__keepalive,
+.esi-vault-details--cursor .esi-vault-chronicle__panel.is-active {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .esi-vault-editor__stills {
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem 1rem 1rem;
 }
 
-.esi-vault-details--cursor .esi-vault-editor .esi-tm-machine__filmstrip,
-.esi-vault-details--cursor .esi-vault-editor .esi-tm-machine__controls {
-  display: none !important;
+/* Cursor Simple Browser: file | optional third screen */
+.esi-vault-editor-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  flex: 1 1 auto;
+  height: 100%;
 }
 
-.esi-vault-details--cursor .esi-vault-editor .esi-tm-machine--stage .esi-tm-machine__viewport,
-.esi-vault-details--cursor .esi-vault-editor .esi-tm-machine--stage .esi-tm-machine__screen {
-  min-height: 10.5rem !important;
-  max-height: 16.5rem !important;
-  aspect-ratio: 16 / 9;
+.esi-vault-editor-split.is-preview-open {
+  grid-template-columns: minmax(16rem, 1fr) minmax(22rem, 1.2fr);
 }
 
-.esi-vault-details--cursor .esi-vault-editor .esi-tm-machine--experience-open .esi-tm-machine__viewport,
-.esi-vault-details--cursor .esi-vault-editor .esi-tm-machine--experience-open .esi-tm-machine__screen {
-  min-height: min(52vh, 28rem) !important;
-  max-height: min(72vh, 40rem) !important;
+.esi-vault-editor__file {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.esi-vault-editor__file-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-vault-editor__open-preview {
+  appearance: none;
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-text) 5%, var(--esi-surface));
+  color: var(--esi-text);
+  border-radius: 0.4rem;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esi-vault-editor__open-preview:hover {
+  background: color-mix(in srgb, var(--esi-text) 9%, var(--esi-surface));
+}
+
+.esi-vault-editor__open-preview--tab {
+  margin-right: 0.2rem;
+}
+
+.esi-vault-editor__preview {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
+  background: var(--esi-bg);
+}
+
+.esi-vault-editor__preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  padding: 0.28rem 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
+  background: color-mix(in srgb, var(--esi-text) 3%, var(--esi-surface));
+}
+
+.esi-vault-editor__preview-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-vault-editor__preview-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+  font-size: 1.05rem;
+  line-height: 1;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+}
+
+.esi-vault-editor__preview-close:hover {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+  color: var(--esi-text);
+}
+
+.esi-vault-editor__preview-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.55rem 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.esi-vault-editor__preview-body .esi-tm-machine,
+.esi-vault-editor__preview-body .esi-tm-machine--stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__preview-body .esi-tm-machine--stage .esi-tm-machine__viewport,
+.esi-vault-details--cursor .esi-vault-editor__preview-body .esi-tm-machine--stage .esi-tm-machine__screen {
+  min-height: 12rem;
+  max-height: none;
+  height: min(52vh, 28rem);
+  aspect-ratio: auto;
+}
+
+.esi-vault-process__tab.is-preview.is-active {
+  background: color-mix(in srgb, var(--esi-text) 10%, var(--esi-surface));
+}
+
+@media (max-width: 840px) {
+  .esi-vault-editor-split.is-preview-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .esi-vault-editor-split.is-preview-open .esi-vault-editor__file {
+    display: none;
+  }
+
+  .esi-vault-editor__preview {
+    border-left: 0;
+  }
 }
 
 .esi-vault-details__body--split {
