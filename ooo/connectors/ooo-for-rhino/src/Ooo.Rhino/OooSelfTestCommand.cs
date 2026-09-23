@@ -824,6 +824,9 @@ public class OooSelfTestCommand : Command
             results.Add(("seal: sealing an already sealed tip refuses (never renames the earlier Seal)",
                 SoftSealService.SelfTestNoSilentRenamePolicy(),
                 SoftSealService.NoSilentRenameRule));
+            var poseOk = CaptureService.SelfTestMovedObjectIsNotReshape(out var poseDetail);
+            results.Add(("capture: Move/Rotate/Gumball is a pose change, never a second genesis blob (no double transform on rebuild)",
+                poseOk, poseDetail));
 
             // ---- Time Machine: typed commands only (no auto GetOption) ----
             results.Add(("time machine: no auto popup (armed mode required)",
