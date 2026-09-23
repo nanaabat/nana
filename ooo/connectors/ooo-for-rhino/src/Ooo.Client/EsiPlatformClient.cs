@@ -1673,7 +1673,7 @@ public static class EsiPlatformClient
         var token = CadRequestToken();
         if (token is null) return;
 
-        using var http = CreateAuthedHttp(appUrl, token);
+        using var http = CreateAuthedHttp(appUrl!, token);
         var events = new List<Dictionary<string, object?>>(entries.Count);
         foreach (var entry in entries)
         {
@@ -3347,8 +3347,7 @@ public static class EsiPlatformClient
     public static void EmitFireAndForget(string eventName, Dictionary<string, object>? props = null)
     {
         if (!IsConfigured) return;
-        var token = AccessToken;
-        if (string.IsNullOrWhiteSpace(token)) return;
+        if (CadRequestToken() is null) return;
         _ = Task.Run(async () =>
         {
             try
@@ -3406,8 +3405,8 @@ public static class EsiPlatformClient
         CancellationToken ct = default)
     {
         var appUrl = AppUrl;
-        var token = AccessToken;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        var token = CadRequestToken();
+        if (token is null || string.IsNullOrWhiteSpace(appUrl)) return;
 
         using var http = CreateAuthedHttp(appUrl, token);
         var propsOut = props is not null

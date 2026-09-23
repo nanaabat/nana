@@ -309,18 +309,8 @@ export function ProjectList({
     };
   }, [ownedList]);
 
-  const usingSealEstimate = burnDays.length === 0 && sealDayFallback.days.length > 0;
+  const usingSealEstimate = mnemUsed === null && sealDayFallback.days.length > 0;
   const pulseDays = usingSealEstimate ? sealDayFallback.days : burnDays;
-  const meuDisplay = useMemo(() => {
-    if (typeof mnemUsed === "number" && (mnemUsed > 0 || !usingSealEstimate)) {
-      return { value: mnemUsed, estimated: false };
-    }
-    if (usingSealEstimate) {
-      // Historical proxy: each Seal day-count ≈ 1 Echo materialize MEU.
-      return { value: sealDayFallback.sealTotal, estimated: true };
-    }
-    return { value: mnemUsed ?? 0, estimated: false };
-  }, [mnemUsed, usingSealEstimate, sealDayFallback.sealTotal]);
 
   const pulseYears = useMemo(() => vaultsPulseYearOptions(ownedList), [ownedList]);
   const [pulseYear, setPulseYear] = useState(() => pulseYears[0] ?? new Date().getFullYear());
@@ -335,6 +325,23 @@ export function ProjectList({
     }
     return buildVaultsPulseFromBurnDays(pulseDays, new Date(), pulseYear);
   }, [usingSealEstimate, ownedList, pulseDays, pulseYear]);
+
+  const meuDisplay = useMemo(() => {
+    if (mnemUsed !== null) {
+      const yearPrefix = `${pulseYear}-`;
+      return {
+        value: burnDays.reduce(
+          (sum, day) => sum + (day.date.startsWith(yearPrefix) ? day.count : 0),
+          0,
+        ),
+        estimated: false,
+      };
+    }
+    if (usingSealEstimate) {
+      return { value: sealDayFallback.sealTotal, estimated: true };
+    }
+    return { value: 0, estimated: false };
+  }, [burnDays, mnemUsed, pulseYear, sealDayFallback.sealTotal, usingSealEstimate]);
 
   const displayPride = useMemo(() => {
     if (!usingSealEstimate) return pride;
