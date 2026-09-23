@@ -8,6 +8,7 @@ import {
   formatVaultDisplayTitleForListItem,
   vaultDisplayTitleDuplicateKeys,
 } from "@/lib/ooo/format-vault-display-title";
+import { prefetchProjectChronicle } from "@/lib/media/prefetch-project-chronicle";
 import type { ProjectWithMeta } from "@/types/project";
 
 export type ProductFolderId = "chronicle" | "vault" | "portfolio" | "models" | "dood" | "desk";
@@ -50,6 +51,9 @@ function folderGroups(
             href: `/studio?vault=${encodeURIComponent(project.id)}`,
             label: formatVaultDisplayTitleForListItem(project, duplicateKeys),
             count: project.state_count,
+            onIntent: () => {
+              void prefetchProjectChronicle(project.id);
+            },
             isActive: (p, search) =>
               p === "/studio" && new URLSearchParams(search).get("vault") === project.id,
           })),
