@@ -9,6 +9,8 @@ export type FolderNavItem = {
   href: string;
   label: string;
   count?: number;
+  /** Warm the destination before click or keyboard activation. */
+  onIntent?: () => void;
   /** Short hover hint for what this option opens. */
   hint?: string;
   /** Return true when this item should show active. Defaults to href prefix match. */
@@ -87,6 +89,9 @@ export function FolderRail({
                   className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
                   aria-current={active ? "page" : undefined}
                   title={item.hint ?? item.label}
+                  onMouseEnter={item.onIntent}
+                  onFocus={item.onIntent}
+                  onPointerDown={item.onIntent}
                   onClick={(e) => {
                     const itemPath = item.href.split(/[?#]/)[0] || item.href;
                     if (
