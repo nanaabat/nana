@@ -168,6 +168,49 @@ html:has(.esi-workspace) {
   color: var(--esi-text-muted);
 }
 
+.esi-workspace__rail-group--compact {
+  min-height: 0;
+}
+
+.esi-workspace__rail-group--compact .esi-workspace__rail-link {
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  margin-bottom: 0.05rem;
+  padding-block: 0.42rem;
+}
+
+.esi-workspace__rail-link-label {
+  min-width: 0;
+}
+
+.esi-workspace__rail-group--compact .esi-workspace__rail-link-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-workspace__rail-link-count {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--esi-text-muted);
+}
+
+.esi-workspace__rail-group--compact .esi-workspace__rail-link.is-active {
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
+}
+
+.esi-workspace__rail-group--compact
+  .esi-workspace__rail-link.is-active
+  .esi-workspace__rail-link-count {
+  color: var(--esi-on-accent);
+  opacity: 0.72;
+}
+
 .esi-workspace__rail-user-card--static {
   cursor: default;
   pointer-events: none;
