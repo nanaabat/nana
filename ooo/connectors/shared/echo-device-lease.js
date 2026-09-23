@@ -49,6 +49,15 @@
     return hasLiveDeviceLease(cfg, nowMs);
   }
 
+  /** Law 8: a live GoTrue ticket may claim this PC when it differs from the permit. */
+  function shouldReissueDeviceLease(leaseUserId, ticketUserId) {
+    var lease = trim(leaseUserId);
+    var ticket = trim(ticketUserId);
+    if (!ticket) return false;
+    if (!lease) return true;
+    return lease !== ticket;
+  }
+
   return {
     HEADER: HEADER,
     PATH: PATH,
@@ -57,5 +66,6 @@
     hasLiveDeviceLease: hasLiveDeviceLease,
     authHeaders: authHeaders,
     shouldSkipGoTrueRefresh: shouldSkipGoTrueRefresh,
+    shouldReissueDeviceLease: shouldReissueDeviceLease,
   };
 });

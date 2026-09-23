@@ -36,7 +36,22 @@ export default function ProjectPage() {
         setProject(data);
         setError(null);
       } else {
-        setError("Vault not found");
+        let detail = "";
+        try {
+          const body = (await res.json()) as { error?: string };
+          detail = String(body.error || "").trim();
+        } catch {
+          /* ignore */
+        }
+        if (res.status === 401) {
+          setError("Sign in to open this vault.");
+        } else if (res.status === 403) {
+          setError(detail || "You do not have access to this vault.");
+        } else if (res.status === 404) {
+          setError(detail || "Vault not found");
+        } else {
+          setError(detail || `Could not load vault (HTTP ${res.status}).`);
+        }
       }
     } catch {
       setError("Failed to load vault");
