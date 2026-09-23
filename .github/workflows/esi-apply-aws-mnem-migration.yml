@@ -92,3 +92,10 @@ jobs:
           else
             node scripts/apply-aws-mnem-burns-migration.mjs $FLAGS
           fi
+
+      # PostgREST caches the schema. Without this, every insert into the new table
+      # fails with "Could not find the table in the schema cache" and the meter stays 0.
+      - name: Reload PostgREST schema cache (esi-test + esi-main)
+        if: ${{ github.event_name == 'push' || inputs.mode != 'diagnose' }}
+        working-directory: new/esi
+        run: node scripts/apply-aws-pgrst-reload-schema.mjs
