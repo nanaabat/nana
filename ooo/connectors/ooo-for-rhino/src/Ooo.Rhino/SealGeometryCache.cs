@@ -181,9 +181,11 @@ internal static class SealGeometryCache
         if (doc is null || string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId))
             return false;
 
-        // Tip Seal/Working must show real modeling geometry. Tip-cache Activate parked Working
-        // and left Echo duplicates visible → layered geometry + Undo against cache.
-        if (string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal))
+        // The record Working physically is (DocumentSession.CanvasTruthRule): showing it means
+        // un-hiding Working, never a cache overlay (overlay + parked Working layered geometry and
+        // let Undo touch cache). This used to test TimelineHead, which after a past Land made the
+        // tip Seal "restore" the past canvas and report "Already at tip".
+        if (session.WorkingIs(recordId))
         {
             var tipSw = Stopwatch.StartNew();
             RestoreWorking(doc, session);
@@ -422,21 +424,17 @@ internal static class SealGeometryCache
 
     private static void ApplySessionLandFlags(DocumentSession session, string recordId)
     {
-        session.ViewingRecordId = recordId;
-        var isTip = string.Equals(session.TimelineHead, recordId, StringComparison.Ordinal);
-        if (isTip)
-        {
-            session.LandedRecordId = null;
-            session.LandedRecordLabel = null;
-            session.HistoryPreviewActive = false;
-            session.ClearPastEditBase();
-        }
+        if (session.WorkingIs(recordId))
+            session.SetCanvasWorking(recordId);
         else
-        {
-            session.LandedRecordId = recordId;
-            session.HistoryPreviewActive = true;
-            session.SetPastEditBase(recordId, session.LandedRecordLabel);
-        }
+            session.SetCanvasEchoStage(recordId);
+    }
+
+    /// <summary>True while Working is parked behind a visible Echo cache set.</summary>
+    internal static bool IsEchoStageUp()
+    {
+        lock (Gate)
+            return _parkedWorkingVisibility is not null;
     }
 
     /// <summary>

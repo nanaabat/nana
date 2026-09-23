@@ -120,10 +120,8 @@ public static class MergeBackService
         var wasKnife = session.IsKnifedChild;
         session.TimelineId = parentTimeline;
         session.TimelineHead = newHead;
-        session.LandedRecordId = null;
-        session.LandedRecordLabel = null;
-        session.ViewingRecordId = newHead;
-        session.HistoryPreviewActive = false;
+        // Married head describes the canvas the user already has (Zip keeps geometry bytes).
+        session.SetCanvasWorking(newHead);
         session.ClearKnifeSoftLink();
 
         // Drop prior Seal cache for this vault — Zip tip is a new married head.
