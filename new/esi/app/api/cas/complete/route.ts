@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/server";
-import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
 import { casBlobStorageObjectPath, CAS_BUCKET } from "@/lib/cas/blob-path";
+import { objectStore } from "@/lib/storage/object-store";
 
 /**
  * After client PUTs bytes to the signed URL, register `cas_objects` (idempotent).
@@ -46,27 +46,19 @@ export async function POST(request: Request) {
   }
 
   const objectPath = casBlobStorageObjectPath(user.id, blobHash);
-  const admin = createSupabaseServiceRoleClient();
-  const storageClient = admin
-    ? admin.storage.from(CAS_BUCKET)
-    : (await createSupabaseServerClient()).storage.from(CAS_BUCKET);
 
-  const parent = objectPath.split("/").slice(0, -1).join("/");
-  const leafName = objectPath.split("/").pop() || blobHash;
-  const { data: listed, error: listErr } = await storageClient.list(parent, { limit: 500 });
-  if (listErr) {
-    return NextResponse.json({ error: `Storage check failed: ${listErr.message}` }, { status: 500 });
+  // HEAD the object the client just PUT (S3 truth), then record it in the index.
+  const { data: stat, error: statErr } = await objectStore(CAS_BUCKET).stat(objectPath);
+  if (statErr) {
+    return NextResponse.json({ error: `Storage check failed: ${statErr.message}` }, { status: 500 });
   }
-  const row = (listed ?? []).find((f) => f.name === leafName);
-  if (!row) {
+  if (!stat) {
     return NextResponse.json(
       { error: "Uploaded object not found in storage. Retry the upload step." },
       { status: 400 }
     );
   }
-  const metaSize = row.metadata && typeof row.metadata === "object" && "size" in row.metadata
-    ? Number((row.metadata as { size?: unknown }).size)
-    : NaN;
+  const metaSize = Number(stat.size);
   if (Number.isFinite(metaSize) && metaSize > 0 && metaSize !== byteSize) {
     return NextResponse.json(
       { error: "Uploaded size does not match declared byte_size (hash mismatch?)." },

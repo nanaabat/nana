@@ -18,6 +18,8 @@ const root = path.resolve(__dirname, "..");
 const migrationPaths = [
   "20260922120000_esi_mnem_burns.sql",
   "20260922233000_esi_mnem_burns_dedupe.sql",
+  // Object store index (S3 direct); seeds from storage.objects, idempotent.
+  "20260923120000_esi_object_index.sql",
 ].map((name) => path.join(root, "supabase/migrations", name));
 
 const INSTANCE_ID = process.argv.includes("--instance-id")
@@ -75,7 +77,10 @@ const sqlB64 = Buffer.from(sql, "utf8").toString("base64");
 const VERIFY =
   "select to_regclass('public.esi_mnem_burns')::text as reg, " +
   "exists(select 1 from information_schema.columns where table_schema='public' " +
-  "and table_name='esi_mnem_burns' and column_name='dedupe_key') as dedupe_ready;";
+  "and table_name='esi_mnem_burns' and column_name='dedupe_key') as dedupe_ready;" +
+  " select to_regclass('public.esi_object_index')::text as object_index, " +
+  "(select count(*) from public.esi_object_index) as indexed_objects, " +
+  "(select count(*) from public.esi_object_index where legacy_version is not null) as legacy_pointers;";
 
 const remoteCommands = [
   "set -euo pipefail",

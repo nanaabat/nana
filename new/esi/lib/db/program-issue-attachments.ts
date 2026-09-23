@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { randomUUID } from "crypto";
+import { randomUUID } from "crypto";
+import { objectStore } from "@/lib/storage/object-store";
 import {
   INSTAGRAM_IMAGE_MAX_BYTES,
   INSTAGRAM_MEDIA_MAX_PER_POST,
@@ -184,8 +185,7 @@ export async function uploadProgramIssueAttachment(input: {
   const storagePath = `attachments/${folder}/${randomUUID()}.${ext}`;
 
   const admin = requireAdminClient();
-  const { error: uploadError } = await admin.storage
-    .from(PROGRAM_ISSUE_FILES_BUCKET)
+  const { error: uploadError } = await objectStore(PROGRAM_ISSUE_FILES_BUCKET)
     .upload(storagePath, input.bytes, { contentType: mime, upsert: false });
   if (uploadError) {
     if (isMissingTable(uploadError.message) || /bucket/i.test(uploadError.message)) {
@@ -209,7 +209,7 @@ export async function uploadProgramIssueAttachment(input: {
     .single();
 
   if (error) {
-    await admin.storage.from(PROGRAM_ISSUE_FILES_BUCKET).remove([storagePath]);
+    await objectStore(PROGRAM_ISSUE_FILES_BUCKET).remove([storagePath]);
     if (isMissingTable(error.message)) {
       throw new Error(BETA_HUB_ATTACHMENTS_MIGRATION_HINT);
     }
@@ -227,8 +227,7 @@ export async function createIssueAttachmentSignedUrl(
   if (!path) return null;
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
-  const { data, error } = await admin.storage
-    .from(PROGRAM_ISSUE_FILES_BUCKET)
+  const { data, error } = await objectStore(PROGRAM_ISSUE_FILES_BUCKET)
     .createSignedUrl(path, expiresInSeconds);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;

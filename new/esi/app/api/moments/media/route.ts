@@ -14,7 +14,8 @@ import {
   isIi1S3MediaRef,
   signedIi1S3MediaGetUrl,
 } from "@/lib/media/ii1-s3-media";
-import { decodeMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { decodeMomentMediaRef } from "@/lib/media/moment-media-ref";
+import { objectStore } from "@/lib/storage/object-store";
 
 const BUCKET = "moment-media";
 
@@ -125,7 +126,7 @@ async function signedPlayUrl(s3Ref: boolean, storagePath: string): Promise<strin
   }
   const storage = createSupabaseServiceRoleClient();
   if (!storage) return null;
-  const { data, error } = await storage.storage.from(BUCKET).createSignedUrl(storagePath, 60 * 15);
+  const { data, error } = await objectStore(BUCKET).createSignedUrl(storagePath, 60 * 15);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }
