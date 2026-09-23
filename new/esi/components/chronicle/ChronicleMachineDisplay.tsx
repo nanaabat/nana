@@ -141,10 +141,13 @@ function ViewportContent({
   frame,
   versionLabel,
   compact = false,
+  quiet = false,
 }: {
   frame: PublicChronicleFrame;
   versionLabel: string;
   compact?: boolean;
+  /** Vault details black field: no-still fallback is one dim centered line. */
+  quiet?: boolean;
 }) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
@@ -195,6 +198,19 @@ function ViewportContent({
 
   const ext = frame.ext ?? "3dm";
   const kind = frame.fileKind ?? (frame.eventKind === "action" ? "Rhino command" : "Design file");
+
+  if (quiet) {
+    return (
+      <div
+        key={frame.stateId}
+        className="esi-tm-machine__project-file esi-tm-machine__project-file--quiet"
+      >
+        <p className="esi-tm-machine__quiet-title" title={frame.label}>
+          {frame.label || frame.filename || versionLabel}
+        </p>
+      </div>
+    );
+  }
 
   if (frame.eventKind === "action" || !frame.filename) {
     return (
@@ -511,7 +527,8 @@ export function ChronicleMachineDisplay({
 
   const versionLabel = `v${String(safeIndex + 1).padStart(2, "0")}`;
   const totalLabel = `v${String(count).padStart(2, "0")}`;
-  const showBranches = branches.length > 1 && onBranchChange;
+  // Vault details quiet center has no branch chips above the screen.
+  const showBranches = branches.length > 1 && onBranchChange && !quietChrome;
 
   async function onDownloadExact() {
     if (demoMode || downloadBusy) return;
@@ -790,7 +807,12 @@ export function ChronicleMachineDisplay({
             </div>
           ) : (
             <div className="esi-tm-machine__screen" key={frame.stateId}>
-              <ViewportContent frame={frame} versionLabel={versionLabel} compact={iconActions} />
+              <ViewportContent
+                frame={frame}
+                versionLabel={versionLabel}
+                compact={iconActions}
+                quiet={quietChrome}
+              />
             </div>
           )}
 
