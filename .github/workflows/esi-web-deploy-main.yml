@@ -130,8 +130,8 @@ jobs:
           ESI_II1_MEDIA_S3_REGION: us-east-2
           ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
           ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
-          # Pre 2026-08-20 objects live under esi-object-store-test/stub-main (docs/OBJECT_STORE_S3.md).
-          ESI_OBJECT_STORE_LEGACY_S3_PREFIX: stub-main
+          # Pre 2026-08-20 objects: flat {bucket}/{name} mirror (docs/OBJECT_STORE_S3.md).
+          ESI_OBJECT_STORE_LEGACY_S3_BUCKET: esi-object-store-test
           ESI_DESKTOP_RELEASE_BASE_URL: https://github.com/nanaabat/nana/releases/download/desktop-main/
           ESI_DESKTOP_RELEASE_AUTH_TOKEN: ${{ secrets.ESI_DESKTOP_RELEASE_AUTH_TOKEN }}
         run: node scripts/sync-esi-main-vercel-env.mjs
