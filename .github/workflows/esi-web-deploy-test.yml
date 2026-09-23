@@ -12,6 +12,11 @@ concurrency:
   group: esi-web-test
   cancel-in-progress: false
 
+# id-token lets the migration gate assume the AWS OIDC role (SSM to the DB box).
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   deploy:
     name: Deploy to esi-test.vercel.app
@@ -19,6 +24,10 @@ jobs:
     defaults:
       run:
         working-directory: new/esi
+    env:
+      # Migration gate inputs (secrets are not allowed in step `if`, env is).
+      AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+      ESI_TEST_SUPABASE_DB_URL: ${{ secrets.ESI_TEST_SUPABASE_DB_URL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -124,38 +133,66 @@ jobs:
           ESI_II1_MEDIA_S3_REGION: us-east-2
           ESI_II1_MEDIA_AWS_ACCESS_KEY_ID: ${{ secrets.ESI_II1_MEDIA_AWS_ACCESS_KEY_ID }}
           ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY: ${{ secrets.ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY }}
+          # Pre 2026-08-20 objects live under esi-object-store-test/stub (docs/OBJECT_STORE_S3.md).
+          ESI_OBJECT_STORE_LEGACY_S3_PREFIX: stub
           ESI_DESKTOP_RELEASE_BASE_URL: https://github.com/nanaabat/nana/releases/download/desktop-test/
           ESI_DESKTOP_RELEASE_AUTH_TOKEN: ${{ secrets.ESI_DESKTOP_RELEASE_AUTH_TOKEN }}
         run: node scripts/sync-esi-test-vercel-env.mjs
 
-      - name: Migration gate (esi-test DB)
+      # Migration gate: the esi-test DB is self-hosted on AWS (no public Postgres URL), so
+      # changed migration files are applied over SSM with the same OIDC role the MEU
+      # workflow uses. ESI_TEST_SUPABASE_DB_URL, if ever set, still wins (supabase db push).
+      - name: Migration gate (detect changed files)
+        id: migrations
         working-directory: ${{ github.workspace }}
         env:
-          DB_URL: ${{ secrets.ESI_TEST_SUPABASE_DB_URL }}
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
         run: |
           set -e
           CHANGED=""
           if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            CHANGED=$(git diff --name-only "$BEFORE" "$SHA" -- new/esi/supabase/migrations/ || true)
+            CHANGED=$(git diff --name-only --diff-filter=AM "$BEFORE" "$SHA" -- 'new/esi/supabase/migrations/*.sql' || true)
           else
-            CHANGED=$(git diff --name-only HEAD~1 HEAD -- new/esi/supabase/migrations/ 2>/dev/null || true)
+            CHANGED=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'new/esi/supabase/migrations/*.sql' 2>/dev/null || true)
           fi
           if [ -z "$CHANGED" ]; then
             echo "No migration files in this push."
+            echo "changed=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "Migration files in this push:"
           echo "$CHANGED"
-          if [ -z "$DB_URL" ]; then
-            echo "::error::This push changes Supabase migrations but ESI_TEST_SUPABASE_DB_URL is not set."
-            echo "Apply the SQL on the esi-test Supabase project, then add the DB URL secret for auto-apply,"
-            echo "or apply manually before the next staging push. See docs/supabase-migrations-before-release.md"
-            exit 1
+          echo "changed=$(echo "$CHANGED" | tr '\n' ',' | sed 's/,$//')" >> "$GITHUB_OUTPUT"
+
+      - name: Migration gate (AWS OIDC for SSM)
+        if: ${{ steps.migrations.outputs.changed != '' && env.ESI_TEST_SUPABASE_DB_URL == '' && env.AWS_ROLE_TO_ASSUME != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-2' }}
+          role-session-name: esi-test-migration-gate
+
+      - name: Migration gate (apply on esi-test)
+        if: ${{ steps.migrations.outputs.changed != '' }}
+        env:
+          MIGRATION_FILES: ${{ steps.migrations.outputs.changed }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+        run: |
+          set -e
+          if [ -n "$ESI_TEST_SUPABASE_DB_URL" ]; then
+            npx --yes supabase@2 db push --db-url "$ESI_TEST_SUPABASE_DB_URL" --include-all
+            echo "Applied migrations to esi-test via supabase db push."
+            exit 0
           fi
-          npx --yes supabase@2 db push --db-url "$DB_URL" --include-all
-          echo "Applied migrations to esi-test via supabase db push."
+          if [ -n "$AWS_ROLE_TO_ASSUME" ]; then
+            node scripts/apply-aws-supabase-migrations.mjs
+            exit 0
+          fi
+          echo "::error::This push changes Supabase migrations but neither AWS_ROLE_TO_ASSUME nor ESI_TEST_SUPABASE_DB_URL is set."
+          echo "Apply the SQL on esi-test (workflow esi-apply-aws-mnem-migration.yml or scripts/apply-aws-supabase-migrations.mjs),"
+          echo "then re-run. See docs/supabase-migrations-before-release.md"
+          exit 1
 
       - name: Deploy to Vercel (esi-test production)
         working-directory: ${{ github.workspace }}
