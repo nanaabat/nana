@@ -3782,7 +3782,8 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   flex-direction: column;
 }
 
-.esi-vault-editor__stills {
+.esi-vault-editor__stills,
+.esi-vault-editor__bubble {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -3791,6 +3792,117 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   width: 100%;
   margin-inline: auto;
   box-sizing: border-box;
+}
+
+/* Compact sheet time-machine bubble (Moments / Seals) */
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine {
+  gap: 0.55rem;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__sheets {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0 0 0.35rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__sheets-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+  margin-right: 0.15rem;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__sheet-chip {
+  appearance: none;
+  border: 0;
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  color: var(--esi-text);
+  border-radius: 0.4rem;
+  padding: 0.22rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__sheet-chip.is-active {
+  background: color-mix(in srgb, var(--esi-text) 12%, transparent);
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__sheet-count {
+  margin-left: 0.3rem;
+  color: var(--esi-text-muted);
+  font-size: 0.68rem;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine--stage .esi-tm-machine__viewport,
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine--stage .esi-tm-machine__screen {
+  min-height: 11rem !important;
+  max-height: 16rem !important;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__voyage {
+  display: block;
+  margin: 0.15rem 0 0.2rem;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__filmstrip,
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__reel {
+  display: flex !important;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.35rem 0 0.15rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  mask-image: none;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__frame {
+  width: 3.4rem;
+  height: 2.4rem;
+  flex: 0 0 auto;
+  border-radius: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 10%, transparent);
+  overflow: hidden;
+  padding: 0;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__frame.is-active {
+  border-color: color-mix(in srgb, var(--esi-text) 35%, transparent);
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__frame-ver {
+  font-size: 0.55rem;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__readout--dock {
+  margin-top: 0.35rem;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__action-dock {
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__moment-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.esi-vault-details--cursor .esi-vault-editor__bubble .esi-tm-machine__moment-time {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
 }
 
 .esi-vault-details--cursor .esi-vault-chronicle-stills {
@@ -3833,8 +3945,10 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   background: color-mix(in srgb, var(--esi-text) 9%, var(--esi-surface));
 }
 
-.esi-vault-editor__open-preview--tab {
-  margin-right: 0.2rem;
+.esi-vault-details__search-wrap--side {
+  display: block;
+  margin: 0 0 0.75rem;
+  padding: 0;
 }
 
 /* Right column: Open Tabs list, or side page in the same slot */
@@ -4186,14 +4300,18 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__s
   text-overflow: ellipsis;
 }
 
-/* Borderless Moments/Seals feed: machine bezel, sheets crumb, and viewport frame stay off */
+/* Borderless Moments/Seals feed: machine bezel and crumb stay off; sheets stay for the bubble */
 html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__bezel,
 .esi-vault-details--cursor .esi-tm-machine__bezel,
-.esi-vault-details--cursor .esi-tm-machine__sheets,
 .esi-vault-details--cursor .esi-vault-chronicle__nav,
 .esi-vault-details--cursor .esi-tm-machine__corner,
 .esi-vault-details--cursor .esi-tm-machine__hud,
 .esi-vault-details--cursor .esi-vault-chronicle__memory {
+  display: none !important;
+}
+
+/* Sheets chips only inside the center bubble (not the Browser CAD portal) */
+.esi-vault-details--cursor .esi-vault-details__screen .esi-tm-machine__sheets {
   display: none !important;
 }
 
