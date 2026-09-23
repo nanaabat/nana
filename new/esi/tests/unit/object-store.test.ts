@@ -104,6 +104,7 @@ beforeEach(() => {
   delete process.env.ESI_OBJECT_STORE_MODE;
   delete process.env.ESI_OBJECT_STORE_S3_BUCKET;
   delete process.env.ESI_OBJECT_STORE_S3_PREFIX;
+  delete process.env.ESI_OBJECT_STORE_LEGACY_S3_BUCKET;
   delete process.env.ESI_OBJECT_STORE_LEGACY_S3_PREFIX;
   s3.send.mockReset();
   s3.commands.length = 0;
@@ -187,17 +188,29 @@ describe("S3 object store", () => {
     expect(res.data?.[0].metadata).toMatchObject({ size: 6, mimetype: "image/png" });
   });
 
-  it("reads legacy Storage API objects from the versioned key when the legacy prefix is set", async () => {
+  it("reads legacy objects from the flat {bucket}/{name} mirror when the legacy bucket is set", async () => {
+    process.env.ESI_OBJECT_STORE_LEGACY_S3_BUCKET = "esi-object-store-test";
+    index.rows = [
+      { bucket: "state-files", name: "old/tip.3dm", size: 9, content_type: "model/3dm", legacy_version: "v-123", updated_at: null, created_at: null, metadata: {} },
+    ];
+    const res = await objectStore("state-files").createSignedUrl("old/tip.3dm", 600);
+    expect(res.data?.signedUrl).toContain("esi-object-store-test.s3");
+    expect(res.data?.signedUrl).toContain("/state-files/old/tip.3dm?");
+    expect(res.data?.signedUrl).not.toContain("v-123");
+  });
+
+  it("applies the optional legacy prefix as a folder inside the legacy bucket", async () => {
+    process.env.ESI_OBJECT_STORE_LEGACY_S3_BUCKET = "esi-object-store-test";
     process.env.ESI_OBJECT_STORE_LEGACY_S3_PREFIX = "stub-main";
     index.rows = [
       { bucket: "state-files", name: "old/tip.3dm", size: 9, content_type: "model/3dm", legacy_version: "v-123", updated_at: null, created_at: null, metadata: {} },
     ];
     const res = await objectStore("state-files").createSignedUrl("old/tip.3dm", 600);
     expect(res.data?.signedUrl).toContain("esi-object-store-test.s3");
-    expect(res.data?.signedUrl).toContain("stub-main/state-files/old/tip.3dm/v-123");
+    expect(res.data?.signedUrl).toContain("/stub-main/state-files/old/tip.3dm?");
   });
 
-  it("ignores legacy pointers until the legacy prefix is configured", async () => {
+  it("ignores legacy pointers until the legacy bucket is configured", async () => {
     index.rows = [
       { bucket: "state-files", name: "old/tip.3dm", size: 9, content_type: "model/3dm", legacy_version: "v-123", updated_at: null, created_at: null, metadata: {} },
     ];

@@ -97,6 +97,7 @@ const KEYS = [
   "ESI_II1_MEDIA_S3_REGION",
   "ESI_II1_MEDIA_AWS_ACCESS_KEY_ID",
   "ESI_II1_MEDIA_AWS_SECRET_ACCESS_KEY",
+  "ESI_OBJECT_STORE_LEGACY_S3_BUCKET",
   "ESI_DESKTOP_RELEASE_BASE_URL",
   "ESI_DESKTOP_RELEASE_AUTH_TOKEN",
 ];
@@ -115,7 +116,15 @@ const DEFAULTS = {
   NEXT_PUBLIC_ESI_OOO_CORE_URL: "https://ooo-esi-main.tryesi.com",
   ESI_DESKTOP_RELEASE_BASE_URL:
     "https://github.com/nanaabat/nana/releases/download/desktop-main/",
+  /** Flat pre 2026-08-20 mirror, {bucket}/{name} (docs/OBJECT_STORE_S3.md). */
+  ESI_OBJECT_STORE_LEGACY_S3_BUCKET: "esi-object-store-test",
 };
+
+/** Retired keys: removed from the project so a stale value cannot shadow the code default. */
+const REMOVE_KEYS = [
+  // The legacy mirror has no tenant folder; a leftover "stub-main" prefix breaks legacy reads.
+  "ESI_OBJECT_STORE_LEGACY_S3_PREFIX",
+];
 
 function resolveValue(key) {
   const mainKey = `ESI_MAIN_${key}`;
@@ -209,8 +218,24 @@ async function upsertEnv(key, value, targets = ["production", "preview"]) {
   if (!res.ok) throw new Error(`upsert ${key} failed: ${res.status} ${await res.text()}`);
 }
 
+async function removeEnv(key) {
+  const existing = (await listEnv()).filter((e) => e.key === key);
+  for (const row of existing) {
+    const del = await fetch(
+      `https://api.vercel.com/v9/projects/${PROJECT_ID}/env/${row.id}?teamId=${TEAM_ID}`,
+      { method: "DELETE", headers: { Authorization: `Bearer ${TOKEN}` } },
+    );
+    if (!del.ok) throw new Error(`remove ${key} failed: ${await del.text()}`);
+  }
+  return existing.length;
+}
+
 async function main() {
   let synced = 0;
+  for (const key of REMOVE_KEYS) {
+    const n = await removeEnv(key);
+    if (n) console.log(`removed ${key} (${n})`);
+  }
   for (const key of KEYS) {
     const value = resolveValue(key);
     if (!value?.trim()) {
