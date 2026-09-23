@@ -821,6 +821,9 @@ public class OooSelfTestCommand : Command
             results.Add(("echo history: Clear hands Working shape memory back (no false geometry.modified)",
                 DocumentSession.SelfTestGeomShapeParkRestore(),
                 "SnapshotGeomShapes / RestoreGeomShapes"));
+            results.Add(("seal: sealing an already sealed tip refuses (never renames the earlier Seal)",
+                SoftSealService.SelfTestNoSilentRenamePolicy(),
+                SoftSealService.NoSilentRenameRule));
 
             // ---- Time Machine: typed commands only (no auto GetOption) ----
             results.Add(("time machine: no auto popup (armed mode required)",
