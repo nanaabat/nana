@@ -8,6 +8,9 @@ import { onHardNavClick } from "@/lib/nav/hard-navigate";
 export type FolderNavItem = {
   href: string;
   label: string;
+  count?: number;
+  /** Warm the destination before click or keyboard activation. */
+  onIntent?: () => void;
   /** Short hover hint for what this option opens. */
   hint?: string;
   /** Return true when this item should show active. Defaults to href prefix match. */
@@ -17,6 +20,7 @@ export type FolderNavItem = {
 export type FolderNavGroup = {
   label?: string;
   items: FolderNavItem[];
+  compact?: boolean;
 };
 
 type FolderRailProps = {
@@ -68,7 +72,10 @@ export function FolderRail({
 
       <nav className="esi-workspace__rail-nav" aria-label={ariaLabel}>
         {groups.map((group, gi) => (
-          <div key={group.label ?? gi} className="esi-workspace__rail-group">
+          <div
+            key={group.label ?? gi}
+            className={`esi-workspace__rail-group${group.compact ? " esi-workspace__rail-group--compact" : ""}`}
+          >
             {gi > 0 ? <div className="esi-workspace__rail-divider" aria-hidden /> : null}
             {group.label ? (
               <p className="esi-workspace__rail-group-label">{group.label}</p>
@@ -82,9 +89,15 @@ export function FolderRail({
                   className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
                   aria-current={active ? "page" : undefined}
                   title={item.hint ?? item.label}
+                  onMouseEnter={item.onIntent}
+                  onFocus={item.onIntent}
+                  onPointerDown={item.onIntent}
                   onClick={(e) => {
                     const itemPath = item.href.split(/[?#]/)[0] || item.href;
-                    if (itemPath === pathname && item.href.includes("?")) {
+                    if (
+                      itemPath === pathname &&
+                      (item.href.includes("?") || (search.length > 0 && !item.href.includes("?")))
+                    ) {
                       e.preventDefault();
                       router.replace(item.href, { scroll: false });
                       return;
@@ -92,7 +105,10 @@ export function FolderRail({
                     onHardNavClick(item.href, e);
                   }}
                 >
-                  <span>{item.label}</span>
+                  <span className="esi-workspace__rail-link-label">{item.label}</span>
+                  {typeof item.count === "number" ? (
+                    <span className="esi-workspace__rail-link-count">{item.count}</span>
+                  ) : null}
                   {item.hint ? (
                     <span className="esi-workspace__rail-hint">{item.hint}</span>
                   ) : null}
