@@ -1,7 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { createSupabaseServerClient } from "@/lib/db/server";
-import { listOooMoments } from "@/lib/db/ooo-moments";
 import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import {
   backfillSealsFromMoments,
@@ -97,7 +96,10 @@ export async function GET(request: Request) {
         message: "Seal not found on this vault",
       });
     }
-    const moments = await listOooMoments(vaultId, seal.timeline_id);
+    const { listOooMomentsWithChronicleFallback } = await import(
+      "@/lib/db/ooo-chronicle-bridge"
+    );
+    const moments = await listOooMomentsWithChronicleFallback(vaultId, seal.timeline_id);
     const under = momentsInSealSpan(moments, seal);
     const actions = sealActions({
       seal,
