@@ -21,11 +21,16 @@ export async function GET(
   try {
     const project = await getProjectForMember(id, user.id);
     if (!project) {
-      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+      return NextResponse.json({ error: "Vault not found" }, { status: 404 });
     }
     return NextResponse.json(project);
-  } catch {
-    return NextResponse.json({ error: "Failed to load project" }, { status: 500 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to load project";
+    console.error("[api/projects/:id] load failed", id, message);
+    return NextResponse.json(
+      { error: "Failed to load project", detail: message },
+      { status: 500 },
+    );
   }
 }
 
