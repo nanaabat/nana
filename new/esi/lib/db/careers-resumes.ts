@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { randomUUID } from "crypto";
+import { randomUUID } from "crypto";
+import { objectStore } from "@/lib/storage/object-store";
 
 export const CAREERS_RESUMES_BUCKET = "careers-resumes";
 export const CAREERS_RESUME_MAX_BYTES = 5 * 1024 * 1024;
@@ -86,7 +87,7 @@ export async function uploadCareersResume(input: {
   const storagePath = `resumes/${folder}/${randomUUID()}.${ext}`;
 
   const admin = requireAdminClient();
-  const { error } = await admin.storage.from(CAREERS_RESUMES_BUCKET).upload(storagePath, input.bytes, {
+  const { error } = await objectStore(CAREERS_RESUMES_BUCKET).upload(storagePath, input.bytes, {
     contentType: mime,
     upsert: false,
   });
@@ -106,8 +107,7 @@ export async function createCareersResumeSignedUrl(
   const path = sanitizeCareersResumePath(storagePath);
   if (!path) return null;
   const admin = requireAdminClient();
-  const { data, error } = await admin.storage
-    .from(CAREERS_RESUMES_BUCKET)
+  const { data, error } = await objectStore(CAREERS_RESUMES_BUCKET)
     .createSignedUrl(path, expiresInSeconds);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;

@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
 import { casBlobStorageObjectPath, CAS_BUCKET } from "@/lib/cas/blob-path";
+import { objectStore } from "@/lib/storage/object-store";
 
 const MAX_BLOB_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB ceiling (plan limits can tighten later)
 
@@ -95,10 +96,7 @@ export async function handleCasUploadPresign(request: Request): Promise<Response
   }
 
   const objectPath = casBlobStorageObjectPath(user.id, blobHash);
-  const storage = admin
-    ? admin.storage.from(CAS_BUCKET)
-    : (await createSupabaseServerClient()).storage.from(CAS_BUCKET);
-  const { data: signed, error: signErr } = await storage.createSignedUploadUrl(objectPath, {
+  const { data: signed, error: signErr } = await objectStore(CAS_BUCKET).createSignedUploadUrl(objectPath, {
     upsert: true,
   });
 

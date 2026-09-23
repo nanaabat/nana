@@ -2227,20 +2227,34 @@ public static class EsiPlatformClient
                     throw new InvalidOperationException("tip CAD bytes required for first upload");
 
                 if (!presignJson.TryGetProperty("signedUrl", out var urlEl)
-                    || urlEl.ValueKind != JsonValueKind.String
-                    || !presignJson.TryGetProperty("token", out var tokenEl)
-                    || tokenEl.ValueKind != JsonValueKind.String)
+                    || urlEl.ValueKind != JsonValueKind.String)
                 {
-                    throw new HttpRequestException("tip CAD presign missing signedUrl/token");
+                    throw new HttpRequestException("tip CAD presign missing signedUrl");
                 }
 
                 var signedUrl = urlEl.GetString();
-                var uploadToken = tokenEl.GetString();
-                if (string.IsNullOrWhiteSpace(signedUrl) || string.IsNullOrWhiteSpace(uploadToken))
-                    throw new HttpRequestException("tip CAD presign empty signedUrl/token");
+                if (string.IsNullOrWhiteSpace(signedUrl))
+                    throw new HttpRequestException("tip CAD presign empty signedUrl");
+
+                // AWS S3 presigned PUT: the signature lives in the query string and S3 rejects a
+                // second auth mechanism, so no Authorization header. Legacy Storage API URLs
+                // still need the upload token as a bearer.
+                var s3Signed = IsS3SignedUrl(signedUrl!);
+                string? uploadToken = null;
+                if (!s3Signed)
+                {
+                    if (!presignJson.TryGetProperty("token", out var tokenEl)
+                        || tokenEl.ValueKind != JsonValueKind.String
+                        || string.IsNullOrWhiteSpace(tokenEl.GetString()))
+                    {
+                        throw new HttpRequestException("tip CAD presign missing token");
+                    }
+                    uploadToken = tokenEl.GetString();
+                }
 
                 using var putReq = new HttpRequestMessage(HttpMethod.Put, signedUrl);
-                putReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", uploadToken);
+                if (uploadToken is not null)
+                    putReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", uploadToken);
                 putReq.Content = new ByteArrayContent(uploadBytes);
                 putReq.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                 using var putHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
@@ -2392,6 +2406,14 @@ public static class EsiPlatformClient
         if (s.Length > 160) s = s.Substring(0, 160);
         return s;
     }
+
+    /// <summary>
+    /// AWS S3 presigned URL (SigV4 in the query string). Never send an Authorization header
+    /// to these; S3 answers 400 "Only one auth mechanism allowed".
+    /// </summary>
+    public static bool IsS3SignedUrl(string url)
+        => !string.IsNullOrEmpty(url)
+           && url.IndexOf("X-Amz-Signature=", StringComparison.OrdinalIgnoreCase) >= 0;
 
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
     public static void SyncMomentFireAndForget(

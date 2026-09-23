@@ -3,7 +3,8 @@ import {
   receiptViewUrl,
   sanitizeReceiptPath,
 } from "@/lib/finance/receipt-url";
-import { randomUUID } from "crypto";
+import { randomUUID } from "crypto";
+import { objectStore } from "@/lib/storage/object-store";
 
 export const ADMIN_FINANCE_BUCKET = "admin-finance";
 export const RECEIPT_MAX_BYTES = 2 * 1024 * 1024;
@@ -50,7 +51,7 @@ export async function uploadFinanceReceipt(input: {
   const storagePath = `receipts/${folder}/${randomUUID()}.${ext}`;
 
   const admin = requireAdminClient();
-  const { error } = await admin.storage.from(ADMIN_FINANCE_BUCKET).upload(storagePath, input.bytes, {
+  const { error } = await objectStore(ADMIN_FINANCE_BUCKET).upload(storagePath, input.bytes, {
     contentType: mime,
     upsert: false,
   });
@@ -68,8 +69,7 @@ export async function createFinanceReceiptSignedUrl(
   const path = sanitizeReceiptPath(storagePath);
   if (!path) return null;
   const admin = requireAdminClient();
-  const { data, error } = await admin.storage
-    .from(ADMIN_FINANCE_BUCKET)
+  const { data, error } = await objectStore(ADMIN_FINANCE_BUCKET)
     .createSignedUrl(path, 60 * 15);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
