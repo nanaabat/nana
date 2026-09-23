@@ -75,7 +75,7 @@ Requires:
 
 - `prod_migrations_applied=true` (you applied prod Supabase migrations)
 - `staging` contains `main` (`release:train-check`)
-- Parity gate (esi-test vs p4x2q8)
+- Parity gate (esi-test vs p4x2q8): sampled routes match, and preview Echo is not newer than esi-test. esi-test ahead of p4x2q8 warns and still passes (that is the next QA build).
 
 ---
 
