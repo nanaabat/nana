@@ -29,8 +29,47 @@ const REGION = process.argv.includes("--region")
   : process.env.AWS_REGION || "us-east-2";
 
 const ALSO_MAIN = process.argv.includes("--also-main");
+/** Read-only MEU pipeline probe (masked ids). Never writes. */
+const DIAGNOSE = process.argv.includes("--diagnose");
 
-const sql = migrationPaths.map((file) => fs.readFileSync(file, "utf8")).join("\n\n");
+const DIAG_VAULTS = (process.env.MEU_DIAG_VAULTS || "")
+  .split(",")
+  .map((v) => v.trim())
+  .filter((v) => /^proj_[A-Za-z0-9]+$/.test(v));
+const DIAG_PROJECT = /^[0-9a-f-]{36}$/i.test(process.env.MEU_DIAG_PROJECT || "")
+  ? process.env.MEU_DIAG_PROJECT
+  : "";
+
+function diagnoseSql() {
+  const vaultList = DIAG_VAULTS.map((v) => `'${v}'`).join(",") || "''";
+  const lines = [
+    "\\echo == vault links",
+    `select vault_id, left(owner_id::text,8) as owner8, esi_project_id, created_at from ooo_vault_links where vault_id in (${vaultList});`,
+    "\\echo == ooo_events last 3 days by actor",
+    "select left(actor_user_id::text,8) as actor8, event_kind, count(*), min(happened_at), max(happened_at), max(created_at) as last_insert from ooo_events where created_at > now() - interval '3 days' group by 1,2 order by 3 desc;",
+    "\\echo == ooo_moments last 3 days by owner",
+    "select left(owner_id::text,8) as owner8, vault_id, count(*), max(recorded_at) from ooo_moments where recorded_at > now() - interval '3 days' group by 1,2 order by 3 desc;",
+    "\\echo == esi_mnem_burns all time",
+    "select left(user_id::text,8) as user8, channel, kind, count(*), sum(mnems), min(created_at), max(created_at) from esi_mnem_burns group by 1,2,3 order by 4 desc;",
+    "\\echo == recent sign-ins (masked)",
+    "select left(id::text,8) as user8, created_at::date as joined, last_sign_in_at from auth.users order by last_sign_in_at desc nulls last limit 6;",
+  ];
+  if (DIAG_PROJECT) {
+    lines.push(
+      "\\echo == project owner",
+      `select left(owner_id::text,8) as owner8, title, created_at from projects where id='${DIAG_PROJECT}';`,
+      "\\echo == project events (latest 12)",
+      `select left(actor_user_id::text,8) as actor8, event_kind, event_name, client_event_id, happened_at, created_at from ooo_events where project_id='${DIAG_PROJECT}' order by created_at desc limit 12;`,
+      "\\echo == project burns",
+      `select left(user_id::text,8) as user8, kind, count(*), max(created_at) from esi_mnem_burns where project_id='${DIAG_PROJECT}' group by 1,2;`,
+    );
+  }
+  return lines.join("\n");
+}
+
+const sql = DIAGNOSE
+  ? diagnoseSql()
+  : migrationPaths.map((file) => fs.readFileSync(file, "utf8")).join("\n\n");
 const sqlB64 = Buffer.from(sql, "utf8").toString("base64");
 
 const VERIFY =
@@ -68,25 +107,46 @@ const remoteCommands = [
   "  fi",
   "  sudo docker run --rm postgres:15-alpine psql \"$uri\" -v ON_ERROR_STOP=1 -c \"$sql\"",
   "}",
+  "run_psql_file_soft() {",
+  "  local label=\"$1\"",
+  "  local uri=\"$2\"",
+  "  local file=\"$3\"",
+  "  echo \"== ${label} ==\"",
+  "  if [ -z \"$uri\" ]; then",
+  "    echo \"missing uri for ${label}\" >&2",
+  "    exit 1",
+  "  fi",
+  "  sudo docker run --rm -v \"$file:/tmp/mig.sql:ro\" postgres:15-alpine \\",
+  "    psql \"$uri\" -v ON_ERROR_STOP=0 -f /tmp/mig.sql",
+  "}",
   "MIG=/tmp/esi-mnem-burns-mig.sql",
   `echo ${JSON.stringify(sqlB64)} | base64 -d > \"$MIG\"`,
   "URL=$(url_from_env GOTRUE_DATABASE_URL)",
   "URL_MAIN=$(url_from_env GOTRUE_DATABASE_URL_MAIN)",
   `VERIFY=${JSON.stringify(VERIFY)}`,
-  "run_psql_file esi-test \"$URL\" \"$MIG\"",
-  "run_psql esi-test-verify \"$URL\" \"$VERIFY\"",
-  ...(ALSO_MAIN
+  ...(DIAGNOSE
     ? [
-        "run_psql_file esi-main \"$URL_MAIN\" \"$MIG\"",
-        "run_psql esi-main-verify \"$URL_MAIN\" \"$VERIFY\"",
+        ALSO_MAIN
+          ? "run_psql_file_soft esi-main-diagnose \"$URL_MAIN\" \"$MIG\""
+          : "run_psql_file_soft esi-test-diagnose \"$URL\" \"$MIG\"",
+        "echo esi_mnem_burns diagnose complete",
       ]
-    : ["echo \"Skipping esi-main (pass --also-main to apply prod)\""]),
+    : [
+        "run_psql_file esi-test \"$URL\" \"$MIG\"",
+        "run_psql esi-test-verify \"$URL\" \"$VERIFY\"",
+        ...(ALSO_MAIN
+          ? [
+              "run_psql_file esi-main \"$URL_MAIN\" \"$MIG\"",
+              "run_psql esi-main-verify \"$URL_MAIN\" \"$VERIFY\"",
+            ]
+          : ["echo \"Skipping esi-main (pass --also-main to apply prod)\""]),
+      ]),
   "rm -f \"$MIG\"",
   "echo DONE",
 ];
 
 function main() {
-  const missing = migrationPaths.filter((file) => !fs.existsSync(file));
+  const missing = DIAGNOSE ? [] : migrationPaths.filter((file) => !fs.existsSync(file));
   if (missing.length > 0) {
     console.error("Missing migration:", missing.join(", "));
     process.exit(1);
@@ -103,8 +163,9 @@ function main() {
   );
 
   console.log(
-    `Applying esi_mnem_burns via SSM → esi-test` +
-      (ALSO_MAIN ? " + esi-main" : " only"),
+    DIAGNOSE
+      ? `Diagnosing MEU pipeline via SSM on ${ALSO_MAIN ? "esi-main" : "esi-test"} (read-only)`
+      : `Applying esi_mnem_burns via SSM → esi-test` + (ALSO_MAIN ? " + esi-main" : " only"),
   );
 
   const send = spawnSync(
@@ -162,6 +223,7 @@ function main() {
     if (out) console.log(out);
     if (err) console.error(err);
     if (body.Status !== "Success") process.exit(1);
+    if (DIAGNOSE) return;
     if (!out.includes("esi_mnem_burns") || !/\|\s+t\b/.test(out)) {
       console.error("Verify did not confirm esi_mnem_burns with dedupe_key");
       process.exit(1);
