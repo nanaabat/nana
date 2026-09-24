@@ -2224,31 +2224,95 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 
 .esi-tm-orbit__axes {
   position: absolute;
-  left: 0.65rem;
-  bottom: 0.5rem;
+  left: 0.55rem;
+  bottom: 0.55rem;
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
   margin: 0;
-  padding: 0.15rem 0.45rem;
-  border-radius: 0.3rem;
-  background: color-mix(in srgb, var(--esi-surface) 88%, transparent);
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
+  padding: 0.45rem 0.5rem 0.5rem;
+  max-width: min(11.5rem, calc(100% - 1rem));
   pointer-events: none;
+  z-index: 3;
+  border-radius: 0.55rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-surface) 94%, var(--esi-bg));
+  box-shadow: 0 0.35rem 1.1rem color-mix(in srgb, var(--esi-text) 18%, transparent);
+}
+
+.esi-tm-orbit__axes-title {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-orbit__axes-gizmo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 132 / 112;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 0.4rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-bg) 55%, transparent);
+}
+
+.esi-tm-orbit__axes-legend {
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .esi-tm-orbit__axes-x {
-  color: #c94444;
+  color: #e85555;
 }
 
 .esi-tm-orbit__axes-y {
-  color: #3a9a58;
+  color: #42c76a;
 }
 
 .esi-tm-orbit__axes-z {
-  color: #3d7fbf;
+  color: #4a9ae8;
+}
+
+.esi-tm-orbit__views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+  pointer-events: auto;
+}
+
+.esi-tm-orbit__views button {
+  margin: 0;
+  padding: 0.38rem 0.35rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  cursor: pointer;
+  text-align: center;
+}
+
+.esi-tm-orbit__views button:nth-child(1) {
+  grid-column: 1 / -1;
+}
+
+.esi-tm-orbit__views button.is-on {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
 }
 
 .esi-tm-orbit__hint {

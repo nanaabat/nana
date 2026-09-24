@@ -29,20 +29,20 @@ function Install-EchoIllustratorPlugin {
     if ($running) {
       Write-Host '  [Illustrator] Illustrator is open. The new panel loads after you quit and reopen it.' -ForegroundColor Yellow
     }
-    Write-Host '  [Illustrator] downloading the Dood panel...' -ForegroundColor Cyan
+    Write-Host '  [Illustrator] downloading the Doud panel...' -ForegroundColor Cyan
     Invoke-WebRequest -Uri "$AppUrl/api/illustrator/download?format=cep" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
     New-Item -ItemType Directory -Force -Path $cepRoot | Out-Null
     if (Test-Path $extDir) { Remove-Item -Recurse -Force $extDir }
     Expand-Archive -LiteralPath $zipPath -DestinationPath $cepRoot -Force
     $manifest = Join-Path $extDir 'CSXS\\manifest.xml'
     if (-not (Test-Path $manifest)) {
-      Write-Host '  [Illustrator] Dood bundle invalid (missing manifest)' -ForegroundColor Red
+      Write-Host '  [Illustrator] Doud bundle invalid (missing manifest)' -ForegroundColor Red
       return $false
     }
     Enable-EchoCepDebugMode
-    Write-Host ('  [OK] Dood panel -> ' + $extDir) -ForegroundColor Green
-    Write-Host '  Quit and reopen Illustrator. Dood opens by itself.' -ForegroundColor Yellow
-    Write-Host '  If it does not: Window -> Extensions -> Dood' -ForegroundColor Yellow
+    Write-Host ('  [OK] Doud panel -> ' + $extDir) -ForegroundColor Green
+    Write-Host '  Quit and reopen Illustrator. Doud opens by itself.' -ForegroundColor Yellow
+    Write-Host '  If it does not: Window -> Extensions -> Doud' -ForegroundColor Yellow
     Write-Host '  Open a file; previously connected files reconnect on their own.' -ForegroundColor Yellow
     return $true
   } catch {

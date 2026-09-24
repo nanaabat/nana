@@ -52,7 +52,7 @@ Same plugin binary, two setups. The setup writes `~/.esi/hey-dood.json`:
 | `DoodSetup-v1.8.53-rh8.cmd` (default) | `{"buddy":"quiet","unlock":false}` | Normal Dood. Same as 1.8.52. `HeyDood` says Doud is not in this build. |
 | `DoodSetup-v1.8.53-rh8-doud.cmd` (`?buddy=voice`) | `{"buddy":"voice","unlock":true}` | Doud listens after load, no welcome, talks after a wake, points, runs named commands. |
 
-Illustrator: `EchoSetup-Illustrator-v2.0.1.cmd` and `EchoSetup-Illustrator-v2.0.1-doud.cmd` (`/api/illustrator/setup?download=auto&buddy=voice`). The panel is 2.0.1 and mounts the Doud row only when the stamp unlocks it; the voice build starts Listen on mount.
+Illustrator: `EchoSetup-Illustrator-v2.0.3.cmd` and `EchoSetup-Illustrator-v2.0.3-doud.cmd` (`/api/illustrator/setup?download=auto&buddy=voice`). The panel is 2.0.3 and mounts the Doud row only when the stamp unlocks it; the voice build starts Listen on mount.
 
 The quiet setup keeps a hand-written `{"unlock": true}` so a developer machine is not reset by a plain re-install. Run the plain setup on a machine without that override to turn Doud off.
 

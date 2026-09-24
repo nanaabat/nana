@@ -45,7 +45,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).not.toContain("OOO_MVP1B=1");
     expect(ps1).not.toMatch(/ProgramData\\\\McNeel.*Write-Host/);
     expect(ps1).toContain('Dood ($EchoPluginGuid)');
-    expect(ps1).toContain('reg add $base /v Name /t REG_SZ /d "Dood"');
+    expect(ps1).toContain('reg add $base /v Name /t REG_SZ /d "Doud"');
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
