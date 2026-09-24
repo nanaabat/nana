@@ -86,15 +86,21 @@ export function RhinoConnectWizard({ session }: Props) {
   const versionMismatch =
     liveVersion !== null && liveVersion !== ECHO_SETUP_VERSION;
 
-  async function downloadEchoSetup() {
+  const doudFilename = isMac
+    ? echoSetupFilenameMac("voice")
+    : echoSetupFilename(rhinoVersion, "voice");
+  const doudOpen = session?.hey_dood?.teacher_enabled === true;
+
+  async function downloadEchoSetup(buddy: "quiet" | "voice" = "quiet") {
     setError(null);
     setLoading(true);
     try {
       const platformQs = isMac ? "&platform=mac" : "";
+      const buddyQs = buddy === "voice" ? "&buddy=voice" : "";
       const version = isMac ? "8" : rhinoVersion;
       await downloadFrom(
-        `/api/rhino/setup?download=auto&version=${version}${platformQs}`,
-        setupFilename,
+        `/api/rhino/setup?download=auto&version=${version}${platformQs}${buddyQs}`,
+        buddy === "voice" ? doudFilename : setupFilename,
       );
       setDone(true);
     } catch (e) {
@@ -162,13 +168,37 @@ export function RhinoConnectWizard({ session }: Props) {
         </label>
       )}
 
-      <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
+      <Button variant="primary" onClick={() => downloadEchoSetup("quiet")} disabled={loading}>
         {loading ? "Preparing…" : `Download DoodSetup v${displayVersion}`}
       </Button>
       <p className="text-xs text-[var(--esi-text-muted)]">
         Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>
         {isMac ? " (never a Windows .cmd on Mac)" : null}
       </p>
+
+      {doudOpen ? (
+        <div className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] p-3">
+          <p className="text-sm text-[var(--esi-text)]">
+            <strong>Dood + Doud</strong> (test build). Same Dood, plus the voice buddy: say{" "}
+            <em>hey doud</em>, <em>doud</em>, or <em>dude</em> inside Rhino. Doud points at the
+            control you need, runs Connect or Seal when you name them, and hands the pen back and
+            forth with <em>dude, my turn</em> / <em>dude, your turn</em>. It never changes your
+            geometry.
+          </p>
+          <Button
+            variant="secondary"
+            className="mt-2"
+            onClick={() => downloadEchoSetup("voice")}
+            disabled={loading}
+          >
+            {loading ? "Preparing…" : `Download Dood + Doud v${displayVersion}`}
+          </Button>
+          <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+            Saves as <code className="text-[var(--esi-text)]">{doudFilename}</code>. Run the plain
+            DoodSetup again to turn Doud off.
+          </p>
+        </div>
+      ) : null}
 
       {done ? (
         <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">

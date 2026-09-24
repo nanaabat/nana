@@ -37,9 +37,9 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("dood-stage-");
     expect(ps1).toContain("Install-OooRhinoIfDetected");
     expect(ps1).toContain("RhinoPluginMarkerVersion");
-    expect(ECHO_SETUP_VERSION).toBe("1.8.52");
-    expect(ps1).toContain("$EchoSetupVersion = '1.8.52'");
-    expect(ps1).toContain("$RhinoPluginMarkerVersion = '1.8.52'");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.53");
+    expect(ps1).toContain("$EchoSetupVersion = '1.8.53'");
+    expect(ps1).toContain("$RhinoPluginMarkerVersion = '1.8.53'");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
     expect(ps1).not.toContain("OOO_MVP1B=1");
@@ -90,11 +90,11 @@ describe("EchoSetup payload ASCII safety", () => {
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.8.52");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.53");
     expect(echoSetupFilename("8")).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
-    expect(payload.plugin_marker_version).toBe("1.8.52");
+    expect(payload.plugin_marker_version).toBe("1.8.53");
     expect(payload.filenames.rhino8Mac).toBe(echoSetupFilenameMac());
     expect(payload.download_urls.rhino8Mac).toContain("platform=mac");
   });
@@ -105,6 +105,27 @@ describe("EchoSetup Mac version payload", () => {
     expect(sh).toContain("utf-16le");
     expect(sh).not.toContain("On-disk Ooo.Rhino.rhp contains v");
     expect(sh).not.toContain("Wrote ~/.esi/");
+  });
+
+  it("Doud voice download stamps buddy voice; quiet download keeps 1.8.52 behavior", () => {
+    const quiet = buildFullInstallScript("https://tryesi.com", "t", "8", "r");
+    const voice = buildFullInstallScript("https://tryesi.com", "t", "8", "r", "voice");
+    expect(quiet).toMatch(ASCII_ONLY);
+    expect(voice).toMatch(ASCII_ONLY);
+    expect(quiet).toContain('{"buddy":"quiet","unlock":false}');
+    expect(quiet).toContain('"unlock"\\s*:\\s*true');
+    expect(voice).toContain('{"buddy":"voice","unlock":true}');
+    expect(voice).toContain("Doud is in this build");
+    expect(quiet).not.toContain("Doud is in this build");
+    expect(echoSetupFilename("8", "voice")).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8-doud.cmd`);
+    expect(echoSetupFilenameMac("voice")).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8-doud.command`);
+    const sh = buildEchoSetupCommand("https://tryesi.com", "t", "r", "voice");
+    expect(sh).toMatch(ASCII_ONLY);
+    expect(sh).toContain('{"buddy":"voice","unlock":true}');
+    const cmd = buildEchoSetupCmd("https://tryesi.com", "t", "8", "r", "voice");
+    expect(cmd).toContain("+ Doud");
+    const payload = echoSetupVersionPayload();
+    expect(payload.download_urls.rhino8Doud).toContain("buddy=voice");
   });
 
   it("resolves rhino8-mac.zip for Mac platform", () => {

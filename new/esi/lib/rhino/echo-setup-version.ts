@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.53: Doud test download. Setup ?buddy=voice stamps ~/.esi/hey-dood.json so Doud listens after load (wake: hey doud, doud, dude; my turn / your turn; spoken Connect, Seal, Land only when said). Default download stamps buddy quiet and behaves like 1.8.52. */
 /** 1.8.51: Journal flush also POSTs each moment to Esi so Open Seal lists the leading moments, not only the Seal tip. */
 /** 1.8.52: Canvas truth (WorkingRecordId): tip Seal after a past Land rebuilds the tip instead of "Already at" on stale Working. Click = Here overlay, never Lands; Land button or first edit from Here rewrites Working (selection kept). Past edit appended to tip reconciles Core state to the canvas. Moments drill prefetch + honest Loading status. */
 /** 1.8.50: Move/Rotate/Scale/Gumball are captured once as a pose change (never also as a new shape), so Moments, Land and the Esi viewer no longer apply a transform twice. */
@@ -65,24 +66,36 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.52";
+export const ECHO_SETUP_VERSION = "1.8.53";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.52";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.53";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
-/** e.g. DoodSetup-v1.8.28-rh8.cmd (Windows) */
-export function echoSetupFilename(rhinoVersion: "7" | "8"): string {
-  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}.cmd`;
+/**
+ * Two downloads of the same Dood build. "quiet" is the normal Dood.
+ * "voice" stamps ~/.esi/hey-dood.json with buddy voice so Doud listens after load.
+ */
+export type DoodBuddy = "quiet" | "voice";
+
+export function parseDoodBuddyParam(raw: string | null | undefined): DoodBuddy {
+  return raw?.trim().toLowerCase() === "voice" ? "voice" : "quiet";
+}
+
+/** e.g. DoodSetup-v1.8.28-rh8.cmd (Windows); voice build adds -doud. */
+export function echoSetupFilename(rhinoVersion: "7" | "8", buddy: DoodBuddy = "quiet"): string {
+  const tag = buddy === "voice" ? "-doud" : "";
+  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}${tag}.cmd`;
 }
 
 /** e.g. DoodSetup-v1.8.28-rh8.command (macOS Rhino 8 only) */
-export function echoSetupFilenameMac(): string {
-  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh8.command`;
+export function echoSetupFilenameMac(buddy: DoodBuddy = "quiet"): string {
+  const tag = buddy === "voice" ? "-doud" : "";
+  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh8${tag}.command`;
 }
 
 export function echoSetupVersionPayload() {
@@ -94,11 +107,17 @@ export function echoSetupVersionPayload() {
       rhino8: echoSetupFilename("8"),
       rhino7: echoSetupFilename("7"),
       rhino8Mac: echoSetupFilenameMac(),
+      rhino8Doud: echoSetupFilename("8", "voice"),
+      rhino7Doud: echoSetupFilename("7", "voice"),
+      rhino8MacDoud: echoSetupFilenameMac("voice"),
     },
     download_urls: {
       rhino8: `/api/rhino/setup?download=auto&version=8`,
       rhino7: `/api/rhino/setup?download=auto&version=7`,
       rhino8Mac: `/api/rhino/setup?download=auto&version=8&platform=mac`,
+      rhino8Doud: `/api/rhino/setup?download=auto&version=8&buddy=voice`,
+      rhino7Doud: `/api/rhino/setup?download=auto&version=7&buddy=voice`,
+      rhino8MacDoud: `/api/rhino/setup?download=auto&version=8&platform=mac&buddy=voice`,
     },
     // Connect puts the Rhino vault on the account that already owns Time Machine
     // when the device lease and the GoTrue login are different users.

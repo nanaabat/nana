@@ -151,6 +151,8 @@ public class OooRhinoPlugin : PlugIn
             }
             OooLog.Debug(
                 "Commands: Dood (panel), DoodConnect (dc / Ctrl+Alt+C), DoodSeal (ds / Ctrl+Alt+S).");
+            // Doud voice build only: listen after load, no welcome line. Quiet build skips this.
+            HeyDoodCommand.AutoStartIfVoiceBuild();
             if (OooRhinoFeature.ForwardEnabled)
                 OooLog.Debug("ORWD: ON");
             if (OooRhinoFeature.TraceEnabled)
@@ -207,6 +209,9 @@ public class OooRhinoPlugin : PlugIn
         RhinoDoc.BeginSaveDocument -= OnBeginSaveDocument;
         RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
         RhinoDoc.CloseDocument -= OnCloseDocument;
+        HeyDoodVoice.Stop();
+        HeyDoodOverlay.Hide();
+        HeyDoodTurn.Hide();
         CaptureService.Shutdown();
         MaterialCaptureService.Shutdown();
         Client?.Dispose();
