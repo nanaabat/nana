@@ -78,6 +78,10 @@ export {
   type TraceSessionInfo,
 } from "@/lib/ooo/trace-session";
 export {
+  buildHeyDoodSessionInfo,
+  type HeyDoodSessionInfo,
+} from "@/lib/ooo/hey-dood-session";
+export {
   OOO_HOST_MODEL_COOKIE,
   OOO_HOST_MODEL_HEADER,
   OOO_HOST_MODEL_PREF_KEY,
