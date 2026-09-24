@@ -1,9 +1,11 @@
 /** One-click Echo/Dood setup for Rhino 7/8 on Windows (authorize + install plugin). */
 
+import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import {
   ECHO_SETUP_VERSION,
   RHINO_PLUGIN_MARKER_VERSION,
+  type DoodBuddy,
 } from "@/lib/rhino/echo-setup-version";
 import { buildRhinoInstallPsFragment } from "@/lib/rhino/rhino-install-ps-fragment";
 
@@ -12,6 +14,7 @@ export function buildFullInstallScript(
   accessToken: string,
   preferredVersion: "7" | "8" = "8",
   refreshToken?: string | null,
+  buddy: DoodBuddy = "quiet",
 ): string {
   const safeUrl = appUrl.replace(/'/g, "''");
   const safeToken = accessToken.replace(/'/g, "''");
@@ -39,6 +42,7 @@ Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildDoudBuddyStampPsFragment(buddy)}
 ${buildEchoProfilePersistPsFragment()}
 if (-not (Ensure-EchoHostSession)) { exit 1 }
 
@@ -83,6 +87,7 @@ if (-not $installed) {
 }
 
 Write-Host "  Dood ready. Open Rhino and Connect (dc)." -ForegroundColor Green
+${buddy === "voice" ? `Write-Host "  Doud is in this build. Say hey doud, doud, or dude once Rhino is open." -ForegroundColor Green` : ""}
 Write-Host "  powered by ooo" -ForegroundColor DarkGray
 Write-Host ""
 `;
@@ -94,8 +99,9 @@ export function buildEchoSetupCmd(
   accessToken: string,
   preferredVersion: "7" | "8" = "8",
   refreshToken?: string | null,
+  buddy: DoodBuddy = "quiet",
 ): string {
-  const ps1 = buildFullInstallScript(appUrl, accessToken, preferredVersion, refreshToken);
+  const ps1 = buildFullInstallScript(appUrl, accessToken, preferredVersion, refreshToken, buddy);
   // Guard: Windows PowerShell 5 reads .ps1 as ANSI unless BOM is present; any UTF-8
   // multi-byte char (em-dash, curly quotes) becomes mojibake and can terminate strings.
   if (/[^\x09\x0A\x0D\x20-\x7E]/.test(ps1)) {
@@ -108,10 +114,10 @@ export function buildEchoSetupCmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title Dood v${ECHO_SETUP_VERSION}
+title Dood v${ECHO_SETUP_VERSION}${buddy === "voice" ? " + Doud" : ""}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Dood v${ECHO_SETUP_VERSION}
+echo   Dood v${ECHO_SETUP_VERSION}${buddy === "voice" ? " + Doud (voice buddy)" : ""}
 echo   Installing...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt DoodSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"

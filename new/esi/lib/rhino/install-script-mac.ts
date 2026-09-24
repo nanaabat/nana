@@ -1,9 +1,11 @@
 /** One-click Echo setup for Rhino 8 on macOS (authorize + install net8.0 plugin). */
 
+import { buildDoudBuddyStampShFragment } from "@/lib/echo/doud-buddy-stamp";
 import { buildEchoProfilePersistBashFragment } from "@/lib/echo/echo-host-profiles";
 import {
   ECHO_SETUP_VERSION,
   RHINO_PLUGIN_MARKER_VERSION,
+  type DoodBuddy,
 } from "@/lib/rhino/echo-setup-version";
 
 const ECHO_PLUGIN_GUID = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b";
@@ -20,11 +22,13 @@ export function buildEchoSetupCommand(
   appUrl: string,
   accessToken: string,
   refreshToken?: string | null,
+  buddy: DoodBuddy = "quiet",
 ): string {
   const safeUrl = shellSingleQuote(appUrl.replace(/\/+$/, ""));
   const safeToken = shellSingleQuote(accessToken);
   const safeRefresh = shellSingleQuote(refreshToken ?? "");
   const profileFragment = buildEchoProfilePersistBashFragment();
+  const buddyFragment = buildDoudBuddyStampShFragment(buddy);
 
   const script = `#!/bin/bash
 # Dood - Esi (auto-install for Rhino 8 on macOS)
@@ -158,6 +162,7 @@ PY
 if ! ensure_echo_access_token; then exit 1; fi
 
 mkdir -p "\$ESI_DIR"
+${buddyFragment}
 save_echo_host_profile || exit 1
 ensure_echo_device_lease || true
 if [ -n "\${REFRESH_TOKEN}" ]; then
