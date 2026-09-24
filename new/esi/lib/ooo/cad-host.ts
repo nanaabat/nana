@@ -114,6 +114,59 @@ export function isKnownCadHostTool(tool: string | null | undefined): boolean {
   return (CAD_HOST_TOOLS as readonly string[]).includes(t);
 }
 
+const HOST_DISPLAY: Record<string, string> = {
+  rhino: "Rhino",
+  revit: "Revit",
+  grasshopper: "Grasshopper",
+  illustrator: "Illustrator",
+  indesign: "InDesign",
+  autocad: "AutoCAD",
+  civil3d: "Civil 3D",
+  maya: "Maya",
+  max: "3ds Max",
+  fusion: "Fusion",
+  inventor: "Inventor",
+  navisworks: "Navisworks",
+  solidworks: "SolidWorks",
+  blender: "Blender",
+  sketchup: "SketchUp",
+  archicad: "Archicad",
+  vectorworks: "Vectorworks",
+  catia: "CATIA",
+  nx: "NX",
+  creo: "Creo",
+  onshape: "Onshape",
+  houdini: "Houdini",
+  cinema4d: "Cinema 4D",
+  andy: "Andy",
+  isaac: "Isaac",
+  esi: "Esi",
+};
+
+/** Human label for a ToolRef ("illustrator" -> "Illustrator"). Unknown -> "Dood". */
+export function cadHostDisplayName(tool: string | null | undefined): string {
+  const t = normalizeCadHostTool(tool);
+  return HOST_DISPLAY[t] ?? "Dood";
+}
+
+/**
+ * Infer the host from a moment's actor / tool string ("illustrator-user",
+ * "rhino", "Owner (Rhino 8)"). Moments carry no dedicated host column, so this
+ * keeps Seals / Time Machine copy honest per host instead of assuming Rhino.
+ */
+export function cadHostFromActor(...candidates: Array<string | null | undefined>): string {
+  for (const raw of candidates) {
+    const text = (raw ?? "").toLowerCase();
+    if (!text) continue;
+    for (const tool of CAD_HOST_TOOLS) {
+      if (tool === "esi" || tool === "nx" || tool === "max") continue;
+      if (text.includes(tool)) return tool;
+    }
+    if (/\b(3ds ?max)\b/.test(text)) return "max";
+  }
+  return "unknown";
+}
+
 /**
  * Resolve source_tool for Echo ingest — prefer explicit row, then payload, never invent a CAD host.
  * Platform-only rows may use `esi`.
