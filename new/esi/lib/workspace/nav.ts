@@ -296,7 +296,7 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     return { title: "Feed", chromeMode: "portfolio" };
   }
   if (isDoodFolderPath(pathname)) {
-    return { title: "Dood", chromeMode: "dood" };
+    return { title: "Doud", chromeMode: "dood" };
   }
   if (isDeskFolderPath(pathname)) {
     return { title: "Desk", chromeMode: "desk" };

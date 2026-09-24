@@ -81,7 +81,7 @@ export function ProductSetupDownloadCard({
     try {
       const res = await fetch(downloadUrl, { credentials: "include", cache: "no-store" });
       if (!res.ok) {
-        let message = "Dood could not be downloaded. Refresh and try again.";
+        let message = "Doud could not be downloaded. Refresh and try again.";
         try {
           const body = (await res.json()) as { error?: string };
           if (body.error?.trim()) message = body.error.trim();
@@ -102,7 +102,7 @@ export function ProductSetupDownloadCard({
       a.remove();
       URL.revokeObjectURL(objectUrl);
     } catch {
-      setError("Dood could not be downloaded. Refresh and try again.");
+      setError("Doud could not be downloaded. Refresh and try again.");
       setPhase("idle");
     }
   }
