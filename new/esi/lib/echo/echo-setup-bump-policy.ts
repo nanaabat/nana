@@ -17,19 +17,19 @@
  */
 
 /** Bump when Illustrator EchoSetup auth / install behavior changes. */
-export const ILLUSTRATOR_ECHO_SETUP_VERSION = "2.0.0";
+export const ILLUSTRATOR_ECHO_SETUP_VERSION = "2.0.1";
 
 /**
  * Unified all-hosts EchoSetup. Bump when Illustrator bumps (required) or when
  * any host install block in lib/echo/echo-setup-v2.ts changes.
  */
-export const ECHO_SETUP_V2_VERSION = "2.3.0";
+export const ECHO_SETUP_V2_VERSION = "2.3.1";
 
 /**
  * Monotonic seq â€” increment on every coupled Illustrator + v2 bump.
  * Unit test enforces illustrator version â†” seq consistency.
  */
-export const ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ = 21;
+export const ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ = 22;
 
 /** Ledger of the latest coupled bump (keep in sync with constants above). */
 export const ECHO_ILLUSTRATOR_UNIFIED_BUMP_LEDGER = {

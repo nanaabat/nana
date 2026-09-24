@@ -18,7 +18,7 @@
 (function () {
   "use strict";
 
-  var PANEL_VERSION = "2.0.0";
+  var PANEL_VERSION = "2.0.1";
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
   var TIMELINE_ID = "tl_main";
@@ -568,6 +568,7 @@
   function geometryBlobFor(row) {
     if (!row || !row.geometry) return null;
     var payload = { v: 1, kind: row.kind, closedPaths: row.geometry, style: row.style || null };
+    if (row.name) payload.name = row.name;
     var text = JSON.stringify(payload);
     var hashHex = sha256Hex(text);
     if (!hashHex) return null;
@@ -822,6 +823,34 @@
     });
   }
 
+  /**
+   * Link the vault on Esi and take the reminted Core token that carries the
+   * owner grant. Falls back to a fresh /api/ooo/session mint. Throws when the
+   * vault cannot be granted so Connect fails loudly instead of 403 later.
+   */
+  function grantVault(projectId) {
+    var title = state.vaultTitle || state.connectedDocumentName || DoodSeals.defaultVaultName();
+    return linkVault(projectId, title).then(function (link) {
+      if (link) {
+        state.esiProjectId = link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url) || state.esiProjectId;
+        state.esiProjectUrl = link.esi_project_url || state.esiProjectUrl;
+        if (link.title) state.vaultTitle = link.title;
+        if (link.core_token) {
+          oooClient.setBearerToken(link.core_token);
+          return true;
+        }
+      }
+      return esiRequest("/api/ooo/session").then(function (res) {
+        if (res.ok && res.json && res.json.core_token) {
+          oooClient.setBearerToken(res.json.core_token);
+          return true;
+        }
+        if (!link) throw new Error("Esi could not link this vault. Check your plan at " + appUrl() + "/account/plan and try Connect again.");
+        return false;
+      });
+    });
+  }
+
   function renameVault(title) {
     if (!state.esiProjectId) return Promise.reject(new Error("Not linked yet."));
     return esiJson("/api/projects/" + state.esiProjectId, { method: "PATCH", body: { title: title } }).then(function () {
@@ -1044,8 +1073,13 @@
       })
       .then(function (projectId) {
         state.projectId = projectId;
+        // Hosted Core tokens only allow tl_main writes for vaults in the user's grants.
+        // Link + remint BEFORE history / genesis so a brand-new vault is not 403 Forbidden.
+        return grantVault(projectId);
+      })
+      .then(function () {
         setStatus("Reading history…");
-        return oooClient.getHistory(projectId).catch(function (err) {
+        return oooClient.getHistory(state.projectId).catch(function (err) {
           if (!isStaleVaultError(err)) throw err;
           clearLocalAnchor(state.connectedDocumentKey);
           if (doc.path) evalHost("doodDeleteAnchor", doc.path).catch(function () {});
@@ -1055,7 +1089,9 @@
           state.esiProjectUrl = null;
           return oooClient.createProject(title).then(function (created) {
             state.projectId = created.project_id;
-            return { entries: [], timeline_head: null };
+            return grantVault(created.project_id).then(function () {
+              return { entries: [], timeline_head: null };
+            });
           });
         });
       })
@@ -1078,6 +1114,15 @@
       })
       .then(function (ctx) {
         setStatus("Reading artwork…");
+        // A panel reload (or crash) while a past moment was on stage leaves preview
+        // duplicates showing and Working hidden. Connect must return the canvas to
+        // Working before it reads it, or the panel would claim Working while the
+        // artboard still shows the past (same lock as Rhino EchoHistory.Clear).
+        return clearLeftoverStage().then(function () {
+          return ctx;
+        });
+      })
+      .then(function (ctx) {
         return scanCanvas().then(function (rows) {
           canvas = rowsToMap(rows);
           return resolveNodes(Object.keys(canvas)).then(function () {
@@ -1088,14 +1133,7 @@
         });
       })
       .then(function () {
-        return linkVault(state.projectId, state.vaultTitle || state.connectedDocumentName || DoodSeals.defaultVaultName()).then(function (link) {
-          if (link) {
-            state.esiProjectId = link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url) || state.esiProjectId;
-            state.esiProjectUrl = link.esi_project_url || state.esiProjectUrl;
-            if (link.title) state.vaultTitle = link.title;
-          }
-          return writeAnchorForDocument(doc, currentAnchor());
-        });
+        return writeAnchorForDocument(doc, currentAnchor());
       })
       .then(function () {
         startCapture();
@@ -1121,9 +1159,9 @@
           return null;
         }
         state.lastError = err && err.message ? err.message : String(err);
+        resetConnection();
         setDot("off");
         setStatus(state.lastError, "error");
-        renderAll();
         throw err;
       });
   }
@@ -1516,6 +1554,7 @@
             if (blob && blob.closedPaths) {
               row.geometry = blob.closedPaths;
               row.style = blob.style || null;
+              if (blob.name) row.name = blob.name;
             }
           }),
         );
@@ -1526,6 +1565,9 @@
       rows.push(row);
     });
     return Promise.all(loads).then(function () {
+      rows.forEach(function (r) {
+        if (r.name && r.label === r.key) r.label = r.name;
+      });
       var exact = rows.filter(function (r) {
         return r.geometry;
       }).length;
@@ -1549,7 +1591,11 @@
       return Promise.resolve(true);
     }
     if (truth.stage.up && truth.stage.recordId === recordId) {
-      if (sticky) truth.hereRecordId = recordId;
+      // Click on the moment already previewed: promote Preview to Here (no host work).
+      if (sticky && truth.hereRecordId !== recordId) {
+        truth.hereRecordId = recordId;
+        setStatus("Here: " + label + " (" + truth.stage.previewCount + " shown). Edit to make it Working, or press Land.");
+      }
       state.selectedRecordId = recordId;
       renderAll();
       return Promise.resolve(true);
@@ -1588,6 +1634,22 @@
       .then(function (ok) {
         state.suppressCapture = false;
         return ok;
+      });
+  }
+
+  /** Stage left on the artboard by a previous panel session: tear it down before reading Working. */
+  function clearLeftoverStage() {
+    return evalHostJson("doodStageIntact")
+      .then(function (stage) {
+        if (!stage || !stage.up) return false;
+        return evalHost("doodStageClear", [JSON.stringify({ all: true })]).then(function () {
+          DoodCanvasTruth.clearStageFlags(truth);
+          setStatus("Cleared a leftover preview. Artboard is back to Working.");
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
       });
   }
 
@@ -1881,7 +1943,8 @@
       li.appendChild(actions);
     }
     li.addEventListener("click", function () {
-      openSealSpan(row.recordId, row.name);
+      // Working row follows the head: new moments keep appearing while drilled in.
+      openSealSpan(row.kind === "working" ? null : row.recordId, row.kind === "working" ? "Working" : row.name);
     });
     return li;
   }
@@ -1947,14 +2010,15 @@
   }
 
   function openSealSpan(tipId, name) {
+    var target = tipId || truth.timelineHead;
     state.listView = "moments";
     state.drillTipId = tipId;
     state.drillLabel = name;
-    state.selectedRecordId = tipId;
+    state.selectedRecordId = target;
     renderAll();
-    var rows = momentsInSpan(tipId);
+    var rows = momentsInSpan(target);
     prefetchDrill(rows);
-    showMoment(tipId, name || tipId, true);
+    showMoment(target, name || target, true);
   }
 
   function backToSeals() {
