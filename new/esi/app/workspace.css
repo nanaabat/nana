@@ -2224,31 +2224,50 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 
 .esi-tm-orbit__axes {
   position: absolute;
-  left: 0.65rem;
-  bottom: 0.5rem;
+  left: 0.45rem;
+  bottom: 0.4rem;
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
+  align-items: flex-end;
+  gap: 0.35rem;
   margin: 0;
-  padding: 0.15rem 0.45rem;
-  border-radius: 0.3rem;
-  background: color-mix(in srgb, var(--esi-surface) 88%, transparent);
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
   pointer-events: none;
+  z-index: 2;
 }
 
-.esi-tm-orbit__axes-x {
-  color: #c94444;
+.esi-tm-orbit__axes-gizmo {
+  width: 88px;
+  height: 72px;
+  pointer-events: auto;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--esi-surface) 72%, transparent);
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.35rem;
 }
 
-.esi-tm-orbit__axes-y {
-  color: #3a9a58;
+.esi-tm-orbit__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 16rem;
+  pointer-events: auto;
 }
 
-.esi-tm-orbit__axes-z {
-  color: #3d7fbf;
+.esi-tm-orbit__views button {
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-surface) 88%, transparent);
+  color: var(--esi-text);
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.esi-tm-orbit__views button.is-on {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
 }
 
 .esi-tm-orbit__hint {
