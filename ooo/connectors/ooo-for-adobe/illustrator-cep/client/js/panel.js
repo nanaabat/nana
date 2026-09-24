@@ -1,59 +1,123 @@
-/* global CSInterface */
+/* global CSInterface, DoodHttp, DoodDiff, DoodCanvasTruth, DoodSeals, DoodTheme, OooCaptureJournal */
+/**
+ * Dood for Illustrator - panel orchestration.
+ *
+ * Laws carried over from Rhino Dood 1.8.52:
+ *   - Canvas truth: one variable says which moment the canvas IS (DoodCanvasTruth).
+ *   - Click / hover = Here overlay (Echo stage). Never Lands. Working geometry is
+ *     only rewritten by Land (button) or lazily on the first edit made while a
+ *     past moment is on stage.
+ *   - Seal never Lands. Seal = name the tip; default name is date + time.
+ *   - Modeling never waits on the network: capture is local diff first, Core
+ *     submit / Esi mirror after, journal when offline.
+ *   - Geometry never hallucinates: every record carries content-addressed
+ *     geometry (Core pool) so Land / preview rebuild exact shapes, not poses.
+ *   - Device permit (Law 8): one lease per machine per Esi profile. GoTrue is
+ *     used once to mint it, never on capture.
+ */
 (function () {
-  var ECHO_PANEL_VERSION = "1.5.0";
-  var cs = new CSInterface();
+  "use strict";
+
+  var PANEL_VERSION = "2.0.0";
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
-  var timelineId = "tl_main";
-  var POLL_MS = 800;
-  var MOVE_EPSILON = 1e-4;
-  var selectedRecordId = null;
-  var captureTimer = null;
-  var captureSubmitting = false;
-  var tracked = {};
+  var TIMELINE_ID = "tl_main";
+  var HOST_TOOL = "illustrator";
+  var ACTOR = "illustrator-user";
+  var POLL_MIN_MS = 700;
+  var POLL_MAX_MS = 4000;
+  var HISTORY_REFRESH_MIN_MS = 1500;
+  var PULL_CACHE_MAX = 80;
+  var DRILL_PREFETCH_CAP = 40;
+  var MIRROR_FLUSH_MS = 4000;
+  var MIRROR_BATCH_MAX = 25;
+  var HOVER_DELAY_MS = 140;
+  var HOVER_LEAVE_MS = 260;
+
+  var cs = new CSInterface();
+  var truth = DoodCanvasTruth.create();
 
   var state = {
     projectId: null,
     esiProjectId: null,
-    timelineHead: null,
+    esiProjectUrl: null,
+    vaultTitle: null,
     genesisRecordId: null,
     connectedDocumentPath: null,
     connectedDocumentName: null,
     connectedDocumentKey: null,
-    landEnabled: true,
-    suppressCapture: false,
-    landedRecordId: null,
-    viewingRecordId: null,
     historyEntries: [],
     seals: [],
     listView: "seals",
     drillTipId: null,
-    scrubbingHistory: false,
+    drillLabel: null,
+    selectedRecordId: null,
+    suppressCapture: false,
+    busy: false,
+    connecting: false,
+    landedLabel: null,
+    lastDiff: null,
+    lastLabel: null,
+    pollMs: POLL_MIN_MS,
+    sessionReady: false,
+    sessionUserId: null,
+    lastError: null,
   };
 
-  function doodSealsApi() {
-    return (typeof window !== "undefined" && window.DoodSeals) || null;
-  }
+  /** canvas map (key -> scan entry) and the same map as of the timeline head. */
+  var canvas = {};
+  var tipState = {};
+  var nodeByKey = {};
+  var pullCache = {};
+  var pullCacheOrder = [];
+  var geomCache = {};
 
-  function doodGeometryApi() {
-    return (typeof window !== "undefined" && window.DoodGeometry) || null;
-  }
+  var oooClient = null;
+  var esiConfig = null;
+  var captureTimer = null;
+  var docWatchTimer = null;
+  var hoverTimer = null;
+  var leaveTimer = null;
+  var mirrorTimer = null;
+  var mirrorQueue = { events: [], moments: [] };
+
+  /* ------------------------------------------------------------------ utils */
 
   function $(id) {
     return document.getElementById(id);
   }
 
-  function setStatus(text) {
+  function setStatus(text, kind) {
     var el = $("status");
-    if (el) el.textContent = text;
+    if (!el) return;
+    el.textContent = text || "";
+    el.setAttribute("data-kind", kind || "info");
+  }
+
+  function setDot(kind) {
+    var el = $("conn-dot");
+    if (el) el.setAttribute("data-state", kind);
+  }
+
+  function isoNow() {
+    return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
+
+  function mintRecordId() {
+    var n = Math.floor(1000 + Math.random() * 9000);
+    var stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+    return "rec_" + stamp + n;
+  }
+
+  function nodeRequire(name) {
+    return DoodHttp._nodeRequire(name);
   }
 
   function evalHost(fn, args) {
     return new Promise(function (resolve, reject) {
       var call;
-      if (args === undefined || args === null) {
-        call = fn + "()";
-      } else if (args instanceof Array) {
+      if (args === undefined || args === null) call = fn + "()";
+      else if (args instanceof Array) {
         call =
           fn +
           "(" +
@@ -63,12 +127,10 @@
             })
             .join(",") +
           ")";
-      } else {
-        call = fn + "(" + JSON.stringify(args) + ")";
-      }
+      } else call = fn + "(" + JSON.stringify(args) + ")";
       cs.evalScript(call, function (result) {
         if (result === "EvalScript error.") {
-          reject(new Error("ExtendScript error"));
+          reject(new Error("Illustrator script error in " + fn));
           return;
         }
         resolve(result);
@@ -76,234 +138,67 @@
     });
   }
 
-  function evalHostNoArgs(fn) {
-    return evalHost(fn, null);
+  function evalHostJson(fn, args) {
+    return evalHost(fn, args).then(function (raw) {
+      var parsed = DoodHttp.parseJsonSafe(raw);
+      if (parsed === null) throw new Error("Illustrator returned no data for " + fn);
+      if (parsed && parsed.error) {
+        var err = new Error(String(parsed.error));
+        err.hostCode = parsed.error;
+        throw err;
+      }
+      return parsed;
+    });
   }
 
   function identityMatrix() {
     return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   }
 
-  function illustratorMatrixToOoo(ai) {
-    return [ai[0], ai[2], 0, ai[4], ai[1], ai[3], 0, ai[5], 0, 0, 1, 0, 0, 0, 0, 1];
-  }
-
-  function oooMatrixToIllustrator(m) {
-    return [m[0], m[4], m[1], m[5], m[3], m[7]];
-  }
-
-  function oooTransformCenter(m) {
-    if (!m || m.length < 16) return null;
-    return [m[3], m[7]];
-  }
-
-  function centersEqual(a, b) {
-    if (!a || !b || a.length < 2 || b.length < 2) return false;
-    return Math.abs(a[0] - b[0]) <= MOVE_EPSILON && Math.abs(a[1] - b[1]) <= MOVE_EPSILON;
-  }
-
-  function poseToOooTransform(aiMatrix, center) {
-    var m = illustratorMatrixToOoo(aiMatrix || [1, 0, 0, 1, 0, 0]);
-    if (center && center.length >= 2) {
-      m[3] = center[0];
-      m[7] = center[1];
+  /** Illustrator [a b c d tx ty] with the bounds center as translation -> OOO row-major 4x4. */
+  function poseMatrix(row) {
+    var ai = row.matrix || [1, 0, 0, 1, 0, 0];
+    var m = [ai[0], ai[2], 0, ai[4], ai[1], ai[3], 0, ai[5], 0, 0, 1, 0, 0, 0, 0, 1];
+    if (row.center && row.center.length >= 2) {
+      m[3] = row.center[0];
+      m[7] = row.center[1];
     }
     return m;
   }
 
-  function poseFromPath(path) {
-    var matrix = poseToOooTransform(path.matrix, path.center);
-    return { matrix: matrix, center: path.center || oooTransformCenter(matrix) };
+  function centerOf(m) {
+    if (!m || m.length < 16) return null;
+    return [m[3], m[7]];
   }
 
-  function buildLandAssignments(pull) {
-    var entities = (pull.configuration.entities || []).filter(function (e) {
-      return !e.removed;
-    });
-    var byNode = {};
-    entities.forEach(function (e) {
-      byNode[e.node_id] = e;
-    });
-    var uuidByNode = {};
-    Object.keys(tracked).forEach(function (uuid) {
-      if (tracked[uuid] && tracked[uuid].nodeId) uuidByNode[tracked[uuid].nodeId] = uuid;
-    });
-    var assignments = [];
-    entities.forEach(function (entity) {
-      if (!entity.transform || !entity.transform.matrix) return;
-      var ref = pull.node_map && pull.node_map[entity.node_id];
-      var uuid = null;
-      var prefix = "illustrator:";
-      if (ref && ref.indexOf(prefix) === 0) uuid = ref.slice(prefix.length);
-      else if (uuidByNode[entity.node_id]) uuid = uuidByNode[entity.node_id];
-      if (!uuid) return;
-      assignments.push({
-        uuid: uuid,
-        matrix: oooMatrixToIllustrator(entity.transform.matrix),
-        center: oooTransformCenter(entity.transform.matrix),
-      });
-    });
-    return { assignments: assignments, entityCount: entities.length };
+  function sha256Hex(text) {
+    var crypto = nodeRequire("crypto");
+    if (!crypto) return null;
+    return crypto.createHash("sha256").update(text, "utf8").digest("hex");
   }
 
-  function matricesEqual(a, b) {
-    if (!a || !b || a.length !== 16 || b.length !== 16) return false;
-    for (var i = 0; i < 16; i++) {
-      if (Math.abs(a[i] - b[i]) > MOVE_EPSILON) return false;
-    }
-    return true;
+  function utf8Base64(text) {
+    if (typeof Buffer !== "undefined") return Buffer.from(text, "utf8").toString("base64");
+    return btoa(unescape(encodeURIComponent(text)));
   }
 
-  function isoNow() {
-    return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  function utf8Length(text) {
+    if (typeof Buffer !== "undefined") return Buffer.byteLength(text, "utf8");
+    return unescape(encodeURIComponent(text)).length;
   }
 
-  function OooHttpClient(baseUrl, bearerToken) {
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
-    this.bearerToken = bearerToken || null;
+  /* ----------------------------------------------------------- Esi config */
+
+  function homeDir() {
+    return process.env.USERPROFILE || process.env.HOME || "";
   }
 
-  OooHttpClient.prototype.setBaseAddress = function (url) {
-    this.baseUrl = url.replace(/\/+$/, "");
-  };
-
-  OooHttpClient.prototype.setBearerToken = function (token) {
-    this.bearerToken = token;
-  };
-
-  OooHttpClient.prototype.headers = function () {
-    var h = { "Content-Type": "application/json" };
-    if (this.bearerToken) h.Authorization = "Bearer " + this.bearerToken;
-    return h;
-  };
-
-  OooHttpClient.prototype.request = function (path, init) {
-    var self = this;
-    var url = self.baseUrl + "/" + path.replace(/^\//, "");
-    return fetch(url, {
-      method: init && init.method ? init.method : "GET",
-      headers: Object.assign({}, self.headers(), (init && init.headers) || {}),
-      body: init && init.body ? init.body : undefined,
-    }).then(function (res) {
-      if (!res.ok) {
-        return res.text().then(function (body) {
-          throw new Error("OOO " + res.status + ": " + (body || res.statusText));
-        });
-      }
-      return res.json();
-    });
-  };
-
-  OooHttpClient.prototype.createProject = function (name) {
-    return this.request("v1/projects", {
-      method: "POST",
-      body: JSON.stringify({ name: name }),
-    });
-  };
-
-  OooHttpClient.prototype.submitRecord = function (projectId, record) {
-    return this.request("v1/projects/" + projectId + "/records", {
-      method: "POST",
-      body: JSON.stringify(record),
-    });
-  };
-
-  function journalApi() {
-    return (typeof window !== "undefined" && window.OooCaptureJournal) || null;
+  function esiHomeDir() {
+    var path = nodeRequire("path");
+    return path && homeDir() ? path.join(homeDir(), ".esi") : "";
   }
 
-  /** Submit to Core or enqueue offline (Illustrator A3 journal). */
-  function submitRecordOrQueue(projectId, record) {
-    var j = journalApi();
-    if (!j || !oooClient) {
-      return oooClient.submitRecord(projectId, record).then(function (submitted) {
-        return {
-          queued: false,
-          record_id: (submitted && submitted.record_id) || (record && record.id) || "",
-          timeline_head:
-            (submitted && (submitted.timeline_head || submitted.record_id)) ||
-            (record && record.id) ||
-            "",
-          response: submitted,
-        };
-      });
-    }
-    return j.submitOrQueue(oooClient, projectId, record, state.timelineHead).then(function (result) {
-      if (result.queued) {
-        var line = j.statusLine(projectId);
-        setStatus(line || "Queued locally - will sync when Core is reachable.");
-      }
-      return result;
-    });
-  }
-
-  function flushCaptureJournal(reason) {
-    var j = journalApi();
-    if (!j || !oooClient || !state.projectId) return Promise.resolve({ flushed: 0, failures: 0 });
-    return j.flush(oooClient, state.projectId).then(function (result) {
-      if (result.flushed > 0) {
-        setStatus(
-          result.flushed === 1
-            ? "Flushed 1 queued edit (" + (reason || "sync") + ")"
-            : "Flushed " + result.flushed + " queued edits (" + (reason || "sync") + ")"
-        );
-      } else if (j.pendingCount(state.projectId) > 0) {
-        setStatus(j.statusLine(state.projectId) || "Queue still pending.");
-      }
-      return result;
-    });
-  }
-
-  OooHttpClient.prototype.getHistory = function (projectId, timeline) {
-    var q = encodeURIComponent(timeline || timelineId);
-    return this.request("v1/projects/" + projectId + "/history?timeline=" + q);
-  };
-
-  OooHttpClient.prototype.resolveNode = function (projectId, nativeRef) {
-    return this.request("v1/projects/" + projectId + "/nodes/resolve", {
-      method: "POST",
-      body: JSON.stringify({ native_ref: nativeRef, mint: true }),
-    });
-  };
-
-  OooHttpClient.prototype.pullConfiguration = function (projectId, at, targetTool, timeline) {
-    var params = new URLSearchParams({
-      at: at,
-      target_tool: targetTool || "illustrator",
-      timeline: timeline || timelineId,
-    });
-    return this.request("v1/projects/" + projectId + "/pull-configuration?" + params.toString());
-  };
-
-  var oooClient = null;
-  var esiConfig = null;
-
-  function readConfigFromNode() {
-    try {
-      var fs = require("fs");
-      var path = require("path");
-      var home = process.env.USERPROFILE || process.env.HOME || "";
-      var candidates = [];
-      if (home) candidates.push(path.join(home, ".esi", "config.json"));
-      try {
-        if (window.__adobe_cep__ && window.__adobe_cep__.getSystemPath) {
-          var extPath = window.__adobe_cep__.getSystemPath("extension");
-          candidates.push(path.join(extPath, "esi-config.json"));
-        }
-      } catch (e) {}
-      for (var i = 0; i < candidates.length; i++) {
-        var p = candidates[i];
-        if (!fs.existsSync(p)) continue;
-        var raw = fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "").trim();
-        if (!raw || raw.charAt(0) !== "{") continue;
-        var cfg = JSON.parse(raw);
-        if (cfg.appUrl && cfg.accessToken) return cfg;
-      }
-    } catch (e) {}
-    return null;
-  }
-
-  function resolveEchoProfileId(appUrl) {
+  function resolveProfileId(appUrl) {
     var raw = String(appUrl || "").trim();
     var host = raw.toLowerCase();
     try {
@@ -312,612 +207,646 @@
     } catch (e) {
       host = raw.replace(/^https?:\/\//, "").split("/")[0] || raw;
     }
-    if (host === "esi-test.vercel.app" || host.indexOf("esi-test") === 0 || host.indexOf("m7k9n2") === 0) {
-      return "esi-test";
-    }
-    if (host === "tryesi.com" || host === "www.tryesi.com" || host.indexOf("p4x2q8") === 0 || host.indexOf("tryesi") >= 0) {
-      return "tryesi";
-    }
+    if (host === "esi-test.vercel.app" || host.indexOf("esi-test") === 0 || host.indexOf("m7k9n2") === 0) return "esi-test";
+    if (host === "tryesi.com" || host === "www.tryesi.com" || host.indexOf("p4x2q8") === 0 || host.indexOf("tryesi") >= 0) return "tryesi";
     return host.replace(/[^a-z0-9.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "unknown";
   }
 
-  function esiHomeDir() {
-    var path = require("path");
-    var home = process.env.USERPROFILE || process.env.HOME || "";
-    return home ? path.join(home, ".esi") : "";
-  }
-
-  function enterEchoRefreshLock(profileId) {
+  function readJsonFile(p) {
     try {
-      var fs = require("fs");
-      var path = require("path");
-      var lockDir = path.join(esiHomeDir(), "profiles", profileId + ".refresh.lockdir");
-      fs.mkdirSync(path.join(esiHomeDir(), "profiles"), { recursive: true });
-      function tryOnce() {
-        try {
-          fs.mkdirSync(lockDir);
-          return true;
-        } catch (e) {
-          return false;
-        }
-      }
-      if (tryOnce()) return Promise.resolve(lockDir);
-      return new Promise(function (resolve) {
-        var start = Date.now();
-        var timer = setInterval(function () {
-          if (tryOnce()) {
-            clearInterval(timer);
-            resolve(lockDir);
-          } else if (Date.now() - start > 20000) {
-            clearInterval(timer);
-            resolve(null);
-          }
-        }, 250);
-      });
+      var fs = nodeRequire("fs");
+      if (!fs || !p || !fs.existsSync(p)) return null;
+      var raw = fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "").trim();
+      if (!raw || raw.charAt(0) !== "{") return null;
+      return JSON.parse(raw);
     } catch (e) {
-      return Promise.resolve(null);
-    }
-  }
-
-  function exitEchoRefreshLock(lockDir) {
-    if (!lockDir) return;
-    try {
-      require("fs").rmdirSync(lockDir);
-    } catch (e) {}
-  }
-
-  function writeConfigToNode(cfg) {
-    try {
-      var fs = require("fs");
-      var path = require("path");
-      var home = esiHomeDir();
-      if (!home) return;
-      var dir = home;
-      var profiles = path.join(dir, "profiles");
-      fs.mkdirSync(profiles, { recursive: true });
-      var profileId = resolveEchoProfileId(cfg.appUrl);
-      cfg.activeProfile = profileId;
-      var json = JSON.stringify(cfg, null, 2);
-      var tmp = path.join(profiles, ".tmp-" + Date.now() + ".json");
-      fs.writeFileSync(tmp, json, "utf8");
-      fs.copyFileSync(tmp, path.join(profiles, profileId + ".json"));
-      var cfgPath = path.join(dir, "config.json");
-      var writeActive = true;
-      try {
-        if (fs.existsSync(cfgPath)) {
-          var cur = JSON.parse(fs.readFileSync(cfgPath, "utf8").replace(/^\uFEFF/, ""));
-          var curId = cur.activeProfile || resolveEchoProfileId(cur.appUrl);
-          if (curId && curId !== profileId) writeActive = false;
-        }
-      } catch (e3) {}
-      if (writeActive) fs.copyFileSync(tmp, cfgPath);
-      try { fs.unlinkSync(tmp); } catch (e4) {}
-      try {
-        if (window.__adobe_cep__ && window.__adobe_cep__.getSystemPath) {
-          var extPath = window.__adobe_cep__.getSystemPath("extension");
-          fs.writeFileSync(path.join(extPath, "esi-config.json"), json, "utf8");
-        }
-      } catch (e2) {}
-      esiConfig = cfg;
-    } catch (e) {}
-  }
-
-  function tokenExpiresWithin(accessToken, withinSeconds) {
-    try {
-      var parts = String(accessToken).split(".");
-      if (parts.length < 2) return true;
-      var payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-      while (payload.length % 4) payload += "=";
-      var json = JSON.parse(atob(payload));
-      if (!json.exp) return true;
-      return json.exp * 1000 <= Date.now() + withinSeconds * 1000;
-    } catch (e) {
-      return true;
-    }
-  }
-
-  function echoLeaseApi() {
-    try {
-      if (typeof window !== "undefined" && window.EchoDeviceLease) return window.EchoDeviceLease;
-    } catch (e0) {}
-    try {
-      return require("./echo-device-lease.js");
-    } catch (e1) {
       return null;
     }
   }
 
-  function hasLiveDeviceLease(cfg, nowMs) {
-    var api = echoLeaseApi();
-    if (api && typeof api.hasLiveDeviceLease === "function") {
-      return api.hasLiveDeviceLease(cfg, nowMs);
-    }
-    nowMs = typeof nowMs === "number" ? nowMs : Date.now();
-    var lease =
-      cfg && typeof cfg.deviceLeaseToken === "string"
-        ? cfg.deviceLeaseToken.trim()
-        : "";
-    if (!lease) return false;
-    var raw =
-      cfg && typeof cfg.deviceLeaseExpiresAt === "string"
-        ? cfg.deviceLeaseExpiresAt.trim()
-        : "";
-    if (!raw) return true;
-    var exp = Date.parse(raw);
-    return Number.isFinite(exp) ? exp > nowMs : true;
+  function writeJsonAtomic(p, obj) {
+    var fs = nodeRequire("fs");
+    var path = nodeRequire("path");
+    if (!fs || !path) return false;
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    var tmp = p + ".tmp-" + Date.now();
+    fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), "utf8");
+    fs.copyFileSync(tmp, p);
+    try {
+      fs.unlinkSync(tmp);
+    } catch (e) {}
+    return true;
   }
 
-  function esiAuthHeaders(cfg, nowMs) {
-    var api = echoLeaseApi();
-    if (api && typeof api.authHeaders === "function") return api.authHeaders(cfg, nowMs);
-    var headers = {};
-    var lease =
-      cfg && typeof cfg.deviceLeaseToken === "string" ? cfg.deviceLeaseToken.trim() : "";
-    if (lease) headers["x-echo-device-lease"] = lease;
-    if (
-      !hasLiveDeviceLease(cfg, nowMs) &&
-      cfg &&
-      typeof cfg.accessToken === "string" &&
-      cfg.accessToken.trim()
-    ) {
-      headers.Authorization = "Bearer " + cfg.accessToken.trim();
-    }
-    return headers;
+  function configUsable(cfg) {
+    if (!cfg || !cfg.appUrl) return false;
+    return Boolean((cfg.deviceLeaseToken && String(cfg.deviceLeaseToken).trim()) || (cfg.accessToken && String(cfg.accessToken).trim()));
   }
 
-  function refreshEsiAccessToken(cfg) {
-    // If the device lease is still live, we should not churn GoTrue refresh tokens.
-    if (hasLiveDeviceLease(cfg)) return Promise.resolve(false);
-    if (!cfg || !cfg.refreshToken || !cfg.appUrl) return Promise.resolve(false);
-    var profileId = resolveEchoProfileId(cfg.appUrl);
-    return enterEchoRefreshLock(profileId).then(function (lockDir) {
+  /**
+   * Prefer the profile file (shared with Rhino / Desk) over config.json so a
+   * lease minted by another host is reused here. Law 8: one permit per machine.
+   */
+  function readConfig() {
+    var path = nodeRequire("path");
+    var home = esiHomeDir();
+    if (!path || !home) return Promise.resolve(null);
+    var active = readJsonFile(path.join(home, "config.json"));
+    var profileId = active ? active.activeProfile || resolveProfileId(active.appUrl) : null;
+    var profile = profileId ? readJsonFile(path.join(home, "profiles", profileId + ".json")) : null;
+    var merged = null;
+    if (profile && configUsable(profile)) merged = profile;
+    else if (active && configUsable(active)) merged = active;
+    if (!merged && !active) {
+      // Newest profile on disk (setup ran for one host, panel opened first).
       try {
-        var fs = require("fs");
-        var path = require("path");
-        var profilePath = path.join(esiHomeDir(), "profiles", profileId + ".json");
-        if (fs.existsSync(profilePath)) {
-          try {
-            var disk = JSON.parse(fs.readFileSync(profilePath, "utf8").replace(/^\uFEFF/, ""));
-            if (disk.refreshToken) cfg.refreshToken = disk.refreshToken;
-            if (disk.accessToken) cfg.accessToken = disk.accessToken;
-          } catch (e) {}
+        var fs = nodeRequire("fs");
+        var dir = path.join(home, "profiles");
+        if (fs.existsSync(dir)) {
+          var best = null;
+          fs.readdirSync(dir).forEach(function (name) {
+            if (!/\.json$/i.test(name)) return;
+            var p = path.join(dir, name);
+            var st = fs.statSync(p);
+            var cfg = readJsonFile(p);
+            if (cfg && configUsable(cfg) && (!best || st.mtimeMs > best.mtime)) best = { cfg: cfg, mtime: st.mtimeMs };
+          });
+          if (best) merged = best.cfg;
         }
       } catch (e) {}
-      if (cfg.accessToken && !tokenExpiresWithin(cfg.accessToken, 600)) {
-        exitEchoRefreshLock(lockDir);
-        writeConfigToNode(cfg);
+    }
+    if (merged) return Promise.resolve(merged);
+    // ExtendScript fallback (Node disabled).
+    return evalHost("doodReadEsiConfig").then(function (raw) {
+      var cfg = DoodHttp.parseJsonSafe(raw);
+      return cfg && !cfg.error && configUsable(cfg) ? cfg : null;
+    });
+  }
+
+  function writeConfig(cfg) {
+    try {
+      var path = nodeRequire("path");
+      var home = esiHomeDir();
+      if (!path || !home) return;
+      var profileId = resolveProfileId(cfg.appUrl);
+      cfg.activeProfile = profileId;
+      writeJsonAtomic(path.join(home, "profiles", profileId + ".json"), cfg);
+      var cfgPath = path.join(home, "config.json");
+      var cur = readJsonFile(cfgPath);
+      var curId = cur ? cur.activeProfile || resolveProfileId(cur.appUrl) : null;
+      if (!curId || curId === profileId) writeJsonAtomic(cfgPath, cfg);
+    } catch (e) {}
+    esiConfig = cfg;
+  }
+
+  function hasLiveLease(cfg) {
+    var api = window.EchoDeviceLease;
+    if (api && api.hasLiveDeviceLease) return api.hasLiveDeviceLease(cfg);
+    var lease = cfg && typeof cfg.deviceLeaseToken === "string" ? cfg.deviceLeaseToken.trim() : "";
+    if (!lease) return false;
+    var exp = cfg.deviceLeaseExpiresAt ? Date.parse(cfg.deviceLeaseExpiresAt) : NaN;
+    return isFinite(exp) ? exp > Date.now() : true;
+  }
+
+  function authHeaders(cfg) {
+    var api = window.EchoDeviceLease;
+    if (api && api.authHeaders) return api.authHeaders(cfg);
+    var h = {};
+    if (cfg && cfg.deviceLeaseToken) h["x-echo-device-lease"] = String(cfg.deviceLeaseToken).trim();
+    if (!hasLiveLease(cfg) && cfg && cfg.accessToken) h.Authorization = "Bearer " + String(cfg.accessToken).trim();
+    return h;
+  }
+
+  function tokenLive(accessToken) {
+    try {
+      var parts = String(accessToken).split(".");
+      if (parts.length < 2) return false;
+      var payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (payload.length % 4) payload += "=";
+      var json = JSON.parse(atob(payload));
+      return Boolean(json.exp) && json.exp * 1000 > Date.now() + 30000;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function appUrl() {
+    return String(esiConfig && esiConfig.appUrl ? esiConfig.appUrl : "").replace(/\/+$/, "");
+  }
+
+  function esiRequest(path, init) {
+    init = init || {};
+    var headers = Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, authHeaders(esiConfig), init.headers || {});
+    return DoodHttp.request(appUrl() + path, {
+      method: init.method || "GET",
+      headers: headers,
+      body: init.body == null ? null : typeof init.body === "string" ? init.body : JSON.stringify(init.body),
+      timeoutMs: init.timeoutMs,
+    });
+  }
+
+  function esiJson(path, init) {
+    return esiRequest(path, init).then(function (res) {
+      if (!res.ok) {
+        var detail = res.json && (res.json.message || res.json.error) ? String(res.json.message || res.json.error) : "";
+        var err = new Error("Esi " + res.status + (detail ? ": " + detail : ""));
+        err.status = res.status;
+        err.body = res.json;
+        throw err;
+      }
+      return res.json;
+    });
+  }
+
+  /* -------------------------------------------------------- device permit */
+
+  function deviceIdFor(cfg) {
+    if (cfg.deviceId && String(cfg.deviceId).length >= 8) return cfg.deviceId;
+    var crypto = nodeRequire("crypto");
+    var os = nodeRequire("os");
+    var seed = (os ? os.hostname() : "") + ":" + homeDir() + ":" + Date.now();
+    var id = crypto ? crypto.createHash("sha1").update(seed).digest("hex").slice(0, 32) : String(Date.now()) + Math.random().toString(16).slice(2);
+    cfg.deviceId = id;
+    return id;
+  }
+
+  /** First link only: a live GoTrue ticket mints the machine permit. */
+  function ensureDevicePermit(cfg) {
+    if (hasLiveLease(cfg)) return Promise.resolve(true);
+    if (!cfg.accessToken || !tokenLive(cfg.accessToken)) return Promise.resolve(false);
+    return DoodHttp.request(appUrl() + "/api/echo/device-lease", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.accessToken.trim() },
+      body: JSON.stringify({ device_id: deviceIdFor(cfg), device_kind: "illustrator" }),
+    })
+      .then(function (res) {
+        if (!res.ok || !res.json || !res.json.lease_token) return false;
+        cfg.deviceLeaseToken = res.json.lease_token;
+        cfg.deviceLeaseExpiresAt = res.json.expires_at || null;
+        writeConfig(cfg);
         return true;
-      }
-      return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/desktop/auth/refresh", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: cfg.refreshToken }),
-      })
-        .then(function (res) {
-          if (!res.ok) return null;
-          return res.json();
-        })
-        .then(function (body) {
-          if (!body || !body.token) return false;
-          cfg.accessToken = body.token;
-          if (body.refresh_token) cfg.refreshToken = body.refresh_token;
-          writeConfigToNode(cfg);
-          return true;
-        })
-        .catch(function () {
-          return false;
-        })
-        .then(function (ok) {
-          exitEchoRefreshLock(lockDir);
-          return ok;
-        });
-    });
-  }
-
-  function requestOooSession(cfg) {
-    return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/ooo/session", {
-      headers: esiAuthHeaders(cfg),
-    }).then(function (res) {
-      return res
-        .json()
-        .catch(function () {
-          return null;
-        })
-        .then(function (session) {
-          return { status: res.status, ok: res.ok, session: session };
-        });
-    });
-  }
-
-  function applyOooSession(cfg, session) {
-    if (!session || !session.ready) {
-      throw new Error("Esi subscription not active - check /billing");
-    }
-    var endpoint = session.ooo_endpoint || cfg.ooo_endpoint;
-    if (!endpoint) throw new Error("Echo cloud not configured on Esi");
-    cfg.ooo_endpoint = endpoint;
-    writeConfigToNode(cfg);
-    if (!oooClient) oooClient = new OooHttpClient(endpoint);
-    oooClient.setBaseAddress(endpoint);
-    if (session.core_token) oooClient.setBearerToken(session.core_token);
-    return session;
-  }
-
-  function loadEsiConfig() {
-    var fromNode = readConfigFromNode();
-    if (fromNode) {
-      esiConfig = fromNode;
-      return Promise.resolve(fromNode);
-    }
-    return evalHostNoArgs("echoReadEsiConfig").then(function (raw) {
-      if (!raw) throw new Error("Run Dood first (/dood).");
-      var trimmed = String(raw).replace(/^\uFEFF/, "").trim();
-      if (trimmed.charAt(0) !== "{") throw new Error("Run Dood first (/dood).");
-      var parsed = JSON.parse(trimmed);
-      if (parsed.error) throw new Error("Run Dood first (/dood).");
-      if (!parsed.appUrl || !parsed.accessToken) {
-        throw new Error("Dood incomplete - re-download from /dood");
-      }
-      esiConfig = parsed;
-      return parsed;
-    });
-  }
-
-  function ensureEsiSession() {
-    return loadEsiConfig().then(function (cfg) {
-      if (!cfg.appUrl || !cfg.accessToken) {
-        throw new Error("Dood incomplete - re-download from /dood");
-      }
-      function loadSession() {
-        return requestOooSession(cfg);
-      }
-      function maybeProactiveRefresh() {
-        if (
-          cfg.refreshToken
-          && cfg.accessToken
-          && !hasLiveDeviceLease(cfg)
-          && tokenExpiresWithin(cfg.accessToken, 600)
-        ) {
-          return refreshEsiAccessToken(cfg);
-        }
-        return Promise.resolve();
-      }
-      return maybeProactiveRefresh()
-        .then(loadSession)
-        .then(function (result) {
-          if (result.status === 401 && cfg.refreshToken) {
-            return refreshEsiAccessToken(cfg).then(function (refreshed) {
-              if (!refreshed) {
-                throw new Error("Re-run Dood from /dood once to enable auto-renewal (or renew parking permit)");
-              }
-              return loadSession();
-            });
-          }
-          return result;
-        })
-        .then(function (result) {
-          if (result.status === 401) {
-            throw new Error("Re-run Dood from /dood to authorize this PC");
-          }
-          if (!result.ok) throw new Error("Esi session failed (" + result.status + ")");
-          return applyOooSession(cfg, result.session);
-        });
-    });
-  }
-
-  function mintRecordId() {
-    var n = Math.floor(1000 + Math.random() * 9000);
-    var stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
-    return "rec_" + stamp + n;
-  }
-
-  function nativeRef(uuid) {
-    return "illustrator:" + uuid;
-  }
-
-  function bootstrapRecord(projectId, recordId) {
-    return {
-      id: recordId,
-      project_id: projectId,
-      timeline_id: timelineId,
-      predecessors: [recordId],
-      timestamp: isoNow(),
-      transaction: { kind: "atomic", label: "Project genesis" },
-      provenance: { actor: "illustrator-user", tool: "illustrator" },
-      status: "confirmed",
-    };
-  }
-
-  function classifyChange(moves, creates, removed, reshapes) {
-    reshapes = reshapes || [];
-    var change_classes = [];
-    var channels = [];
-    if (creates.length > 0) change_classes.push("CREATED");
-    if (removed.length > 0) change_classes.push("REMOVED");
-    if (moves.length > 0) change_classes.push("MOVED");
-    if (reshapes.length > 0) change_classes.push("RESHAPED");
-    if (moves.length > 0) channels.push("spatial");
-    if (creates.length > 0 || removed.length > 0 || reshapes.length > 0) channels.push("geometry");
-    return { change_classes: change_classes, channels: channels };
-  }
-
-  function decorateRecord(record, classes) {
-    record.change_unit_label = record.transaction && record.transaction.label;
-    record.change_classes = (classes && classes.change_classes) || [];
-    record.channels = (classes && classes.channels) || [];
-    record.host_tool = "illustrator";
-    return record;
-  }
-
-  function spatialBatch(projectId, recordId, predecessor, moves, creates, removedNodeIds, label, reshapes) {
-    var moved = moves
-      .map(function (move) {
-        return {
-          node_id: move.nodeId,
-          old_transform: { matrix: move.oldMatrix },
-          new_transform: { matrix: move.newMatrix },
-        };
-      })
-      .concat(
-        creates.map(function (create) {
-          return {
-            node_id: create.nodeId,
-            old_transform: { matrix: identityMatrix() },
-            new_transform: { matrix: create.matrix },
-          };
-        }),
-      );
-    var created = creates.map(function (create) {
-      return { node_id: create.nodeId, kind: create.kind, class: create.geometricClass };
-    });
-    var deltas = {};
-    if (created.length > 0 || removedNodeIds.length > 0 || (reshapes && reshapes.length > 0)) {
-      deltas.geometry = {};
-      if (created.length > 0) deltas.geometry.created = created;
-      if (removedNodeIds.length > 0) deltas.geometry.removed = removedNodeIds;
-      if (reshapes && reshapes.length > 0) {
-        deltas.geometry.reshaped = reshapes.map(function (r) {
-          return { node_id: r.nodeId };
-        });
-      }
-    }
-    if (moved.length > 0) deltas.spatial = { moved: moved };
-    return decorateRecord(
-      {
-        id: recordId,
-        project_id: projectId,
-        timeline_id: timelineId,
-        predecessors: [predecessor],
-        timestamp: isoNow(),
-        transaction: { kind: "atomic", label: label },
-        deltas: deltas,
-        provenance: { actor: "illustrator-user", tool: "illustrator" },
-        status: "confirmed",
-      },
-      classifyChange(moves, creates, removedNodeIds, reshapes || []),
-    );
-  }
-
-  function buildLabel(moves, creates, removed, reshapes) {
-    reshapes = reshapes || [];
-    if (reshapes.length === 1 && moves.length === 0 && creates.length === 0 && removed.length === 0) {
-      return "Reshape: " + reshapes[0].label;
-    }
-    if (moves.length === 1 && creates.length === 0 && removed.length === 0 && reshapes.length === 0) {
-      return "Move: " + moves[0].label;
-    }
-    if (creates.length === 1 && moves.length === 0 && removed.length === 0 && reshapes.length === 0) {
-      return "Create: " + creates[0].label;
-    }
-    if (removed.length === 1 && moves.length === 0 && creates.length === 0 && reshapes.length === 0) {
-      return "Delete: " + (removed[0].label || "object");
-    }
-    var parts = [];
-    if (creates.length) parts.push("create " + creates.length);
-    if (moves.length) parts.push("move " + moves.length);
-    if (reshapes.length) parts.push("reshape " + reshapes.length);
-    if (removed.length) parts.push("delete " + removed.length);
-    return "Edit (" + parts.join(", ") + ")";
-  }
-
-  function actionRecord(projectId, recordId, predecessor, label, reshapes) {
-    return decorateRecord(
-      {
-        id: recordId,
-        project_id: projectId,
-        timeline_id: timelineId,
-        predecessors: [predecessor],
-        timestamp: isoNow(),
-        transaction: { kind: "atomic", label: label },
-        provenance: { actor: "illustrator-user", tool: "illustrator" },
-        status: "confirmed",
-      },
-      classifyChange([], [], [], reshapes || []),
-    );
-  }
-
-  function esiProjectIdFromUrl(url) {
-    if (!url) return null;
-    var trimmed = String(url).replace(/\/+$/, "");
-    var slash = trimmed.lastIndexOf("/");
-    if (slash < 0 || slash >= trimmed.length - 1) return null;
-    return trimmed.slice(slash + 1);
-  }
-
-  function loadLocalSeals() {
-    var api = doodSealsApi();
-    state.seals = api && state.projectId ? api.forProject(state.projectId) : [];
-    return state.seals;
-  }
-
-  function momentsInSpan(tipRecordId) {
-    var entries = state.historyEntries || [];
-    if (!tipRecordId || !entries.length) return [];
-    var order = {};
-    for (var i = 0; i < entries.length; i++) order[entries[i].record_id] = i;
-    if (order[tipRecordId] === undefined) return [];
-    var tipIndex = order[tipRecordId];
-    var sealTips = (state.seals || [])
-      .map(function (s) {
-        return { id: s.record_id, index: order[s.record_id] };
-      })
-      .filter(function (s) {
-        return s.index !== undefined;
-      })
-      .sort(function (a, b) {
-        return a.index - b.index;
-      });
-    var start = 0;
-    for (var s = 0; s < sealTips.length; s++) {
-      if (sealTips[s].index < tipIndex) start = sealTips[s].index + 1;
-    }
-    return entries.slice(start, tipIndex + 1);
-  }
-
-  function clearEchoStage() {
-    state.scrubbingHistory = false;
-    state.viewingRecordId = null;
-    return evalHostNoArgs("echoUnhideAll").catch(function () {
-      return "{}";
-    });
-  }
-
-  function snapshotAfterRecord(recordId) {
-    var geo = doodGeometryApi();
-    if (!geo || !state.projectId || !recordId) return Promise.resolve(false);
-    return evalHostNoArgs("echoExportCanvasGeometries")
-      .then(function (raw) {
-        var rows = JSON.parse(raw);
-        if (rows.error || !(rows instanceof Array)) return false;
-        return geo.saveSnapshot(state.projectId, recordId, geo.snapshotFromExport(rows));
       })
       .catch(function () {
         return false;
       });
   }
 
-  function captureChronicleStill(recordId, label, role) {
-    if (!esiConfig || !esiConfig.appUrl || !state.esiProjectId) return Promise.resolve();
-    return evalHostNoArgs("echoCaptureChroniclePng").then(function (raw) {
-      var shot = JSON.parse(raw);
-      if (shot.error || !shot.path) throw new Error(shot.error || "Capture unavailable");
-      var fs = require("fs");
-      var bytes = fs.readFileSync(shot.path);
-      fs.unlinkSync(shot.path);
-      return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/projects/" + state.esiProjectId + "/ooo/viewport", {
-        method: "POST",
-        headers: Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig)),
-        body: JSON.stringify({ client_event_id: recordId, label: label, role: role || "witness", preview_base64: bytes.toString("base64") }),
-      }).then(function (response) { if (!response.ok) throw new Error("Capture upload failed (" + response.status + ")"); });
-    }).catch(function (error) { setStatus("Drawing saved; Chronicle still needs sync: " + error.message); });
+  function signInHint() {
+    return "Sign in: download Dood again from " + (appUrl() || "tryesi.com") + "/dood while signed in, run it once, then click Connect.";
   }
 
-  function postChronicleEvent(record, classes) {
-    if (!esiConfig || !esiConfig.appUrl || !state.esiProjectId || !record) return Promise.resolve();
-    var headers = Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig));
-    var event = {
-      client_event_id: record.id,
-      event_kind: "action",
-      event_name: "illustrator_action",
-      change_unit_label: (record.transaction && record.transaction.label) || record.id,
-      branch_name: "main",
-      source_tool: "illustrator",
-      actor_type: "human",
-      happened_at: record.timestamp,
-      payload: {
-        actor_label: "Owner",
-        record_id: record.id,
-        timeline_id: timelineId,
-        host_tool: "illustrator",
-        branch_kind: "main",
-        change_classes: (classes && classes.change_classes) || record.change_classes || [],
-        channels: (classes && classes.channels) || record.channels || [],
-      },
+  function ensureEsiSession() {
+    return readConfig().then(function (cfg) {
+      if (!cfg) throw new Error("Dood is not set up on this PC yet. " + signInHint());
+      esiConfig = cfg;
+      return ensureDevicePermit(cfg).then(function () {
+        return esiRequest("/api/ooo/session").then(function (res) {
+          if (res.status === 401 || res.status === 403) {
+            state.sessionReady = false;
+            throw new Error("Parking permit expired or revoked. " + signInHint());
+          }
+          if (!res.ok) throw new Error("Esi session failed (" + res.status + "). Check your connection and try again.");
+          var session = res.json || {};
+          if (!session.ready) {
+            var why = session.block_reason ? " (" + session.block_reason + ")" : "";
+            throw new Error("Esi subscription not active" + why + " - see " + appUrl() + "/billing");
+          }
+          var endpoint = session.ooo_endpoint || cfg.ooo_endpoint;
+          if (!endpoint) throw new Error("Dood cloud endpoint missing on Esi. Try again in a minute.");
+          if (cfg.ooo_endpoint !== endpoint) {
+            cfg.ooo_endpoint = endpoint;
+            writeConfig(cfg);
+          }
+          if (!oooClient) oooClient = new CoreClient(endpoint);
+          oooClient.setBaseAddress(endpoint);
+          if (session.core_token) oooClient.setBearerToken(session.core_token);
+          state.sessionReady = true;
+          state.sessionUserId = session.user_id || null;
+          return session;
+        });
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------- Core API */
+
+  function CoreClient(baseUrl) {
+    this.baseUrl = String(baseUrl).replace(/\/+$/, "");
+    this.bearerToken = null;
+  }
+
+  CoreClient.prototype.setBaseAddress = function (url) {
+    this.baseUrl = String(url).replace(/\/+$/, "");
+  };
+  CoreClient.prototype.setBearerToken = function (token) {
+    this.bearerToken = token;
+  };
+  CoreClient.prototype.request = function (path, init) {
+    init = init || {};
+    var headers = { "Content-Type": "application/json", Accept: "application/json" };
+    if (this.bearerToken) headers.Authorization = "Bearer " + this.bearerToken;
+    var url = this.baseUrl + "/" + String(path).replace(/^\//, "");
+    return DoodHttp.request(url, {
+      method: init.method || "GET",
+      headers: headers,
+      body: init.body == null ? null : typeof init.body === "string" ? init.body : JSON.stringify(init.body),
+      timeoutMs: init.timeoutMs,
+    }).then(function (res) {
+      if (!res.ok) {
+        var err = new Error("OOO " + res.status + ": " + (res.text ? res.text.slice(0, 240) : ""));
+        err.status = res.status;
+        throw err;
+      }
+      return init.raw ? res : res.json;
+    });
+  };
+  CoreClient.prototype.createProject = function (name) {
+    return this.request("v1/projects", { method: "POST", body: { name: name } });
+  };
+  CoreClient.prototype.submitRecord = function (projectId, record) {
+    return this.request("v1/projects/" + projectId + "/records", { method: "POST", body: record });
+  };
+  CoreClient.prototype.getHistory = function (projectId) {
+    return this.request("v1/projects/" + projectId + "/history?timeline=" + encodeURIComponent(TIMELINE_ID));
+  };
+  CoreClient.prototype.resolveNode = function (projectId, nativeRef) {
+    return this.request("v1/projects/" + projectId + "/nodes/resolve", { method: "POST", body: { native_ref: nativeRef, mint: true } });
+  };
+  CoreClient.prototype.pullConfiguration = function (projectId, at) {
+    var params = new URLSearchParams({ at: at, target_tool: HOST_TOOL, timeline: TIMELINE_ID });
+    return this.request("v1/projects/" + projectId + "/pull-configuration?" + params.toString());
+  };
+  CoreClient.prototype.poolPut = function (projectId, hashHex, bytesUtf8) {
+    var b64 = utf8Base64(bytesUtf8);
+    return this.request("v1/projects/" + projectId + "/pool/sha256/" + hashHex.slice(0, 2) + "/" + hashHex.slice(2), {
+      method: "POST",
+      body: { content_hash: "sha256:" + hashHex, bytes_base64: b64 },
+    });
+  };
+  CoreClient.prototype.poolGet = function (projectId, hashHex) {
+    return this.request("v1/projects/" + projectId + "/pool/sha256/" + hashHex.slice(0, 2) + "/" + hashHex.slice(2), { raw: true }).then(function (res) {
+      return res.text;
+    });
+  };
+
+  function nativeRef(key) {
+    return HOST_TOOL + ":" + key;
+  }
+
+  /** Resolve Core node ids for keys with bounded concurrency (500 items must not be 500 serial RTTs). */
+  function resolveNodes(keys) {
+    var pending = keys.filter(function (k) {
+      return !nodeByKey[k];
+    });
+    if (!pending.length) return Promise.resolve();
+    var idx = 0;
+    var errors = 0;
+    function worker() {
+      if (idx >= pending.length) return Promise.resolve();
+      var key = pending[idx++];
+      return oooClient
+        .resolveNode(state.projectId, nativeRef(key))
+        .then(function (r) {
+          if (r && r.node_id) nodeByKey[key] = r.node_id;
+        })
+        .catch(function () {
+          errors++;
+        })
+        .then(worker);
+    }
+    var workers = [];
+    for (var i = 0; i < Math.min(6, pending.length); i++) workers.push(worker());
+    return Promise.all(workers).then(function () {
+      if (errors && errors === pending.length) throw new Error("Could not resolve objects with Dood cloud.");
+    });
+  }
+
+  /* ------------------------------------------------------------- journal */
+
+  function journal() {
+    return window.OooCaptureJournal || null;
+  }
+
+  function submitOrQueue(record) {
+    var j = journal();
+    if (!j) {
+      return oooClient.submitRecord(state.projectId, record).then(function (submitted) {
+        return { queued: false, record_id: (submitted && submitted.record_id) || record.id, timeline_head: (submitted && (submitted.timeline_head || submitted.record_id)) || record.id };
+      });
+    }
+    return j.submitOrQueue(oooClient, state.projectId, record, truth.timelineHead);
+  }
+
+  function flushJournal(reason) {
+    var j = journal();
+    if (!j || !oooClient || !state.projectId) return Promise.resolve({ flushed: 0, failures: 0 });
+    return j.flush(oooClient, state.projectId).then(function (result) {
+      if (result.flushed > 0) setStatus("Synced " + result.flushed + " queued edit" + (result.flushed === 1 ? "" : "s") + " (" + (reason || "sync") + ")");
+      return result;
+    });
+  }
+
+  /* ------------------------------------------------------ geometry pool */
+
+  function geomDir() {
+    var path = nodeRequire("path");
+    return path && homeDir() ? path.join(homeDir(), ".esi", "dood-illustrator", "geom") : null;
+  }
+
+  function legacyGeomDir() {
+    var path = nodeRequire("path");
+    return path && homeDir() ? path.join(homeDir(), ".esi", "echo-illustrator", "geom") : null;
+  }
+
+  function geomLocalPath(hashHex) {
+    var path = nodeRequire("path");
+    var dir = geomDir();
+    return dir ? path.join(dir, "pool", hashHex.slice(0, 2), hashHex.slice(2) + ".json") : null;
+  }
+
+  /** Serialize one item's exact shape + style; returns { text, hashHex, ref } or null. */
+  function geometryBlobFor(row) {
+    if (!row || !row.geometry) return null;
+    var payload = { v: 1, kind: row.kind, closedPaths: row.geometry, style: row.style || null };
+    var text = JSON.stringify(payload);
+    var hashHex = sha256Hex(text);
+    if (!hashHex) return null;
+    var c = row.center || [0, 0];
+    var s = row.size || [0, 0];
+    var ref = {
+      content_hash: "sha256:" + hashHex,
+      format: row.kind === "CompoundPathItem" ? "ooo-profile-v1" : "ooo-curve-v1",
+      byte_length: utf8Length(text),
+      bounds: { min: [c[0] - s[0] / 2, c[1] - s[1] / 2, 0], max: [c[0] + s[0] / 2, c[1] + s[1] / 2, 0] },
+      precision: 0.001,
     };
-    return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/projects/" + state.esiProjectId + "/ooo/events", {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify({
-        ensure_genesis: true,
-        vault_id: state.projectId,
-        events: [event],
-      }),
-    }).catch(function () {
-      return null;
-    });
+    return { text: text, hashHex: hashHex, ref: ref };
   }
 
-  function postEchoSeal(entry) {
-    if (!esiConfig || !esiConfig.appUrl || !entry) return Promise.resolve();
-    var headers = Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig));
-    return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/ooo/seals", {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify({
-        vault_id: entry.project_id,
-        tip_record_id: entry.record_id,
-        timeline_id: entry.timeline_id || timelineId,
-        sheet_id: entry.sheet_id,
-        sheet_path: entry.sheet_path,
-        name: entry.name,
-        kind: "manual",
-        note: entry.name,
-        actor: "illustrator-user",
-        pin_status: "esi_only",
-      }),
-    }).catch(function () {
-      return null;
-    });
+  function geomStoreLocal(hashHex, text) {
+    try {
+      var fs = nodeRequire("fs");
+      var path = nodeRequire("path");
+      var p = geomLocalPath(hashHex);
+      if (!fs || !p) return;
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      if (!fs.existsSync(p)) fs.writeFileSync(p, text, "utf8");
+      geomCache[hashHex] = JSON.parse(text);
+    } catch (e) {}
   }
 
-  var lastHistoryRefresh = 0;
-  function maybeRefreshHistory(force) {
-    var now = Date.now();
-    if (!force && now - lastHistoryRefresh < 400) return Promise.resolve();
-    lastHistoryRefresh = now;
-    return refreshHistory();
-  }
-
-  function linkVault(vaultId, title) {
-    if (!esiConfig || !esiConfig.appUrl) return Promise.resolve(null);
-    var headers = Object.assign({ "Content-Type": "application/json" }, esiAuthHeaders(esiConfig));
-    if (!headers["x-echo-device-lease"] && !headers.Authorization) return Promise.resolve(null);
-    return fetch(esiConfig.appUrl.replace(/\/+$/, "") + "/api/ooo/projects/link", {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify({ vault_id: vaultId, title: title }),
-    })
-      .then(function (res) {
-        if (!res.ok) return null;
-        return res.json();
+  function geomLoad(hashHex) {
+    if (geomCache[hashHex]) return Promise.resolve(geomCache[hashHex]);
+    try {
+      var fs = nodeRequire("fs");
+      var p = geomLocalPath(hashHex);
+      if (fs && p && fs.existsSync(p)) {
+        var parsed = JSON.parse(fs.readFileSync(p, "utf8"));
+        geomCache[hashHex] = parsed;
+        return Promise.resolve(parsed);
+      }
+    } catch (e) {}
+    if (!oooClient || !state.projectId) return Promise.resolve(null);
+    return oooClient
+      .poolGet(state.projectId, hashHex)
+      .then(function (text) {
+        var parsed = DoodHttp.parseJsonSafe(text);
+        if (parsed) geomStoreLocal(hashHex, text);
+        return parsed;
       })
       .catch(function () {
         return null;
       });
   }
 
-  function parseAnchor(json) {
+  /** Upload blobs after the record is accepted; never blocks the modeling loop. */
+  function geomUploadLater(blobs) {
+    if (!blobs.length || !oooClient) return;
+    var i = 0;
+    function next() {
+      if (i >= blobs.length || !oooClient || !state.projectId) return;
+      var b = blobs[i++];
+      oooClient
+        .poolPut(state.projectId, b.hashHex, b.text)
+        .catch(function () {})
+        .then(function () {
+          setTimeout(next, 0);
+        });
+    }
+    next();
+  }
+
+  /** Legacy per-record snapshot (Dood 1.x): { key|uuid: geometryLegacy } */
+  function legacySnapshot(recordId) {
     try {
-      var a = JSON.parse(json);
-      if (!a || !a.vault_id) return null;
-      return a;
+      var fs = nodeRequire("fs");
+      var path = nodeRequire("path");
+      var dir = legacyGeomDir();
+      if (!fs || !dir) return null;
+      var safeP = String(state.projectId).replace(/[^a-zA-Z0-9._-]/g, "_");
+      var safeR = String(recordId).replace(/[^a-zA-Z0-9._-]/g, "_");
+      var p = path.join(dir, safeP, safeR + ".json");
+      if (!fs.existsSync(p)) return null;
+      return JSON.parse(fs.readFileSync(p, "utf8"));
     } catch (e) {
       return null;
     }
   }
 
-  function normalizeDocName(name) {
-    return String(name || "")
-      .replace(/\.aic$/i, "")
-      .replace(/\.ai$/i, "")
-      .replace(/\s*\(\d+\)\s*$/g, "")
-      .trim()
-      .toLowerCase();
+  function legacyGeometryToNew(legacy) {
+    if (!legacy || !legacy.points) return null;
+    return [
+      {
+        closed: Boolean(legacy.closed),
+        points: legacy.points.map(function (p) {
+          return { a: p.anchor, l: p.leftDirection, r: p.rightDirection, t: /SMOOTH/.test(String(p.pointType)) ? "S" : "C" };
+        }),
+      },
+    ];
   }
 
-  function documentKeysMatch(currentKey, expectedKey) {
-    if (!currentKey || !expectedKey) return false;
-    return normalizeDocumentKey(currentKey) === normalizeDocumentKey(expectedKey);
+  /* ------------------------------------------------------- Esi mirroring */
+
+  function queueMirror(record, classes, label) {
+    if (!state.esiProjectId) return;
+    mirrorQueue.events.push({
+      client_event_id: record.id,
+      event_kind: "action",
+      event_name: "illustrator_action",
+      change_unit_label: label || record.id,
+      branch_name: "main",
+      source_tool: HOST_TOOL,
+      actor_type: "human",
+      happened_at: record.timestamp,
+      payload: {
+        actor_label: "Owner",
+        record_id: record.id,
+        timeline_id: TIMELINE_ID,
+        host_tool: HOST_TOOL,
+        branch_kind: "main",
+        change_classes: (classes && classes.change_classes) || [],
+        channels: (classes && classes.channels) || [],
+      },
+    });
+    mirrorQueue.moments.push({
+      record_id: record.id,
+      timeline_id: TIMELINE_ID,
+      label: label || record.id,
+      actor: ACTOR,
+      command: (classes && classes.change_classes && classes.change_classes[0]) || "Edit",
+      branch_label: null,
+      host_tool: HOST_TOOL,
+      recorded_at: record.timestamp,
+    });
+    scheduleMirrorFlush(mirrorQueue.events.length >= MIRROR_BATCH_MAX ? 0 : MIRROR_FLUSH_MS);
+  }
+
+  function scheduleMirrorFlush(delayMs) {
+    if (mirrorTimer) {
+      if (delayMs !== 0) return;
+      clearTimeout(mirrorTimer);
+    }
+    mirrorTimer = setTimeout(function () {
+      mirrorTimer = null;
+      flushMirror();
+    }, delayMs);
+  }
+
+  function flushMirror() {
+    if (!esiConfig || !state.esiProjectId || !state.projectId) return Promise.resolve();
+    var events = mirrorQueue.events.splice(0, MIRROR_BATCH_MAX);
+    var moments = mirrorQueue.moments.splice(0, MIRROR_BATCH_MAX);
+    if (!events.length && !moments.length) return Promise.resolve();
+    var a = events.length
+      ? esiRequest("/api/projects/" + state.esiProjectId + "/ooo/events", {
+          method: "POST",
+          body: { ensure_genesis: true, vault_id: state.projectId, project_title: state.vaultTitle || undefined, events: events },
+        }).catch(function () {
+          return null;
+        })
+      : Promise.resolve(null);
+    var b = moments.length
+      ? esiRequest("/api/ooo/chronicle/moments", { method: "POST", body: { vault_id: state.projectId, moments: moments } })
+          .then(function (res) {
+            if (res.ok || res.status !== 400) return res;
+            // Older Esi without batch support: one moment per call.
+            var chain = Promise.resolve();
+            moments.forEach(function (m) {
+              chain = chain.then(function () {
+                return esiRequest("/api/ooo/chronicle/moments", { method: "POST", body: Object.assign({ vault_id: state.projectId }, m) }).catch(function () {
+                  return null;
+                });
+              });
+            });
+            return chain;
+          })
+          .catch(function () {
+            return null;
+          })
+      : Promise.resolve(null);
+    return Promise.all([a, b]).then(function () {
+      if (mirrorQueue.events.length || mirrorQueue.moments.length) scheduleMirrorFlush(250);
+    });
+  }
+
+  function captureStill(recordId, label, role) {
+    if (!esiConfig || !state.esiProjectId) return Promise.resolve();
+    return evalHostJson("doodCaptureChroniclePng")
+      .then(function (shot) {
+        var fs = nodeRequire("fs");
+        if (!fs || !shot.path) throw new Error("Capture unavailable");
+        var bytes = fs.readFileSync(shot.path);
+        try {
+          fs.unlinkSync(shot.path);
+        } catch (e) {}
+        return esiRequest("/api/projects/" + state.esiProjectId + "/ooo/viewport", {
+          method: "POST",
+          body: { client_event_id: recordId, label: label, role: role || "witness", preview_base64: bytes.toString("base64") },
+          timeoutMs: 60000,
+        });
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function postSeal(entry) {
+    if (!esiConfig || !entry) return Promise.resolve(null);
+    var span = momentsInSpan(entry.record_id);
+    return esiJson("/api/ooo/seals", {
+      method: "POST",
+      body: {
+        vault_id: entry.project_id,
+        tip_record_id: entry.record_id,
+        timeline_id: entry.timeline_id || TIMELINE_ID,
+        sheet_id: entry.sheet_id,
+        sheet_path: entry.sheet_path,
+        name: entry.name,
+        kind: "manual",
+        promise: "named_tip",
+        span_from_record_id: entry.span_from_record_id || (span.length > 1 ? span[0].record_id : null),
+        note: entry.name,
+        actor: ACTOR,
+        pin_status: "esi_only",
+      },
+    })
+      .then(function (res) {
+        if (res && res.seal && res.seal.id && window.DoodSeals) {
+          DoodSeals.upsert(Object.assign({}, entry, { esi_seal_id: res.seal.id }));
+        }
+        return res;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function pullRemoteSeals() {
+    if (!esiConfig || !state.projectId) return Promise.resolve();
+    return esiJson("/api/ooo/seals?vault_id=" + encodeURIComponent(state.projectId))
+      .then(function (res) {
+        if (res && res.seals instanceof Array && window.DoodSeals) {
+          state.seals = DoodSeals.mergeRemote(state.projectId, res.seals);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function linkVault(vaultId, title) {
+    if (!esiConfig) return Promise.resolve(null);
+    return esiJson("/api/ooo/projects/link", {
+      method: "POST",
+      body: { vault_id: vaultId, title: title, device_id: esiConfig.deviceId || undefined },
+    }).catch(function () {
+      return null;
+    });
+  }
+
+  function renameVault(title) {
+    if (!state.esiProjectId) return Promise.reject(new Error("Not linked yet."));
+    return esiJson("/api/projects/" + state.esiProjectId, { method: "PATCH", body: { title: title } }).then(function () {
+      state.vaultTitle = title;
+      renderHeader();
+    });
+  }
+
+  function esiProjectIdFromUrl(url) {
+    if (!url) return null;
+    var trimmed = String(url).replace(/\/+$/, "");
+    var slash = trimmed.lastIndexOf("/");
+    return slash < 0 || slash >= trimmed.length - 1 ? null : trimmed.slice(slash + 1);
+  }
+
+  /* ------------------------------------------------------------ anchors */
+
+  function normalizeDocPath(p) {
+    return p ? String(p).replace(/\\/g, "/").toLowerCase() : "";
+  }
+
+  function normalizeDocumentKey(key) {
+    if (!key) return "";
+    if (String(key).indexOf("unsaved:") === 0) return String(key);
+    return normalizeDocPath(key);
   }
 
   function documentKeyFromDoc(doc) {
@@ -928,175 +857,53 @@
     return "";
   }
 
-  function isUnboundUnsavedDoc(doc) {
-    return Boolean(doc && !doc.path && !doc.instance_id);
+  function anchorDir() {
+    var path = nodeRequire("path");
+    return path && homeDir() ? path.join(homeDir(), ".esi", "dood-illustrator", "anchors") : null;
   }
 
-  function normalizeDocumentKey(key) {
-    if (!key) return "";
-    if (String(key).indexOf("unsaved:") === 0) return String(key);
-    return normalizeDocPath(key);
+  function legacyAnchorDir() {
+    var path = nodeRequire("path");
+    return path && homeDir() ? path.join(homeDir(), ".esi", "echo-illustrator", "anchors") : null;
   }
 
-  function echoAnchorStoreDir() {
-    var path = require("path");
-    var home = process.env.USERPROFILE || process.env.HOME || "";
-    return path.join(home, ".esi", "echo-illustrator");
-  }
-
-  function echoAnchorFileName(key) {
-    var crypto = require("crypto");
+  function anchorFileName(key) {
+    var crypto = nodeRequire("crypto");
     var normalized = normalizeDocumentKey(key);
-    if (normalized.indexOf("unsaved:") === 0) {
-      return normalized.replace(/[^a-zA-Z0-9._-]/g, "_") + ".json";
-    }
+    if (normalized.indexOf("unsaved:") === 0) return normalized.replace(/[^a-zA-Z0-9._-]/g, "_") + ".json";
     return "file-" + crypto.createHash("sha1").update(normalized).digest("hex").slice(0, 20) + ".json";
   }
 
   function readLocalAnchor(key) {
-    try {
-      var fs = require("fs");
-      var path = require("path");
-      var file = path.join(echoAnchorStoreDir(), "anchors", echoAnchorFileName(key));
-      if (!fs.existsSync(file)) return null;
-      var raw = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").trim();
-      return parseAnchor(raw);
-    } catch (e) {
-      return null;
+    var path = nodeRequire("path");
+    if (!path) return null;
+    var name = anchorFileName(key);
+    var dirs = [anchorDir(), legacyAnchorDir()];
+    for (var i = 0; i < dirs.length; i++) {
+      if (!dirs[i]) continue;
+      var a = readJsonFile(path.join(dirs[i], name));
+      if (a && a.vault_id) return a;
     }
+    return null;
   }
 
   function writeLocalAnchor(key, anchor) {
-    var fs = require("fs");
-    var path = require("path");
-    var dir = path.join(echoAnchorStoreDir(), "anchors");
-    fs.mkdirSync(dir, { recursive: true });
-    var file = path.join(dir, echoAnchorFileName(key));
-    fs.writeFileSync(file, JSON.stringify(anchor, null, 2), "utf8");
-  }
-
-  function writeActiveSession(doc, anchor) {
-    try {
-      var fs = require("fs");
-      var path = require("path");
-      var dir = echoAnchorStoreDir();
-      fs.mkdirSync(dir, { recursive: true });
-      var payload = {
-        document_key: documentKeyFromDoc(doc),
-        document_name: doc.name || "document",
-        host_path: doc.path || null,
-        unsaved: !doc.path,
-        vault_id: anchor.vault_id,
-        ooo_endpoint: anchor.ooo_endpoint,
-        last_synced_record_id: anchor.last_synced_record_id || null,
-        updated_at: isoNow(),
-      };
-      fs.writeFileSync(path.join(dir, "active-session.json"), JSON.stringify(payload, null, 2), "utf8");
-    } catch (e) {}
+    var path = nodeRequire("path");
+    var dir = anchorDir();
+    if (!path || !dir) return;
+    writeJsonAtomic(path.join(dir, anchorFileName(key)), anchor);
   }
 
   function clearLocalAnchor(key) {
     try {
-      var fs = require("fs");
-      var path = require("path");
-      var file = path.join(echoAnchorStoreDir(), "anchors", echoAnchorFileName(key));
-      if (fs.existsSync(file)) fs.unlinkSync(file);
+      var fs = nodeRequire("fs");
+      var path = nodeRequire("path");
+      [anchorDir(), legacyAnchorDir()].forEach(function (dir) {
+        if (!dir) return;
+        var p = path.join(dir, anchorFileName(key));
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      });
     } catch (e) {}
-  }
-
-  function clearAnchorForDocument(doc) {
-    if (!doc) return Promise.resolve();
-    clearLocalAnchor(documentKeyFromDoc(doc));
-    if (!doc.path) return Promise.resolve();
-    return evalHost("echoDeleteAnchor", doc.path).catch(function () {
-      return null;
-    });
-  }
-
-  function isStaleVaultError(err) {
-    var msg = err && err.message ? err.message : String(err);
-    return msg.indexOf("404") >= 0 || msg.toLowerCase().indexOf("project not found") >= 0;
-  }
-
-  function resetConnectionState() {
-    stopCapture();
-    state.projectId = null;
-    state.timelineHead = null;
-    state.genesisRecordId = null;
-    state.connectedDocumentKey = null;
-    state.connectedDocumentPath = null;
-    state.connectedDocumentName = null;
-    state.landedRecordId = null;
-    state.viewingRecordId = null;
-    state.scrubbingHistory = false;
-    state.suppressCapture = false;
-    state.historyEntries = [];
-    state.seals = [];
-    state.esiProjectId = null;
-    state.listView = "seals";
-    state.drillTipId = null;
-    selectedRecordId = null;
-    tracked = {};
-    renderList();
-    updateButtons();
-  }
-
-  function disconnectForDocumentChange(message) {
-    resetConnectionState();
-    setStatus(message);
-  }
-
-  function ensureDocumentBinding() {
-    return evalHostNoArgs("echoGetDocInfo")
-      .then(function (raw) {
-        var doc = JSON.parse(raw);
-        if (doc.error === "no_doc") {
-          if (state.projectId) disconnectForDocumentChange("No document open.");
-          return null;
-        }
-        var key = documentKeyFromDoc(doc);
-        if (state.projectId && state.connectedDocumentKey && key !== state.connectedDocumentKey) {
-          disconnectForDocumentChange("Switched document - click Connect on this file.");
-        }
-        return doc;
-      })
-      .catch(function () {
-        return null;
-      });
-  }
-
-  function bindUnsavedDocument(doc) {
-    if (!isUnboundUnsavedDoc(doc)) return Promise.resolve(doc);
-    return evalHostNoArgs("echoBindDocInstance").then(function (raw) {
-      var bound = JSON.parse(raw);
-      if (bound.error) throw new Error(bound.error);
-      doc.instance_id = bound.instance_id;
-      doc.key = bound.key;
-      return doc;
-    });
-  }
-
-  function createFreshProject(doc) {
-    var title = (doc.name || "Illustrator vault").replace(/\.[^.]+$/, "") || "Illustrator vault";
-    return oooClient.createProject(title).then(function (created) {
-      return created.project_id;
-    });
-  }
-
-  function loadProjectHistory(doc, projectId) {
-    return oooClient.getHistory(projectId, timelineId).catch(function (err) {
-      if (!isStaleVaultError(err)) throw err;
-      return clearAnchorForDocument(doc).then(function () {
-        return createFreshProject(doc).then(function (newPid) {
-          return {
-            entries: [],
-            timeline_head: null,
-            _replacedStaleVault: true,
-            _projectId: newPid,
-          };
-        });
-      });
-    });
   }
 
   function readAnchorForDocument(doc) {
@@ -1105,9 +912,9 @@
     var local = readLocalAnchor(key);
     if (local) return Promise.resolve(local);
     if (!doc.path) return Promise.resolve(null);
-    return evalHost("echoReadAnchor", doc.path).then(function (anchorJson) {
-      if (!anchorJson) return null;
-      return parseAnchor(anchorJson);
+    return evalHost("doodReadAnchor", doc.path).then(function (json) {
+      var a = DoodHttp.parseJsonSafe(json);
+      return a && a.vault_id ? a : null;
     });
   }
 
@@ -1118,35 +925,854 @@
     anchor.host_path = doc.path || null;
     anchor.unsaved = !doc.path;
     writeLocalAnchor(key, anchor);
-    writeActiveSession(doc, anchor);
-    if (!doc.path) return Promise.resolve({ ok: true, storage: "local" });
-    return evalHost("echoWriteAnchor", [doc.path, JSON.stringify(anchor, null, 2)]).then(function (raw) {
-      var result = JSON.parse(raw);
-      if (result.error) throw new Error(result.error);
-      return result;
+    if (!doc.path) return Promise.resolve({ ok: true });
+    return evalHostJson("doodWriteAnchor", [doc.path, JSON.stringify(anchor, null, 2)]).catch(function () {
+      return { ok: false };
     });
   }
 
-  function maybeMigrateSavedDocument(doc) {
-    var currentKey = documentKeyFromDoc(doc);
-    if (!state.connectedDocumentKey || currentKey === state.connectedDocumentKey) return Promise.resolve();
-    if (state.connectedDocumentKey.indexOf("unsaved:") !== 0 || !doc.path) return Promise.resolve();
-    state.connectedDocumentKey = currentKey;
-    state.connectedDocumentPath = doc.path;
-    if (!state.projectId || !oooClient) return Promise.resolve();
-    var anchor = {
+  function currentAnchor() {
+    return {
       vault_id: state.projectId,
-      ooo_endpoint: oooClient.baseUrl,
+      ooo_endpoint: oooClient ? oooClient.baseUrl : null,
       protocol: PROTOCOL,
       engine_profile_id: ENGINE_PROFILE,
-      host_path: doc.path,
-      host_name: doc.name,
-      document_key: currentKey,
-      unsaved: false,
-      last_synced_record_id: state.timelineHead,
+      esi_project_id: state.esiProjectId,
+      esi_project_url: state.esiProjectUrl,
+      vault_title: state.vaultTitle,
+      host_path: state.connectedDocumentPath,
+      host_name: state.connectedDocumentName,
+      document_key: state.connectedDocumentKey,
+      unsaved: !state.connectedDocumentPath,
+      last_synced_record_id: truth.timelineHead,
+      panel_version: PANEL_VERSION,
     };
-    return writeAnchorForDocument(doc, anchor);
   }
+
+  /* ---------------------------------------------------------- connection */
+
+  function resetConnection() {
+    stopCapture();
+    if (truth.stage.up) evalHost("doodStageClear", [JSON.stringify({ hiddenKeys: truth.stage.hiddenKeys, all: !truth.stage.hiddenKeys.length })]).catch(function () {});
+    truth = DoodCanvasTruth.create();
+    state.projectId = null;
+    state.esiProjectId = null;
+    state.esiProjectUrl = null;
+    state.vaultTitle = null;
+    state.genesisRecordId = null;
+    state.connectedDocumentKey = null;
+    state.connectedDocumentPath = null;
+    state.connectedDocumentName = null;
+    state.historyEntries = [];
+    state.seals = [];
+    state.listView = "seals";
+    state.drillTipId = null;
+    state.selectedRecordId = null;
+    state.landedLabel = null;
+    state.lastDiff = null;
+    canvas = {};
+    tipState = {};
+    nodeByKey = {};
+    pullCache = {};
+    pullCacheOrder = [];
+    renderAll();
+  }
+
+  function historyIsGenesisOnly(history) {
+    if (!history || !history.entries || history.entries.length === 0) return true;
+    if (history.entries.length === 1) return (history.entries[0].label || "").toLowerCase().indexOf("genesis") >= 0;
+    return false;
+  }
+
+  function bootstrapRecord(projectId, recordId) {
+    return {
+      id: recordId,
+      project_id: projectId,
+      timeline_id: TIMELINE_ID,
+      predecessors: [recordId],
+      timestamp: isoNow(),
+      transaction: { kind: "atomic", label: "Project genesis" },
+      provenance: { actor: ACTOR, tool: HOST_TOOL },
+      status: "confirmed",
+    };
+  }
+
+  function isStaleVaultError(err) {
+    var msg = err && err.message ? err.message : String(err);
+    return err && (err.status === 404 || /project not found/i.test(msg));
+  }
+
+  function connectDocument(options) {
+    options = options || {};
+    if (state.connecting) return Promise.resolve(state.projectId);
+    state.connecting = true;
+    setDot("busy");
+    setStatus("Connecting to Esi…");
+    var doc;
+    return ensureEsiSession()
+      .then(function () {
+        return evalHostJson("doodGetDocInfo");
+      })
+      .then(function (info) {
+        doc = info;
+        if (!doc.path && !doc.instance_id) {
+          return evalHostJson("doodBindDocInstance").then(function (bound) {
+            doc.instance_id = bound.instance_id;
+            doc.key = bound.key;
+          });
+        }
+      })
+      .then(function () {
+        return readAnchorForDocument(doc);
+      })
+      .then(function (anchor) {
+        state.connectedDocumentPath = doc.path || null;
+        state.connectedDocumentName = doc.name || "";
+        state.connectedDocumentKey = documentKeyFromDoc(doc);
+        if (anchor) {
+          state.esiProjectId = anchor.esi_project_id || esiProjectIdFromUrl(anchor.esi_project_url) || null;
+          state.esiProjectUrl = anchor.esi_project_url || null;
+          state.vaultTitle = anchor.vault_title || null;
+        }
+        if (anchor && anchor.vault_id) return anchor.vault_id;
+        if (options.requireAnchor) throw new Error("__no_anchor__");
+        var title = DoodSeals.defaultVaultName();
+        state.vaultTitle = title;
+        return oooClient.createProject(title).then(function (created) {
+          return created.project_id;
+        });
+      })
+      .then(function (projectId) {
+        state.projectId = projectId;
+        setStatus("Reading history…");
+        return oooClient.getHistory(projectId).catch(function (err) {
+          if (!isStaleVaultError(err)) throw err;
+          clearLocalAnchor(state.connectedDocumentKey);
+          if (doc.path) evalHost("doodDeleteAnchor", doc.path).catch(function () {});
+          var title = DoodSeals.defaultVaultName();
+          state.vaultTitle = title;
+          state.esiProjectId = null;
+          state.esiProjectUrl = null;
+          return oooClient.createProject(title).then(function (created) {
+            state.projectId = created.project_id;
+            return { entries: [], timeline_head: null };
+          });
+        });
+      })
+      .then(function (history) {
+        var head = history.timeline_head || (history.entries && history.entries.length ? history.entries[history.entries.length - 1].record_id : null);
+        state.historyEntries = history.entries || [];
+        if (head) {
+          truth.timelineHead = head;
+          truth.workingRecordId = null;
+          state.genesisRecordId = state.historyEntries.length ? state.historyEntries[0].record_id : head;
+          return { genesisOnly: historyIsGenesisOnly(history) };
+        }
+        var genesisId = mintRecordId();
+        return submitOrQueue(bootstrapRecord(state.projectId, genesisId)).then(function (submitted) {
+          truth.timelineHead = submitted.timeline_head || genesisId;
+          truth.workingRecordId = null;
+          state.genesisRecordId = genesisId;
+          return { genesisOnly: true };
+        });
+      })
+      .then(function (ctx) {
+        setStatus("Reading artwork…");
+        return scanCanvas().then(function (rows) {
+          canvas = rowsToMap(rows);
+          return resolveNodes(Object.keys(canvas)).then(function () {
+            tipState = DoodDiff.cloneMap(canvas);
+            if (ctx.genesisOnly && rows.length) return submitInitialSnapshot(rows);
+            if (!ctx.genesisOnly && rows.length) return reconcileOpenDocument();
+          });
+        });
+      })
+      .then(function () {
+        return linkVault(state.projectId, state.vaultTitle || state.connectedDocumentName || DoodSeals.defaultVaultName()).then(function (link) {
+          if (link) {
+            state.esiProjectId = link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url) || state.esiProjectId;
+            state.esiProjectUrl = link.esi_project_url || state.esiProjectUrl;
+            if (link.title) state.vaultTitle = link.title;
+          }
+          return writeAnchorForDocument(doc, currentAnchor());
+        });
+      })
+      .then(function () {
+        startCapture();
+        return flushJournal("connect");
+      })
+      .then(function () {
+        return refreshHistory(true);
+      })
+      .then(function () {
+        state.connecting = false;
+        setDot("on");
+        statusConnected();
+        return state.projectId;
+      })
+      .catch(function (err) {
+        state.connecting = false;
+        if (err && err.message === "__no_anchor__") {
+          state.connectedDocumentKey = null;
+          state.projectId = null;
+          setDot("off");
+          setStatus("Ready. Click Connect to start a vault for " + (doc && doc.name ? doc.name : "this document") + ".");
+          renderAll();
+          return null;
+        }
+        state.lastError = err && err.message ? err.message : String(err);
+        setDot("off");
+        setStatus(state.lastError, "error");
+        renderAll();
+        throw err;
+      });
+  }
+
+  /** Document opened with an anchor: what changed since the last synced tip becomes one moment. */
+  function reconcileOpenDocument() {
+    return pullFor(truth.timelineHead)
+      .then(function (pull) {
+        var expected = expectedMapFromPull(pull);
+        if (!expected) return;
+        var d = DoodDiff.diff(expected, canvas);
+        if (DoodDiff.isEmpty(d)) return;
+        tipState = expected;
+        return recordDiff(d, "Reopened: " + DoodDiff.buildLabel(d).toLowerCase(), canvas);
+      })
+      .catch(function () {});
+  }
+
+  function submitInitialSnapshot(rows) {
+    if (!rows.length) return Promise.resolve();
+    var d = { creates: rows.slice(), removed: [], changes: [] };
+    return recordDiff(d, rows.length === 1 ? DoodDiff.buildLabel(d) : "Open: " + rows.length + " objects", canvas);
+  }
+
+  function disconnectForDocumentChange(message) {
+    resetConnection();
+    setDot("off");
+    setStatus(message);
+  }
+
+  /* ------------------------------------------------------------- capture */
+
+  function scanCanvas() {
+    return evalHostJson("doodScan").then(function (res) {
+      if (res instanceof Array) return res;
+      if (res && res.ms > 250) state.pollMs = Math.min(POLL_MAX_MS, Math.max(state.pollMs, res.ms * 4));
+      else if (res && res.ms < 80) state.pollMs = Math.max(POLL_MIN_MS, Math.round(state.pollMs * 0.8));
+      if (res && res.stage) state._hostStage = res.stage;
+      return res && res.rows ? res.rows : [];
+    });
+  }
+
+  function rowsToMap(rows) {
+    var map = {};
+    rows.forEach(function (r) {
+      var e = Object.assign({}, r);
+      e.oooMatrix = poseMatrix(r);
+      map[r.key] = e;
+    });
+    return map;
+  }
+
+  function startCapture() {
+    stopCapture();
+    function tick() {
+      captureTimer = null;
+      pollOnce()
+        .catch(function (err) {
+          if (err && err.hostCode === "no_doc") return;
+          setStatus("Capture: " + (err && err.message ? err.message : String(err)), "warn");
+        })
+        .then(function () {
+          if (state.projectId) captureTimer = setTimeout(tick, state.pollMs);
+        });
+    }
+    captureTimer = setTimeout(tick, state.pollMs);
+  }
+
+  function stopCapture() {
+    if (captureTimer) clearTimeout(captureTimer);
+    captureTimer = null;
+  }
+
+  function verifyActiveDocument() {
+    return evalHostJson("doodGetDocInfo").then(function (doc) {
+      var current = documentKeyFromDoc(doc);
+      if (state.connectedDocumentKey && state.connectedDocumentKey.indexOf("unsaved:") === 0 && doc.path) {
+        // Unsaved doc was saved: migrate the anchor to the file path.
+        state.connectedDocumentKey = current;
+        state.connectedDocumentPath = doc.path;
+        state.connectedDocumentName = doc.name;
+        writeAnchorForDocument(doc, currentAnchor()).catch(function () {});
+        return doc;
+      }
+      if (state.connectedDocumentKey && current !== state.connectedDocumentKey) {
+        var err = new Error("switched");
+        err.hostCode = "switched";
+        throw err;
+      }
+      return doc;
+    });
+  }
+
+  function pollOnce() {
+    if (state.busy || state.suppressCapture || !oooClient || !state.projectId || !truth.timelineHead) return Promise.resolve();
+    state.busy = true;
+    return verifyActiveDocument()
+      .then(scanCanvas)
+      .then(function (rows) {
+        var currMap = rowsToMap(rows);
+        if (truth.stage.up) {
+          var host = state._hostStage;
+          if (host && !host.up) {
+            // User undid / deleted our preview layer: the stage is gone, restore Working.
+            return clearStage("stage was removed in Illustrator").then(function () {
+              return processDiff(currMap);
+            });
+          }
+        }
+        return processDiff(currMap);
+      })
+      .catch(function (err) {
+        if (err && err.hostCode === "switched") {
+          return evalHostJson("doodGetDocInfo").then(function (doc) {
+            disconnectForDocumentChange("Switched to " + (doc.name || "another document") + ".");
+            return autoConnectCurrentDocument();
+          });
+        }
+        throw err;
+      })
+      .then(
+        function () {
+          state.busy = false;
+        },
+        function (err) {
+          state.busy = false;
+          throw err;
+        },
+      );
+  }
+
+  function processDiff(currMap) {
+    var d = DoodDiff.diff(canvas, currMap);
+    if (DoodDiff.isEmpty(d)) return Promise.resolve();
+
+    if (truth.stage.up) {
+      // Lazy Land: the first edit made while a past moment is on stage makes that
+      // moment Working first (Rhino LazyLandOnEdit), protecting what was just drawn.
+      var stageId = truth.stage.recordId;
+      var stageLabel = truth.stage.label;
+      var protectKeys = d.creates.map(function (c) {
+        return c.key;
+      });
+      return landTo(stageId, { label: stageLabel, protectKeys: protectKeys, lazy: true }).then(function () {
+        return scanCanvas().then(function (rows2) {
+          var after = rowsToMap(rows2);
+          var userDiff = DoodDiff.diff(canvasBeforeUser(after, protectKeys), after);
+          var label = DoodDiff.isEmpty(userDiff) ? "Edit from " + stageLabel : DoodDiff.buildLabel(userDiff) + " (from " + stageLabel + ")";
+          return recordDiff(DoodDiff.diff(tipState, after), label, after);
+        });
+      });
+    }
+
+    if (!DoodCanvasTruth.workingIsTip(truth)) {
+      // Working is a landed past moment: the record must make the tip equal the
+      // canvas, so its deltas are canvas vs tip (not canvas vs previous canvas).
+      var reconcile = DoodDiff.diff(tipState, currMap);
+      var visible = DoodDiff.buildLabel(d);
+      return recordDiff(reconcile, visible + " (from " + (state.landedLabel || "past moment") + ")", currMap);
+    }
+
+    var label = DoodDiff.buildLabel(d);
+    if (state.lastDiff && DoodDiff.isReverseOf(d, state.lastDiff)) label = "Undo: " + (state.lastLabel || "edit");
+    return recordDiff(d, label, currMap);
+  }
+
+  function canvasBeforeUser(after, protectKeys) {
+    var before = DoodDiff.cloneMap(after);
+    protectKeys.forEach(function (k) {
+      delete before[k];
+    });
+    return before;
+  }
+
+  /**
+   * Build + submit one record from a diff. Local first (canvas/tipState update,
+   * geometry hashing), then Core, then Esi mirror. Never blocks Illustrator.
+   */
+  function recordDiff(d, label, currMap) {
+    if (DoodDiff.isEmpty(d)) {
+      canvas = currMap;
+      return Promise.resolve();
+    }
+    var newKeys = d.creates.map(function (c) {
+      return c.key;
+    });
+    var blobs = [];
+    return resolveNodes(newKeys.concat(d.changes.map(function (c) {
+      return c.key;
+    })))
+      .then(function () {
+        return exportGeometryFor(
+          newKeys.concat(
+            d.changes
+              .filter(function (c) {
+                return c.geometry || c.style;
+              })
+              .map(function (c) {
+                return c.key;
+              }),
+          ),
+        );
+      })
+      .then(function (geomRows) {
+        var recordId = mintRecordId();
+        var deltas = {};
+        var moved = [];
+        var created = [];
+        var modified = [];
+        var material = [];
+        var removed = [];
+
+        d.creates.forEach(function (c) {
+          var nodeId = nodeByKey[c.key];
+          if (!nodeId) return;
+          var blob = geometryBlobFor(geomRows[c.key]);
+          if (blob) blobs.push(blob);
+          created.push({ node_id: nodeId, kind: c.kind || "PathItem", class: c.geometricClass || "curve", geometry: blob ? blob.ref : null });
+          moved.push({ node_id: nodeId, old_transform: { matrix: identityMatrix() }, new_transform: { matrix: currMap[c.key].oooMatrix } });
+        });
+        d.changes.forEach(function (c) {
+          var nodeId = nodeByKey[c.key];
+          if (!nodeId) return;
+          var prevEntry = tipState[c.key] || canvas[c.key];
+          if (c.moved || c.geometry) {
+            moved.push({
+              node_id: nodeId,
+              old_transform: { matrix: prevEntry ? prevEntry.oooMatrix : identityMatrix() },
+              new_transform: { matrix: currMap[c.key].oooMatrix },
+            });
+          }
+          if (c.geometry || c.style) {
+            var blob = geometryBlobFor(geomRows[c.key]);
+            if (blob) {
+              blobs.push(blob);
+              var oldRef = prevEntry && prevEntry.geometryRef ? prevEntry.geometryRef : blob.ref;
+              if (c.geometry) modified.push({ node_id: nodeId, old_ref: oldRef, new_ref: blob.ref });
+              currMap[c.key].geometryRef = blob.ref;
+            }
+            if (c.style) {
+              material.push({
+                node_id: nodeId,
+                property: "style",
+                old_value: prevEntry ? prevEntry.styleSig || null : null,
+                new_value: currMap[c.key].styleSig || null,
+              });
+            }
+          }
+        });
+        d.removed.forEach(function (r) {
+          var nodeId = nodeByKey[r.key];
+          if (nodeId) removed.push(nodeId);
+        });
+        d.creates.forEach(function (c) {
+          var blob = geometryBlobFor(geomRows[c.key]);
+          if (blob && currMap[c.key]) currMap[c.key].geometryRef = blob.ref;
+        });
+
+        if (moved.length) deltas.spatial = { moved: moved };
+        if (created.length || removed.length || modified.length) {
+          deltas.geometry = {};
+          if (created.length) deltas.geometry.created = created;
+          if (removed.length) deltas.geometry.removed = removed;
+          if (modified.length) deltas.geometry.modified = modified;
+        }
+        if (material.length) deltas.material = { modified: material };
+
+        var classes = DoodDiff.classify(d);
+        var record = {
+          id: recordId,
+          project_id: state.projectId,
+          timeline_id: TIMELINE_ID,
+          predecessors: [truth.timelineHead],
+          timestamp: isoNow(),
+          transaction: { kind: "atomic", label: label },
+          deltas: deltas,
+          provenance: { actor: ACTOR, tool: HOST_TOOL },
+          status: "confirmed",
+          change_unit_label: label,
+          change_classes: classes.change_classes,
+          channels: classes.channels,
+          host_tool: HOST_TOOL,
+        };
+
+        // Local truth first.
+        canvas = currMap;
+        tipState = DoodDiff.cloneMap(currMap);
+        state.lastDiff = d;
+        state.lastLabel = label;
+        blobs.forEach(function (b) {
+          geomStoreLocal(b.hashHex, b.text);
+        });
+
+        return submitOrQueue(record).then(function (submitted) {
+          DoodCanvasTruth.onRecorded(truth, submitted.timeline_head || submitted.record_id || recordId);
+          state.landedLabel = null;
+          geomUploadLater(blobs);
+          if (submitted.queued) statusConnected("queued offline");
+          else statusConnected(label);
+          queueMirror(record, classes, label);
+          if (!submitted.queued && (d.creates.length || d.removed.length)) captureStill(recordId, label, "witness");
+          scheduleHistoryRefresh();
+          renderAll();
+        });
+      });
+  }
+
+  /** Export exact geometry (paths + style) for the given keys only. */
+  function exportGeometryFor(keys) {
+    var want = {};
+    keys.forEach(function (k) {
+      want[k] = true;
+    });
+    if (!keys.length) return Promise.resolve({});
+    return evalHostJson("doodExportCanvasGeometries").then(function (rows) {
+      var out = {};
+      (rows || []).forEach(function (r) {
+        if (want[r.key]) out[r.key] = r;
+      });
+      return out;
+    });
+  }
+
+  /* ---------------------------------------------------- pull + stage */
+
+  function pullFor(recordId) {
+    if (pullCache[recordId]) return Promise.resolve(pullCache[recordId]);
+    return oooClient.pullConfiguration(state.projectId, recordId).then(function (pull) {
+      pullCache[recordId] = pull;
+      pullCacheOrder.push(recordId);
+      while (pullCacheOrder.length > PULL_CACHE_MAX) delete pullCache[pullCacheOrder.shift()];
+      return pull;
+    });
+  }
+
+  function keyForNode(pull, nodeId) {
+    var ref = pull.node_map && pull.node_map[nodeId];
+    var prefix = HOST_TOOL + ":";
+    if (ref && ref.indexOf(prefix) === 0) return ref.slice(prefix.length);
+    for (var k in nodeByKey) if (nodeByKey[k] === nodeId) return k;
+    return null;
+  }
+
+  function liveEntities(pull) {
+    return ((pull && pull.configuration && pull.configuration.entities) || []).filter(function (e) {
+      return !e.removed;
+    });
+  }
+
+  /** Expected canvas map for a record (poses only; used for reopen reconcile). */
+  function expectedMapFromPull(pull) {
+    var map = {};
+    var any = false;
+    liveEntities(pull).forEach(function (e) {
+      var key = keyForNode(pull, e.node_id);
+      if (!key || !e.transform || !e.transform.matrix) return;
+      var prev = canvas[key] || tipState[key];
+      var m = e.transform.matrix;
+      map[key] = Object.assign({}, prev || { key: key, label: key, kind: e.kind }, {
+        key: key,
+        center: [m[3], m[7]],
+        oooMatrix: m,
+        styleSig: e.appearance && e.appearance.properties && e.appearance.properties.style != null ? e.appearance.properties.style : prev ? prev.styleSig : "",
+      });
+      if (!prev) {
+        map[key].size = [0, 0];
+        map[key].formSig = "";
+        map[key].radialSig = "";
+      }
+      any = true;
+    });
+    return any || liveEntities(pull).length === 0 ? map : null;
+  }
+
+  /** Assignments for stage / Land: exact geometry from the pool when the record has it. */
+  function assignmentsFor(recordId, pull) {
+    var legacy = legacySnapshot(recordId);
+    var rows = [];
+    var loads = [];
+    liveEntities(pull).forEach(function (e) {
+      var key = keyForNode(pull, e.node_id);
+      if (!key || !e.transform || !e.transform.matrix) return;
+      var row = { key: key, center: centerOf(e.transform.matrix), label: key, kind: e.kind, geometry: null, style: null };
+      var src = e.geometry;
+      var ref = src && (src.ref || (src.committed ? src.committed : null));
+      if (ref && ref.content_hash && String(ref.content_hash).indexOf("sha256:") === 0) {
+        var hex = String(ref.content_hash).slice(7);
+        loads.push(
+          geomLoad(hex).then(function (blob) {
+            if (blob && blob.closedPaths) {
+              row.geometry = blob.closedPaths;
+              row.style = blob.style || null;
+            }
+          }),
+        );
+      } else if (legacy && legacy[key]) {
+        row.geometry = legacyGeometryToNew(legacy[key]);
+      }
+      if (canvas[key] && canvas[key].label) row.label = canvas[key].label;
+      rows.push(row);
+    });
+    return Promise.all(loads).then(function () {
+      var exact = rows.filter(function (r) {
+        return r.geometry;
+      }).length;
+      return { assignments: rows, exact: exact, total: rows.length };
+    });
+  }
+
+  /**
+   * Show a moment on the Echo stage. Never rewrites Working.
+   * sticky = user clicked (Here). Hover previews are not sticky.
+   */
+  function showMoment(recordId, label, sticky) {
+    if (!oooClient || !state.projectId || !recordId) return Promise.resolve(false);
+    if (DoodCanvasTruth.canvasAlreadyShows(truth, recordId) || (!truth.stage.up && DoodCanvasTruth.workingIs(truth, recordId))) {
+      if (truth.stage.up) return clearStage().then(function () {
+        return true;
+      });
+      state.selectedRecordId = recordId;
+      setStatus("Here: " + label + " - this is your Working geometry.");
+      renderAll();
+      return Promise.resolve(true);
+    }
+    if (truth.stage.up && truth.stage.recordId === recordId) {
+      if (sticky) truth.hereRecordId = recordId;
+      state.selectedRecordId = recordId;
+      renderAll();
+      return Promise.resolve(true);
+    }
+    if (DoodCanvasTruth.workingIs(truth, recordId) && truth.stage.up) {
+      return clearStage().then(function () {
+        state.selectedRecordId = recordId;
+        renderAll();
+        return true;
+      });
+    }
+    state.suppressCapture = true;
+    var fromCache = Boolean(pullCache[recordId]);
+    if (!fromCache) setStatus("Loading " + label + "… canvas still shows " + (truth.stage.up ? truth.stage.label : "Working") + ".");
+    return pullFor(recordId)
+      .then(function (pull) {
+        return assignmentsFor(recordId, pull);
+      })
+      .then(function (built) {
+        return evalHostJson("doodStageShow", [JSON.stringify({ assignments: built.assignments, hiddenKeys: truth.stage.hiddenKeys })]).then(function (res) {
+          DoodCanvasTruth.setStage(truth, recordId, label, res.hiddenKeys || [], res.previewCount || 0, sticky);
+          state.selectedRecordId = recordId;
+          var detail = res.previewCount + " shown";
+          if (built.total && built.exact < built.total) detail += ", " + (built.total - built.exact) + " pose-only";
+          if (res.missing) detail += ", " + res.missing + " missing";
+          setStatus((sticky ? "Here: " : "Preview: ") + label + " (" + detail + "). Edit to make it Working, or press Land.");
+          renderAll();
+          prefetchNeighbors(recordId);
+          return true;
+        });
+      })
+      .catch(function (err) {
+        setStatus("Could not show " + label + ": " + (err && err.message ? err.message : String(err)), "warn");
+        return false;
+      })
+      .then(function (ok) {
+        state.suppressCapture = false;
+        return ok;
+      });
+  }
+
+  function clearStage(reason) {
+    if (!truth.stage.up) return Promise.resolve();
+    var hidden = truth.stage.hiddenKeys;
+    state.suppressCapture = true;
+    return evalHost("doodStageClear", [JSON.stringify({ hiddenKeys: hidden, all: !hidden.length })])
+      .catch(function () {})
+      .then(function () {
+        DoodCanvasTruth.clearStageFlags(truth);
+        state.selectedRecordId = DoodCanvasTruth.workingRecordIdOrHead(truth);
+        state.suppressCapture = false;
+        if (reason) setStatus("Back to Working (" + reason + ").");
+        renderAll();
+      });
+  }
+
+  /**
+   * Land: the only Working write. Rebuilds exact geometry for `recordId`,
+   * removes objects that do not exist at that moment (except protectKeys), and
+   * moves canvas truth. Does not create a Core record by itself; the next edit
+   * reconciles the tip to the canvas (PastEditReconcile), so nothing hallucinates.
+   */
+  function landTo(recordId, options) {
+    options = options || {};
+    var label = options.label || labelFor(recordId);
+    if (!oooClient || !state.projectId) return Promise.resolve({ ok: false, message: "Not connected." });
+    if (DoodCanvasTruth.workingIs(truth, recordId) && !options.lazy) {
+      return clearStage().then(function () {
+        setStatus("Working already is " + label + ".");
+        return { ok: true };
+      });
+    }
+    state.suppressCapture = true;
+    var selection = [];
+    return evalHostJson("doodGetSelectionKeys")
+      .then(function (keys) {
+        selection = keys instanceof Array ? keys : [];
+        return pullFor(recordId);
+      })
+      .then(function (pull) {
+        return assignmentsFor(recordId, pull);
+      })
+      .then(function (built) {
+        return evalHostJson("doodLandApply", [
+          JSON.stringify({ assignments: built.assignments, protectKeys: options.protectKeys || [], hiddenKeys: truth.stage.hiddenKeys }),
+        ]).then(function (res) {
+          (res.recreated || []).forEach(function (r) {
+            // Recreated item keeps its key via the identity note; node id unchanged.
+            if (r.key && nodeByKey[r.key] === undefined && canvas[r.key]) nodeByKey[r.key] = canvas[r.key].nodeId;
+          });
+          DoodCanvasTruth.setCanvasWorking(truth, recordId);
+          state.landedLabel = DoodCanvasTruth.workingIsTip(truth) ? null : label;
+          state.selectedRecordId = recordId;
+          return scanCanvas().then(function (rows) {
+            canvas = rowsToMap(rows);
+            // Keep exact refs for Land-ed shapes so a later reshape has an old_ref.
+            built.assignments.forEach(function (a) {
+              if (canvas[a.key] && a.geometry) canvas[a.key].geometryRef = canvas[a.key].geometryRef || null;
+            });
+            if (selection.length) evalHost("doodSelectKeys", [JSON.stringify(selection)]).catch(function () {});
+            var detail = res.applied + " rebuilt";
+            if (res.removed) detail += ", " + res.removed + " removed";
+            if (res.missing) detail += ", " + res.missing + " could not be rebuilt";
+            if (built.total && built.exact < built.total) detail += ", " + (built.total - built.exact) + " pose-only";
+            setStatus((options.lazy ? "Landed on edit: " : "Landed: ") + label + " is now your Working geometry (" + detail + ").");
+            renderAll();
+            return { ok: true, message: detail };
+          });
+        });
+      })
+      .catch(function (err) {
+        var msg = err && err.message ? err.message : String(err);
+        setStatus("Land failed: " + msg, "error");
+        return { ok: false, message: msg };
+      })
+      .then(function (r) {
+        state.suppressCapture = false;
+        return r;
+      });
+  }
+
+  function returnToWorking() {
+    if (truth.stage.up) return clearStage("Here cleared");
+    if (!DoodCanvasTruth.workingIsTip(truth)) return landTo(truth.timelineHead, { label: "Latest" });
+    setStatus("Working is already the latest moment.");
+    return Promise.resolve();
+  }
+
+  function prefetchNeighbors(recordId) {
+    var rows = state.listView === "moments" ? momentsInSpan(state.drillTipId || truth.timelineHead) : [];
+    var idx = -1;
+    for (var i = 0; i < rows.length; i++) if (rows[i].record_id === recordId) idx = i;
+    if (idx < 0) return;
+    [rows[idx - 1], rows[idx + 1], rows[idx - 2], rows[idx + 2]].forEach(function (r) {
+      if (r && !pullCache[r.record_id]) pullFor(r.record_id).catch(function () {});
+    });
+  }
+
+  function prefetchDrill(rows) {
+    var todo = rows
+      .slice()
+      .reverse()
+      .filter(function (r) {
+        return !pullCache[r.record_id];
+      })
+      .slice(0, DRILL_PREFETCH_CAP);
+    var i = 0;
+    function next() {
+      if (i >= todo.length || !oooClient) return;
+      var r = todo[i++];
+      pullFor(r.record_id)
+        .catch(function () {})
+        .then(function () {
+          setTimeout(next, 40);
+        });
+    }
+    next();
+  }
+
+  /* ------------------------------------------------------------- history */
+
+  var historyTimer = null;
+  var lastHistoryAt = 0;
+
+  function scheduleHistoryRefresh() {
+    if (historyTimer) return;
+    var wait = Math.max(0, HISTORY_REFRESH_MIN_MS - (Date.now() - lastHistoryAt));
+    historyTimer = setTimeout(function () {
+      historyTimer = null;
+      refreshHistory(false).catch(function () {});
+    }, wait);
+  }
+
+  function refreshHistory(withSeals) {
+    if (!oooClient || !state.projectId) {
+      renderAll();
+      return Promise.resolve();
+    }
+    lastHistoryAt = Date.now();
+    return oooClient
+      .getHistory(state.projectId)
+      .then(function (history) {
+        state.historyEntries = history.entries || [];
+        DoodCanvasTruth.onHeadRefreshed(truth, history.timeline_head);
+        state.seals = DoodSeals.forProject(state.projectId);
+        renderAll();
+        if (withSeals) return pullRemoteSeals().then(renderAll);
+      })
+      .catch(function (err) {
+        if (isStaleVaultError(err)) {
+          clearLocalAnchor(state.connectedDocumentKey);
+          resetConnection();
+          setStatus("This vault no longer exists on Dood cloud. Click Connect to start fresh.", "warn");
+          return;
+        }
+        setStatus(err && err.message ? err.message : String(err), "warn");
+      });
+  }
+
+  function labelFor(recordId) {
+    for (var i = 0; i < state.historyEntries.length; i++) {
+      if (state.historyEntries[i].record_id === recordId) return state.historyEntries[i].label || recordId;
+    }
+    var seal = DoodSeals.findByRecord(state.projectId, recordId);
+    return seal ? seal.name : recordId;
+  }
+
+  function momentsInSpan(tipRecordId) {
+    var entries = state.historyEntries || [];
+    if (!tipRecordId || !entries.length) return [];
+    var order = {};
+    for (var i = 0; i < entries.length; i++) order[entries[i].record_id] = i;
+    if (order[tipRecordId] === undefined) return [];
+    var tipIndex = order[tipRecordId];
+    var start = 0;
+    (state.seals || []).forEach(function (s) {
+      var idx = order[s.record_id];
+      if (idx !== undefined && idx < tipIndex) start = Math.max(start, idx + 1);
+    });
+    return entries.slice(start, tipIndex + 1);
+  }
+
+  /* -------------------------------------------------------------- render */
 
   function formatTime(iso) {
     try {
@@ -1156,9 +1782,14 @@
     }
   }
 
-  function setListTitle(text) {
-    var el = $("list-title");
-    if (el) el.textContent = text;
+  function renderHeader() {
+    var name = $("vault-name");
+    if (name) {
+      name.textContent = state.projectId ? state.vaultTitle || "Vault" : "Not connected";
+      name.title = state.projectId ? "Vault " + state.projectId + " · double-click to rename" : "";
+    }
+    var docEl = $("doc-name");
+    if (docEl) docEl.textContent = state.connectedDocumentName || "";
   }
 
   function renderList() {
@@ -1166,886 +1797,584 @@
     if (!list) return;
     list.innerHTML = "";
     var back = $("btn-back");
+    var title = $("list-title");
+    var viewing = DoodCanvasTruth.viewingRecordId(truth);
     if (state.listView === "moments") {
-      setListTitle("Moments");
+      if (title) title.textContent = "Moments · " + (state.drillLabel || "Seal");
       if (back) back.classList.remove("hidden");
-      var moments = momentsInSpan(state.drillTipId || state.timelineHead);
-      moments
-        .slice()
-        .reverse()
-        .forEach(function (entry) {
-          list.appendChild(momentRow(entry));
-        });
+      var moments = momentsInSpan(state.drillTipId || truth.timelineHead).slice().reverse();
+      if (!moments.length) {
+        list.appendChild(emptyRow("No moments in this span yet."));
+        return;
+      }
+      moments.forEach(function (entry) {
+        list.appendChild(momentRow(entry, viewing));
+      });
       return;
     }
-    setListTitle("Seals");
+    if (title) title.textContent = "Seals";
     if (back) back.classList.add("hidden");
-    if (state.timelineHead) {
+    if (!state.projectId) {
+      list.appendChild(emptyRow(state.lastError ? "Fix the connection, then Connect." : "Connect to see Seals and Moments for this document."));
+      return;
+    }
+    if (truth.timelineHead) {
       list.appendChild(
-        chromeRow({
-          kind: "working",
-          recordId: state.timelineHead,
-          name: "Working",
-          timestamp: null,
-        }),
+        chromeRow({ kind: "working", recordId: truth.timelineHead, name: DoodCanvasTruth.workingIsTip(truth) ? "Working" : "Latest (Working is " + (state.landedLabel || "a past moment") + ")", timestamp: null }, viewing),
       );
     }
-    loadLocalSeals()
-      .slice()
-      .reverse()
-      .forEach(function (seal) {
-        list.appendChild(
-          chromeRow({
-            kind: "seal",
-            recordId: seal.record_id,
-            name: seal.name,
-            timestamp: seal.sealed_at,
-          }),
-        );
-      });
+    var seals = state.seals.slice().reverse();
+    if (!seals.length) list.appendChild(emptyRow("No Seals yet. Press Seal to name this moment."));
+    seals.forEach(function (seal) {
+      list.appendChild(chromeRow({ kind: "seal", recordId: seal.record_id, name: seal.name, timestamp: seal.sealed_at, seal: seal }, viewing));
+    });
   }
 
-  function chromeRow(row) {
+  function emptyRow(text) {
     var li = document.createElement("li");
-    if (row.recordId === selectedRecordId && state.listView === "seals") li.classList.add("selected");
-    var kind = document.createElement("div");
+    li.className = "empty";
+    li.textContent = text;
+    return li;
+  }
+
+  function badge(text, cls) {
+    var b = document.createElement("span");
+    b.className = "row-badge " + (cls || "");
+    b.textContent = text;
+    return b;
+  }
+
+  function chromeRow(row, viewing) {
+    var li = document.createElement("li");
+    li.setAttribute("data-record", row.recordId);
+    if (row.recordId === viewing && truth.stage.up) li.classList.add("staged");
+    if (DoodCanvasTruth.workingIs(truth, row.recordId)) li.classList.add("working");
+    var top = document.createElement("div");
+    top.className = "row-top";
+    var kind = document.createElement("span");
     kind.className = "row-kind";
     kind.textContent = row.kind === "working" ? "Working" : "Seal";
+    top.appendChild(kind);
+    if (row.timestamp) {
+      var time = document.createElement("span");
+      time.className = "row-time";
+      time.textContent = formatTime(row.timestamp);
+      top.appendChild(time);
+    }
+    li.appendChild(top);
     var label = document.createElement("div");
     label.className = "row-label";
     label.textContent = row.name;
-    li.appendChild(kind);
-    if (row.timestamp) {
-      var time = document.createElement("div");
-      time.className = "row-time";
-      time.textContent = formatTime(row.timestamp);
-      li.appendChild(time);
-    }
     li.appendChild(label);
+    if (row.kind === "seal") {
+      var actions = document.createElement("div");
+      actions.className = "row-actions";
+      var rename = document.createElement("button");
+      rename.type = "button";
+      rename.className = "link";
+      rename.textContent = "Rename";
+      rename.addEventListener("click", function (e) {
+        e.stopPropagation();
+        beginRenameSeal(row.seal, li);
+      });
+      actions.appendChild(rename);
+      li.appendChild(actions);
+    }
     li.addEventListener("click", function () {
       openSealSpan(row.recordId, row.name);
     });
     return li;
   }
 
-  function momentRow(entry) {
+  function momentRow(entry, viewing) {
     var li = document.createElement("li");
-    if (entry.record_id === selectedRecordId) li.classList.add("selected");
-    var time = document.createElement("div");
+    li.setAttribute("data-record", entry.record_id);
+    li.tabIndex = -1;
+    if (entry.record_id === state.selectedRecordId) li.classList.add("selected");
+    if (entry.record_id === viewing && truth.stage.up) li.classList.add("staged");
+    if (DoodCanvasTruth.workingIs(truth, entry.record_id)) li.classList.add("working");
+    var top = document.createElement("div");
+    top.className = "row-top";
+    var time = document.createElement("span");
     time.className = "row-time";
     time.textContent = formatTime(entry.timestamp);
+    top.appendChild(time);
+    if (DoodCanvasTruth.workingIs(truth, entry.record_id)) top.appendChild(badge("Working", "ok"));
+    else if (entry.record_id === viewing && truth.stage.up) top.appendChild(badge(truth.hereRecordId === entry.record_id ? "Here" : "Preview", "accent"));
+    li.appendChild(top);
     var label = document.createElement("div");
     label.className = "row-label";
-    var text = entry.label || entry.record_id;
-    if (entry.record_id === state.landedRecordId) text = "[landed] " + text;
-    else if (entry.record_id === state.viewingRecordId && entry.record_id !== state.landedRecordId) {
-      text = "[viewing] " + text;
-    }
-    label.textContent = text;
-    li.appendChild(time);
+    label.textContent = entry.label || entry.record_id;
     li.appendChild(label);
+    li.addEventListener("mouseenter", function () {
+      if (leaveTimer) {
+        clearTimeout(leaveTimer);
+        leaveTimer = null;
+      }
+      if (hoverTimer) clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(function () {
+        hoverTimer = null;
+        if (truth.hereRecordId && truth.hereRecordId !== entry.record_id) {
+          showMoment(entry.record_id, entry.label || entry.record_id, false);
+        } else if (!truth.hereRecordId) {
+          showMoment(entry.record_id, entry.label || entry.record_id, false);
+        }
+      }, HOVER_DELAY_MS);
+    });
     li.addEventListener("click", function () {
-      selectedRecordId = entry.record_id;
-      state.viewingRecordId = entry.record_id;
-      renderList();
-      updateButtons();
-      previewAt(entry.record_id, entry.label || entry.record_id);
+      if (hoverTimer) clearTimeout(hoverTimer);
+      state.selectedRecordId = entry.record_id;
+      showMoment(entry.record_id, entry.label || entry.record_id, true);
     });
     return li;
+  }
+
+  function onListLeave() {
+    if (hoverTimer) {
+      clearTimeout(hoverTimer);
+      hoverTimer = null;
+    }
+    if (leaveTimer) clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(function () {
+      leaveTimer = null;
+      if (!truth.stage.up) return;
+      if (truth.hereRecordId) {
+        if (truth.stage.recordId !== truth.hereRecordId) showMoment(truth.hereRecordId, labelFor(truth.hereRecordId), true);
+        return;
+      }
+      clearStage();
+    }, HOVER_LEAVE_MS);
   }
 
   function openSealSpan(tipId, name) {
     state.listView = "moments";
     state.drillTipId = tipId;
-    selectedRecordId = tipId;
-    renderList();
-    updateButtons();
-    previewAt(tipId, name || tipId);
+    state.drillLabel = name;
+    state.selectedRecordId = tipId;
+    renderAll();
+    var rows = momentsInSpan(tipId);
+    prefetchDrill(rows);
+    showMoment(tipId, name || tipId, true);
   }
 
   function backToSeals() {
     state.listView = "seals";
     state.drillTipId = null;
-    selectedRecordId = null;
-    renderList();
-    updateButtons();
+    state.drillLabel = null;
+    renderAll();
   }
 
-  function updateButtons() {
+  function moveSelection(delta) {
+    if (state.listView !== "moments") return;
+    var rows = momentsInSpan(state.drillTipId || truth.timelineHead).slice().reverse();
+    if (!rows.length) return;
+    var idx = -1;
+    for (var i = 0; i < rows.length; i++) if (rows[i].record_id === state.selectedRecordId) idx = i;
+    var next = Math.max(0, Math.min(rows.length - 1, idx < 0 ? 0 : idx + delta));
+    var entry = rows[next];
+    state.selectedRecordId = entry.record_id;
+    showMoment(entry.record_id, entry.label || entry.record_id, true).then(function () {
+      var el = $("history") && $("history").querySelector('[data-record="' + entry.record_id + '"]');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function renderButtons() {
     var connected = Boolean(state.projectId);
     var landBtn = $("btn-land");
-    var latestBtn = $("btn-latest");
+    var workingBtn = $("btn-working");
     var sealBtn = $("btn-seal");
-    var showLand = connected && lookingAtPast();
+    var connectBtn = $("btn-connect");
+    var needLand = connected && DoodCanvasTruth.landNeeded(truth);
     if (landBtn) {
-      landBtn.disabled = !showLand;
-      if (showLand) landBtn.classList.remove("hidden");
-      else landBtn.classList.add("hidden");
+      landBtn.disabled = !needLand;
+      landBtn.classList.toggle("hidden", !needLand);
     }
-    if (latestBtn) latestBtn.disabled = !connected || !state.timelineHead || !state.landEnabled;
-    if (sealBtn) sealBtn.disabled = !connected || !state.timelineHead;
+    if (workingBtn) {
+      var show = connected && (truth.stage.up || !DoodCanvasTruth.workingIsTip(truth));
+      workingBtn.disabled = !show;
+      workingBtn.classList.toggle("hidden", !show);
+      workingBtn.textContent = truth.stage.up ? "Back to Working" : "Return to latest";
+    }
+    if (sealBtn) sealBtn.disabled = !connected || !truth.timelineHead;
+    if (connectBtn) {
+      connectBtn.disabled = state.connecting;
+      connectBtn.textContent = connected ? "Reconnect" : "Connect";
+      connectBtn.classList.toggle("primary", !connected);
+    }
+    var pv = $("panel-version");
+    if (pv) pv.textContent = "Dood " + PANEL_VERSION;
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderList();
+    renderButtons();
   }
 
   function trackedCount() {
-    return Object.keys(tracked).length;
+    return Object.keys(canvas).length;
   }
 
   function statusConnected(extra) {
-    var bits = [
-      "Connected",
-      trackedCount() + " object(s) tracked",
-      state.connectedDocumentKey && state.connectedDocumentKey.indexOf("unsaved:") === 0
-        ? "unsaved doc"
-        : "capturing edits",
-    ];
+    var j = journal();
+    var q = j && state.projectId ? j.statusLine(state.projectId) : "";
+    var bits = ["Connected", trackedCount() + " object" + (trackedCount() === 1 ? "" : "s")];
     if (extra) bits.push(extra);
+    if (q) bits.push(q);
     setStatus(bits.join(" · "));
   }
 
-  function historyIsGenesisOnly(history) {
-    if (!history || !history.entries || history.entries.length === 0) return true;
-    if (history.entries.length === 1) {
-      var label = (history.entries[0].label || "").toLowerCase();
-      return label.indexOf("genesis") >= 0;
+  /* ---------------------------------------------------------------- Seal */
+
+  function doSeal() {
+    if (!state.projectId || !truth.timelineHead) {
+      setStatus("Connect first, then Seal.");
+      return;
     }
-    return false;
-  }
-
-  function submitInitialSnapshot() {
-    if (!oooClient || !state.projectId || !state.timelineHead) return Promise.resolve(false);
-    var items = [];
-    Object.keys(tracked).forEach(function (uuid) {
-      items.push(tracked[uuid]);
+    var tip = DoodCanvasTruth.workingRecordIdOrHead(truth);
+    var name = DoodSeals.defaultSealName();
+    var span = momentsInSpan(tip);
+    var entry = DoodSeals.upsert({
+      project_id: state.projectId,
+      timeline_id: TIMELINE_ID,
+      record_id: tip,
+      name: name,
+      sheet_id: state.connectedDocumentKey,
+      sheet_path: state.connectedDocumentPath,
+      span_from_record_id: span.length > 1 ? span[0].record_id : null,
     });
-    if (items.length === 0) return Promise.resolve(false);
-    captureSubmitting = true;
-    var creates = items.map(function (t) {
-      return {
-        nodeId: t.nodeId,
-        uuid: t.uuid,
-        label: t.label,
-        kind: t.kind || "PathItem",
-        geometricClass: t.geometricClass || "curve",
-        matrix: t.matrix,
-      };
-    });
-    var recordId = mintRecordId();
-    var label =
-      creates.length === 1
-        ? "Create: " + creates[0].label
-        : "Open: " + creates.length + " objects";
-    var record = spatialBatch(
-      state.projectId,
-      recordId,
-      state.timelineHead,
-      [],
-      creates,
-      [],
-      label,
-    );
-    return submitRecordOrQueue(state.projectId, record)
-      .then(function (submitted) {
-        state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
-        return snapshotAfterRecord(recordId).then(function () {
-          if (!submitted.queued) return postChronicleEvent(record, classifyChange([], creates, [], [])).then(function () { return captureChronicleStill(recordId, "Connected drawing"); });
-        }).then(function () {
-          return true;
-        });
-      })
-      .finally(function () {
-        captureSubmitting = false;
-      });
-  }
-
-  function normalizeDocPath(path) {
-    if (!path) return "";
-    return String(path).replace(/\\/g, "/").toLowerCase();
-  }
-
-  function verifyActiveDocument() {
-    return evalHostNoArgs("echoGetDocInfo").then(function (raw) {
-      var doc = JSON.parse(raw);
-      if (doc.error === "no_doc") throw new Error("No open document.");
-      return maybeMigrateSavedDocument(doc).then(function () {
-        if (!state.connectedDocumentKey) return doc;
-        var current = documentKeyFromDoc(doc);
-        if (!documentKeysMatch(current, state.connectedDocumentKey)) {
-          disconnectForDocumentChange("Switched document - click Connect on this file.");
-          throw new Error("Switched document - click Connect on this file.");
-        }
-        state.connectedDocumentKey = current;
-        return doc;
-      });
+    state.seals = DoodSeals.forProject(state.projectId);
+    state.listView = "seals";
+    state.drillTipId = null;
+    renderAll();
+    var note = truth.stage.up ? " (sealed your Working geometry, not the preview)" : "";
+    setStatus('Sealed "' + name + '". Drawing unchanged' + note + ". Click Rename to name it.");
+    postSeal(entry).then(function () {
+      mirrorQueue.moments.push({ record_id: tip, timeline_id: TIMELINE_ID, label: "[seal] " + name, actor: ACTOR, command: "DoodSeal", branch_label: null, host_tool: HOST_TOOL });
+      scheduleMirrorFlush(0);
+      return captureStill(tip, name, "studio");
     });
   }
 
-  function startCapture() {
-    stopCapture();
-    captureTimer = setInterval(function () {
-      pollOnce().catch(function (err) {
-        setStatus("Capture: " + (err.message || String(err)));
-      });
-    }, POLL_MS);
-  }
-
-  function stopCapture() {
-    if (captureTimer) {
-      clearInterval(captureTimer);
-      captureTimer = null;
-    }
-  }
-
-  function baselinePaths() {
-    return evalHostNoArgs("echoListPaths").then(function (raw) {
-      var paths = JSON.parse(raw);
-      if (paths.error) throw new Error("Could not read artwork: " + paths.error);
-      if (!(paths instanceof Array)) throw new Error("Could not read artwork from document.");
-      var chain = Promise.resolve();
-      paths.forEach(function (p) {
-        chain = chain.then(function () {
-          var oooMatrix = illustratorMatrixToOoo(p.matrix);
-          return oooClient.resolveNode(state.projectId, nativeRef(p.uuid)).then(function (resolved) {
-            tracked[p.uuid] = {
-              uuid: p.uuid,
-              label: p.label,
-              kind: p.kind || "PathItem",
-              geometricClass: p.geometricClass || "curve",
-              matrix: oooMatrix,
-              geometrySig: p.geometrySig || "",
-              nodeId: resolved.node_id,
-            };
-          });
-        });
-      });
-      return chain.then(function () {
-        return paths.length;
-      });
-    });
-  }
-
-  function exitPreviewAfterEdit() {
-    state.scrubbingHistory = false;
-    state.viewingRecordId = null;
-    selectedRecordId = state.timelineHead;
-    renderList();
-    updateButtons();
-    return evalHostNoArgs("echoUnhideAll").catch(function () {
-      return "{}";
-    });
-  }
-
-  function pollOnce() {
-    if (captureSubmitting || !oooClient || !state.projectId || state.suppressCapture) {
-      return Promise.resolve();
-    }
-    if (!state.timelineHead) return Promise.resolve();
-    return verifyActiveDocument()
-      .then(function () {
-        return evalHostNoArgs("echoListPaths");
-      })
-      .then(function (raw) {
-        var paths = JSON.parse(raw);
-        if (paths.error) throw new Error("Artwork scan failed: " + paths.error);
-        if (!(paths instanceof Array)) return;
-        var seen = {};
-        var moves = [];
-        var creates = [];
-        var removed = [];
-        var reshapes = [];
-        var removedUuids = [];
-        paths.forEach(function (p) {
-          seen[p.uuid] = true;
-          var oooMatrix = illustratorMatrixToOoo(p.matrix);
-          var t = tracked[p.uuid];
-          if (!t) {
-            creates.push({
-              uuid: p.uuid,
-              label: p.label,
-              matrix: oooMatrix,
-              kind: p.kind || "PathItem",
-              geometricClass: p.geometricClass || "curve",
-              geometrySig: p.geometrySig || "",
-            });
-            return;
-          }
-          var matrixChanged = !matricesEqual(t.matrix, oooMatrix);
-          var geometryChanged = (p.geometrySig || "") !== (t.geometrySig || "");
-          if (matrixChanged) {
-            moves.push({
-              nodeId: t.nodeId,
-              oldMatrix: t.matrix,
-              newMatrix: oooMatrix,
-              label: t.label,
-            });
-            t.matrix = oooMatrix;
-          }
-          if (geometryChanged && !matrixChanged) {
-            reshapes.push({ label: t.label, nodeId: t.nodeId });
-          }
-          if (geometryChanged) t.geometrySig = p.geometrySig;
-        });
-        Object.keys(tracked).forEach(function (uuid) {
-          if (!seen[uuid]) {
-            removed.push({ nodeId: tracked[uuid].nodeId, label: tracked[uuid].label });
-            removedUuids.push(uuid);
-          }
-        });
-        if (
-          moves.length === 0 &&
-          creates.length === 0 &&
-          removed.length === 0 &&
-          reshapes.length === 0
-        ) {
-          return;
+  function beginRenameSeal(seal, li) {
+    if (!seal) return;
+    var label = li.querySelector(".row-label");
+    if (!label) return;
+    var input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 80;
+    input.value = seal.name;
+    input.className = "inline-rename";
+    label.replaceWith(input);
+    input.focus();
+    input.select();
+    var done = false;
+    function commit(save) {
+      if (done) return;
+      done = true;
+      var next = DoodSeals.sanitizeName(input.value);
+      if (save && next && next !== seal.name) {
+        var updated = DoodSeals.rename(seal.project_id, seal.record_id, next);
+        if (updated) {
+          updated.renamed_at = new Date().toISOString();
+          state.seals = DoodSeals.forProject(state.projectId);
+          postSeal(updated);
+          setStatus('Renamed Seal to "' + next + '".');
         }
-        var resumePreview = Promise.resolve();
-        if (state.scrubbingHistory || state.viewingRecordId) {
-          resumePreview = exitPreviewAfterEdit();
-        }
-        captureSubmitting = true;
-        return resumePreview.then(function () {
-          var createChain = Promise.resolve();
-          creates.forEach(function (c) {
-            createChain = createChain.then(function () {
-              return oooClient.resolveNode(state.projectId, nativeRef(c.uuid)).then(function (resolved) {
-                c.nodeId = resolved.node_id;
-                tracked[c.uuid] = {
-                  uuid: c.uuid,
-                  label: c.label,
-                  kind: c.kind || "PathItem",
-                  matrix: c.matrix,
-                  geometrySig: c.geometrySig || "",
-                  nodeId: resolved.node_id,
-                };
-              });
-            });
-          });
-          return createChain.then(function () {
-            var recordId = mintRecordId();
-            var label = buildLabel(moves, creates, removed, reshapes);
-            var removedIds = removed.map(function (r) {
-              return r.nodeId;
-            });
-            var classes = classifyChange(moves, creates, removed, reshapes);
-            var record = spatialBatch(
-              state.projectId,
-              recordId,
-              state.timelineHead,
-              moves,
-              creates,
-              removedIds,
-              label,
-              reshapes,
-            );
-            if (
-              reshapes.length > 0 &&
-              moves.length === 0 &&
-              creates.length === 0 &&
-              removed.length === 0
-            ) {
-              record = actionRecord(state.projectId, recordId, state.timelineHead, label, reshapes);
-            }
-            return submitRecordOrQueue(state.projectId, record).then(function (submitted) {
-              state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
-              removedUuids.forEach(function (uuid) {
-                delete tracked[uuid];
-              });
-              if (submitted.queued) {
-                statusConnected("queued offline");
-              } else {
-                statusConnected("new edit while previewing - returned to Latest");
-              }
-              return snapshotAfterRecord(recordId)
-                .then(function () {
-                  if (!submitted.queued) return postChronicleEvent(record, classes).then(function () { return captureChronicleStill(recordId, label); });
-                })
-                .then(function () {
-                  return maybeRefreshHistory(true);
-                });
-            });
-          });
-        });
-      })
-      .finally(function () {
-        captureSubmitting = false;
-      });
-  }
-
-  function refreshHistory() {
-    if (!oooClient || !state.projectId) {
-      setStatus("Not connected - open a document and click Connect.");
-      renderList();
-      updateButtons();
-      return Promise.resolve();
-    }
-    return oooClient
-      .getHistory(state.projectId, timelineId)
-      .then(function (history) {
-        state.timelineHead = history.timeline_head || state.timelineHead;
-        state.historyEntries = history.entries || [];
-        loadLocalSeals();
-        statusConnected(history.entries.length + " moment(s)");
-        renderList();
-        updateButtons();
-      })
-      .catch(function (err) {
-        if (isStaleVaultError(err)) {
-          return evalHostNoArgs("echoGetDocInfo")
-            .then(function (raw) {
-              var doc = JSON.parse(raw);
-              return clearAnchorForDocument(doc).then(function () {
-                resetConnectionState();
-                setStatus("Old vault not found on Echo cloud - click Connect to start fresh.");
-                renderList();
-                updateButtons();
-              });
-            })
-            .catch(function () {
-              resetConnectionState();
-              setStatus("Old vault not found - click Connect to start fresh.");
-            });
-        }
-        setStatus(err.message || String(err));
-      });
-  }
-
-  function landAt(recordId, options) {
-    options = options || {};
-    var previewOnly = Boolean(options.previewOnly);
-    var displayLabel = options.label || recordId;
-    if (!oooClient || !state.projectId) {
-      return Promise.resolve({ ok: false, message: "Not connected." });
-    }
-    state.suppressCapture = true;
-    return oooClient
-      .pullConfiguration(state.projectId, recordId, "illustrator", timelineId)
-      .then(function (pull) {
-        var built = buildLandAssignments(pull);
-        var assignments = built.assignments;
-        if (assignments.length === 0 && built.entityCount > 0) {
-          throw new Error("Could not map cloud state to canvas objects.");
-        }
-        var geo = doodGeometryApi();
-        if (geo) {
-          assignments = geo.attach(assignments, geo.loadSnapshot(state.projectId, recordId));
-        }
-        return evalHost("echoApplyLandState", [
-          JSON.stringify({ assignments: assignments, previewOnly: previewOnly }),
-        ]).then(
-          function (raw) {
-            var result = JSON.parse(raw);
-            if (result.error) throw new Error(result.error);
-            state.viewingRecordId = recordId;
-            selectedRecordId = recordId;
-            if (!previewOnly) {
-              state.landedRecordId = recordId;
-              state.scrubbingHistory = false;
-            } else {
-              state.scrubbingHistory = true;
-            }
-            return baselinePaths().then(function () {
-              var detail = result.applied + " posed on canvas";
-              if (result.hidden > 0) detail += ", " + result.hidden + " hidden from later steps";
-              if (result.removed > 0) detail += ", " + result.removed + " removed from later steps";
-              if (result.missing > 0) detail += ", " + result.missing + " missing on canvas";
-              if (result.geometries > 0) detail += ", " + result.geometries + " shapes restored";
-              var prefix = previewOnly ? "Preview" : "Landed";
-              return {
-                ok: true,
-                previewOnly: previewOnly,
-                message: prefix + ": " + displayLabel + " - " + detail,
-              };
-            });
-          },
-        );
-      })
-      .catch(function (err) {
-        return { ok: false, message: err.message || String(err) };
-      })
-      .finally(function () {
-        state.suppressCapture = false;
-      });
-  }
-
-  function previewAt(recordId, label) {
-    return landAt(recordId, { previewOnly: true, label: label }).then(function (result) {
-      if (result.ok) {
-        setStatus(result.message + " - click Land to stay, Latest to return");
-        renderList();
-      } else {
-        setStatus(result.message);
       }
-      return result;
+      renderAll();
+    }
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") commit(true);
+      if (e.key === "Escape") commit(false);
+      e.stopPropagation();
+    });
+    input.addEventListener("blur", function () {
+      commit(true);
+    });
+    input.addEventListener("click", function (e) {
+      e.stopPropagation();
     });
   }
 
-  function connectDocument() {
-    return ensureEsiSession()
-      .then(function () {
-        return evalHostNoArgs("echoGetDocInfo");
-      })
-      .then(function (raw) {
-        var doc = JSON.parse(raw);
-        if (doc.error === "no_doc") throw new Error("Open a document first.");
-        return bindUnsavedDocument(doc).then(function (boundDoc) {
-          state.connectedDocumentPath = boundDoc.path || null;
-          state.connectedDocumentName = boundDoc.name || "";
-          state.connectedDocumentKey = documentKeyFromDoc(boundDoc);
-          var projectId = null;
-          return readAnchorForDocument(boundDoc).then(function (anchor) {
-            if (anchor && anchor.vault_id) projectId = anchor.vault_id;
-            if (anchor && anchor.esi_project_id) state.esiProjectId = anchor.esi_project_id;
-            else if (anchor && anchor.esi_project_url) {
-              state.esiProjectId = esiProjectIdFromUrl(anchor.esi_project_url);
-            }
-            return { doc: boundDoc, projectId: projectId };
-          });
+  function beginRenameVault() {
+    var name = $("vault-name");
+    if (!name || !state.projectId) return;
+    var input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 120;
+    input.value = state.vaultTitle || "";
+    input.className = "inline-rename vault";
+    name.replaceWith(input);
+    input.focus();
+    input.select();
+    var done = false;
+    function restore() {
+      var span = document.createElement("span");
+      span.id = "vault-name";
+      span.className = "vault-name";
+      span.addEventListener("dblclick", beginRenameVault);
+      input.replaceWith(span);
+      renderHeader();
+    }
+    function commit(save) {
+      if (done) return;
+      done = true;
+      var next = String(input.value || "").trim();
+      restore();
+      if (!save || !next || next === state.vaultTitle) return;
+      if (next.length < 2) {
+        setStatus("Vault name needs at least 2 characters.", "warn");
+        return;
+      }
+      renameVault(next)
+        .then(function () {
+          setStatus('Vault renamed to "' + next + '".');
+          writeAnchorFromState();
+        })
+        .catch(function (err) {
+          setStatus("Rename failed: " + (err && err.message ? err.message : err), "warn");
         });
-      })
-      .then(function (ctx) {
-        var doc = ctx.doc;
-        var projectId = ctx.projectId;
-        var chain = Promise.resolve(projectId);
-        if (!projectId) {
-          chain = createFreshProject(doc);
-        }
-        return chain.then(function (pid) {
-          state.projectId = pid;
-          tracked = {};
-          return loadProjectHistory(doc, pid).then(function (history) {
-            if (history._replacedStaleVault && history._projectId) {
-              pid = history._projectId;
-              state.projectId = pid;
-            }
-            var genesisOnly = historyIsGenesisOnly(history);
-            var head =
-              history.timeline_head ||
-              (history.entries && history.entries.length > 0
-                ? history.entries[history.entries.length - 1].record_id
-                : null);
-            if (!head) {
-              var genesisId = mintRecordId();
-              return submitRecordOrQueue(pid, bootstrapRecord(pid, genesisId)).then(function (submitted) {
-                head = submitted.timeline_head || genesisId;
-                state.genesisRecordId = genesisId;
-                state.timelineHead = head;
-                return { pid: pid, doc: doc, head: head, genesisOnly: true, replacedStale: history._replacedStaleVault };
-              });
-            }
-            state.timelineHead = head;
-            state.genesisRecordId =
-              history.entries && history.entries.length > 0 ? history.entries[0].record_id : head;
-            return { pid: pid, doc: doc, head: head, genesisOnly: genesisOnly, replacedStale: history._replacedStaleVault };
-          });
-        });
-      })
-      .then(function (ctx) {
-        return baselinePaths().then(function (pathCount) {
-          var afterBaseline = Promise.resolve();
-          if (ctx.genesisOnly && pathCount > 0) {
-            afterBaseline = submitInitialSnapshot();
-          }
-          return afterBaseline.then(function () {
-            return linkVault(ctx.pid, ctx.doc.name).then(function (link) {
-              state.esiProjectId =
-                (link && (link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url))) ||
-                state.esiProjectId;
-              var anchor = {
-                vault_id: ctx.pid,
-                ooo_endpoint: oooClient.baseUrl,
-                protocol: PROTOCOL,
-                engine_profile_id: ENGINE_PROFILE,
-                esi_project_id: state.esiProjectId,
-                esi_project_url: link && link.esi_project_url ? link.esi_project_url : null,
-                host_path: state.connectedDocumentPath,
-                host_name: ctx.doc.name,
-                document_key: state.connectedDocumentKey,
-                unsaved: !ctx.doc.path,
-                last_synced_record_id: state.timelineHead,
-              };
-              return writeAnchorForDocument(ctx.doc, anchor);
-            });
-          });
-        });
-      })
-      .then(function () {
-        startCapture();
-        return flushCaptureJournal("ooo_connect").then(function () {
-          return pollOnce().then(function () {
-            return state.projectId;
-          });
-        });
-      });
+    }
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") commit(true);
+      if (e.key === "Escape") commit(false);
+    });
+    input.addEventListener("blur", function () {
+      commit(true);
+    });
   }
 
-  function onConnect() {
-    var btn = $("btn-connect");
-    if (btn) btn.disabled = true;
-    connectDocument()
-      .then(function (projectId) {
-        return refreshHistory().then(function () {
-          var j = journalApi();
-          var q = j ? j.statusLine(projectId) : "";
-          statusConnected("vault " + projectId + (q ? " · " + q : ""));
-        });
+  function writeAnchorFromState() {
+    evalHostJson("doodGetDocInfo")
+      .then(function (doc) {
+        return writeAnchorForDocument(doc, currentAnchor());
       })
-      .catch(function (err) {
-        setStatus(err.message || String(err));
-      })
-      .then(function () {
-        if (btn) btn.disabled = false;
-        updateButtons();
-      });
+      .catch(function () {});
   }
 
-  function onRetrySync() {
-    var btn = $("btn-retry-sync");
-    if (btn) btn.disabled = true;
-    flushCaptureJournal("history_retry")
-      .then(function () {
-        return refreshHistory();
-      })
-      .finally(function () {
-        if (btn) btn.disabled = false;
-        updateButtons();
-      });
-  }
+  /* ------------------------------------------------------- doc watching */
 
-  function tryAutoConnect() {
-    return ensureEsiSession()
-      .then(function () {
-        return evalHostNoArgs("echoGetDocInfo");
-      })
-      .then(function (raw) {
-        var doc = JSON.parse(raw);
-        if (doc.error === "no_doc") return false;
-        if (!doc.path) return false;
-        var docKey = documentKeyFromDoc(doc);
-        if (!docKey) return false;
-        return readAnchorForDocument(doc).then(function (anchor) {
-          if (!anchor || !anchor.vault_id) return false;
-          state.projectId = anchor.vault_id;
-          state.esiProjectId = anchor.esi_project_id || esiProjectIdFromUrl(anchor.esi_project_url);
-          state.connectedDocumentPath = doc.path || null;
-          state.connectedDocumentName = doc.name || "";
-          state.connectedDocumentKey = docKey;
-          return ensureEsiSession()
-            .then(function () {
-              return loadProjectHistory(doc, anchor.vault_id);
-            })
-            .then(function (history) {
-              if (history._replacedStaleVault && history._projectId) {
-                state.projectId = history._projectId;
-              }
-              state.timelineHead = history.timeline_head || null;
-              state.genesisRecordId =
-                history.entries && history.entries.length > 0
-                  ? history.entries[0].record_id
-                  : state.timelineHead;
-              var genesisOnly = historyIsGenesisOnly(history);
-              return baselinePaths().then(function (pathCount) {
-                if (genesisOnly && pathCount > 0) {
-                  return submitInitialSnapshot();
-                }
-              });
-            })
-            .then(function () {
-              startCapture();
-              return pollOnce().then(function () {
-                return true;
-              });
-            });
-        });
+  function autoConnectCurrentDocument() {
+    if (state.connecting || state.projectId) return Promise.resolve(false);
+    return connectDocument({ requireAnchor: true })
+      .then(function (pid) {
+        return Boolean(pid);
       })
       .catch(function () {
         return false;
       });
   }
 
-  function selectedLabel() {
-    for (var i = 0; i < state.historyEntries.length; i++) {
-      if (state.historyEntries[i].record_id === selectedRecordId) {
-        return state.historyEntries[i].label || selectedRecordId;
-      }
-    }
-    return selectedRecordId || "moment";
+  var lastSeenDocKey = null;
+  function watchDocuments() {
+    if (state.busy || state.connecting) return;
+    evalHost("doodGetDocInfo")
+      .then(function (raw) {
+        var doc = DoodHttp.parseJsonSafe(raw);
+        if (!doc || doc.error === "no_doc") {
+          if (state.projectId) disconnectForDocumentChange("No document open. Open or create a file, then Connect.");
+          else if (!state.lastError) setStatus("Open a document to begin.");
+          lastSeenDocKey = null;
+          renderHeader();
+          return;
+        }
+        var key = documentKeyFromDoc(doc) || "unsaved:" + doc.name;
+        var docEl = $("doc-name");
+        if (docEl && !state.projectId) docEl.textContent = doc.name || "";
+        if (key === lastSeenDocKey) return;
+        lastSeenDocKey = key;
+        if (state.projectId && state.connectedDocumentKey && key !== state.connectedDocumentKey && !(state.connectedDocumentKey.indexOf("unsaved:") === 0 && doc.path)) {
+          disconnectForDocumentChange("Switched to " + (doc.name || "another document") + ".");
+        }
+        if (!state.projectId) autoConnectCurrentDocument();
+      })
+      .catch(function () {});
   }
 
-  function lookingAtPast() {
-    return Boolean(
-      state.landEnabled &&
-        selectedRecordId &&
-        state.timelineHead &&
-        selectedRecordId !== state.timelineHead,
-    );
-  }
+  /* --------------------------------------------------------------- wiring */
 
-  function beginSeal() {
-    var input = $("seal-name");
-    if (input && !String(input.value || "").trim()) {
-      input.focus();
-      setStatus("Name this Seal. The drawing stays where it is.");
-      return;
-    }
-    commitSeal();
-  }
-
-  function cancelSeal() {
-    var input = $("seal-name");
-    if (input) input.value = "";
-    setStatus("Seal cancelled. Drawing unchanged.");
-  }
-
-  function commitSeal() {
-    var api = doodSealsApi();
-    var input = $("seal-name");
-    var name = api ? api.sanitizeName(input && input.value) : String((input && input.value) || "").trim();
-    if (!name) {
-      setStatus("Seal needs a name.");
-      return;
-    }
-    if (!api || !state.projectId || !state.timelineHead) {
-      setStatus("Cannot Seal until Connect finishes.");
-      return;
-    }
-    var go = Promise.resolve();
-    if (state.scrubbingHistory || state.viewingRecordId) {
-      go = clearEchoStage();
-    }
-    go.then(function () {
-      var span = momentsInSpan(state.timelineHead);
-      var fromId = span.length > 1 ? span[0].record_id : null;
-      var entry = api.upsert({
-        project_id: state.projectId,
-        timeline_id: timelineId,
-        record_id: state.timelineHead,
-        name: name,
-        sheet_id: state.connectedDocumentKey,
-        sheet_path: state.connectedDocumentPath,
-        span_from_record_id: fromId,
+  function wire() {
+    var connectBtn = $("btn-connect");
+    if (connectBtn) {
+      connectBtn.addEventListener("click", function () {
+        if (state.projectId) resetConnection();
+        connectDocument({}).catch(function () {});
       });
-      if (input) input.value = "";
-      state.listView = "seals";
-      state.drillTipId = null;
-      selectedRecordId = entry && entry.record_id;
-      loadLocalSeals();
-      renderList();
-      updateButtons();
-      setStatus('Sealed "' + name + '". Drawing unchanged.');
-      return postEchoSeal(entry).then(function () { return captureChronicleStill(entry.record_id, name, "studio"); });
-    });
-  }
-
-  var connectBtn = $("btn-connect");
-  if (connectBtn) connectBtn.addEventListener("click", onConnect);
-  var retryBtn = $("btn-retry-sync");
-  if (retryBtn) retryBtn.addEventListener("click", onRetrySync);
-  var refreshBtn = $("btn-refresh");
-  if (refreshBtn) {
-    refreshBtn.addEventListener("click", function () {
-      refreshHistory();
-    });
-  }
-  var optionsBtn = $("btn-options");
-  var optionsRow = $("options-row");
-  if (optionsBtn && optionsRow) {
-    optionsBtn.addEventListener("click", function () {
-      optionsRow.classList.toggle("hidden");
-    });
-  }
-  var backBtn = $("btn-back");
-  if (backBtn) backBtn.addEventListener("click", backToSeals);
-  var sealBtn = $("btn-seal");
-  if (sealBtn) sealBtn.addEventListener("click", beginSeal);
-  var sealName = $("seal-name");
-  if (sealName) {
-    sealName.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        beginSeal();
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        cancelSeal();
-      }
-    });
-  }
-  var sealSave = $("btn-seal-save");
-  if (sealSave) sealSave.addEventListener("click", commitSeal);
-  var sealCancel = $("btn-seal-cancel");
-  if (sealCancel) sealCancel.addEventListener("click", cancelSeal);
-  var landBtn = $("btn-land");
-  if (landBtn) {
-    landBtn.addEventListener("click", function () {
-      if (!selectedRecordId) return;
-      landBtn.disabled = true;
-      landAt(selectedRecordId, { previewOnly: false, label: selectedLabel() })
-        .then(function (result) {
-          setStatus(result.message);
-          if (result.ok) refreshHistory();
-        })
-        .finally(function () {
-          updateButtons();
-        });
-    });
-  }
-  var latestBtn = $("btn-latest");
-  if (latestBtn) {
-    latestBtn.addEventListener("click", function () {
-      if (!state.timelineHead) return;
-      latestBtn.disabled = true;
-      landAt(state.timelineHead, { previewOnly: false, label: "Latest" })
-        .then(function (result) {
-          setStatus(result.message);
-          if (result.ok) {
-            selectedRecordId = state.timelineHead;
-            state.listView = "seals";
-            state.drillTipId = null;
-            refreshHistory();
-          }
-        })
-        .finally(function () {
-          updateButtons();
-        });
-    });
-  }
-
-  function scrollHistory(delta) {
-    var list = $("history");
-    if (!list) return;
-    list.scrollTop = Math.max(0, Math.min(list.scrollHeight - list.clientHeight, list.scrollTop + delta));
-  }
-
-  var scrollUp = $("btn-scroll-up");
-  var scrollDown = $("btn-scroll-down");
-  if (scrollUp) {
-    scrollUp.addEventListener("click", function () {
-      scrollHistory(-72);
-    });
-  }
-  if (scrollDown) {
-    scrollDown.addEventListener("click", function () {
-      scrollHistory(72);
-    });
-  }
-
-  var verEl = $("panel-version");
-  if (verEl) verEl.textContent = "v" + ECHO_PANEL_VERSION;
-
-  ensureDocumentBinding().then(function () {
-    return tryAutoConnect();
-  }).then(function (ok) {
-    if (ok) {
-      setStatus("Auto-connected from saved-file anchor.");
-      refreshHistory();
-    } else {
-      setStatus("Open a document, then click Connect. New unsaved files start with a fresh timeline.");
-      updateButtons();
     }
-  });
+    var retryBtn = $("btn-retry-sync");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", function () {
+        retryBtn.disabled = true;
+        flushJournal("retry")
+          .then(function () {
+            return flushMirror();
+          })
+          .then(function () {
+            return refreshHistory(true);
+          })
+          .then(function () {
+            retryBtn.disabled = false;
+          });
+      });
+    }
+    var refreshBtn = $("btn-refresh");
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", function () {
+        refreshHistory(true);
+      });
+    }
+    var optionsBtn = $("btn-options");
+    var optionsRow = $("options-row");
+    if (optionsBtn && optionsRow) {
+      optionsBtn.addEventListener("click", function () {
+        optionsRow.classList.toggle("hidden");
+      });
+    }
+    var backBtn = $("btn-back");
+    if (backBtn) backBtn.addEventListener("click", backToSeals);
+    var sealBtn = $("btn-seal");
+    if (sealBtn) sealBtn.addEventListener("click", doSeal);
+    var landBtn = $("btn-land");
+    if (landBtn) {
+      landBtn.addEventListener("click", function () {
+        var target = DoodCanvasTruth.viewingRecordId(truth);
+        if (!target) return;
+        landBtn.disabled = true;
+        landTo(target, { label: labelFor(target) }).then(function () {
+          renderButtons();
+          scheduleHistoryRefresh();
+        });
+      });
+    }
+    var workingBtn = $("btn-working");
+    if (workingBtn) workingBtn.addEventListener("click", returnToWorking);
+    var openEsi = $("btn-open-esi");
+    if (openEsi) {
+      openEsi.addEventListener("click", function () {
+        var url = state.esiProjectUrl || (appUrl() ? appUrl() + "/echo/seals" : "https://tryesi.com/echo/seals");
+        cs.openURLInDefaultBrowser(url);
+      });
+    }
+    var selfTest = $("btn-selftest");
+    if (selfTest) selfTest.addEventListener("click", runSelfTest);
+    var list = $("history");
+    if (list) {
+      list.addEventListener("mouseleave", onListLeave);
+      list.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          moveSelection(-1);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          moveSelection(1);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          returnToWorking();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          var t = DoodCanvasTruth.viewingRecordId(truth);
+          if (t && DoodCanvasTruth.landNeeded(truth)) landTo(t, { label: labelFor(t) });
+        }
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        moveSelection(e.key === "ArrowUp" ? -1 : 1);
+      }
+    });
+    var vaultName = $("vault-name");
+    if (vaultName) vaultName.addEventListener("dblclick", beginRenameVault);
+    var scrollUp = $("btn-scroll-up");
+    var scrollDown = $("btn-scroll-down");
+    if (scrollUp) scrollUp.addEventListener("click", function () {
+      moveSelection(-1);
+    });
+    if (scrollDown) scrollDown.addEventListener("click", function () {
+      moveSelection(1);
+    });
 
-  setInterval(function () {
-    ensureDocumentBinding().catch(function () {});
-  }, POLL_MS);
+    // Illustrator app events (best effort; names differ across CEP versions).
+    try {
+      cs.addEventListener("documentAfterSave", function () {
+        if (!state.projectId) return;
+        flushJournal("save").then(function () {
+          return flushMirror();
+        });
+        writeAnchorFromState();
+      });
+      cs.addEventListener("documentAfterActivate", function () {
+        setTimeout(watchDocuments, 200);
+      });
+    } catch (e) {}
+  }
+
+  function runSelfTest() {
+    var results = [];
+    results.push(["diff", DoodDiff.selfTest()]);
+    results.push(["canvas truth", DoodCanvasTruth.selfTest()]);
+    evalHost("doodHostSelfTest")
+      .then(function (raw) {
+        var host = DoodHttp.parseJsonSafe(raw) || { ok: false, errors: ["no host"] };
+        results.push(["host", host]);
+      })
+      .catch(function (e) {
+        results.push(["host", { ok: false, errors: [String(e)] }]);
+      })
+      .then(function () {
+        var failed = results.filter(function (r) {
+          return !r[1].ok;
+        });
+        if (!failed.length) setStatus("Self test: all " + results.length + " suites pass (transport: " + (DoodHttp.hasNode() ? "node" : "fetch") + ").");
+        else
+          setStatus(
+            "Self test failed: " +
+              failed
+                .map(function (r) {
+                  return r[0] + " (" + r[1].errors.join("; ") + ")";
+                })
+                .join(", "),
+            "error",
+          );
+      });
+  }
+
+  function boot() {
+    try {
+      DoodTheme.bind(cs);
+    } catch (e) {}
+    wire();
+    renderAll();
+    setDot("off");
+    setStatus("Starting Dood…");
+    readConfig()
+      .then(function (cfg) {
+        if (!cfg) {
+          setStatus("Dood is not set up on this PC yet. " + signInHint(), "warn");
+          return;
+        }
+        esiConfig = cfg;
+        return ensureEsiSession()
+          .then(function () {
+            setStatus("Signed in. Looking for a vault for this document…");
+            return autoConnectCurrentDocument();
+          })
+          .then(function (ok) {
+            if (!ok && !state.projectId && !state.lastError) setStatus("Ready. Click Connect to start a vault for this document.");
+          })
+          .catch(function (err) {
+            state.lastError = err && err.message ? err.message : String(err);
+            setStatus(state.lastError, "error");
+          });
+      })
+      .then(function () {
+        renderAll();
+        docWatchTimer = setInterval(watchDocuments, 1200);
+      });
+  }
+
+  boot();
 })();
-

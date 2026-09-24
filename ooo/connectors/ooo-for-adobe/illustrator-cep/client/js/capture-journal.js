@@ -1,5 +1,5 @@
 /**
- * Illustrator CEP offline capture journal — mirrors Rhino CaptureJournal.
+ * Illustrator CEP offline capture journal - mirrors Rhino CaptureJournal.
  * Path: %LOCALAPPDATA%/Ooo/capture-journal-illustrator/{vaultId}.jsonl
  * (Node fs via CEP; no-ops gracefully when fs is unavailable.)
  */
@@ -197,6 +197,7 @@
   }
 
   function isTransportError(err) {
+    if (err && err.transport === true) return true;
     var msg = err && err.message ? err.message : String(err || "");
     return (
       /failed to fetch|network|ECONNREFUSED|ENOTFOUND|timed out|timeout|502|503|504|unreachable/i.test(msg)
