@@ -29,6 +29,20 @@ export function entitledProductsForSubscription(
   return [...allFromEntitlements];
 }
 
+/** Installer SKUs. Pro Beta and other model plans always include Echo so the file can be served. */
+export function doodInstallerProducts(
+  plan: PlanSlug,
+  stripeProduct: string | null | undefined,
+  allFromEntitlements: readonly OooProductSku[],
+): OooProductSku[] {
+  const entitled = entitledProductsForSubscription(plan, stripeProduct, allFromEntitlements);
+  if (entitled.length > 0) return entitled;
+  if (plan === "beta" || plan === "plus" || plan === "pro_plus" || plan === "staff") {
+    return ["echo"];
+  }
+  return [];
+}
+
 export function usageCapsForPlan(plan: PlanSlug): OooModelUsageLimit | null {
   if (plan === "staff") {
     return {
