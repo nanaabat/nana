@@ -18,7 +18,7 @@
 (function () {
   "use strict";
 
-  var PANEL_VERSION = "2.0.1";
+  var PANEL_VERSION = "2.0.2";
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
   var TIMELINE_ID = "tl_main";
@@ -2067,7 +2067,7 @@
       connectBtn.classList.toggle("primary", !connected);
     }
     var pv = $("panel-version");
-    if (pv) pv.textContent = "Dood " + PANEL_VERSION;
+    if (pv) pv.textContent = "Doud " + PANEL_VERSION;
   }
 
   function renderAll() {

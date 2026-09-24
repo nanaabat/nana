@@ -278,8 +278,8 @@ function Install-EchoViaRegistry {
   reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
   reg add $base /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
   reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add $base /v Name /t REG_SZ /d "Dood" /f 2>$null | Out-Null
-  reg add $base /v EnglishName /t REG_SZ /d "Dood" /f 2>$null | Out-Null
+  reg add $base /v Name /t REG_SZ /d "Doud" /f 2>$null | Out-Null
+  reg add $base /v EnglishName /t REG_SZ /d "Doud" /f 2>$null | Out-Null
   reg add $base /v Type /t REG_DWORD /d 2 /f 2>$null | Out-Null
   reg add $base /v Organization /t REG_SZ /d "Esi" /f 2>$null | Out-Null
   reg add $base /v IsDotNETPlugIn /t REG_DWORD /d 1 /f 2>$null | Out-Null
