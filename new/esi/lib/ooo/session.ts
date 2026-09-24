@@ -43,6 +43,7 @@ import {
   type TraceSessionInfo,
 } from "@/lib/ooo/trace-session";
 import {
+  isSubscriptionRowActive,
   resolveOooAccess,
   shouldRequirePaidSubscription,
   subscriptionSummaryFromRow,
@@ -51,7 +52,7 @@ import {
 import { isFeatureEnabled } from "@/lib/features/flags";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { isEmailAdmin } from "@/lib/auth/require-admin";
-import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { fetchUserSubscription, fetchUserSubscriptionAdmin } from "@/lib/db/subscriptions";
 import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import type { SubscriptionSummary } from "@/types/billing";
 import { defaultOooEndpointForApp } from "@/lib/ooo/vault-bind";
@@ -155,7 +156,7 @@ export async function buildOooSessionPayload(
   const default_engine_profile_id =
     engine_profiles.find((p) => p.is_default)?.id ?? engine_profiles[0]?.id ?? "OOO-ECHO-r1";
   const {
-    entitledProductsForSubscription,
+    doodInstallerProducts,
     planHasAllModels,
     scaleUsageLimitForPlan,
   } = await import("@/lib/billing/plan-model-access");
@@ -169,9 +170,11 @@ export async function buildOooSessionPayload(
     : ("free" as const);
   // Temp engineers with Legal OOO grant get Pro Beta model set even before seat row exists.
   const plan = isTempEngineerOoo && planRaw === "free" ? ("beta" as const) : planRaw;
-  const subRow = userId ? await fetchUserSubscription(userId) : null;
+  const subRow = userId
+    ? (await fetchUserSubscriptionAdmin(userId)) ?? (await fetchUserSubscription(userId))
+    : null;
   const entitled_products = filterDoodSkusForHost(
-    entitledProductsForSubscription(
+    doodInstallerProducts(
       plan,
       subRow?.product ?? (isTempEngineerOoo ? "temp_engineer" : null),
       resolveEntitledProducts(entitlements),
@@ -207,10 +210,17 @@ export async function buildOooSessionPayload(
   });
 
   const hostedCoreMissing = isHostedEsiDeployment() && !ooo_endpoint;
-  const ready = access.ready && !hostedCoreMissing;
+  // Website plan label can be Pro Beta while Connect still saw "not ready"
+  // (cookie subscription miss, or commit module pin off). An active model seat connects.
+  const modelSeatReady =
+    isSubscriptionRowActive(subRow) &&
+    (plan === "beta" || plan === "plus" || plan === "pro_plus" || plan === "staff");
+  const ready = (access.ready || modelSeatReady) && !hostedCoreMissing;
   const block_reason = hostedCoreMissing
     ? ("hosted_core_missing" as const)
-    : access.block_reason;
+    : ready
+      ? undefined
+      : access.block_reason;
 
   const vaultGrants = userId ? await listMistVaultGrantsForUser(userId) : [];
   const core_token =
