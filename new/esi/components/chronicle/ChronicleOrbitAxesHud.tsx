@@ -20,11 +20,29 @@ type Props = {
   rigRef: { current: ChronicleOrbitRig | null };
 };
 
+const GIZMO_W = 132;
+const GIZMO_H = 112;
+
 const AXIS = [
-  { id: "right" as const, dir: new Vector3(1, 0, 0), color: "#c94444", label: "X" },
-  { id: "top" as const, dir: new Vector3(0, 1, 0), color: "#3a9a58", label: "Y" },
-  { id: "front" as const, dir: new Vector3(0, 0, 1), color: "#3d7fbf", label: "Z" },
+  { id: "right" as const, dir: new Vector3(1, 0, 0), color: "#e85555", label: "X" },
+  { id: "top" as const, dir: new Vector3(0, 1, 0), color: "#42c76a", label: "Y" },
+  { id: "front" as const, dir: new Vector3(0, 0, 1), color: "#4a9ae8", label: "Z" },
 ];
+
+function drawAxisLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  fill: string,
+) {
+  ctx.font = "700 15px system-ui, sans-serif";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+}
 
 /** Corner XYZ triad. Click an axis or a named look to match Rhino's standard views. */
 export function ChronicleOrbitAxesHud({ rigRef }: Props) {
@@ -43,24 +61,38 @@ export function ChronicleOrbitAxesHud({ rigRef }: Props) {
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
+      const ox = w * 0.46;
+      const oy = h * 0.56;
+      const len = Math.min(w, h) * 0.38;
+
+      ctx.fillStyle = "rgba(12, 16, 22, 0.42)";
+      ctx.beginPath();
+      ctx.roundRect(4, 4, w - 8, h - 8, 8);
+      ctx.fill();
+
       if (camera) {
         inv.copy(camera.quaternion).invert();
-        const ox = w * 0.42;
-        const oy = h * 0.58;
-        const len = Math.min(w, h) * 0.34;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.beginPath();
+        ctx.arc(ox, oy, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
         for (const axis of AXIS) {
           tip.copy(axis.dir).applyQuaternion(inv);
+          const toward = tip.z >= 0;
           const x2 = ox + tip.x * len;
           const y2 = oy - tip.y * len;
-          ctx.strokeStyle = axis.color;
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = toward ? axis.color : "rgba(140, 148, 158, 0.55)";
+          ctx.lineWidth = toward ? 3.5 : 2;
+          ctx.setLineDash(toward ? [] : [4, 3]);
           ctx.beginPath();
           ctx.moveTo(ox, oy);
           ctx.lineTo(x2, y2);
           ctx.stroke();
-          ctx.fillStyle = axis.color;
-          ctx.font = "600 11px system-ui, sans-serif";
-          ctx.fillText(axis.label, x2 + 2, y2 + 3);
+          ctx.setLineDash([]);
+          if (toward) {
+            drawAxisLabel(ctx, axis.label, x2 + 3, y2 + 5, axis.color);
+          }
         }
       }
       frame = requestAnimationFrame(draw);
@@ -84,13 +116,14 @@ export function ChronicleOrbitAxesHud({ rigRef }: Props) {
     const px = ((event.clientX - rect.left) / rect.width) * canvas.width;
     const py = ((event.clientY - rect.top) / rect.height) * canvas.height;
     const inv = camera.quaternion.clone().invert();
-    const ox = canvas.width * 0.42;
-    const oy = canvas.height * 0.58;
-    const len = Math.min(canvas.width, canvas.height) * 0.34;
+    const ox = canvas.width * 0.46;
+    const oy = canvas.height * 0.56;
+    const len = Math.min(canvas.width, canvas.height) * 0.38;
     let best: ChronicleOrbitViewName | null = null;
-    let bestD = 18;
+    let bestD = 26;
     for (const axis of AXIS) {
       const tip = axis.dir.clone().applyQuaternion(inv);
+      if (tip.z < 0) continue;
       const d = Math.hypot(px - (ox + tip.x * len), py - (oy - tip.y * len));
       if (d < bestD) {
         bestD = d;
@@ -102,14 +135,20 @@ export function ChronicleOrbitAxesHud({ rigRef }: Props) {
 
   return (
     <div className="esi-tm-orbit__axes">
+      <p className="esi-tm-orbit__axes-title">Views</p>
       <canvas
         ref={canvasRef}
         className="esi-tm-orbit__axes-gizmo"
-        width={88}
-        height={72}
+        width={GIZMO_W}
+        height={GIZMO_H}
         aria-label="World axes. Click X for Right, Y for Top, Z for Front."
         onClick={onCanvasClick}
       />
+      <p className="esi-tm-orbit__axes-legend" aria-hidden>
+        <span className="esi-tm-orbit__axes-x">X</span>
+        <span className="esi-tm-orbit__axes-y">Y</span>
+        <span className="esi-tm-orbit__axes-z">Z</span>
+      </p>
       <div className="esi-tm-orbit__views" role="group" aria-label="Standard views">
         {CHRONICLE_ORBIT_VIEWS.map((item) => (
           <button
