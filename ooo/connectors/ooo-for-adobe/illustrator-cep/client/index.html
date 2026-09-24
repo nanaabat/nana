@@ -39,6 +39,12 @@
       .hidden {
         display: none !important;
       }
+      /* Doud: your turn. Panel chrome only, the artboard is untouched. */
+      body.doud-your-turn #hey-dood-row {
+        outline: 1px dashed var(--esi-accent);
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
       header {
         display: flex;
         align-items: center;
@@ -327,6 +333,12 @@
 
     <div id="status" data-kind="info">Starting Dood…</div>
 
+    <div class="options hidden" id="vault-pick-row" style="flex-wrap:wrap;gap:6px;align-items:center;">
+      <select id="vault-pick" aria-label="Vault for this sheet" style="flex:1 1 100%;background:var(--esi-bg);color:var(--esi-text);border:1px solid var(--esi-border-subtle);border-radius:6px;padding:4px 6px;"></select>
+      <button type="button" id="vault-pick-ok" class="primary">Use this vault</button>
+      <button type="button" id="vault-pick-cancel">Cancel</button>
+    </div>
+
     <div class="options hidden" id="options-row">
       <button type="button" id="btn-connect" class="primary">Connect</button>
       <button type="button" id="btn-refresh">Refresh</button>
@@ -352,7 +364,7 @@
 
     <footer>
       <span class="law">Hover previews · click holds Here · Seal never Lands</span>
-      <span id="panel-version">Dood 2.0.0</span>
+      <span id="panel-version">Dood 2.0.1</span>
     </footer>
 
     <script src="./js/CSInterface.js"></script>
@@ -363,6 +375,8 @@
     <script src="./js/dood-canvas-truth.js"></script>
     <script src="./js/dood-seals.js"></script>
     <script src="./js/capture-journal.js"></script>
+    <script src="./js/hey-dood-coach.js"></script>
     <script src="./js/panel.js"></script>
+    <script src="./js/hey-dood-ui.js"></script>
   </body>
 </html>

@@ -56,12 +56,18 @@ export function IllustratorConnectWizard({ session }: Props) {
   const setupFilename =
     liveSetup?.filename ?? `EchoSetup-Illustrator-v${ILLUSTRATOR_ECHO_SETUP_VERSION}.cmd`;
   const displayVersion = liveSetup?.version ?? ILLUSTRATOR_ECHO_SETUP_VERSION;
+  const doudFilename = `EchoSetup-Illustrator-v${displayVersion}-doud.cmd`;
+  const doudOpen = session?.hey_dood?.teacher_enabled === true;
 
-  async function downloadEchoSetup() {
+  async function downloadEchoSetup(buddy: "quiet" | "voice" = "quiet") {
     setError(null);
     setLoading(true);
     try {
-      await downloadFrom("/api/illustrator/setup?download=auto", setupFilename);
+      const buddyQs = buddy === "voice" ? "&buddy=voice" : "";
+      await downloadFrom(
+        `/api/illustrator/setup?download=auto${buddyQs}`,
+        buddy === "voice" ? doudFilename : setupFilename,
+      );
       setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Download failed");
@@ -121,10 +127,32 @@ export function IllustratorConnectWizard({ session }: Props) {
           under Window - Extensions.
         </p>
       ) : (
-        <Button onClick={downloadEchoSetup} disabled={loading}>
+        <Button onClick={() => downloadEchoSetup("quiet")} disabled={loading}>
           {loading ? "Preparing download..." : `Download ${setupFilename}`}
         </Button>
       )}
+
+      {doudOpen && !done ? (
+        <div className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] p-3">
+          <p className="text-sm text-[var(--esi-text)]">
+            <strong>Dood + Doud</strong> (test build). Same panel, plus the voice buddy: press
+            Listen or say <em>hey doud</em>, <em>doud</em>, or <em>dude</em>. Doud points at the
+            tool you need, presses Connect or Seal when you name them, and swaps turns with{" "}
+            <em>dude, my turn</em> / <em>dude, your turn</em>. It never edits your paths.
+          </p>
+          <Button
+            variant="secondary"
+            className="mt-2"
+            onClick={() => downloadEchoSetup("voice")}
+            disabled={loading}
+          >
+            {loading ? "Preparing download..." : `Download ${doudFilename}`}
+          </Button>
+          <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+            Run the plain setup again to turn Doud off.
+          </p>
+        </div>
+      ) : null}
     </Card>
   );
 }

@@ -1,0 +1,90 @@
+# Doud (internal name: hey dood)
+
+Doud is the voice and visual side of Dood inside Rhino and Illustrator. Said like dude. Learned from [HeyClicky](https://www.heyclicky.com/): invoke, one look at the screen, a spoken answer, an arrow or circle on the control you need. It does not watch all the time.
+
+Doud remembers what you are making through the OOO memory layer (geometry, states, events, thin decisions). It keeps no memory of its own and stores no screenshots.
+
+Front end says **Doud**. Routes, files, env names, and the `.rhp` stay `dood` / `hey-dood`.
+
+## What you say
+
+Wake: `hey doud`, `doud`, `dude`, `hey dude`. `dood` still counts. `duuuude` and `damn dude` are the same wake.
+
+- `hey doud, show me how to extrude`: a lesson, a spoken line, an arrow or circle.
+- `doud do this` plus a tool name: the steps. It does not run the tool.
+- `hey doud, connect`, `hey dude, seal`, `dude, disconnect`, `dude, open panel`, `dude, version`: the named Dood command, the same way as typing it.
+- `dude, land here` / `dude, land`: the only phrase that rewrites Working. Land needs the word land.
+- `my turn, dude` / `dude, my turn`: the dude mouse shows, you sketch, Doud points when you call it.
+- `your turn` / `dude, your turn` / `your turn, dude`: the dude mouse goes away.
+- `dude, where am I` / `what am I making` / `which vault` / `last seal` / `catch me up`: Doud answers from the OOO memory layer. Vault, sheet, last Seal, moments since. No model call, no Core round trip.
+
+Bare `Dood` typed in Rhino still opens the panel. That command is unchanged.
+
+## What Doud remembers (OOO memory layer)
+
+Doud has no memory of its own. It reads what the host already holds for the open document:
+
+| Host | Source |
+|---|---|
+| Rhino | `HeyDoodMemory.For(doc)`: `DocumentSession` (vault title, sheet id), `SealStore` (Seals). |
+| Illustrator | `window.DoodPanelContext.work()`: panel state (vault title, sheet name, Seals, moments since the last Seal). |
+
+The same context rides along on every vision call (`context` in `POST /api/dood/hey`) so a lesson can say "in your Lamp vault, on base.ai" instead of guessing. Esi trims it (`parseHeyDoodWorkContext`), never stores it.
+
+## HeyClicky loop, our version
+
+HeyClicky: wake word, one screenshot, a vision model, a spoken sentence, a pointer on the control. We keep that loop and change four things: (1) our route and our key, not their wrapper; (2) named Dood commands run for real through the host command path; (3) the OOO memory layer answers "where am I" without a model; (4) hard locks: Seal never Lands, no auto travel, nothing on the modeling command thread.
+
+## What it does
+
+1. No welcome when the host opens. Doud speaks only after a wake.
+2. Wake phrase, then a lesson for that host (Rhino command line, Illustrator toolbar), spoken when the PC can speak, with a small card and mark.
+3. Named commands go through the host's own command path. Rhino: `RhinoApp.RunScript("_DoodSeal")` on the next Idle, never inside a modeling command. Illustrator: the panel's own Connect / Seal / Land buttons.
+4. Seal never Lands. `dude, seal` in Rhino is `DoodSeal`. `land` only runs when you said land; in Illustrator only when the Land button is already live.
+5. The dude mouse is chrome only (an Eto badge in Rhino, a panel badge in Illustrator). It never adds, moves, or hides Working geometry.
+
+## Two downloads (Dood 1.8.53)
+
+Same plugin binary, two setups. The setup writes `~/.esi/hey-dood.json`:
+
+| Download | Stamp | Behavior |
+|---|---|---|
+| `DoodSetup-v1.8.53-rh8.cmd` (default) | `{"buddy":"quiet","unlock":false}` | Normal Dood. Same as 1.8.52. `HeyDood` says Doud is not in this build. |
+| `DoodSetup-v1.8.53-rh8-doud.cmd` (`?buddy=voice`) | `{"buddy":"voice","unlock":true}` | Doud listens after load, no welcome, talks after a wake, points, runs named commands. |
+
+Illustrator: `EchoSetup-Illustrator-v2.0.1.cmd` and `EchoSetup-Illustrator-v2.0.1-doud.cmd` (`/api/illustrator/setup?download=auto&buddy=voice`). The panel is 2.0.1 and mounts the Doud row only when the stamp unlocks it; the voice build starts Listen on mount.
+
+The quiet setup keeps a hand-written `{"unlock": true}` so a developer machine is not reset by a plain re-install. Run the plain setup on a machine without that override to turn Doud off.
+
+## Protection
+
+- Feature ring `hey_dood` defaults to `staff` (migration `20260923220000_hey_dood_feature_flag.sql`). Session field `hey_dood.teacher_enabled` is true only for accounts inside that ring. Prod migrations are applied by hand.
+- `?buddy=voice` downloads return 403 `hey_dood_protected` unless the ring allows the user or the server has `ESI_HEY_DOOD=1`. The Dood + Doud button on `/dood` and the Illustrator page shows only when `teacher_enabled` is true.
+- Plugin and panel do nothing unless `~/.esi/hey-dood.json` unlocks them (`unlock: true` or `buddy: "voice"`).
+- Rhino: `HeyDood` then `On` (listen), `Ask` (type), or `Off`. Off also hides the dude mouse.
+
+## Vision (our route)
+
+`POST /api/dood/hey` is Dood's teacher. It is not HeyClicky's worker.
+
+Rhino sends one JPEG of the active view, the phrase, and the memory context. Illustrator sends one PNG of the active artboard (`doodCaptureChroniclePng`), the phrase, and the memory context. Esi calls an OpenAI-compatible vision model and returns words plus a mark. The image is not stored. The reply cannot edit geometry.
+
+The route stays closed until the `hey_dood` ring allows the user or the server has `ESI_HEY_DOOD=1`. The model key is `ESI_HEY_DOOD_API_KEY` on Esi only. Optional: `ESI_HEY_DOOD_API_BASE`, `ESI_HEY_DOOD_MODEL` (default `gpt-4o-mini`).
+
+## Test script (both hosts, both downloads)
+
+Quiet download:
+1. Open the host. Nothing speaks, no Doud row, no badge.
+2. Rhino `HeyDood` prints "Doud is not in this Dood build".
+
+Doud download:
+1. Open the host. Nothing speaks. Rhino: `Doud: listening (voice build)` in debug only.
+2. Say `hey doud, show me extrude`. Doud speaks, a card with an arrow appears, the model does not move.
+3. Say `dude, my turn`. The dude mouse badge shows. Draw. Nothing in the file changes except what you drew.
+4. Say `your turn, dude`. The badge goes.
+5. Say `hey doud, connect`. Normal Connect runs (same prompts as `dc`).
+6. Say `hey dude, seal`. `DoodSeal` runs. The canvas stays put. History shows the new Seal.
+7. Say `dude, fix this`. Doud shows a lesson only. Nothing runs.
+8. Say `dude, land here` while looking at a past moment. Land runs. Say it at the tip and Land says there is nothing to land.
+
+Leave for the next pass: the Windows or Fn push-to-talk chord, Illustrator screen capture, and the live vision key.

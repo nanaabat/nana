@@ -18,7 +18,7 @@
 (function () {
   "use strict";
 
-  var PANEL_VERSION = "2.0.0";
+  var PANEL_VERSION = "2.0.1";
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
   var TIMELINE_ID = "tl_main";
@@ -460,8 +460,15 @@
       return init.raw ? res : res.json;
     });
   };
-  CoreClient.prototype.createProject = function (name) {
-    return this.request("v1/projects", { method: "POST", body: { name: name } });
+  /**
+   * Create a vault shell. With projectId, Core recreates the SAME id (Rhino parity):
+   * used when Esi still links this vault but Core lost the shell (wipe, other Core).
+   * Never mint a different id for a sheet that already has one.
+   */
+  CoreClient.prototype.createProject = function (name, projectId) {
+    var body = { name: name };
+    if (projectId) body.project_id = projectId;
+    return this.request("v1/projects", { method: "POST", body: body });
   };
   CoreClient.prototype.submitRecord = function (projectId, record) {
     return this.request("v1/projects/" + projectId + "/records", { method: "POST", body: record });
@@ -770,6 +777,59 @@
       });
   }
 
+  /**
+   * Back the saved .ai up on Esi at Seal (Rhino tip CAD parity):
+   * presign by sha256 -> PUT once per content hash -> complete -> tip-cad link on the vault.
+   * Runs after the Seal is already recorded; never touches the drawing; skipped for unsaved sheets.
+   */
+  var lastTipAiSha256 = null;
+  function backupTipAi(recordId, sealName) {
+    if (!esiConfig || !state.esiProjectId || !state.connectedDocumentPath) return Promise.resolve(null);
+    var fs = nodeRequire("fs");
+    var crypto = nodeRequire("crypto");
+    if (!fs || !crypto) return Promise.resolve(null);
+    var bytes;
+    try {
+      bytes = fs.readFileSync(state.connectedDocumentPath);
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+    if (!bytes || !bytes.length) return Promise.resolve(null);
+    var sha = crypto.createHash("sha256").update(bytes).digest("hex");
+    var filename = state.connectedDocumentName || String(state.connectedDocumentPath).split(/[\\/]/).pop() || "sheet.ai";
+    var esiId = encodeURIComponent(state.esiProjectId);
+    var meta = { project_id: state.esiProjectId, hash_algo: "sha256", blob_hash: sha, byte_size: bytes.length, mime_type: "application/octet-stream" };
+    var linkTip = function () {
+      lastTipAiSha256 = sha;
+      return esiJson("/api/projects/" + esiId + "/ooo/tip-cad", {
+        method: "POST",
+        body: { sha256: sha, byte_size: bytes.length, filename: filename, commit_message: sealName || null, record_id: recordId || null },
+      });
+    };
+    // Same bytes already backed up this session: only refresh the tip link.
+    if (lastTipAiSha256 === sha) return linkTip().catch(function () { return null; });
+    return esiJson("/api/cas/presign", { method: "POST", body: meta })
+      .then(function (presign) {
+        if (!presign) throw new Error("presign empty");
+        if (presign.exists) return null;
+        if (!presign.signedUrl) throw new Error("presign missing signedUrl");
+        // S3 presigned PUT: signature in the query, no Authorization. Legacy Storage API: bearer token.
+        var s3 = /amazonaws\.com/i.test(presign.signedUrl) || /X-Amz-Signature=/i.test(presign.signedUrl);
+        var headers = { "Content-Type": "application/octet-stream" };
+        if (!s3 && presign.token) headers.Authorization = "Bearer " + presign.token;
+        return DoodHttp.request(presign.signedUrl, { method: "PUT", headers: headers, body: bytes, timeoutMs: 600000 }).then(function (res) {
+          if (!res.ok) throw new Error("tip .ai PUT failed (" + res.status + ")");
+          return esiJson("/api/cas/complete", { method: "POST", body: Object.assign({ filename: filename }, meta) });
+        });
+      })
+      .then(linkTip)
+      .catch(function (err) {
+        // Backup is best effort. The Seal already stands; the next Seal retries.
+        if (window.console && console.warn) console.warn("Dood tip .ai backup skipped: " + (err && err.message ? err.message : err));
+        return null;
+      });
+  }
+
   function postSeal(entry) {
     if (!esiConfig || !entry) return Promise.resolve(null);
     var span = momentsInSpan(entry.record_id);
@@ -817,8 +877,78 @@
     return esiJson("/api/ooo/projects/link", {
       method: "POST",
       body: { vault_id: vaultId, title: title, device_id: esiConfig.deviceId || undefined },
-    }).catch(function () {
-      return null;
+    })
+      .then(function (link) {
+        // Rhino parity: the link mints a Core bearer that already grants this vault.
+        // Apply it before genesis so a brand-new vault is not 403 on hosted Core v2.
+        if (link && link.core_token && oooClient) oooClient.setBearerToken(link.core_token);
+        return link;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  /** Rhino parity: register this sheet (filename) under the Esi vault so Time Machine lists it. */
+  function registerSheet(esiProjectId, doc) {
+    if (!esiConfig || !esiProjectId || !doc || !doc.path) return Promise.resolve(false);
+    var sheetKey = doc.name || String(doc.path).split(/[\\/]/).pop();
+    if (!sheetKey) return Promise.resolve(false);
+    return esiJson("/api/projects/" + encodeURIComponent(esiProjectId) + "/sheets", {
+      method: "POST",
+      body: { sheet_key: sheetKey },
+    })
+      .then(function () {
+        return true;
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  /**
+   * Vault choice on a fresh Connect (Rhino Vaults parity). Resolves to
+   * { vault_id, title, esi_project_id, esi_project_url } for an existing Esi vault,
+   * or null for "new vault". Uses linked_vaults from /api/ooo/session.
+   */
+  function promptVaultPick(vaults, defaultTitle) {
+    if (!vaults || !vaults.length) return Promise.resolve(null);
+    var row = $("vault-pick-row");
+    var select = $("vault-pick");
+    var okBtn = $("vault-pick-ok");
+    var cancelBtn = $("vault-pick-cancel");
+    if (!row || !select || !okBtn || !cancelBtn) return Promise.resolve(null);
+    select.innerHTML = "";
+    var fresh = document.createElement("option");
+    fresh.value = "";
+    fresh.textContent = "New vault: " + defaultTitle;
+    select.appendChild(fresh);
+    vaults.forEach(function (v, i) {
+      if (!v || !v.vault_id) return;
+      var opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = "Join: " + (v.title || "Untitled vault");
+      select.appendChild(opt);
+    });
+    row.classList.remove("hidden");
+    setStatus("Pick a vault for this sheet, or start a new one.");
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(value) {
+        if (done) return;
+        done = true;
+        row.classList.add("hidden");
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        resolve(value);
+      }
+      okBtn.onclick = function () {
+        var idx = select.value;
+        finish(idx === "" ? null : vaults[Number(idx)] || null);
+      };
+      cancelBtn.onclick = function () {
+        finish({ cancelled: true });
+      };
     });
   }
 
@@ -1009,8 +1139,14 @@
     setDot("busy");
     setStatus("Connecting to Esi…");
     var doc;
+    var session = null;
+    // Identity source for this Connect (Rhino parity): anchor | pick | fresh.
+    // anchor and pick may recreate the same Core shell; fresh never reuses an id.
+    var identity = "fresh";
+    var pickedNewSheet = false;
     return ensureEsiSession()
-      .then(function () {
+      .then(function (s) {
+        session = s || {};
         return evalHostJson("doodGetDocInfo");
       })
       .then(function (info) {
@@ -1034,19 +1170,64 @@
           state.esiProjectUrl = anchor.esi_project_url || null;
           state.vaultTitle = anchor.vault_title || null;
         }
-        if (anchor && anchor.vault_id) return anchor.vault_id;
+        // 1. This sheet already belongs to a vault: reconnect, never start over.
+        if (anchor && anchor.vault_id) {
+          identity = "anchor";
+          return anchor.vault_id;
+        }
         if (options.requireAnchor) throw new Error("__no_anchor__");
-        var title = DoodSeals.defaultVaultName();
-        state.vaultTitle = title;
-        return oooClient.createProject(title).then(function (created) {
-          return created.project_id;
+        var defaultTitle = DoodSeals.defaultVaultName();
+        // 2. Esi already has vaults: offer to join one as a new sheet (Rhino Vaults parity).
+        var linked = session.linked_vaults instanceof Array ? session.linked_vaults : [];
+        var pickPromise = options.vaultId
+          ? Promise.resolve({ vault_id: options.vaultId, title: options.vaultTitle || null })
+          : promptVaultPick(linked, defaultTitle);
+        return pickPromise.then(function (pick) {
+          if (pick && pick.cancelled) throw new Error("__cancelled__");
+          if (pick && pick.vault_id) {
+            identity = "pick";
+            pickedNewSheet = true;
+            state.vaultTitle = pick.title || null;
+            state.esiProjectId = pick.esi_project_id || esiProjectIdFromUrl(pick.esi_project_url) || null;
+            state.esiProjectUrl = pick.esi_project_url || null;
+            return pick.vault_id;
+          }
+          // 3. Fresh vault named like Rhino's default.
+          state.vaultTitle = defaultTitle;
+          return oooClient.createProject(defaultTitle).then(function (created) {
+            return created.project_id;
+          });
         });
       })
       .then(function (projectId) {
         state.projectId = projectId;
+        // Link + remint BEFORE history/genesis (Rhino order) so hosted Core v2 grants this vault.
+        return linkVault(projectId, state.vaultTitle || state.connectedDocumentName || DoodSeals.defaultVaultName()).then(function (link) {
+          if (link) {
+            state.esiProjectId = link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url) || state.esiProjectId;
+            state.esiProjectUrl = link.esi_project_url || state.esiProjectUrl;
+            if (link.title) state.vaultTitle = link.title;
+          }
+          return projectId;
+        });
+      })
+      .then(function (projectId) {
         setStatus("Reading history…");
         return oooClient.getHistory(projectId).catch(function (err) {
           if (!isStaleVaultError(err)) throw err;
+          // Core lost the shell. If Esi still links this vault (anchor) or the person picked it,
+          // recreate the SAME id so History can sync again. Only a sheet with no Esi link
+          // starts a fresh vault. This is what stops "connected from scratch again".
+          var canRecreateSameId = identity === "pick" || (identity === "anchor" && Boolean(state.esiProjectId));
+          if (canRecreateSameId) {
+            setStatus("Vault shell missing on Dood cloud. Rejoining the same vault…");
+            return oooClient.createProject(state.vaultTitle || "illustrator-session", projectId).then(function (created) {
+              if (created && created.project_id && created.project_id !== projectId) {
+                throw new Error("Dood cloud returned a different vault id. Stopping so History identity stays intact.");
+              }
+              return { entries: [], timeline_head: null };
+            });
+          }
           clearLocalAnchor(state.connectedDocumentKey);
           if (doc.path) evalHost("doodDeleteAnchor", doc.path).catch(function () {});
           var title = DoodSeals.defaultVaultName();
@@ -1055,7 +1236,13 @@
           state.esiProjectUrl = null;
           return oooClient.createProject(title).then(function (created) {
             state.projectId = created.project_id;
-            return { entries: [], timeline_head: null };
+            return linkVault(state.projectId, title).then(function (link) {
+              if (link) {
+                state.esiProjectId = link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url) || null;
+                state.esiProjectUrl = link.esi_project_url || null;
+              }
+              return { entries: [], timeline_head: null };
+            });
           });
         });
       })
@@ -1082,18 +1269,17 @@
           canvas = rowsToMap(rows);
           return resolveNodes(Object.keys(canvas)).then(function () {
             tipState = DoodDiff.cloneMap(canvas);
-            if (ctx.genesisOnly && rows.length) return submitInitialSnapshot(rows);
+            // New sheet under a picked vault: this artwork is its first moment (Rhino NewSheet),
+            // not a diff against another sheet's tip.
+            if ((ctx.genesisOnly || pickedNewSheet) && rows.length) return submitInitialSnapshot(rows);
             if (!ctx.genesisOnly && rows.length) return reconcileOpenDocument();
           });
         });
       })
       .then(function () {
-        return linkVault(state.projectId, state.vaultTitle || state.connectedDocumentName || DoodSeals.defaultVaultName()).then(function (link) {
-          if (link) {
-            state.esiProjectId = link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url) || state.esiProjectId;
-            state.esiProjectUrl = link.esi_project_url || state.esiProjectUrl;
-            if (link.title) state.vaultTitle = link.title;
-          }
+        // Sheet under the vault (Rhino parity), then the anchor so the next open reconnects itself.
+        var reg = identity === "anchor" ? Promise.resolve(false) : registerSheet(state.esiProjectId, doc);
+        return reg.then(function () {
           return writeAnchorForDocument(doc, currentAnchor());
         });
       })
@@ -1117,6 +1303,17 @@
           state.projectId = null;
           setDot("off");
           setStatus("Ready. Click Connect to start a vault for " + (doc && doc.name ? doc.name : "this document") + ".");
+          renderAll();
+          return null;
+        }
+        if (err && err.message === "__cancelled__") {
+          state.connectedDocumentKey = null;
+          state.projectId = null;
+          state.vaultTitle = null;
+          state.esiProjectId = null;
+          state.esiProjectUrl = null;
+          setDot("off");
+          setStatus("Connect cancelled. Nothing changed.");
           renderAll();
           return null;
         }
@@ -1789,8 +1986,51 @@
       name.title = state.projectId ? "Vault " + state.projectId + " · double-click to rename" : "";
     }
     var docEl = $("doc-name");
-    if (docEl) docEl.textContent = state.connectedDocumentName || "";
+    if (docEl) {
+      // Vault above, sheet below (same words as Rhino and Time Machine).
+      docEl.textContent = state.connectedDocumentName ? "Sheet · " + state.connectedDocumentName : "";
+      docEl.title = state.connectedDocumentPath ? state.connectedDocumentPath : state.connectedDocumentName ? "Unsaved sheet. Save the .ai to keep the binding on disk." : "";
+    }
   }
+
+  /**
+   * What Doud may remember (OOO memory layer): vault, sheet, last Seal, moments since it.
+   * Read-only view of panel state for hey-dood-ui.js. No network.
+   */
+  function doudWorkContext() {
+    if (!state.projectId) return null;
+    var seals = state.seals || [];
+    var last = seals.length ? seals[seals.length - 1] : null;
+    var since = last ? momentsInSpan(truth.timelineHead).filter(function (e) {
+      return e.record_id !== last.record_id;
+    }) : (state.historyEntries || []);
+    var recent = since.slice(-3).map(function (e) {
+      return e.label || "";
+    }).filter(Boolean);
+    return {
+      vault_title: state.vaultTitle || null,
+      sheet_name: state.connectedDocumentName || null,
+      last_seal: last ? last.name : null,
+      seal_count: seals.length,
+      moment_count: since.length,
+      recent_moments: recent,
+    };
+  }
+
+  window.DoodPanelContext = {
+    work: doudWorkContext,
+    captureBase64: function () {
+      return evalHostJson("doodCaptureChroniclePng").then(function (shot) {
+        var fs = nodeRequire("fs");
+        if (!fs || !shot || !shot.path) return null;
+        var bytes = fs.readFileSync(shot.path);
+        try { fs.unlinkSync(shot.path); } catch (e) {}
+        return bytes.toString("base64");
+      }).catch(function () {
+        return null;
+      });
+    },
+  };
 
   function renderList() {
     var list = $("history");
@@ -2054,6 +2294,8 @@
       mirrorQueue.moments.push({ record_id: tip, timeline_id: TIMELINE_ID, label: "[seal] " + name, actor: ACTOR, command: "DoodSeal", branch_label: null, host_tool: HOST_TOOL });
       scheduleMirrorFlush(0);
       return captureStill(tip, name, "studio");
+    }).then(function () {
+      return backupTipAi(tip, name);
     });
   }
 

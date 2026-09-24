@@ -177,4 +177,15 @@ export const env = {
    * When unset, a key is derived from SUPABASE_SERVICE_ROLE_KEY so DMs still encrypt in deploy envs.
    */
   ESI_DM_ENCRYPTION_KEY: getEnv("ESI_DM_ENCRYPTION_KEY"),
+  /**
+   * "1" allows POST /api/dood/hey even when the hey_dood ring is off.
+   * Leave unset on tryesi until the teacher is proven.
+   */
+  ESI_HEY_DOOD: getEnv("ESI_HEY_DOOD"),
+  /** Server-only key for our vision teacher. Never ship this in Dood. */
+  ESI_HEY_DOOD_API_KEY: getEnv("ESI_HEY_DOOD_API_KEY"),
+  /** OpenAI-compatible base, default https://api.openai.com/v1 */
+  ESI_HEY_DOOD_API_BASE: getEnv("ESI_HEY_DOOD_API_BASE"),
+  /** Vision model id. Default gpt-4o-mini. */
+  ESI_HEY_DOOD_MODEL: getEnv("ESI_HEY_DOOD_MODEL"),
 };
