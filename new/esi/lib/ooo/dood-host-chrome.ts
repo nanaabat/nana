@@ -11,7 +11,7 @@
  */
 
 export const DOOD_HOST_CHROME = {
-  title: "Dood",
+  title: "Doud",
   modelChip: "Echo",
   working: "Working",
   back: "Back",
