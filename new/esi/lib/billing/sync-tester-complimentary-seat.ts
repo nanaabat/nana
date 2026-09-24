@@ -512,7 +512,7 @@ export async function maybeHealComplimentarySeatFromProgram(params: {
 
   const { data: existing } = await admin
     .from("user_subscriptions")
-    .select("status, stripe_subscription_id, stripe_customer_id, current_period_end")
+    .select("status, stripe_subscription_id, stripe_customer_id, current_period_end, product")
     .eq("user_id", params.userId)
     .maybeSingle();
 
@@ -530,7 +530,27 @@ export async function maybeHealComplimentarySeatFromProgram(params: {
         existing.current_period_end != null ? String(existing.current_period_end) : null,
     })
   ) {
-    return null;
+    const productKey = String(existing.product ?? "").trim().toLowerCase();
+    const nextProduct =
+      productKey === "pro" || productKey === "gos" || productKey === "gos_core"
+        ? "pro-beta"
+        : null;
+    if (!nextProduct) return null;
+    const { error: productErr } = await admin
+      .from("user_subscriptions")
+      .update({ product: nextProduct })
+      .eq("user_id", params.userId);
+    if (productErr) {
+      return { ok: false, reason: productErr.message };
+    }
+    return {
+      ok: true,
+      synced: true,
+      userId: params.userId,
+      current_period_end:
+        existing.current_period_end != null ? String(existing.current_period_end) : null,
+      reason: "pro_beta_product",
+    };
   }
 
   return syncComplimentarySeatToProgramEnd({

@@ -3,11 +3,13 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { hasTempEngineerOooGrant } from "@/lib/billing/grant-temp-engineer-ooo";
 import {
+  isSubscriptionRowActive,
   resolveOooAccess,
   shouldRequirePaidSubscription,
   subscriptionSummaryFromRow,
 } from "@/lib/billing/require-subscription";
-import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { planSlugFromProduct } from "@/lib/billing/resolve-plan";
+import { fetchUserSubscription, fetchUserSubscriptionAdmin } from "@/lib/db/subscriptions";
 import {
   lookupDeviceLease,
   readDeviceLeaseHeader,
@@ -108,7 +110,9 @@ export async function requireOooBetaAccessForDownload(
   try {
     const [entitlementsSettled, subSettled, staffSettled, tempSettled] = await Promise.allSettled([
       getEffectiveOOOEntitlements(resolvedUserId),
-      fetchUserSubscription(resolvedUserId),
+      fetchUserSubscriptionAdmin(resolvedUserId).then(
+        (row) => row ?? fetchUserSubscription(resolvedUserId),
+      ),
       resolvedEmail ? isEmailAdmin(resolvedEmail) : Promise.resolve(false),
       resolvedEmail ? hasTempEngineerOooGrant(resolvedEmail) : Promise.resolve(false),
     ]);
@@ -159,7 +163,11 @@ export async function requireOooBetaAccessForDownload(
       isTempEngineerOoo,
     });
 
-    if (!access.ready) {
+    const modelPlan = planSlugFromProduct(subRow?.product);
+    const betaSeat =
+      isSubscriptionRowActive(subRow) &&
+      (modelPlan === "beta" || modelPlan === "plus" || modelPlan === "pro_plus");
+    if (!access.ready && !betaSeat && !isStaff) {
       // Device already parked (lease): serve plugin updates; billing can catch up later.
       if (allowLeaseGrace) {
         console.warn(
