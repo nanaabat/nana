@@ -31,8 +31,8 @@ export function configureChronicleOrbitControls(controls: OrbitControls, span: n
   controls.enableZoom = true;
   controls.minDistance = span * 0.38;
   controls.maxDistance = span * 4.2;
-  controls.minPolarAngle = 0.08;
-  controls.maxPolarAngle = Math.PI - 0.08;
+  controls.minPolarAngle = 0;
+  controls.maxPolarAngle = Math.PI;
   controls.target.set(0, 0, 0);
 }
 
@@ -50,60 +50,47 @@ export function createChronicleOrbitRenderer(host: HTMLElement): THREE.WebGLRend
   return renderer;
 }
 
-function axisLabelSprite(text: string, color: string, position: THREE.Vector3, scale: number): THREE.Sprite {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.clearRect(0, 0, 64, 64);
-    ctx.fillStyle = color;
-    ctx.font = "600 40px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, 32, 34);
+/** Standard CAD looks. Y is up, matching the orbit camera. */
+export type ChronicleOrbitViewName = "perspective" | "top" | "front" | "back" | "right";
+
+export const CHRONICLE_ORBIT_VIEWS: { id: ChronicleOrbitViewName; label: string }[] = [
+  { id: "perspective", label: "Perspective" },
+  { id: "top", label: "Top" },
+  { id: "front", label: "Front" },
+  { id: "back", label: "Back" },
+  { id: "right", label: "Right" },
+];
+
+export function chronicleOrbitViewPose(
+  name: ChronicleOrbitViewName,
+  span: number,
+): { position: [number, number, number]; up: [number, number, number] } {
+  const d = span * 1.45;
+  switch (name) {
+    case "top":
+      // Just off the pole so OrbitControls can keep Y up without flipping.
+      return { position: [0, d, span * 0.04], up: [0, 1, 0] };
+    case "front":
+      return { position: [0, 0, d], up: [0, 1, 0] };
+    case "back":
+      return { position: [0, 0, -d], up: [0, 1, 0] };
+    case "right":
+      return { position: [d, 0, 0], up: [0, 1, 0] };
+    default:
+      return { position: [span * 0.72, span * 0.48, span * 0.86], up: [0, 1, 0] };
   }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.SpriteMaterial({
-    map,
-    depthTest: false,
-    transparent: true,
-    toneMapped: false,
-  });
-  const sprite = new THREE.Sprite(material);
-  sprite.position.copy(position);
-  sprite.scale.set(scale, scale, 1);
-  sprite.renderOrder = 12;
-  return sprite;
 }
 
-/** World X (red), Y (green), Z (blue) at the centered model origin. */
-export function attachChronicleWorldAxes(scene: THREE.Scene, span: number): () => void {
-  const len = Math.max(span * 0.2, 0.05);
-  const axes = new THREE.AxesHelper(len);
-  axes.renderOrder = 10;
-  scene.add(axes);
-
-  const labelScale = len * 0.22;
-  const pad = len * 1.08;
-  const labels = [
-    axisLabelSprite("X", "#e05252", new THREE.Vector3(pad, 0, 0), labelScale),
-    axisLabelSprite("Y", "#45b06a", new THREE.Vector3(0, pad, 0), labelScale),
-    axisLabelSprite("Z", "#4a8fd4", new THREE.Vector3(0, 0, pad), labelScale),
-  ];
-  for (const label of labels) scene.add(label);
-
-  return () => {
-    scene.remove(axes);
-    axes.geometry.dispose();
-    const axisMat = axes.material;
-    if (Array.isArray(axisMat)) axisMat.forEach((m) => m.dispose());
-    else axisMat.dispose();
-    for (const label of labels) {
-      scene.remove(label);
-      label.material.map?.dispose();
-      label.material.dispose();
-    }
-  };
+export function applyChronicleOrbitView(
+  camera: THREE.PerspectiveCamera,
+  controls: OrbitControls,
+  span: number,
+  name: ChronicleOrbitViewName,
+): void {
+  const pose = chronicleOrbitViewPose(name, span);
+  camera.up.set(pose.up[0], pose.up[1], pose.up[2]);
+  camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
+  controls.target.set(0, 0, 0);
+  camera.lookAt(0, 0, 0);
+  controls.update();
 }
