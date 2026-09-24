@@ -12,7 +12,10 @@ import {
   illustratorEchoSetupFilename,
   illustratorEchoSetupVersionPayload,
 } from "@/lib/illustrator/echo-setup-version";
+import { isFeatureEnabled } from "@/lib/features/flags";
+import { heyDoodVisionAllowed } from "@/lib/ooo/hey-dood-vision";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
+import { parseDoodBuddyParam } from "@/lib/rhino/echo-setup-version";
 
 export const runtime = "nodejs";
 
@@ -56,6 +59,20 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const download = url.searchParams.get("download");
     const oooEndpoint = resolveOooCoreEndpoint();
+    const buddy = parseDoodBuddyParam(url.searchParams.get("buddy"));
+
+    // Doud (voice buddy) download stays behind the hey_dood ring or ESI_HEY_DOOD=1.
+    if (buddy === "voice") {
+      const ring = user
+        ? await isFeatureEnabled("hey_dood", { userId: user.id, email: user.email })
+        : { allowed: false };
+      if (!heyDoodVisionAllowed({ ringAllowed: ring.allowed, devSwitch: env.ESI_HEY_DOOD === "1" })) {
+        return jsonError(request, 403, {
+          code: "hey_dood_protected",
+          message: "The Doud download is not open for this account yet. Download the normal Dood.",
+        });
+      }
+    }
 
     if (download === "config") {
       return new Response(buildConfigJson(appUrl, token, refreshToken, oooEndpoint || undefined), {
@@ -68,7 +85,7 @@ export async function GET(request: Request) {
     }
 
     if (download === "install") {
-      return new Response(buildIllustratorFullInstallScript(appUrl, token, refreshToken), {
+      return new Response(buildIllustratorFullInstallScript(appUrl, token, refreshToken, buddy), {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
@@ -78,13 +95,14 @@ export async function GET(request: Request) {
     }
 
     if (download === "auto" || download === "cmd") {
-      const filename = illustratorEchoSetupFilename();
-      return new Response(buildIllustratorEchoSetupCmd(appUrl, token, refreshToken), {
+      const filename = illustratorEchoSetupFilename(buddy);
+      return new Response(buildIllustratorEchoSetupCmd(appUrl, token, refreshToken, buddy), {
         status: 200,
         headers: {
           "Content-Type": "application/octet-stream",
           "Content-Disposition": `attachment; filename="${filename}"`,
           "X-Echo-Setup-Version": ILLUSTRATOR_ECHO_SETUP_VERSION,
+          "X-Dood-Buddy": buddy,
           "Cache-Control": "no-store",
         },
       });
@@ -100,6 +118,7 @@ export async function GET(request: Request) {
       plugin_docs: "ooo/connectors/ooo-for-adobe/illustrator/README.md",
       echo_setup: illustratorEchoSetupVersionPayload(),
       download_auto_url: "/api/illustrator/setup?download=auto",
+      download_auto_doud_url: "/api/illustrator/setup?download=auto&buddy=voice",
       download_config_url: "/api/illustrator/setup?download=config",
       download_install_url: "/api/illustrator/setup?download=install",
       illustrator_download_url: "/api/illustrator/download",

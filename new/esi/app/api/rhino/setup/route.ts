@@ -6,6 +6,7 @@ import {
   buildEchoProfilePersistPsFragment,
   resolveEchoProfileId,
 } from "@/lib/echo/echo-host-profiles";
+import { isFeatureEnabled } from "@/lib/features/flags";
 import { buildEchoSetupCmd, buildFullInstallScript } from "@/lib/rhino/install-script";
 import { buildEchoSetupCommand } from "@/lib/rhino/install-script-mac";
 import {
@@ -13,8 +14,10 @@ import {
   echoSetupFilename,
   echoSetupFilenameMac,
   echoSetupVersionPayload,
+  parseDoodBuddyParam,
 } from "@/lib/rhino/echo-setup-version";
 import { parseRhinoPlatformParam } from "@/lib/rhino/plugin-release";
+import { heyDoodVisionAllowed } from "@/lib/ooo/hey-dood-vision";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 function buildSetupScript(
@@ -96,6 +99,21 @@ export async function GET(request: Request) {
     const rhinoVersion: "7" | "8" = versionParam === "7" ? "7" : "8";
     const platform = parseRhinoPlatformParam(url.searchParams.get("platform"));
     const oooEndpoint = resolveOooCoreEndpoint();
+    const buddy = parseDoodBuddyParam(url.searchParams.get("buddy"));
+
+    // Doud (voice buddy) download stays behind the hey_dood ring or ESI_HEY_DOOD=1.
+    // The quiet download is the normal Dood and needs no ring.
+    if (buddy === "voice") {
+      const ring = user
+        ? await isFeatureEnabled("hey_dood", { userId: user.id, email: user.email })
+        : { allowed: false };
+      if (!heyDoodVisionAllowed({ ringAllowed: ring.allowed, devSwitch: env.ESI_HEY_DOOD === "1" })) {
+        return jsonError(request, 403, {
+          code: "hey_dood_protected",
+          message: "The Doud download is not open for this account yet. Download the normal Dood.",
+        });
+      }
+    }
 
     if (platform === "mac" && rhinoVersion === "7") {
       return jsonError(request, 400, {
@@ -126,28 +144,30 @@ export async function GET(request: Request) {
 
     if (download === "auto" || download === "cmd" || download === "command") {
       if (platform === "mac") {
-        const filename = echoSetupFilenameMac();
-        return new Response(buildEchoSetupCommand(appUrl, token, refreshToken), {
+        const filename = echoSetupFilenameMac(buddy);
+        return new Response(buildEchoSetupCommand(appUrl, token, refreshToken, buddy), {
           status: 200,
           headers: {
             "Content-Type": "application/x-sh",
             "Content-Disposition": `attachment; filename="${filename}"`,
             "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
             "X-Echo-Setup-Platform": "mac",
+            "X-Dood-Buddy": buddy,
             "Cache-Control": "no-store, no-cache, must-revalidate",
             Pragma: "no-cache",
           },
         });
       }
 
-      const filename = echoSetupFilename(rhinoVersion);
-      return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion, refreshToken), {
+      const filename = echoSetupFilename(rhinoVersion, buddy);
+      return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion, refreshToken, buddy), {
         status: 200,
         headers: {
           "Content-Type": "application/octet-stream",
           "Content-Disposition": `attachment; filename="${filename}"`,
           "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
           "X-Echo-Setup-Platform": "windows",
+          "X-Dood-Buddy": buddy,
           "Cache-Control": "no-store, no-cache, must-revalidate",
           Pragma: "no-cache",
         },
@@ -156,7 +176,7 @@ export async function GET(request: Request) {
 
     if (download === "install") {
       if (platform === "mac") {
-        return new Response(buildEchoSetupCommand(appUrl, token, refreshToken), {
+        return new Response(buildEchoSetupCommand(appUrl, token, refreshToken, buddy), {
           status: 200,
           headers: {
             "Content-Type": "text/plain; charset=utf-8",
@@ -166,7 +186,7 @@ export async function GET(request: Request) {
           },
         });
       }
-      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion, refreshToken), {
+      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion, refreshToken, buddy), {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
@@ -184,6 +204,7 @@ export async function GET(request: Request) {
       echo_setup: echoSetupVersionPayload(),
       download_auto_url: "/api/rhino/setup?download=auto",
       download_auto_mac_url: "/api/rhino/setup?download=auto&version=8&platform=mac",
+      download_auto_doud_url: "/api/rhino/setup?download=auto&buddy=voice",
       download_config_url: "/api/rhino/setup?download=config",
       download_install_url: "/api/rhino/setup?download=install",
       rhino_download_url: "/api/rhino/download?version=8&format=rhp",

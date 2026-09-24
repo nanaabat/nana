@@ -57,13 +57,15 @@
         return;
       }
       var mod = parsed.protocol === "http:" ? http : https;
-      var body = init.body == null ? null : String(init.body);
+      // Buffer bodies go raw (tip .ai backup PUT). Everything else is text.
+      var isBinary = typeof Buffer !== "undefined" && Buffer.isBuffer(init.body);
+      var body = init.body == null ? null : isBinary ? init.body : String(init.body);
       var headers = {};
       Object.keys(init.headers || {}).forEach(function (k) {
         if (init.headers[k] != null) headers[k] = String(init.headers[k]);
       });
       if (body != null && !headers["Content-Length"] && !headers["content-length"]) {
-        headers["Content-Length"] = Buffer.byteLength(body, "utf8");
+        headers["Content-Length"] = isBinary ? body.length : Buffer.byteLength(body, "utf8");
       }
       if (!headers["User-Agent"] && !headers["user-agent"]) headers["User-Agent"] = "Dood-Illustrator-CEP";
       var req = mod.request(
