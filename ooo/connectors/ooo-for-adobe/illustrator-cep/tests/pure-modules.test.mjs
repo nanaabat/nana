@@ -9,6 +9,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const js = (name) => require(join(here, "..", "client", "js", name));
 
+test("hey dood coach self test", () => {
+  const coach = require(join(here, "..", "..", "..", "shared", "hey-dood-coach.js"));
+  const cep = js("hey-dood-coach.js");
+  const shared = coach.selfTest();
+  const local = cep.selfTest();
+  assert.deepEqual(shared.errors, []);
+  assert.deepEqual(local.errors, []);
+  assert.equal(cep.PROTECTED_VERSION, "1.8.52");
+});
+
 test("dood-diff self test", () => {
   const r = js("dood-diff.js").selfTest();
   assert.deepEqual(r.errors, []);

@@ -1,0 +1,108 @@
+using Ooo.Client;
+using Xunit;
+
+namespace Ooo.Client.Tests;
+
+public sealed class HeyDoodCoachTests
+{
+    [Fact]
+    public void Turn_phrases_and_named_commands_are_actions()
+    {
+        Assert.Equal("my-turn", HeyDoodCoach.Coach("rhino", "dude, my turn").Action);
+        Assert.Equal("my-turn", HeyDoodCoach.Coach("rhino", "my turn, dude").Action);
+        Assert.False(HeyDoodCoach.Coach("rhino", "your turn").Heard);
+        Assert.Equal("your-turn", HeyDoodCoach.Coach("rhino", "dude, your turn").Action);
+        Assert.Equal("your-turn", HeyDoodCoach.Coach("rhino", "your turn, dude").Action);
+        Assert.Equal("connect", HeyDoodCoach.Coach("rhino", "hey doud, connect").Action);
+        var seal = HeyDoodCoach.Coach("rhino", "hey dude, seal");
+        Assert.Equal("seal", seal.Action);
+        Assert.False(seal.ExecutesGeometry);
+        var land = HeyDoodCoach.Coach("rhino", "dude land here");
+        Assert.Equal("land", land.Action);
+        Assert.True(land.ExecutesGeometry);
+        Assert.Equal("", HeyDoodCoach.Coach("rhino", "hey dood how do I seal").Action);
+        Assert.Equal("", HeyDoodCoach.Coach("rhino", "dude fix this").Action);
+        Assert.True(HeyDoodCoach.Coach("rhino", "duuuude show me extrude").Heard);
+        Assert.Equal("status", HeyDoodCoach.Coach("rhino", "hey doud, where am I").Action);
+        var status = HeyDoodCoach.StatusSpeak(new HeyDoodCoach.WorkContext
+        {
+            VaultTitle = "Microhome", SheetName = "plan.3dm", LastSeal = "Roof pitch", MomentCount = 2, RecentMoments = new[] { "Move 1 object" },
+        });
+        Assert.Contains("Microhome", status);
+        Assert.Contains("plan.3dm", status);
+        Assert.Contains("Roof pitch", status);
+        Assert.Contains("Move 1 object", status);
+        Assert.Contains("Not connected", HeyDoodCoach.StatusSpeak(null));
+        Assert.True(HeyDoodCoach.ReadUnlock("{\"buddy\":\"voice\"}"));
+        Assert.False(HeyDoodCoach.ReadUnlock("{\"buddy\":\"quiet\"}"));
+    }
+
+    [Fact]
+    public void Dood_and_dude_wake_the_teacher()
+    {
+        var dood = HeyDoodCoach.Coach("rhino", "dood");
+        Assert.True(dood.Heard);
+        Assert.Equal("stuck", dood.Id);
+        Assert.False(dood.ExecutesGeometry);
+        var dude = HeyDoodCoach.Coach("rhino", "hey dude how do I extrude");
+        Assert.Equal("extrude", dude.Id);
+        Assert.False(dude.ExecutesGeometry);
+    }
+
+    [Fact]
+    public void Vision_json_cannot_edit_geometry()
+    {
+        var lesson = HeyDoodCoach.ParseVision("rhino", """
+            {"speak":"Look at the gumball.","steps":["Click it"],"mark":{"kind":"arrow","nx":2,"ny":-1,"label":"Gumball"},"executes_geometry":true}
+            """);
+        Assert.NotNull(lesson);
+        Assert.False(lesson!.ExecutesGeometry);
+        Assert.Equal(1, lesson.Draw!.Nx);
+        Assert.Equal(0, lesson.Draw.Ny);
+        Assert.Null(HeyDoodCoach.ParseVision("rhino", "{}"));
+    }
+
+    [Fact]
+    public void Hey_dood_extrude_points_at_the_command_line()
+    {
+        var lesson = HeyDoodCoach.Coach("rhino", "hey dood how do I extrude");
+        Assert.True(lesson.Heard);
+        Assert.Equal("extrude", lesson.Id);
+        Assert.False(lesson.ExecutesGeometry);
+        Assert.NotNull(lesson.Draw);
+        Assert.Equal("arrow", lesson.Draw!.Kind);
+        Assert.Contains("ExtrudeCrv", lesson.Speak);
+    }
+
+    [Fact]
+    public void Do_this_teaches_and_does_not_run_geometry()
+    {
+        var lesson = HeyDoodCoach.Coach("rhino", "dood do this boolean");
+        Assert.True(lesson.Heard);
+        Assert.Equal("do", lesson.Reason);
+        Assert.Equal("boolean", lesson.Id);
+        Assert.False(lesson.ExecutesGeometry);
+        Assert.Contains("will not change", lesson.Speak);
+    }
+
+    [Fact]
+    public void Illustrator_pen_points_at_the_toolbar()
+    {
+        var lesson = HeyDoodCoach.Coach("illustrator", "dood show me how to use the pen");
+        Assert.Equal("pen", lesson.Id);
+        Assert.Equal("illustrator", lesson.Host);
+        Assert.False(lesson.ExecutesGeometry);
+        Assert.Equal("Pen tool", lesson.Draw!.Label);
+    }
+
+    [Fact]
+    public void Unlock_file_defaults_protected()
+    {
+        Assert.False(HeyDoodCoach.ReadUnlock(null));
+        Assert.False(HeyDoodCoach.ReadUnlock(""));
+        Assert.False(HeyDoodCoach.ReadUnlock("{"));
+        Assert.False(HeyDoodCoach.ReadUnlock("{\"unlock\":false}"));
+        Assert.True(HeyDoodCoach.ReadUnlock("{\"unlock\":true}"));
+        Assert.Equal("1.8.52", HeyDoodCoach.ProtectedDoodVersion);
+    }
+}

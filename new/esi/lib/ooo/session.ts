@@ -43,6 +43,10 @@ import {
   type TraceSessionInfo,
 } from "@/lib/ooo/trace-session";
 import {
+  buildHeyDoodSessionInfo,
+  type HeyDoodSessionInfo,
+} from "@/lib/ooo/hey-dood-session";
+import {
   isSubscriptionRowActive,
   resolveOooAccess,
   shouldRequirePaidSubscription,
@@ -121,6 +125,8 @@ export type OooSessionPayload = {
   mist?: MistSessionInfo;
   /** Trace ADR-017: underlay overlay gate. */
   trace?: TraceSessionInfo;
+  /** Hey Dood teacher. False while the hey_dood ring is off. */
+  hey_dood?: HeyDoodSessionInfo;
 };
 
 /** True when this deployment is esi-test, esi-main, or any non-localhost public URL. */
@@ -256,6 +262,11 @@ export async function buildOooSessionPayload(
     capability: capabilities.trace_overlay,
     ringAllowed: traceRingOk,
   });
+  const heyRing =
+    userId || email
+      ? await isFeatureEnabled("hey_dood", { userId, email })
+      : { allowed: false as const };
+  const hey_dood = buildHeyDoodSessionInfo(heyRing.allowed);
 
   return {
     ready,
@@ -273,6 +284,7 @@ export async function buildOooSessionPayload(
       : {}),
     mist,
     trace,
+    hey_dood,
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,
