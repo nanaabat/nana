@@ -5,11 +5,13 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
 import {
-  attachChronicleWorldAxes,
   configureChronicleOrbitControls,
   createChronicleOrbitRenderer,
 } from "@/lib/chronicle/chronicle-orbit-rig";
-import { ChronicleOrbitAxesHud } from "@/components/chronicle/ChronicleOrbitAxesHud";
+import {
+  ChronicleOrbitAxesHud,
+  type ChronicleOrbitRig,
+} from "@/components/chronicle/ChronicleOrbitAxesHud";
 
 export type ChangesModelRef = {
   url: string;
@@ -115,6 +117,7 @@ export function ChronicleChangesOrbit({
   alt,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const rigRef = useRef<ChronicleOrbitRig | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -141,7 +144,6 @@ export function ChronicleChangesOrbit({
     let controls: OrbitControls | null = null;
     let observer: ResizeObserver | null = null;
     let frame = 0;
-    let disposeAxes: (() => void) | null = null;
     const geos: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
 
@@ -149,8 +151,7 @@ export function ChronicleChangesOrbit({
       dead = true;
       cancelAnimationFrame(frame);
       observer?.disconnect();
-      disposeAxes?.();
-      disposeAxes = null;
+      rigRef.current = null;
       controls?.dispose();
       for (const geo of geos) geo.dispose();
       for (const material of materials) material.dispose();
@@ -216,8 +217,6 @@ export function ChronicleChangesOrbit({
         const fill = new THREE.DirectionalLight("#c8d0d8", 0.35);
         fill.position.set(-span * 0.6, span * 0.3, -span * 0.5);
         scene.add(fill);
-        disposeAxes = attachChronicleWorldAxes(scene, span);
-
         const camera = new THREE.PerspectiveCamera(32, 1, span / 100, span * 20);
         camera.position.set(span * 0.72, span * 0.48, span * 0.86);
         camera.lookAt(0, 0, 0);
@@ -226,6 +225,7 @@ export function ChronicleChangesOrbit({
 
         controls = new OrbitControls(camera, renderer.domElement);
         configureChronicleOrbitControls(controls, span);
+        rigRef.current = { camera, controls, span };
 
         const resize = () => {
           const w = host.clientWidth || 1;
@@ -285,7 +285,7 @@ export function ChronicleChangesOrbit({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={stillSrc} alt="" className="esi-tm-machine__project-img" draggable={false} />
       ) : null}
-      <ChronicleOrbitAxesHud />
+      <ChronicleOrbitAxesHud rigRef={rigRef} />
       <p className="esi-tm-orbit__hint">Drag to orbit</p>
     </div>
   );
