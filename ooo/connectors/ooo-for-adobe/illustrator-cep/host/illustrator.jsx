@@ -466,12 +466,20 @@ function doodColorFromSnapshot(s) {
   return null;
 }
 
-function doodStyleSig(item) {
-  var type = item.typename;
+/** ExtendScript mis-evaluates nested ternaries (a ? b : c ? d : e), so branch explicitly. */
+function doodStylePathOf(item, type) {
+  if (type === "PathItem") return item;
+  try {
+    if (item.pathItems && item.pathItems.length) return item.pathItems[0];
+  } catch (e) {}
+  return null;
+}
+
+function doodStyleSig(item) {  var type = item.typename;
   var parts = [];
   try {
     if (type === "PathItem" || type === "CompoundPathItem") {
-      var p = type === "PathItem" ? item : item.pathItems.length ? item.pathItems[0] : null;
+      var p = doodStylePathOf(item, type);
       if (p) {
         parts.push(p.filled ? doodColorSig(p.fillColor) : "nofill");
         parts.push(p.stroked ? doodColorSig(p.strokeColor) + "/" + doodRound(p.strokeWidth, 2) : "nostroke");
@@ -495,7 +503,7 @@ function doodStyleSnapshot(item) {
     out.op = item.opacity;
     var type = item.typename;
     if (type === "PathItem" || type === "CompoundPathItem") {
-      var p = type === "PathItem" ? item : item.pathItems.length ? item.pathItems[0] : null;
+      var p = doodStylePathOf(item, type);
       if (p) {
         out.filled = Boolean(p.filled);
         out.stroked = Boolean(p.stroked);
@@ -651,6 +659,12 @@ function doodPushTrackable(item, out, seen, indexHint, withGeometry) {
   if (withGeometry) {
     row.geometry = doodExportGeometry(item);
     row.style = doodStyleSnapshot(item);
+    // Layers-panel name travels with the shape so a deleted item Lands back named.
+    try {
+      row.name = item.name && String(item.name).length > 0 ? String(item.name) : null;
+    } catch (eName) {
+      row.name = null;
+    }
   }
   out.push(row);
 }
@@ -867,9 +881,11 @@ function doodRecreate(container, row) {
       }
     }
     if (row.style) doodApplyStyle(item, row.style);
-    if (row.label && row.label !== doodDefaultLabel(item)) {
+    // row.name is the Layers-panel name captured with the shape; row.label falls
+    // back to the entity key when the item is gone, which must never become a name.
+    if (row.name) {
       try {
-        item.name = row.label;
+        item.name = row.name;
       } catch (e2) {}
     }
     return item;

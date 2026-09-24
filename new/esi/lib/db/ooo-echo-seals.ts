@@ -44,11 +44,21 @@ function rowToSeal(row: Record<string, unknown>): EchoSeal {
   };
 }
 
+/**
+ * Seal reads are authorized by the caller (vault link ownership via
+ * `requireCadVaultLink` / `listVaultLinksForUser`), not by RLS. Dood hosts
+ * authenticate with a device lease (no Supabase cookie session), so the RLS
+ * client sees nothing for them; use the service role when it is configured.
+ */
+async function sealReadClient() {
+  return createSupabaseServiceRoleClient() ?? (await createSupabaseServerClient());
+}
+
 export async function listEchoSeals(
   vaultId: string,
   opts?: { includeDismissed?: boolean; sheetId?: string }
 ): Promise<EchoSeal[]> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await sealReadClient();
   let q = supabase
     .from("ooo_echo_seals")
     .select("*")
@@ -67,7 +77,7 @@ export async function listEchoSeals(
 }
 
 export async function getEchoSealById(id: string): Promise<EchoSeal | null> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await sealReadClient();
   const { data, error } = await supabase
     .from("ooo_echo_seals")
     .select("*")
@@ -81,7 +91,7 @@ export async function getEchoSealByTip(
   vaultId: string,
   tipRecordId: string
 ): Promise<EchoSeal | null> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await sealReadClient();
   const { data, error } = await supabase
     .from("ooo_echo_seals")
     .select("*")

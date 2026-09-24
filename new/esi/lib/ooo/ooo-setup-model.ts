@@ -26,7 +26,7 @@ export const OOO_SETUP = {
     orwd: "OOO_FORWARD",
     inum: "OOO_INUM",
   } as const,
-  installer_prefix: "DoodSetup",
+  installer_prefix: "DoudSetup",
   config_relative_path: `.esi/${OOO_SETUP_CONFIG_BASENAME}`,
   scope: "Dood (CAD adapter) + parking permit bootstrap + entitled models",
 } as const;
@@ -55,8 +55,8 @@ export function buildOooSetupConfig(opts: {
 
 export function oooSetupFilename(hosts: OooSetupHostsScope = "all"): string {
   return hosts === "all"
-    ? `DoodSetup-v${OOO_SETUP_VERSION}-all.cmd`
-    : `DoodSetup-v${OOO_SETUP_VERSION}-${hosts}.cmd`;
+    ? `DoudSetup-v${OOO_SETUP_VERSION}-all.cmd`
+    : `DoudSetup-v${OOO_SETUP_VERSION}-${hosts}.cmd`;
 }
 
 export function oooSetupDownloadUrl(hosts: OooSetupHostsScope = "all"): string {

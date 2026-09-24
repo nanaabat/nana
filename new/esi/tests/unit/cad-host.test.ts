@@ -58,6 +58,6 @@ describe("cad-host display from moment actor", () => {
   it("maps ToolRefs to display names and falls back to Dood", () => {
     expect(cadHostDisplayName("illustrator")).toBe("Illustrator");
     expect(cadHostDisplayName("rhino")).toBe("Rhino");
-    expect(cadHostDisplayName("nope")).toBe("Dood");
+    expect(cadHostDisplayName("nope")).toBe("Doud");
   });
 });

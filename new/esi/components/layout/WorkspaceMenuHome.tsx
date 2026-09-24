@@ -11,7 +11,7 @@ const BASE = [
 
 const DOOD = {
   href: "/dood",
-  label: "Dood",
+  label: "Doud",
   blurb: "CAD install for Rhino, Revit, and Illustrator.",
 } as const;
 

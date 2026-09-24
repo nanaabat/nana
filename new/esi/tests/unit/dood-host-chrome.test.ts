@@ -12,7 +12,7 @@ import {
 
 describe("Dood host chrome", () => {
   it("keeps the same verbs on every CAD host", () => {
-    expect(DOOD_HOST_CHROME.title).toBe("Dood");
+    expect(DOOD_HOST_CHROME.title).toBe("Doud");
     expect(DOOD_HOST_CHROME.seal).toBe("Seal");
     expect(DOOD_HOST_CHROME.land).toBe("Land");
     expect(DOOD_HOST_CHROME.working).toBe("Working");
@@ -96,7 +96,7 @@ describe("Dood host chrome", () => {
     const lane = ECHO_HOST_LANES.find((h) => h.tool === "illustrator");
     expect(lane?.setupLive).toBe(true);
     expect(lane?.platformHint).toContain("CEP");
-    expect(lane?.connectHint).toContain("Dood");
+    expect(lane?.connectHint).toContain("Doud");
     expect(lane?.connectHint).not.toContain("OOO History");
   });
 });
