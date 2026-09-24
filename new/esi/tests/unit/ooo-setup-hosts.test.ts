@@ -87,9 +87,9 @@ describe("ooo setup filenames and urls", () => {
     expect(revit).toContain("$HostsScope = 'revit'");
   });
 
-  it("names downloads Dood-v{version}-*.cmd", () => {
-    expect(oooSetupFilename("all")).toMatch(/^DoodSetup-v.+-all\.cmd$/);
-    expect(oooSetupFilename("rhino")).toMatch(/^DoodSetup-v.+-rhino\.cmd$/);
+  it("names downloads Doud-v{version}-*.cmd", () => {
+    expect(oooSetupFilename("all")).toMatch(/^DoudSetup-v.+-all\.cmd$/);
+    expect(oooSetupFilename("rhino")).toMatch(/^DoudSetup-v.+-rhino\.cmd$/);
   });
 });
 
@@ -97,7 +97,7 @@ describe("product CAD setup routes", () => {
   it("every model page installs Dood via /api/ooo/setup", () => {
     for (const product of ["ooo", "echo", "mist", "orwd", "inum"] as const) {
       const route = PRODUCT_CAD_SETUP[product];
-      expect(route.label).toBe("Dood");
+      expect(route.label).toBe("Doud");
       const allUrl = route.downloadUrl("all");
       const rhinoUrl = route.downloadUrl("rhino");
       expect(allUrl).toContain("/api/ooo/setup");

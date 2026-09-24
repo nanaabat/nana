@@ -143,10 +143,10 @@ const HOST_DISPLAY: Record<string, string> = {
   esi: "Esi",
 };
 
-/** Human label for a ToolRef ("illustrator" -> "Illustrator"). Unknown -> "Dood". */
+/** Human label for a ToolRef ("illustrator" -> "Illustrator"). Unknown -> "Doud". */
 export function cadHostDisplayName(tool: string | null | undefined): string {
   const t = normalizeCadHostTool(tool);
-  return HOST_DISPLAY[t] ?? "Dood";
+  return HOST_DISPLAY[t] ?? "Doud";
 }
 
 /**

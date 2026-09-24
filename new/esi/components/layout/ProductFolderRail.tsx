@@ -172,7 +172,7 @@ function folderGroups(
           items: [
             {
               href: "/dood",
-              label: "Install Dood",
+              label: "Install Doud",
               hint: "CAD install",
               isActive: (p) => p === "/dood" || p.startsWith("/dood/"),
             },
@@ -208,7 +208,7 @@ const LABELS: Record<ProductFolderId, string> = {
   vault: "Vault",
   portfolio: "II.I",
   models: "Models",
-  dood: "Dood",
+  dood: "Doud",
   desk: "Desk",
 };
 

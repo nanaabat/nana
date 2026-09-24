@@ -4,7 +4,7 @@
  * @see ooo/docs/dood.md
  */
 
-export const DOOD_NAME = "Dood";
+export const DOOD_NAME = "Doud";
 
 export const DOOD_SURFACES = {
   esi: "Esi",
