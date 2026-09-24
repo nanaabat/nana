@@ -37,7 +37,7 @@ function Install-OooRevitIfDetected {
       Get-ChildItem $extract -Recurse -File | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $addinsRoot $_.Name) -Force
       }
-      Write-Host "  [OK] Dood for Revit $year" -ForegroundColor Green
+      Write-Host "  [OK] Doud for Revit $year" -ForegroundColor Green
       $installed = $true
       break
     } catch {
@@ -91,7 +91,8 @@ $EnableProducts = @(${productsPs})
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
-Write-Host "  Dood v$OooSetupVersion" -ForegroundColor Cyan
+Write-Host "  Doud v$OooSetupVersion" -ForegroundColor Cyan
+Write-Host "  One install: Rhino, Revit, and Illustrator (only apps on this PC)" -ForegroundColor Cyan
 Write-Host "  Installing..." -ForegroundColor Cyan
 Write-Host ""
 
@@ -129,9 +130,9 @@ $failCount = @($results | Where-Object { $_.Ok -eq $false }).Count
 Write-Host ""
 if ($okCount -eq 0) {
   if ($failCount -gt 0) {
-    Write-Host "  Install failed. Quit Rhino fully, then re-run Dood from $AppUrl/dood." -ForegroundColor Yellow
+    Write-Host "  Install failed. Quit Rhino fully, then re-run Doud from $AppUrl/dood." -ForegroundColor Yellow
   } else {
-    Write-Host "  No CAD apps found. Install Rhino (or another supported app), then re-run Dood." -ForegroundColor Yellow
+    Write-Host "  No CAD apps found. Install Rhino, Revit, or Illustrator, then re-run Doud." -ForegroundColor Yellow
   }
   exit 1
 }

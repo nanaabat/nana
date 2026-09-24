@@ -64,7 +64,7 @@ export const ECHO_HOST_LANES: EchoHostLane[] = [
     downloadApi: "/api/illustrator/download",
     releaseTag: "illustrator-beta",
     platformHint: "Illustrator 27.4+ · CEP · Windows/Mac",
-    connectHint: "Window -> Extensions -> Dood on a saved .ai",
+    connectHint: "Window -> Extensions -> Doud on a saved .ai",
     docPath: "ooo/connectors/ooo-for-adobe/illustrator/README.md",
     adapterProfile: "echo-adapter-illustrator-a0",
   },

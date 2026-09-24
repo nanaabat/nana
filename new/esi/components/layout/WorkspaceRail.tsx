@@ -12,7 +12,7 @@ const PRIMARY = [
   { href: "/studio", label: "Chronicle", icon: "time", match: "studio", hint: "Time machine" },
   { href: "/projects", label: "Vault", icon: "vaults", match: "projects", hint: "Public or private vaults" },
   { href: "/dashboard", label: "II.I", icon: "portfolio", match: "dashboard", hint: "II.I feed, search, post, profile" },
-  { href: "/dood", label: "Dood", icon: "models", match: "dood", hint: "CAD install" },
+  { href: "/dood", label: "Doud", icon: "models", match: "dood", hint: "CAD install" },
   { href: "/desk", label: "Desk", icon: "desk", match: "desk", hint: "Companion app" },
   { href: "/echo", label: "Models", icon: "layers", match: "echo", hint: "Echo" },
   { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Plan and settings" },
