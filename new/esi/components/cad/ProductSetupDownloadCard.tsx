@@ -42,6 +42,7 @@ export function ProductSetupDownloadCard({
 }: Props) {
   const route = PRODUCT_CAD_SETUP[product];
   const [phase, setPhase] = useState<DownloadPhase>("idle");
+  const [error, setError] = useState<string | null>(null);
   const [versionPayload, setVersionPayload] = useState<Record<string, unknown> | null>(
     null,
   );
@@ -73,16 +74,37 @@ export function ProductSetupDownloadCard({
       ? versionPayload.version.trim()
       : null;
 
-  function onDownload() {
+  async function onDownload() {
     if (!downloadUrl || phase === "preparing") return;
+    setError(null);
     setPhase("preparing");
-    const a = document.createElement("a");
-    a.href = downloadUrl;
-    a.setAttribute("download", filename);
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    try {
+      const res = await fetch(downloadUrl, { credentials: "include", cache: "no-store" });
+      if (!res.ok) {
+        let message = "Dood could not be downloaded. Refresh and try again.";
+        try {
+          const body = (await res.json()) as { error?: string };
+          if (body.error?.trim()) message = body.error.trim();
+        } catch {
+          /* keep fallback */
+        }
+        setError(message);
+        setPhase("idle");
+        return;
+      }
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.setAttribute("download", filename);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      setError("Dood could not be downloaded. Refresh and try again.");
+      setPhase("idle");
+    }
   }
 
   if (!available) return null;
@@ -96,9 +118,14 @@ export function ProductSetupDownloadCard({
 
   return (
     <div className="flex flex-col gap-2 items-start">
-      <Button onClick={onDownload} type="button" disabled={phase === "preparing"}>
+      <Button onClick={() => void onDownload()} type="button" disabled={phase === "preparing"}>
         {label}
       </Button>
+      {error ? (
+        <p className="m-0 text-sm text-[var(--esi-text)]" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

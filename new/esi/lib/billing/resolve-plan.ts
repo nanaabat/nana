@@ -24,6 +24,13 @@ export {
   vaultCollaborationLimitMessage,
 } from "@/lib/billing/plan-gates";
 
+/** Complimentary beta seats stored as public Pro / GOS should be Pro Beta. */
+export function proBetaProductForGosOnlySeat(raw: string | null | undefined): "pro-beta" | null {
+  const key = (raw ?? "").trim().toLowerCase();
+  if (key === "pro" || key === "gos" || key === "gos_core") return "pro-beta";
+  return null;
+}
+
 /** Map stored / Stripe product key onto PlanSlug (vault/collab caps). */
 export function planSlugFromProduct(raw: string | null | undefined): PlanSlug {
   const key = (raw ?? "").trim().toLowerCase();

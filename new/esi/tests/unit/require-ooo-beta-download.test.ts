@@ -19,6 +19,12 @@ vi.mock("@/lib/db/subscriptions", () => ({
     current_period_end: null,
     product: "beta",
   })),
+  fetchUserSubscriptionAdmin: vi.fn(async () => ({
+    status: "active",
+    stripe_subscription_id: "sub_test",
+    current_period_end: null,
+    product: "pro-beta",
+  })),
 }));
 
 vi.mock("@/lib/ooo/entitlements", () => ({
@@ -49,7 +55,7 @@ vi.mock("@/lib/billing/require-subscription", async () => {
   };
 });
 
-import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { fetchUserSubscription, fetchUserSubscriptionAdmin } from "@/lib/db/subscriptions";
 import { lookupDeviceLease, readDeviceLeaseHeader } from "@/lib/echo/device-lease";
 import { requireOooBetaAccessForDownload } from "@/lib/billing/require-ooo-beta-download";
 
@@ -87,6 +93,7 @@ describe("requireOooBetaAccessForDownload", () => {
       device_id: "device-12345678",
       expires_at: new Date(Date.now() + 86_400_000).toISOString(),
     });
+    vi.mocked(fetchUserSubscriptionAdmin).mockRejectedValueOnce(new Error("db timeout"));
     vi.mocked(fetchUserSubscription).mockRejectedValueOnce(new Error("db timeout"));
 
     const req = new Request("https://tryesi.com/api/rhino/download?version=8&format=zip", {
@@ -103,6 +110,7 @@ describe("requireOooBetaAccessForDownload", () => {
   });
 
   it("without leaseGrace still 503s when subscription lookup throws", async () => {
+    vi.mocked(fetchUserSubscriptionAdmin).mockRejectedValueOnce(new Error("db timeout"));
     vi.mocked(fetchUserSubscription).mockRejectedValueOnce(new Error("db timeout"));
     const req = new Request("https://tryesi.com/api/ooo/setup?download=auto");
     const access = await requireOooBetaAccessForDownload(req, "user-1", "a@b.com");

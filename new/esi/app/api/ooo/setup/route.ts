@@ -1,7 +1,10 @@
 import { getCurrentUser, getServerAccessToken, getServerRefreshToken } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { doodInstallerProducts } from "@/lib/billing/plan-model-access";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { requireOooBetaAccessForDownload } from "@/lib/billing/require-ooo-beta-download";
+import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
+import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { env } from "@/config/env";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { resolveEntitledProducts } from "@/lib/ooo/product-capabilities";
@@ -46,8 +49,14 @@ export async function GET(request: Request) {
       const refreshToken = await getServerRefreshToken();
       const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
       const hostsParam = parseOooSetupHosts(url.searchParams.get("hosts"));
+      const plan = await resolvePlanForUser(access.userId, user?.email);
+      const subRow = await fetchUserSubscription(access.userId);
       const enableProducts = filterDoodSkusForHost(
-        resolveEntitledProducts(access.entitlements),
+        doodInstallerProducts(
+          plan,
+          subRow?.product,
+          resolveEntitledProducts(access.entitlements),
+        ),
         appUrl,
       );
       if (enableProducts.length === 0) {
@@ -92,8 +101,14 @@ export async function GET(request: Request) {
     const oooEndpoint = resolveOooCoreEndpoint();
 
     const entitlements = await getEffectiveOOOEntitlements(user?.id ?? null);
+    const plan = user?.id ? await resolvePlanForUser(user.id, user.email) : "free";
+    const subRow = user?.id ? await fetchUserSubscription(user.id) : null;
     const enableProducts = filterDoodSkusForHost(
-      resolveEntitledProducts(entitlements),
+      doodInstallerProducts(
+        plan,
+        subRow?.product,
+        resolveEntitledProducts(entitlements),
+      ),
       appUrl,
     );
     if (enableProducts.length === 0) {

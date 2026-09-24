@@ -4,7 +4,8 @@ import {
   canUseVaultCollaboration,
   totalProjectStorage,
 } from "@/lib/billing/plan-gates";
-import { planSlugFromProduct } from "@/lib/billing/resolve-plan";
+import { doodInstallerProducts } from "@/lib/billing/plan-model-access";
+import { planSlugFromProduct, proBetaProductForGosOnlySeat } from "@/lib/billing/resolve-plan";
 import { isVolunteerEngineerProduct } from "@/lib/billing/volunteer-engineer";
 import { planLimits, planStorageBytes } from "@/lib/constants/plans";
 import type { ProjectWithMeta } from "@/types/project";
@@ -34,6 +35,18 @@ function mockProject(storage = 0): ProjectWithMeta {
 }
 
 describe("resolve-plan limits", () => {
+  it("moves a complimentary Pro seat onto Pro Beta", () => {
+    expect(proBetaProductForGosOnlySeat("pro")).toBe("pro-beta");
+    expect(proBetaProductForGosOnlySeat("gos")).toBe("pro-beta");
+    expect(proBetaProductForGosOnlySeat("gos_core")).toBe("pro-beta");
+    expect(proBetaProductForGosOnlySeat("pro-beta")).toBeNull();
+    expect(proBetaProductForGosOnlySeat("pro_beta")).toBeNull();
+    expect(planSlugFromProduct("pro-beta")).toBe("beta");
+    expect(doodInstallerProducts("beta", "pro-beta", [])).toEqual(["echo"]);
+    expect(doodInstallerProducts("pro", "pro", ["echo"])).toEqual([]);
+    expect(planSlugFromProduct("pro_beta")).toBe("beta");
+  });
+
   it("maps volunteer_engineer to Pro Beta caps", () => {
     expect(planSlugFromProduct("volunteer_engineer")).toBe("beta");
     expect(isVolunteerEngineerProduct("volunteer_engineer")).toBe(true);
