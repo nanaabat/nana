@@ -1,7 +1,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { mirrorMomentToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
+
+/**
+ * Vault-scoped moment reads and writes are authorized by the route
+ * (`requireCadVaultLink`), not by RLS. Dood hosts present a device lease with
+ * no Supabase session, so the RLS client is anonymous for them and would drop
+ * every write and hide every read. Prefer the service role when configured.
+ */
+async function vaultClient(): Promise<SupabaseClient> {
+  return createSupabaseServiceRoleClient() ?? (await createSupabaseServerClient());
+}
+
+/** Postgres 42P01 / PostgREST schema-cache miss: table not migrated yet. */
+function isMissingRelation(message: string): boolean {
+  return /does not exist|schema cache/i.test(message) && /relation|table|ooo_moments/i.test(message);
+}
 
 export async function upsertOooMoment(input: {
   user_id: string;
@@ -14,7 +30,7 @@ export async function upsertOooMoment(input: {
   branch_label?: string | null;
   recorded_at?: string;
 }): Promise<void> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await vaultClient();
   const timelineId = input.timeline_id ?? "tl_main";
 
   const { error } = await supabase.from("ooo_moments").upsert(
@@ -33,7 +49,9 @@ export async function upsertOooMoment(input: {
   );
 
   if (error) {
-    if (/ooo_moments|relation|does not exist/i.test(error.message)) return;
+    // Only a missing table is tolerated; an RLS violation must surface (it was
+    // silently swallowed before because the message names the table too).
+    if (isMissingRelation(error.message)) return;
     throw new Error(error.message);
   }
 
@@ -73,7 +91,7 @@ export async function listOooMoments(
   timelineId?: string,
   client?: SupabaseClient,
 ): Promise<OooMoment[]> {
-  const supabase = client ?? await createSupabaseServerClient();
+  const supabase = client ?? (await vaultClient());
   let q = supabase
     .from("ooo_moments")
     .select("id, vault_id, record_id, timeline_id, label, actor, command, branch_label, recorded_at")
@@ -84,7 +102,7 @@ export async function listOooMoments(
 
   const { data, error } = await q.range(0, 499);
   if (error) {
-    if (/ooo_moments|relation|does not exist/i.test(error.message)) return [];
+    if (isMissingRelation(error.message)) return [];
     throw new Error(error.message);
   }
 
@@ -109,7 +127,7 @@ export async function listOooMoments(
 }
 
 export async function listOooLanes(vaultId: string): Promise<OooTimelineLane[]> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await vaultClient();
   const { data, error } = await supabase
     .from("ooo_timeline_lanes")
     .select("vault_id, timeline_id, label")
