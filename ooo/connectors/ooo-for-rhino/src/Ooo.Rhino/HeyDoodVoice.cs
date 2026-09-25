@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -196,6 +197,15 @@ internal static class HeyDoodVoice
 
     private static Type? SpeechType(string fullName)
     {
+        var dir = Path.GetDirectoryName(typeof(HeyDoodVoice).Assembly.Location);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            var dll = Path.Combine(dir, "System.Speech.dll");
+            if (File.Exists(dll))
+            {
+                try { Assembly.LoadFrom(dll); } catch { /* fall through to the GAC */ }
+            }
+        }
         try { Assembly.Load("System.Speech"); } catch { /* net48 GAC or missing */ }
         return Type.GetType(fullName + ", System.Speech, Version=8.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
             ?? Type.GetType(fullName + ", System.Speech, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
