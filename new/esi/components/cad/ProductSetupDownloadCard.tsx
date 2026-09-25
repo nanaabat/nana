@@ -15,7 +15,7 @@ type Props = {
   session?: OooSessionPayload | null;
 };
 
-type DownloadPhase = "idle" | "preparing" | "ready";
+type DownloadBuddy = "quiet" | "voice";
 
 function filenameFromDisposition(header: string | null): string | null {
   if (!header) return null;
@@ -54,7 +54,7 @@ export function ProductSetupDownloadCard({
   session = null,
 }: Props) {
   const route = PRODUCT_CAD_SETUP[product];
-  const [phase, setPhase] = useState<DownloadPhase>("idle");
+  const [active, setActive] = useState<DownloadBuddy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [versionPayload, setVersionPayload] = useState<Record<string, unknown> | null>(
     null,
@@ -75,12 +75,6 @@ export function ProductSetupDownloadCard({
       .catch(() => {});
   }, [route.versionUrl, available]);
 
-  useEffect(() => {
-    if (phase !== "preparing") return;
-    const t = window.setTimeout(() => setPhase("ready"), 2500);
-    return () => window.clearTimeout(t);
-  }, [phase]);
-
   const version =
     typeof versionPayload?.version === "string" && versionPayload.version.trim()
       ? versionPayload.version.trim()
@@ -89,10 +83,10 @@ export function ProductSetupDownloadCard({
   const staffVoice =
     session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
 
-  async function onDownload(buddy: "quiet" | "voice") {
-    if (!downloadUrl || phase === "preparing") return;
+  async function onDownload(buddy: DownloadBuddy) {
+    if (!downloadUrl || active) return;
     setError(null);
-    setPhase("preparing");
+    setActive(buddy);
     const url =
       buddy === "voice"
         ? `${downloadUrl}${downloadUrl.includes("?") ? "&" : "?"}buddy=voice`
@@ -108,7 +102,7 @@ export function ProductSetupDownloadCard({
           /* keep fallback */
         }
         setError(message);
-        setPhase("idle");
+        setActive(null);
         return;
       }
       const buddyHeader = res.headers.get("X-Dood-Buddy");
@@ -126,22 +120,19 @@ export function ProductSetupDownloadCard({
       a.click();
       a.remove();
       URL.revokeObjectURL(objectUrl);
+      setActive(null);
     } catch {
       setError("Doud could not be downloaded. Refresh and try again.");
-      setPhase("idle");
+      setActive(null);
     }
   }
 
   if (!available) return null;
 
   const quietLabel =
-    phase === "preparing"
-      ? "Preparing..."
-      : version
-        ? `Download v${version}`
-        : "Download";
+    active === "quiet" ? "Preparing..." : version ? `Download v${version}` : "Download";
   const voiceLabel =
-    phase === "preparing"
+    active === "voice"
       ? "Preparing..."
       : version
         ? `Download v${version} (Doud voice)`
@@ -149,14 +140,14 @@ export function ProductSetupDownloadCard({
 
   return (
     <div className="flex flex-col gap-2 items-start">
-      <Button onClick={() => void onDownload("quiet")} type="button" disabled={phase === "preparing"}>
+      <Button onClick={() => void onDownload("quiet")} type="button" disabled={active !== null}>
         {quietLabel}
       </Button>
       {staffVoice ? (
         <Button
           onClick={() => void onDownload("voice")}
           type="button"
-          disabled={phase === "preparing"}
+          disabled={active !== null}
           variant="secondary"
         >
           {voiceLabel}
