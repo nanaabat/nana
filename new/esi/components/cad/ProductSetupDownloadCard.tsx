@@ -47,7 +47,7 @@ function resolveFilenameFallback(
   return route.fallbackFilename(hosts);
 }
 
-/** One Download. Server stamps voice for staff on the same URL. */
+/** Quiet Download, plus a voice Download when this account may use Doud voice. */
 export function ProductSetupDownloadCard({
   product,
   hosts = "all",
@@ -89,12 +89,16 @@ export function ProductSetupDownloadCard({
   const staffVoice =
     session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
 
-  async function onDownload() {
+  async function onDownload(buddy: "quiet" | "voice") {
     if (!downloadUrl || phase === "preparing") return;
     setError(null);
     setPhase("preparing");
+    const url =
+      buddy === "voice"
+        ? `${downloadUrl}${downloadUrl.includes("?") ? "&" : "?"}buddy=voice`
+        : downloadUrl;
     try {
-      const res = await fetch(downloadUrl, { credentials: "include", cache: "no-store" });
+      const res = await fetch(url, { credentials: "include", cache: "no-store" });
       if (!res.ok) {
         let message = "Doud could not be downloaded. Refresh and try again.";
         try {
@@ -108,8 +112,7 @@ export function ProductSetupDownloadCard({
         return;
       }
       const buddyHeader = res.headers.get("X-Dood-Buddy");
-      const buddy: "quiet" | "voice" =
-        buddyHeader === "voice" || staffVoice ? "voice" : "quiet";
+      const stamped: "quiet" | "voice" = buddyHeader === "voice" ? "voice" : "quiet";
       const blob = await res.blob();
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -117,7 +120,7 @@ export function ProductSetupDownloadCard({
       a.setAttribute(
         "download",
         filenameFromDisposition(res.headers.get("Content-Disposition")) ??
-          resolveFilenameFallback(product, hosts, versionPayload, buddy),
+          resolveFilenameFallback(product, hosts, versionPayload, stamped),
       );
       document.body.appendChild(a);
       a.click();
@@ -131,20 +134,34 @@ export function ProductSetupDownloadCard({
 
   if (!available) return null;
 
-  const label =
+  const quietLabel =
     phase === "preparing"
       ? "Preparing..."
       : version
-        ? staffVoice
-          ? `Download v${version} (Doud voice)`
-          : `Download v${version}`
+        ? `Download v${version}`
         : "Download";
+  const voiceLabel =
+    phase === "preparing"
+      ? "Preparing..."
+      : version
+        ? `Download v${version} (Doud voice)`
+        : "Download (Doud voice)";
 
   return (
     <div className="flex flex-col gap-2 items-start">
-      <Button onClick={() => void onDownload()} type="button" disabled={phase === "preparing"}>
-        {label}
+      <Button onClick={() => void onDownload("quiet")} type="button" disabled={phase === "preparing"}>
+        {quietLabel}
       </Button>
+      {staffVoice ? (
+        <Button
+          onClick={() => void onDownload("voice")}
+          type="button"
+          disabled={phase === "preparing"}
+          variant="secondary"
+        >
+          {voiceLabel}
+        </Button>
+      ) : null}
       {error ? (
         <p className="m-0 text-sm text-[var(--esi-text)]" role="alert">
           {error}

@@ -339,6 +339,203 @@
     );
   }
 
+  function emptyProfile() {
+    return { call_name: "", awaiting_call_name: false, pending_utterance: "" };
+  }
+
+  function readCallNameProfile(jsonText) {
+    if (jsonText == null || String(jsonText).trim() === "") return emptyProfile();
+    try {
+      var data = JSON.parse(jsonText);
+      return {
+        call_name: String((data && data.call_name) || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 40),
+        awaiting_call_name: !!(data && data.awaiting_call_name === true),
+        pending_utterance: String((data && data.pending_utterance) || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 240),
+      };
+    } catch (e) {
+      return emptyProfile();
+    }
+  }
+
+  function mergeProfileJson(jsonText, patch) {
+    var base = {};
+    try {
+      if (jsonText != null && String(jsonText).trim()) base = JSON.parse(jsonText) || {};
+    } catch (e) {
+      base = {};
+    }
+    if (patch && patch.call_name !== undefined) {
+      if (patch.call_name) base.call_name = patch.call_name;
+      else delete base.call_name;
+    }
+    if (patch && patch.awaiting_call_name !== undefined) {
+      if (patch.awaiting_call_name) base.awaiting_call_name = true;
+      else delete base.awaiting_call_name;
+    }
+    if (patch && patch.pending_utterance !== undefined) {
+      if (patch.pending_utterance) base.pending_utterance = patch.pending_utterance;
+      else delete base.pending_utterance;
+    }
+    return JSON.stringify(base);
+  }
+
+  var NAME_WORD = /^(connect|reconnect|disconnect|seal|land|extrude|boolean|panel|version|pen|type|text|pathfinder|gumball|move|rotate|scale|trim|split|union|difference|dood|doud|dude|hey|please|stuck|help|unite|minus|open)$/i;
+
+  function sanitizeCallName(raw) {
+    var s = norm(raw)
+      .replace(WAKE, " ")
+      .replace(/\b(my name is|call me|i am|im|i m|this is|it is|its)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 40);
+    if (!s || !/^[a-z][a-z '\-]{0,39}$/i.test(s)) return "";
+    var words = s.split(" ").slice(0, 3);
+    for (var i = 0; i < words.length; i++) {
+      if (NAME_WORD.test(words[i])) return "";
+    }
+    return words
+      .map(function (w) {
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      })
+      .join(" ");
+  }
+
+  function wakeBody(text) {
+    var heard = norm(text).replace(/\bdu{2,}de\b/g, "dude");
+    return {
+      woke: /\b(dood|doud|dude)\b/.test(heard),
+      body: heard.replace(WAKE, " ").replace(/\s+/g, " ").trim(),
+    };
+  }
+
+  function looksLikeRequest(body) {
+    if (!body) return false;
+    var parsed = parseUtterance("hey dood " + body);
+    if (parsed.action) return true;
+    return /\b(extrude|boolean|union|difference|scale|gumball|move|rotate|trim|split|seal|land|pen|type|text|pathfinder|unite|minus|stuck)\b/.test(body);
+  }
+
+  function introLesson(host, action, id, speak, patch, followUp) {
+    return {
+      heard: true,
+      reason: "intro",
+      action: action,
+      host: host === "illustrator" ? "illustrator" : "rhino",
+      id: id,
+      speak: speak,
+      steps: [],
+      mark: null,
+      executes_geometry: false,
+      profilePatch: patch,
+      followUp: followUp || "",
+    };
+  }
+
+  function askForName(host, pending) {
+    return introLesson(
+      host,
+      "intro",
+      "intro",
+      "Hey, what may I call you?",
+      { awaiting_call_name: true, pending_utterance: pending || "" },
+      "",
+    );
+  }
+
+  function savedName(host, name, followUp) {
+    var speak = followUp
+      ? "Hey, " + name + "."
+      : "Hey, " + name + ". What do you need?";
+    return introLesson(
+      host,
+      "intro-done",
+      "intro-done",
+      speak,
+      { call_name: name, awaiting_call_name: false, pending_utterance: "" },
+      followUp || "",
+    );
+  }
+
+  /** Prefix a spoken line with the saved name. Leaves a line that already starts with it. */
+  function address(speak, callName) {
+    var line = String(speak || "").replace(/\s+/g, " ").trim();
+    var name = String(callName || "").trim();
+    if (!line || !name) return line;
+    if (line.toLowerCase().indexOf(name.toLowerCase()) === 0) return line;
+    return name + ", " + line.charAt(0).toLowerCase() + line.slice(1);
+  }
+
+  /**
+   * First wake asks what to call you. A name in the same phrase is kept.
+   * A request in that phrase is stored and run after the name.
+   * Later, "hey dood, call me Sam" renames. call_name stays in ~/.esi/hey-dood.json.
+   */
+  function handleCallNameIntro(profile, utterance, host) {
+    profile = profile || emptyProfile();
+    var resolvedHost = host === "illustrator" ? "illustrator" : "rhino";
+    var wb = wakeBody(utterance);
+
+    if (profile.call_name) {
+      if (!wb.woke) return null;
+      var rename = wb.body.match(/^(?:my name is|call me|i am|im|i m|this is)\s+(.+)$/);
+      if (!rename) return null;
+      var next = sanitizeCallName(rename[1]);
+      if (!next) {
+        return introLesson(resolvedHost, "intro", "intro", "I did not catch that. What may I call you?", {}, "");
+      }
+      return introLesson(
+        resolvedHost,
+        "intro-done",
+        "intro-rename",
+        "Okay, I will call you " + next + ".",
+        { call_name: next, awaiting_call_name: false, pending_utterance: "" },
+        "",
+      );
+    }
+
+    if (profile.awaiting_call_name) {
+      if (wb.woke && !wb.body) return askForName(resolvedHost, profile.pending_utterance || "");
+      if (wb.woke && looksLikeRequest(wb.body)) return askForName(resolvedHost, String(utterance || "").trim());
+      if (!wb.woke && looksLikeRequest(norm(utterance))) {
+        return askForName(resolvedHost, "hey dood " + norm(utterance));
+      }
+      var heardName = sanitizeCallName(utterance);
+      if (!heardName) {
+        return introLesson(
+          resolvedHost,
+          "intro",
+          "intro",
+          "I did not catch that. What may I call you?",
+          { awaiting_call_name: true, pending_utterance: profile.pending_utterance || "" },
+          "",
+        );
+      }
+      return savedName(resolvedHost, heardName, profile.pending_utterance || "");
+    }
+
+    if (!wb.woke) return null;
+    var lead = wb.body.match(/^(?:my name is|call me|i am|im|i m|this is)\s+([a-z][a-z '\-]{0,40})(?:\s+(.*))?$/);
+    if (lead) {
+      var led = sanitizeCallName(lead[1]);
+      var rest = String(lead[2] || "").trim();
+      if (led) {
+        var follow = rest && looksLikeRequest(rest) ? "hey dood " + rest : "";
+        return savedName(resolvedHost, led, follow);
+      }
+    }
+    if (!wb.body) return askForName(resolvedHost, "");
+    if (looksLikeRequest(wb.body)) return askForName(resolvedHost, String(utterance || "").trim());
+    var glued = sanitizeCallName(wb.body);
+    if (glued && glued.toLowerCase() === wb.body) return savedName(resolvedHost, glued, "");
+    return askForName(resolvedHost, "");
+  }
+
   function coach(host, text) {
     var parsed = parseUtterance(text);
     var resolvedHost = host === "illustrator" ? "illustrator" : "rhino";
@@ -476,6 +673,31 @@
     eq(readUxConsent('{"opted_in":true}'), true, "ux yes");
     eq(readUxConsent('{"opted_in":false}'), false, "ux no");
     eq(PROTECTED_VERSION, "1.8.52", "protected version");
+    var askName = handleCallNameIntro({ call_name: "", awaiting_call_name: false }, "hey dood");
+    eq(askName && askName.speak, "Hey, what may I call you?", "intro ask");
+    eq(askName && askName.profilePatch && askName.profilePatch.awaiting_call_name, true, "intro awaiting");
+    var named = handleCallNameIntro({ call_name: "", awaiting_call_name: true }, "Nana");
+    if (!named || named.speak.indexOf("Nana") === -1) errors.push("intro name: " + (named && named.speak));
+    eq(named && named.profilePatch && named.profilePatch.call_name, "Nana", "intro saved");
+    eq(handleCallNameIntro({ call_name: "Sam", awaiting_call_name: false }, "hey dood"), null, "intro skip");
+    var glued = handleCallNameIntro({ call_name: "", awaiting_call_name: false }, "hey dood Nana");
+    eq(glued && glued.profilePatch && glued.profilePatch.call_name, "Nana", "name in same phrase");
+    var queued = handleCallNameIntro({ call_name: "", awaiting_call_name: false }, "hey dood show me extrude");
+    eq(queued && queued.speak, "Hey, what may I call you?", "request waits for name");
+    eq(queued && queued.profilePatch && queued.profilePatch.pending_utterance, "hey dood show me extrude", "request stored");
+    var after = handleCallNameIntro(
+      { call_name: "", awaiting_call_name: true, pending_utterance: "hey dood show me extrude" },
+      "Nana",
+    );
+    eq(after && after.followUp, "hey dood show me extrude", "request resumes");
+    var reask = handleCallNameIntro({ call_name: "", awaiting_call_name: true }, "hey dood");
+    eq(reask && reask.speak, "Hey, what may I call you?", "bare wake reasks");
+    var notCmd = handleCallNameIntro({ call_name: "", awaiting_call_name: true }, "connect");
+    eq(notCmd && notCmd.profilePatch && notCmd.profilePatch.call_name, undefined, "command is not a name");
+    var renamed = handleCallNameIntro({ call_name: "Sam", awaiting_call_name: false }, "hey dood call me Nana");
+    eq(renamed && renamed.profilePatch && renamed.profilePatch.call_name, "Nana", "rename");
+    eq(address("Type ExtrudeCrv.", "Nana"), "Nana, type ExtrudeCrv.", "address");
+    eq(address("Nana, already.", "Nana"), "Nana, already.", "address once");
     return { ok: errors.length === 0, errors: errors };
   }
 
@@ -488,6 +710,10 @@
     applyVisionLesson: applyVisionLesson,
     readUnlock: readUnlock,
     readUxConsent: readUxConsent,
+    readCallNameProfile: readCallNameProfile,
+    mergeProfileJson: mergeProfileJson,
+    handleCallNameIntro: handleCallNameIntro,
+    address: address,
     selfTest: selfTest,
   };
 });
