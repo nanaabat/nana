@@ -71,6 +71,12 @@
 export const ECHO_SETUP_VERSION = "1.8.55";
 
 /**
+ * Voice download only. Quiet Download stays on ECHO_SETUP_VERSION.
+ * Both installers still check RHINO_PLUGIN_MARKER_VERSION inside the plugin.
+ */
+export const DOUD_VOICE_VERSION = "1.8.56";
+
+/**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
@@ -103,6 +109,7 @@ export function echoSetupFilenameMac(buddy: DoodBuddy = "quiet"): string {
 export function echoSetupVersionPayload() {
   return {
     version: ECHO_SETUP_VERSION,
+    voice_version: DOUD_VOICE_VERSION,
     plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     install_method: ECHO_SETUP_INSTALL_METHOD,
     filenames: {

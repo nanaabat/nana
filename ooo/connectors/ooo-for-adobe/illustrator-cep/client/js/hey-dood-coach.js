@@ -94,7 +94,8 @@
   function statusSpeak(context) {
     var c = context || {};
     if (!c.vault_title && !c.sheet_name && !c.last_seal) {
-      return "Not connected yet. Say hey doud, connect, and I will remember this sheet from then on.";
+      var idle = "Not connected yet. Say hey doud, connect, and I will remember this sheet from then on.";
+      return c.geometry_note ? idle + " " + c.geometry_note : idle;
     }
     var parts = [];
     if (c.vault_title) parts.push("You are in the vault " + c.vault_title);
@@ -107,6 +108,7 @@
       if (c.recent_moments && c.recent_moments.length) line += ", last one: " + c.recent_moments[c.recent_moments.length - 1];
       line += ".";
     }
+    if (c.geometry_note) line += " " + c.geometry_note;
     return line.replace(/\s+/g, " ").trim();
   }
 

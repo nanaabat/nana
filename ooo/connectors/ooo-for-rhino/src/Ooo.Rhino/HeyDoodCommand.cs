@@ -147,6 +147,8 @@ public class HeyDoodCommand : Command
         HeyDoodOverlay.Show(lesson);
         HeyDoodVoice.Speak(lessonSpoken);
         var said = utterance ?? "";
+        var sketch = HeyDoodSketch.TakeNote();
+        if (sketch.Length > 0) said = said + " " + sketch;
         byte[]? jpeg = null;
         try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
         catch { jpeg = null; }
