@@ -11,7 +11,7 @@ type Props = {
   product: CadSetupProduct;
 };
 
-/** Single Download. Staff get voice on that same button. */
+/** Quiet Download. Staff also get a second Doud voice Download. */
 export function CadHostSetupTabs({ session, product }: Props) {
   return <ProductSetupDownloadCard product={product} hosts="all" session={session} />;
 }

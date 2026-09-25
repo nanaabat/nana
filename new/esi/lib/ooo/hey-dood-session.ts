@@ -33,11 +33,16 @@ export function buildHeyDoodSessionInfo(
   };
 }
 
-/** Staff with voice open always get the voice stamp, even on the plain Download URL. */
+/**
+ * Plain Download is quiet. Voice only when the URL asks for buddy=voice.
+ * The route still returns 403 when voice is asked and the account cannot have it.
+ */
 export function heyDoodBuddyForDownload(
   rawBuddy: string | null | undefined,
   voiceOpen: boolean,
 ): "quiet" | "voice" {
-  if (voiceOpen) return "voice";
-  return rawBuddy?.trim().toLowerCase() === "voice" ? "voice" : "quiet";
+  if (rawBuddy?.trim().toLowerCase() !== "voice") return "quiet";
+  // Asked for voice. The route returns 403 when voiceOpen is false.
+  if (!voiceOpen) return "voice";
+  return "voice";
 }
