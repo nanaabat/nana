@@ -87,6 +87,24 @@ describe("ooo setup filenames and urls", () => {
     expect(revit).toContain("$HostsScope = 'revit'");
   });
 
+  it("stamps hey-dood voice on the unified buddy=voice download", () => {
+    const quiet = buildOooInstallScript("https://tryesi.com", "tok", ["echo"], "all");
+    expect(quiet).toContain('"buddy":"quiet"');
+    expect(quiet).not.toContain("Doud voice on");
+    const voice = buildOooInstallScript(
+      "https://tryesi.com",
+      "tok",
+      ["echo"],
+      "all",
+      null,
+      "voice",
+    );
+    expect(voice).toContain('"buddy":"voice"');
+    expect(voice).toContain("Doud voice on");
+    expect(oooSetupFilename("all", "voice")).toMatch(/-all-doud\.cmd$/);
+    expect(oooSetupDownloadUrl("all", "voice")).toContain("buddy=voice");
+  });
+
   it("names downloads Doud-v{version}-*.cmd", () => {
     expect(oooSetupFilename("all")).toMatch(/^DoudSetup-v.+-all\.cmd$/);
     expect(oooSetupFilename("rhino")).toMatch(/^DoudSetup-v.+-rhino\.cmd$/);
