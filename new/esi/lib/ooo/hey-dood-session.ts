@@ -33,13 +33,11 @@ export function buildHeyDoodSessionInfo(
   };
 }
 
-/** Staff omitted buddy= on the normal /dood Download: stamp voice. */
+/** Staff with voice open always get the voice stamp, even on the plain Download URL. */
 export function heyDoodBuddyForDownload(
   rawBuddy: string | null | undefined,
   voiceOpen: boolean,
 ): "quiet" | "voice" {
-  if (rawBuddy == null || rawBuddy.trim() === "") {
-    return voiceOpen ? "voice" : "quiet";
-  }
-  return rawBuddy.trim().toLowerCase() === "voice" ? "voice" : "quiet";
+  if (voiceOpen) return "voice";
+  return rawBuddy?.trim().toLowerCase() === "voice" ? "voice" : "quiet";
 }

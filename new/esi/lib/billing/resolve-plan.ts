@@ -34,6 +34,7 @@ export function proBetaProductForGosOnlySeat(raw: string | null | undefined): "p
 /** Map stored / Stripe product key onto PlanSlug (vault/collab caps). */
 export function planSlugFromProduct(raw: string | null | undefined): PlanSlug {
   const key = (raw ?? "").trim().toLowerCase();
+  if (key === "staff") return "staff";
   // Complimentary temporary engineer OOO seat (no Admin OS).
   if (key === "temp_engineer") return "beta";
   // Volunteer engineer: Pro Beta caps, never Staff / Admin OS.
