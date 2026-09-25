@@ -194,9 +194,41 @@
       });
   }
 
+  function homeUxConsent() {
+    try {
+      var os = require("os");
+      var fs = require("fs");
+      var path = require("path");
+      var file = path.join(os.homedir(), ".esi", "ux-consent.json");
+      if (!fs.existsSync(file)) return false;
+      return HeyDoodCoach.readUxConsent(fs.readFileSync(file, "utf8"));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function trackDoud(eventName, action) {
+    if (!homeUxConsent()) return;
+    var cfg = readEsiConfig();
+    if (!cfg || !cfg.appUrl) return;
+    var headers = { "Content-Type": "application/json" };
+    if (cfg.accessToken) headers.Authorization = "Bearer " + String(cfg.accessToken).trim();
+    if (cfg.deviceLeaseToken) headers["x-echo-device-lease"] = String(cfg.deviceLeaseToken).trim();
+    fetch(String(cfg.appUrl).replace(/\/+$/, "") + "/api/analytics/events", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        event: eventName,
+        connector: "illustrator",
+        props: { host: "illustrator", action: action || undefined },
+      }),
+    }).catch(function () {});
+  }
+
   function ask(text) {
     var lesson = HeyDoodCoach.coach("illustrator", text);
     if (!lesson.heard) return;
+    trackDoud(lesson.action ? (lesson.action === "status" ? "doud.status" : "doud.action") : "doud.lesson", lesson.action);
     if (lesson.action === "status") {
       // Answered from the OOO memory layer. No model, no network.
       var status = HeyDoodCoach.statusSpeak(workContext());

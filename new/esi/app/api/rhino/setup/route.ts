@@ -17,6 +17,9 @@ import {
   parseDoodBuddyParam,
 } from "@/lib/rhino/echo-setup-version";
 import { parseRhinoPlatformParam } from "@/lib/rhino/plugin-release";
+import { isEmailAdmin } from "@/lib/auth/require-admin";
+import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
+import { heyDoodTeacherAllowed } from "@/lib/ooo/hey-dood-session";
 import { heyDoodVisionAllowed } from "@/lib/ooo/hey-dood-vision";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
@@ -107,7 +110,18 @@ export async function GET(request: Request) {
       const ring = user
         ? await isFeatureEnabled("hey_dood", { userId: user.id, email: user.email })
         : { allowed: false };
-      if (!heyDoodVisionAllowed({ ringAllowed: ring.allowed, devSwitch: env.ESI_HEY_DOOD === "1" })) {
+      const staff = user?.email ? await isEmailAdmin(user.email) : false;
+      const plan = user?.id ? await resolvePlanForUser(user.id, user.email) : "free";
+      if (
+        !heyDoodVisionAllowed({
+          ringAllowed: heyDoodTeacherAllowed({
+            ringAllowed: ring.allowed,
+            plan,
+            isStaff: staff,
+          }),
+          devSwitch: env.ESI_HEY_DOOD === "1",
+        })
+      ) {
         return jsonError(request, 403, {
           code: "hey_dood_protected",
           message: "The Doud download is not open for this account yet. Download the normal Dood.",

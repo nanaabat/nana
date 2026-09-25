@@ -39,6 +39,13 @@ public static class HeyDoodCoach
     /// Protected unless the file says unlock true or the installed build was
     /// stamped with the voice buddy (buddy: "voice").
     /// </summary>
+    public static bool ReadUxConsent(string? jsonText)
+    {
+        if (string.IsNullOrWhiteSpace(jsonText)) return false;
+        return Regex.IsMatch(jsonText, "\"opted_in\"\\s*:\\s*true", RegexOptions.IgnoreCase)
+            && !Regex.IsMatch(jsonText, "\"opted_in\"\\s*:\\s*false", RegexOptions.IgnoreCase);
+    }
+
     public static bool ReadUnlock(string? jsonText)
     {
         if (string.IsNullOrWhiteSpace(jsonText)) return false;

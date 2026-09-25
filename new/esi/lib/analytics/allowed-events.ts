@@ -48,6 +48,11 @@ export const ALLOWED_ANALYTICS_EVENTS = new Set([
   "share.mode",
   "share.adapter",
   "share.landed",
+  "doud.wake",
+  "doud.action",
+  "doud.lesson",
+  "doud.status",
+  "esi.page",
 ]);
 
 export function normalizeCommandName(raw: unknown): string | null {

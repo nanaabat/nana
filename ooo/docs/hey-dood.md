@@ -1,10 +1,10 @@
 # Doud (internal name: hey dood)
 
-Doud is the voice and visual side of Dood inside Rhino and Illustrator. Said like dude. Learned from [HeyClicky](https://www.heyclicky.com/): invoke, one look at the screen, a spoken answer, an arrow or circle on the control you need. It does not watch all the time.
+Doud is the CAD adapter and the voice buddy, one product. Said like dude. `hey dood` and `hey doud` are the same wake. Learned from [HeyClicky](https://www.heyclicky.com/): invoke, one look at the screen, a spoken answer, an arrow or circle on the control you need. It does not watch all the time.
 
 Doud remembers what you are making through the OOO memory layer (geometry, states, events, thin decisions). It keeps no memory of its own and stores no screenshots.
 
-Front end says **Doud**. Routes, files, env names, and the `.rhp` stay `dood` / `hey-dood`.
+Front end says **Doud**. Routes, files, env names, and the `.rhp` may stay `dood` / `hey-dood`.
 
 ## What you say
 
@@ -43,16 +43,20 @@ HeyClicky: wake word, one screenshot, a vision model, a spoken sentence, a point
 4. Seal never Lands. `dude, seal` in Rhino is `DoodSeal`. `land` only runs when you said land; in Illustrator only when the Land button is already live.
 5. The dude mouse is chrome only (an Eto badge in Rhino, a panel badge in Illustrator). It never adds, moves, or hides Working geometry.
 
-## Two downloads (Dood 1.8.53)
+## Two downloads (Doud 1.8.54)
 
-Same plugin binary, two setups. The setup writes `~/.esi/hey-dood.json`:
+Same plugin binary, two setups. The setup writes `~/.esi/hey-dood.json` and asks whether to collect experience data (default no):
 
 | Download | Stamp | Behavior |
 |---|---|---|
-| `DoodSetup-v1.8.53-rh8.cmd` (default) | `{"buddy":"quiet","unlock":false}` | Normal Dood. Same as 1.8.52. `HeyDood` says Doud is not in this build. |
-| `DoodSetup-v1.8.53-rh8-doud.cmd` (`?buddy=voice`) | `{"buddy":"voice","unlock":true}` | Doud listens after load, no welcome, talks after a wake, points, runs named commands. |
+| `DoodSetup-v1.8.54-rh8.cmd` (default) | `{"buddy":"quiet","unlock":false}` | Normal Doud. Same as 1.8.52 unless you said yes to experience data. |
+| `DoodSetup-v1.8.54-rh8-doud.cmd` (`?buddy=voice`) | `{"buddy":"voice","unlock":true}` | Voice on. Listens after load, no welcome, talks after a wake, points, runs named commands. |
 
-Illustrator: `EchoSetup-Illustrator-v2.0.3.cmd` and `EchoSetup-Illustrator-v2.0.3-doud.cmd` (`/api/illustrator/setup?download=auto&buddy=voice`). The panel is 2.0.3 and mounts the Doud row only when the stamp unlocks it; the voice build starts Listen on mount.
+Illustrator: `EchoSetup-Illustrator-v2.0.4.cmd` and `EchoSetup-Illustrator-v2.0.4-doud.cmd`. The panel is 2.0.4.
+
+## Experience data (opt in)
+
+Install asks: collect activity on Doud and Esi so we understand your experience and teach Doud? Default is no. Yes writes `~/.esi/ux-consent.json` and `POST /api/doud/ux-consent`. Then we store `doud.wake` / `doud.action` / `doud.lesson` / `esi.page`. Admin → AI data lists the fields we already have for teaching (vaults, Seals, plan) plus opted-in counts. Never geometry, screenshots, or raw speech.
 
 The quiet setup keeps a hand-written `{"unlock": true}` so a developer machine is not reset by a plain re-install. Run the plain setup on a machine without that override to turn Doud off.
 

@@ -5,6 +5,7 @@
 
 import { ECHO_SETUP_V2_VERSION } from "@/lib/echo/echo-setup-v2-version";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
+import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 
 function psEscape(s: string): string {
@@ -125,6 +126,7 @@ Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildDoudUxConsentPsFragment("install_rhino")}
 ${buildEchoProfilePersistPsFragment()}
 if (-not (Ensure-EchoHostSession)) { exit 1 }
 

@@ -23,6 +23,7 @@ describe("Admin OS consoles registry", () => {
       "landing",
       "products",
       "rd",
+      "ai",
       "access",
       "studio",
     ]);
@@ -33,6 +34,8 @@ describe("Admin OS consoles registry", () => {
     expect(getConsole("performance").path).toBe("/admin/performance");
     expect(getConsole("legal").path).toBe("/admin/legal");
     expect(getConsole("rd").path).toBe("/admin/rd");
+    expect(getConsole("ai").path).toBe("/admin/ai");
+    expect(getConsole("ai").capability).toBe("app_analytics");
     expect(getConsole("studio").path).toBe("/admin/studio");
     expect(getConsole("hr").status).toBe("shell");
     expect(getConsole("products").status).toBe("live");

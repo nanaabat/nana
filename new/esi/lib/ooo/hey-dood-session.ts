@@ -6,8 +6,29 @@
 
 export type HeyDoodSessionInfo = {
   teacher_enabled: boolean;
+  /** True only after a Yes at Doud install (or settings). */
+  ux_opted_in: boolean;
 };
 
-export function buildHeyDoodSessionInfo(ringAllowed: boolean): HeyDoodSessionInfo {
-  return { teacher_enabled: ringAllowed === true };
+/** Staff plan, admin email, or an open hey_dood ring. */
+export function heyDoodTeacherAllowed(opts: {
+  ringAllowed: boolean;
+  plan?: string | null;
+  isStaff?: boolean;
+}): boolean {
+  return (
+    opts.ringAllowed === true ||
+    opts.plan === "staff" ||
+    opts.isStaff === true
+  );
+}
+
+export function buildHeyDoodSessionInfo(
+  ringAllowed: boolean,
+  uxOptedIn = false,
+): HeyDoodSessionInfo {
+  return {
+    teacher_enabled: ringAllowed === true,
+    ux_opted_in: uxOptedIn === true,
+  };
 }
