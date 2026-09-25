@@ -1,6 +1,7 @@
 /** One-click Echo/Dood setup for Rhino 7/8 on Windows (authorize + install plugin). */
 
 import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
+import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import {
   ECHO_SETUP_VERSION,
@@ -43,6 +44,7 @@ Write-Host ""
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 ${buildDoudBuddyStampPsFragment(buddy)}
+${buildDoudUxConsentPsFragment("install_rhino")}
 ${buildEchoProfilePersistPsFragment()}
 if (-not (Ensure-EchoHostSession)) { exit 1 }
 

@@ -6,10 +6,12 @@
 
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
+import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
+import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
 import { OOO_SETUP_CONFIG_BASENAME, OOO_SETUP_VERSION } from "@/lib/ooo/ooo-setup-model";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
-import { RHINO_PLUGIN_MARKER_VERSION } from "@/lib/rhino/echo-setup-version";
+import { RHINO_PLUGIN_MARKER_VERSION, type DoodBuddy } from "@/lib/rhino/echo-setup-version";
 import { buildRhinoInstallPsFragment } from "@/lib/rhino/rhino-install-ps-fragment";
 
 function psEscape(s: string): string {
@@ -66,6 +68,7 @@ export function buildOooInstallScript(
   enableProducts: readonly OooProductSku[],
   hosts: OooSetupHostsScope = "all",
   refreshToken?: string | null,
+  buddy: DoodBuddy = "quiet",
 ): string {
   const safeUrl = psEscape(appUrl);
   const safeToken = psEscape(accessToken);
@@ -94,10 +97,13 @@ Write-Host ""
 Write-Host "  Doud v$OooSetupVersion" -ForegroundColor Cyan
 Write-Host "  One install: Rhino, Revit, and Illustrator (only apps on this PC)" -ForegroundColor Cyan
 Write-Host "  Installing..." -ForegroundColor Cyan
+${buddy === "voice" ? `Write-Host "  Doud voice on. Say hey doud, doud, or dude." -ForegroundColor Cyan` : ""}
 Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildDoudUxConsentPsFragment("install_rhino")}
+${buildDoudBuddyStampPsFragment(buddy)}
 ${buildEchoProfilePersistPsFragment()}
 if (-not (Ensure-EchoHostSession)) { exit 1 }
 
@@ -229,6 +235,7 @@ export function buildOooSetupCmd(
   enableProducts: readonly OooProductSku[],
   hosts: OooSetupHostsScope = "all",
   refreshToken?: string | null,
+  buddy: DoodBuddy = "quiet",
 ): string {
   const ps1 = buildOooInstallScript(
     appUrl,
@@ -236,6 +243,7 @@ export function buildOooSetupCmd(
     enableProducts,
     hosts,
     refreshToken,
+    buddy,
   );
   if (/[^\x09\x0A\x0D\x20-\x7E]/.test(ps1)) {
     throw new Error(

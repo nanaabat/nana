@@ -9,7 +9,11 @@ import {
   type OooSetupHostsScope,
   type OooSetupLiveHost,
 } from "@/lib/ooo/setup-hosts";
-import { ECHO_SETUP_VERSION, RHINO_PLUGIN_MARKER_VERSION } from "@/lib/rhino/echo-setup-version";
+import {
+  ECHO_SETUP_VERSION,
+  RHINO_PLUGIN_MARKER_VERSION,
+  type DoodBuddy,
+} from "@/lib/rhino/echo-setup-version";
 
 export const OOO_SETUP_MODEL_ID = "ooo-setup-r0" as const;
 export const OOO_SETUP_CONFIG_BASENAME = "ooo-setup.json" as const;
@@ -53,14 +57,22 @@ export function buildOooSetupConfig(opts: {
   };
 }
 
-export function oooSetupFilename(hosts: OooSetupHostsScope = "all"): string {
+export function oooSetupFilename(
+  hosts: OooSetupHostsScope = "all",
+  buddy: DoodBuddy = "quiet",
+): string {
+  const tag = buddy === "voice" ? "-doud" : "";
   return hosts === "all"
-    ? `DoudSetup-v${OOO_SETUP_VERSION}-all.cmd`
-    : `DoudSetup-v${OOO_SETUP_VERSION}-${hosts}.cmd`;
+    ? `DoudSetup-v${OOO_SETUP_VERSION}-all${tag}.cmd`
+    : `DoudSetup-v${OOO_SETUP_VERSION}-${hosts}${tag}.cmd`;
 }
 
-export function oooSetupDownloadUrl(hosts: OooSetupHostsScope = "all"): string {
-  return `/api/ooo/setup?download=auto&hosts=${hosts}`;
+export function oooSetupDownloadUrl(
+  hosts: OooSetupHostsScope = "all",
+  buddy: DoodBuddy = "quiet",
+): string {
+  const buddyQs = buddy === "voice" ? "&buddy=voice" : "";
+  return `/api/ooo/setup?download=auto&hosts=${hosts}${buddyQs}`;
 }
 
 export function oooSetupVersionPayload(enableProducts: readonly OooProductSku[]) {

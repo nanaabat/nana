@@ -3,6 +3,7 @@
 import { ILLUSTRATOR_ECHO_SETUP_VERSION } from "@/lib/illustrator/echo-setup-version";
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
+import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import type { DoodBuddy } from "@/lib/rhino/echo-setup-version";
 
@@ -37,6 +38,7 @@ Write-Host ""
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 ${buildDoudBuddyStampPsFragment(buddy)}
+${buildDoudUxConsentPsFragment("install_illustrator")}
 ${buildEchoProfilePersistPsFragment()}
 if (-not (Ensure-EchoHostSession)) { exit 1 }
 
