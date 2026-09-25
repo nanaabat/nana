@@ -53,7 +53,8 @@ export async function GET(request: Request) {
       const refreshToken = await getServerRefreshToken();
       const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
       const hostsParam = parseOooSetupHosts(url.searchParams.get("hosts"));
-      const plan = await resolvePlanForUser(access.userId, user?.email);
+      const downloadEmail = access.email ?? user?.email ?? null;
+      const plan = await resolvePlanForUser(access.userId, downloadEmail);
       const subRow = await fetchUserSubscription(access.userId);
       const enableProducts = filterDoodSkusForHost(
         doodInstallerProducts(
@@ -72,9 +73,9 @@ export async function GET(request: Request) {
 
       const ring = await isFeatureEnabled("hey_dood", {
         userId: access.userId,
-        email: user?.email,
+        email: downloadEmail,
       });
-      const staff = user?.email ? await isEmailAdmin(user.email) : false;
+      const staff = downloadEmail ? await isEmailAdmin(downloadEmail) : false;
       const voiceOpen = heyDoodVisionAllowed({
         ringAllowed: heyDoodTeacherAllowed({
           ringAllowed: ring.allowed,
