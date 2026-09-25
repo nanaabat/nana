@@ -3,7 +3,7 @@
 import type { OooSessionPayload } from "@/lib/ooo/session";
 import { CadHostSetupTabs } from "@/components/cad/CadHostSetupTabs";
 import { DOOD_NAME } from "@/lib/ooo/dood";
-import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
+import { DOUD_VOICE_VERSION, ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import { ILLUSTRATOR_ECHO_SETUP_VERSION } from "@/lib/illustrator/echo-setup-version";
 
 /** Doud install hub. One download installs every live CAD host. */
@@ -13,7 +13,8 @@ export function OooSetupContent({ session }: { session: OooSessionPayload | null
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold text-[var(--esi-text)] m-0">{DOOD_NAME}</h1>
         <p className="text-sm text-[var(--esi-text-muted)] m-0">
-          v{ECHO_SETUP_VERSION}, Illustrator {ILLUSTRATOR_ECHO_SETUP_VERSION}
+          v{ECHO_SETUP_VERSION}
+          {session?.hey_dood?.teacher_enabled ? `, voice v${DOUD_VOICE_VERSION}` : ""}, Illustrator {ILLUSTRATOR_ECHO_SETUP_VERSION}
         </p>
         <p className="text-sm text-[var(--esi-text-muted)] m-0">
           One install: Rhino, Revit, and Illustrator
