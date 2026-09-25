@@ -18,7 +18,7 @@
 (function () {
   "use strict";
 
-  var PANEL_VERSION = "2.0.3";
+  var PANEL_VERSION = "2.0.4";
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
   var TIMELINE_ID = "tl_main";

@@ -2,6 +2,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { ALLOWED_ANALYTICS_EVENTS, normalizeCommandName } from "@/lib/analytics/allowed-events";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertAnalyticsEvent } from "@/lib/db/analytics";
+import { isConsentGatedEvent } from "@/lib/doud/ux-consent";
+import { getDoudUxConsent } from "@/lib/db/doud-ux-consent";
 import { recordMnemBurnFromAnalyticsEvent } from "@/lib/db/mnem-burns";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
@@ -22,6 +24,13 @@ export async function POST(request: Request) {
   const event = body.event?.trim();
   if (!event || !ALLOWED_ANALYTICS_EVENTS.has(event)) {
     return jsonError(request, 400, { code: "invalid_event", message: "Event not allowed" });
+  }
+
+  if (isConsentGatedEvent(event)) {
+    const consent = await getDoudUxConsent(user.id);
+    if (consent?.opted_in !== true) {
+      return jsonOk(request, { ok: true, skipped: "no_ux_consent" });
+    }
   }
 
   const sub = await fetchUserSubscription(user.id);
