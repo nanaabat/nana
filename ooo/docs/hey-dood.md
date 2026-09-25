@@ -2,7 +2,7 @@
 
 Doud is the CAD adapter and the voice buddy, one product. Said like dude. `hey dood` and `hey doud` are the same wake. Learned from [HeyClicky](https://www.heyclicky.com/): invoke, one look at the screen, a spoken answer, an arrow or circle on the control you need. It does not watch all the time.
 
-Doud remembers what you are making through the OOO memory layer (geometry, states, events, thin decisions). It keeps no memory of its own and stores no screenshots.
+Doud remembers what you are making through the OOO memory layer (geometry, states, events, thin decisions). It also remembers what to call you, on this machine only, in `~/.esi/hey-dood.json` (`call_name`). That name is not sent to Esi. It stores no screenshots.
 
 Front end says **Doud**. Routes, files, env names, and the `.rhp` may stay `dood` / `hey-dood`.
 
@@ -18,11 +18,23 @@ Wake: `hey doud`, `doud`, `dude`, `hey dude`. `dood` still counts. `duuuude` and
 - `your turn` / `dude, your turn` / `your turn, dude`: the dude mouse goes away.
 - `dude, where am I` / `what am I making` / `which vault` / `last seal` / `catch me up`: Doud answers from the OOO memory layer. Vault, sheet, last Seal, moments since. No model call, no Core round trip.
 
+- `hey doud, call me Sam`: renames you. The new name is used on later replies.
+
+## First wake
+
+The first time you wake Doud, and `call_name` is empty, Doud says **Hey, what may I call you?**
+
+- Say your name next: `Nana`, or `my name is Nana`. Doud says **Hey, Nana. What do you need?**
+- Say the name in the same breath: `hey dood Nana`. Doud keeps it and does not ask again.
+- Say a request in that first breath: `hey dood, show me extrude`. Doud asks for your name, then runs the request.
+- A command while it is waiting (`connect`, `extrude`, another bare `hey dood`) is not saved as your name. It asks again.
+- After that, lessons, status, and vision lines start with your name.
+
 Bare `Dood` typed in Rhino still opens the panel. That command is unchanged.
 
 ## What Doud remembers (OOO memory layer)
 
-Doud has no memory of its own. It reads what the host already holds for the open document:
+Doud reads what the host already holds for the open document, plus the name you gave it (`call_name` in `~/.esi/hey-dood.json`):
 
 | Host | Source |
 |---|---|
@@ -45,7 +57,7 @@ HeyClicky: wake word, one screenshot, a vision model, a spoken sentence, a point
 
 ## Two downloads (Doud 1.8.54)
 
-Same plugin binary, two setups. The setup writes `~/.esi/hey-dood.json` and asks whether to collect experience data (default no):
+Staff on `/doud` see both buttons. The first is quiet. The second is Doud voice (`buddy=voice`). Everyone else sees only the quiet Download.
 
 | Download | Stamp | Behavior |
 |---|---|---|
@@ -83,7 +95,7 @@ Quiet download:
 
 Doud download:
 1. Open the host. Nothing speaks. Rhino: `Doud: listening (voice build)` in debug only.
-2. Say `hey doud, show me extrude`. Doud speaks, a card with an arrow appears, the model does not move.
+2. Say `hey doud`. The first time, Doud asks what to call you. Say your name. Then say `hey doud, show me extrude`. Doud speaks your name, a card with an arrow appears, the model does not move.
 3. Say `dude, my turn`. The dude mouse badge shows. Draw. Nothing in the file changes except what you drew.
 4. Say `your turn, dude`. The badge goes.
 5. Say `hey doud, connect`. Normal Connect runs (same prompts as `dc`).
