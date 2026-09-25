@@ -2,7 +2,10 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { env } from "@/config/env";
+import { isEmailAdmin } from "@/lib/auth/require-admin";
+import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { isFeatureEnabled } from "@/lib/features/flags";
+import { heyDoodTeacherAllowed } from "@/lib/ooo/hey-dood-session";
 import {
   extractVisionJson,
   heyDoodVisionAllowed,
@@ -38,7 +41,18 @@ export async function POST(request: Request) {
     user
       ? await isFeatureEnabled("hey_dood", { userId: user.id, email: user.email })
       : { allowed: false };
-  if (!heyDoodVisionAllowed({ ringAllowed: ring.allowed, devSwitch: env.ESI_HEY_DOOD === "1" })) {
+  const staff = user?.email ? await isEmailAdmin(user.email) : false;
+  const plan = user?.id ? await resolvePlanForUser(user.id, user.email) : "free";
+  if (
+    !heyDoodVisionAllowed({
+      ringAllowed: heyDoodTeacherAllowed({
+        ringAllowed: ring.allowed,
+        plan,
+        isStaff: staff,
+      }),
+      devSwitch: env.ESI_HEY_DOOD === "1",
+    })
+  ) {
     return jsonError(request, 403, {
       code: "hey_dood_protected",
       message: "Hey Dood is protected until the teacher is turned on.",

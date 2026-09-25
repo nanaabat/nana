@@ -18,11 +18,10 @@ import {
   oooSetupVersionPayload,
 } from "@/lib/ooo/ooo-setup-model";
 import { parseOooSetupHosts } from "@/lib/ooo/setup-hosts";
-import { heyDoodTeacherAllowed } from "@/lib/ooo/hey-dood-session";
+import { heyDoodBuddyForDownload, heyDoodTeacherAllowed } from "@/lib/ooo/hey-dood-session";
 import { heyDoodVisionAllowed } from "@/lib/ooo/hey-dood-vision";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 import { filterDoodSkusForHost } from "@/lib/ooo/dood-host-skus";
-import { parseDoodBuddyParam } from "@/lib/rhino/echo-setup-version";
 
 export const runtime = "nodejs";
 
@@ -71,28 +70,25 @@ export async function GET(request: Request) {
         });
       }
 
-      const buddy = parseDoodBuddyParam(url.searchParams.get("buddy"));
-      if (buddy === "voice") {
-        const ring = await isFeatureEnabled("hey_dood", {
-          userId: access.userId,
-          email: user?.email,
+      const ring = await isFeatureEnabled("hey_dood", {
+        userId: access.userId,
+        email: user?.email,
+      });
+      const staff = user?.email ? await isEmailAdmin(user.email) : false;
+      const voiceOpen = heyDoodVisionAllowed({
+        ringAllowed: heyDoodTeacherAllowed({
+          ringAllowed: ring.allowed,
+          plan,
+          isStaff: staff,
+        }),
+        devSwitch: env.ESI_HEY_DOOD === "1",
+      });
+      const buddy = heyDoodBuddyForDownload(url.searchParams.get("buddy"), voiceOpen);
+      if (buddy === "voice" && !voiceOpen) {
+        return jsonError(request, 403, {
+          code: "hey_dood_protected",
+          message: "The Doud download is not open for this account yet. Download the normal Dood.",
         });
-        const staff = user?.email ? await isEmailAdmin(user.email) : false;
-        if (
-          !heyDoodVisionAllowed({
-            ringAllowed: heyDoodTeacherAllowed({
-              ringAllowed: ring.allowed,
-              plan,
-              isStaff: staff,
-            }),
-            devSwitch: env.ESI_HEY_DOOD === "1",
-          })
-        ) {
-          return jsonError(request, 403, {
-            code: "hey_dood_protected",
-            message: "The Doud download is not open for this account yet. Download the normal Dood.",
-          });
-        }
       }
 
       const filename = oooSetupFilename(hostsParam, buddy);
