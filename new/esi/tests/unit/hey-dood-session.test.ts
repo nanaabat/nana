@@ -21,10 +21,11 @@ describe("hey dood session", () => {
     expect(heyDoodTeacherAllowed({ ringAllowed: true, plan: "free" })).toBe(true);
   });
 
-  it("forces voice for staff even when the URL has no buddy param", () => {
-    expect(heyDoodBuddyForDownload(null, true)).toBe("voice");
-    expect(heyDoodBuddyForDownload("", true)).toBe("voice");
-    expect(heyDoodBuddyForDownload("quiet", true)).toBe("voice");
+  it("keeps the plain download quiet and stamps voice only on buddy=voice", () => {
+    expect(heyDoodBuddyForDownload(null, true)).toBe("quiet");
+    expect(heyDoodBuddyForDownload("", true)).toBe("quiet");
+    expect(heyDoodBuddyForDownload("quiet", true)).toBe("quiet");
+    expect(heyDoodBuddyForDownload("voice", true)).toBe("voice");
     expect(heyDoodBuddyForDownload(null, false)).toBe("quiet");
     expect(heyDoodBuddyForDownload("voice", false)).toBe("voice");
   });

@@ -14,17 +14,36 @@
   var recognition = null;
   var voiceBuild = false;
 
+  function heyDoodFile() {
+    try {
+      var path = require("path");
+      var os = require("os");
+      return path.join(os.homedir(), ".esi", "hey-dood.json");
+    } catch (e) {
+      return "";
+    }
+  }
+
   function homeUnlockText() {
     try {
-      var os = require("os");
       var fs = require("fs");
-      var path = require("path");
-      var file = path.join(os.homedir(), ".esi", "hey-dood.json");
-      if (!fs.existsSync(file)) return "";
+      var file = heyDoodFile();
+      if (!file || !fs.existsSync(file)) return "";
       return fs.readFileSync(file, "utf8");
     } catch (e) {
       return "";
     }
+  }
+
+  function writeHeyDoodJson(text) {
+    try {
+      var fs = require("fs");
+      var path = require("path");
+      var os = require("os");
+      var dir = path.join(os.homedir(), ".esi");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(heyDoodFile(), text, "utf8");
+    } catch (e) {}
   }
 
   function speak(text) {
@@ -187,6 +206,8 @@
       .then(function (raw) {
         var lesson = HeyDoodCoach.applyVisionLesson(raw, "illustrator");
         if (!lesson || lesson.executes_geometry) return;
+        var profile = HeyDoodCoach.readCallNameProfile(homeUnlockText());
+        lesson.speak = HeyDoodCoach.address(lesson.speak, profile.call_name);
         showLesson(lesson);
       })
       .catch(function () {
@@ -226,23 +247,36 @@
   }
 
   function ask(text) {
+    var raw = homeUnlockText();
+    var profile = HeyDoodCoach.readCallNameProfile(raw);
+    var intro = HeyDoodCoach.handleCallNameIntro(profile, text, "illustrator");
+    if (intro && intro.heard) {
+      if (intro.profilePatch) writeHeyDoodJson(HeyDoodCoach.mergeProfileJson(raw, intro.profilePatch));
+      say(intro.speak);
+      speak(intro.speak);
+      trackDoud("doud.intro", intro.action);
+      if (intro.followUp) ask(intro.followUp);
+      return;
+    }
+    var name = profile.call_name || "";
     var lesson = HeyDoodCoach.coach("illustrator", text);
     if (!lesson.heard) return;
     trackDoud(lesson.action ? (lesson.action === "status" ? "doud.status" : "doud.action") : "doud.lesson", lesson.action);
     if (lesson.action === "status") {
-      // Answered from the OOO memory layer. No model, no network.
-      var status = HeyDoodCoach.statusSpeak(workContext());
+      var status = HeyDoodCoach.address(HeyDoodCoach.statusSpeak(workContext()), name);
       say(status);
       speak(status);
       return;
     }
     if (lesson.action) {
-      say(lesson.speak);
-      speak(lesson.speak);
+      var actionLine = HeyDoodCoach.address(lesson.speak, name);
+      say(actionLine);
+      speak(actionLine);
       runAction(lesson.action);
       return;
     }
     if (lesson.executes_geometry) return;
+    lesson.speak = HeyDoodCoach.address(lesson.speak, name);
     showLesson(lesson);
     askVision(text, lesson);
   }

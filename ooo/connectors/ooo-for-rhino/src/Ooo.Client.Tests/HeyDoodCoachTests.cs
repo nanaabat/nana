@@ -40,6 +40,44 @@ public sealed class HeyDoodCoachTests
     }
 
     [Fact]
+    public void Call_name_intro_asks_then_remembers()
+    {
+        var profile = new HeyDoodCoach.CallNameProfile();
+        var ask = HeyDoodCoach.TryCallNameIntro(profile, "hey dood", "rhino");
+        Assert.NotNull(ask);
+        Assert.Equal("Hey, what may I call you?", ask!.Lesson.Speak);
+        Assert.True(ask.Patch?.AwaitingCallName);
+        profile = new HeyDoodCoach.CallNameProfile { AwaitingCallName = true };
+        var named = HeyDoodCoach.TryCallNameIntro(profile, "Nana", "rhino");
+        Assert.NotNull(named);
+        Assert.Contains("Nana", named!.Lesson.Speak);
+        Assert.Equal("Nana", named.Patch?.CallName);
+        Assert.False(named.Patch?.AwaitingCallName);
+        Assert.Null(HeyDoodCoach.TryCallNameIntro(
+            new HeyDoodCoach.CallNameProfile { CallName = "Sam" }, "hey dood", "rhino"));
+        var glued = HeyDoodCoach.TryCallNameIntro(new HeyDoodCoach.CallNameProfile(), "hey dood Nana", "rhino");
+        Assert.Equal("Nana", glued!.Patch?.CallName);
+        var queued = HeyDoodCoach.TryCallNameIntro(new HeyDoodCoach.CallNameProfile(), "hey dood show me extrude", "rhino");
+        Assert.Equal("Hey, what may I call you?", queued!.Lesson.Speak);
+        Assert.Equal("hey dood show me extrude", queued.Patch?.PendingUtterance);
+        var after = HeyDoodCoach.TryCallNameIntro(
+            new HeyDoodCoach.CallNameProfile { AwaitingCallName = true, PendingUtterance = "hey dood show me extrude" },
+            "Nana",
+            "rhino");
+        Assert.Equal("hey dood show me extrude", after!.FollowUp);
+        var reask = HeyDoodCoach.TryCallNameIntro(
+            new HeyDoodCoach.CallNameProfile { AwaitingCallName = true }, "hey dood", "rhino");
+        Assert.Equal("Hey, what may I call you?", reask!.Lesson.Speak);
+        var notCmd = HeyDoodCoach.TryCallNameIntro(
+            new HeyDoodCoach.CallNameProfile { AwaitingCallName = true }, "connect", "rhino");
+        Assert.True(string.IsNullOrEmpty(notCmd!.Patch?.CallName));
+        var renamed = HeyDoodCoach.TryCallNameIntro(
+            new HeyDoodCoach.CallNameProfile { CallName = "Sam" }, "hey dood call me Nana", "rhino");
+        Assert.Equal("Nana", renamed!.Patch?.CallName);
+        Assert.Equal("Nana, type ExtrudeCrv.", HeyDoodCoach.Address("Type ExtrudeCrv.", "Nana"));
+    }
+
+    [Fact]
     public void Dood_and_dude_wake_the_teacher()
     {
         var dood = HeyDoodCoach.Coach("rhino", "dood");
