@@ -359,7 +359,7 @@ function Install-EchoForRhino {
 
   Remove-ExtraRhinoBundleFiles $stageDir
   $stageRhp = Join-Path $stageDir "Ooo.Rhino.rhp"
-  if (-not (Assert-EchoRhpVersion $stageRhp $EchoSetupVersion)) {
+  if (-not (Assert-EchoRhpVersion $stageRhp $RhinoPluginMarkerVersion)) {
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   }
@@ -403,7 +403,7 @@ function Install-EchoForRhino {
   }
 
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
-  if (-not (Assert-EchoRhpVersion $rhp $EchoSetupVersion)) { return $false }
+  if (-not (Assert-EchoRhpVersion $rhp $RhinoPluginMarkerVersion)) { return $false }
 
   Write-Host "  Registering..." -ForegroundColor Cyan
   $ok = Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major

@@ -11,7 +11,11 @@ import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
 import { OOO_SETUP_CONFIG_BASENAME, OOO_SETUP_VERSION } from "@/lib/ooo/ooo-setup-model";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
-import { RHINO_PLUGIN_MARKER_VERSION, type DoodBuddy } from "@/lib/rhino/echo-setup-version";
+import {
+  doodSetupLabelVersion,
+  RHINO_PLUGIN_MARKER_VERSION,
+  type DoodBuddy,
+} from "@/lib/rhino/echo-setup-version";
 import { buildRhinoInstallPsFragment } from "@/lib/rhino/rhino-install-ps-fragment";
 
 function psEscape(s: string): string {
@@ -79,11 +83,12 @@ export function buildOooInstallScript(
       ? `$RefreshToken = '${safeRefresh}'`
       : `$RefreshToken = $null`;
   const hostsScope = hosts;
+  const labelVersion = doodSetupLabelVersion(buddy);
 
   return `# Dood Setup - Esi (CAD adapter + entitled models)
 $ErrorActionPreference = "Stop"
-$OooSetupVersion = '${OOO_SETUP_VERSION}'
-$EchoSetupVersion = '${OOO_SETUP_VERSION}'
+$OooSetupVersion = '${labelVersion}'
+$EchoSetupVersion = '${labelVersion}'
 $RhinoPluginMarkerVersion = '${RHINO_PLUGIN_MARKER_VERSION}'
 $HostsScope = '${hostsScope}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
@@ -237,6 +242,7 @@ export function buildOooSetupCmd(
   refreshToken?: string | null,
   buddy: DoodBuddy = "quiet",
 ): string {
+  const labelVersion = doodSetupLabelVersion(buddy);
   const ps1 = buildOooInstallScript(
     appUrl,
     accessToken,
@@ -255,10 +261,10 @@ export function buildOooSetupCmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title Dood v${OOO_SETUP_VERSION}
+title Dood v${labelVersion}${buddy === "voice" ? " + Doud voice" : ""}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Dood v${OOO_SETUP_VERSION}
+echo   Dood v${labelVersion}${buddy === "voice" ? " + Doud voice" : ""}
 echo   Installing...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt Dood.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
