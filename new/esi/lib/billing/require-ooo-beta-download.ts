@@ -24,6 +24,8 @@ import {
 export type OooBetaDownloadOk = {
   ok: true;
   userId: string;
+  /** Email used for staff / plan gates (cookie user or device lease). */
+  email: string | null;
   entitlements: OOOEntitlementsPayload;
   /** True when a valid device lease soft-allowed the download past a billing blip. */
   leaseGrace?: boolean;
@@ -133,6 +135,7 @@ export async function requireOooBetaAccessForDownload(
         return {
           ok: true,
           userId: resolvedUserId,
+          email: resolvedEmail,
           entitlements:
             entitlementsSettled.status === "fulfilled"
               ? entitlementsSettled.value
@@ -177,6 +180,7 @@ export async function requireOooBetaAccessForDownload(
         return {
           ok: true,
           userId: resolvedUserId,
+          email: resolvedEmail,
           entitlements,
           leaseGrace: true,
         };
@@ -196,13 +200,14 @@ export async function requireOooBetaAccessForDownload(
       };
     }
 
-    return { ok: true, userId: resolvedUserId, entitlements };
+    return { ok: true, userId: resolvedUserId, email: resolvedEmail, entitlements };
   } catch (err) {
     console.error("[requireOooBetaAccessForDownload]", err);
     if (allowLeaseGrace) {
       return {
         ok: true,
         userId: resolvedUserId,
+        email: resolvedEmail,
         entitlements: ceilingEntitlements(),
         leaseGrace: true,
       };

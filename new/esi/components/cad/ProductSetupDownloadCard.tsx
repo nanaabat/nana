@@ -6,7 +6,7 @@ import {
   PRODUCT_CAD_SETUP,
   type CadSetupProduct,
 } from "@/lib/ooo/product-cad-setup";
-import { doodDownloadUrl, doodFallbackFilename } from "@/lib/ooo/dood";
+import { doodFallbackFilename } from "@/lib/ooo/dood";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type Props = {
@@ -17,7 +17,13 @@ type Props = {
 
 type DownloadPhase = "idle" | "preparing" | "ready";
 
-function resolveFilename(
+function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const match = /filename="([^"]+)"/i.exec(header);
+  return match?.[1]?.trim() || null;
+}
+
+function resolveFilenameFallback(
   product: CadSetupProduct,
   hosts: "all" | string,
   versionPayload: Record<string, unknown> | null,
@@ -37,18 +43,11 @@ function resolveFilename(
   if (filenames) {
     if (hosts === "all" && filenames.all) return filenames.all;
     if (hosts !== "all" && filenames[hosts]) return filenames[hosts];
-    if (hosts === "rhino" || hosts === "all") {
-      if (filenames.rhino) return filenames.rhino;
-      if (filenames.rhino8) return filenames.rhino8;
-    }
-  }
-  if (typeof versionPayload?.filename === "string") {
-    return versionPayload.filename;
   }
   return route.fallbackFilename(hosts);
 }
 
-/** One Download. Staff get voice on that same button. */
+/** One Download. Server stamps voice for staff on the same URL. */
 export function ProductSetupDownloadCard({
   product,
   hosts = "all",
@@ -61,12 +60,7 @@ export function ProductSetupDownloadCard({
     null,
   );
 
-  const quietUrl = route.downloadUrl(hosts);
-  const voiceUrl = doodDownloadUrl(hosts, "voice");
-  const doudOpen =
-    session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
-  const downloadUrl = doudOpen ? voiceUrl ?? quietUrl : quietUrl;
-  const buddy: "quiet" | "voice" = doudOpen ? "voice" : "quiet";
+  const downloadUrl = route.downloadUrl(hosts);
   const available = Boolean(downloadUrl);
 
   useEffect(() => {
@@ -92,6 +86,9 @@ export function ProductSetupDownloadCard({
       ? versionPayload.version.trim()
       : null;
 
+  const staffVoice =
+    session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
+
   async function onDownload() {
     if (!downloadUrl || phase === "preparing") return;
     setError(null);
@@ -110,11 +107,18 @@ export function ProductSetupDownloadCard({
         setPhase("idle");
         return;
       }
+      const buddyHeader = res.headers.get("X-Dood-Buddy");
+      const buddy: "quiet" | "voice" =
+        buddyHeader === "voice" || staffVoice ? "voice" : "quiet";
       const blob = await res.blob();
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objectUrl;
-      a.setAttribute("download", resolveFilename(product, hosts, versionPayload, buddy));
+      a.setAttribute(
+        "download",
+        filenameFromDisposition(res.headers.get("Content-Disposition")) ??
+          resolveFilenameFallback(product, hosts, versionPayload, buddy),
+      );
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -131,7 +135,9 @@ export function ProductSetupDownloadCard({
     phase === "preparing"
       ? "Preparing..."
       : version
-        ? `Download v${version}`
+        ? staffVoice
+          ? `Download v${version} (Doud voice)`
+          : `Download v${version}`
         : "Download";
 
   return (
