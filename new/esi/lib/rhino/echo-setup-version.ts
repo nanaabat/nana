@@ -80,7 +80,7 @@ export const DOUD_VOICE_VERSION = "1.8.56";
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.55";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.56";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
@@ -90,6 +90,11 @@ export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
  */
 export type DoodBuddy = "quiet" | "voice";
 
+/** Label on the .cmd and in the install banner. Quiet stays 1.8.55; voice is 1.8.56. */
+export function doodSetupLabelVersion(buddy: DoodBuddy = "quiet"): string {
+  return buddy === "voice" ? DOUD_VOICE_VERSION : ECHO_SETUP_VERSION;
+}
+
 export function parseDoodBuddyParam(raw: string | null | undefined): DoodBuddy {
   return raw?.trim().toLowerCase() === "voice" ? "voice" : "quiet";
 }
@@ -97,13 +102,13 @@ export function parseDoodBuddyParam(raw: string | null | undefined): DoodBuddy {
 /** e.g. DoodSetup-v1.8.28-rh8.cmd (Windows); voice build adds -doud. */
 export function echoSetupFilename(rhinoVersion: "7" | "8", buddy: DoodBuddy = "quiet"): string {
   const tag = buddy === "voice" ? "-doud" : "";
-  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}${tag}.cmd`;
+  return `DoodSetup-v${doodSetupLabelVersion(buddy)}-rh${rhinoVersion}${tag}.cmd`;
 }
 
 /** e.g. DoodSetup-v1.8.28-rh8.command (macOS Rhino 8 only) */
 export function echoSetupFilenameMac(buddy: DoodBuddy = "quiet"): string {
   const tag = buddy === "voice" ? "-doud" : "";
-  return `DoodSetup-v${ECHO_SETUP_VERSION}-rh8${tag}.command`;
+  return `DoodSetup-v${doodSetupLabelVersion(buddy)}-rh8${tag}.command`;
 }
 
 export function echoSetupVersionPayload() {
