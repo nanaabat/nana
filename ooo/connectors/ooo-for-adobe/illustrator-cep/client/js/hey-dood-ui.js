@@ -13,6 +13,7 @@
   var listening = false;
   var recognition = null;
   var voiceBuild = false;
+  var sketchNote = "";
 
   function heyDoodFile() {
     try {
@@ -77,6 +78,11 @@
     mark.setAttribute("data-kind", kind);
     mark.setAttribute("aria-label", label);
     mark.title = label;
+    mark.style.display = "inline-block";
+    window.clearTimeout(mark._doudHide);
+    mark._doudHide = window.setTimeout(function () {
+      mark.style.display = "none";
+    }, 2000);
     speak(lesson.speak);
   }
 
@@ -87,6 +93,59 @@
     if (!badge) return;
     badge.classList.toggle("hidden", !yours);
     document.body.classList.toggle("doud-your-turn", !!yours);
+    if (!yours) {
+      sketchNote = "";
+      var glass = document.getElementById("hey-dood-glass");
+      if (glass) glass.style.display = "none";
+    }
+  }
+
+  function takeSketch() {
+    var note = sketchNote;
+    sketchNote = "";
+    return note;
+  }
+
+  function armSketch() {
+    var glass = document.getElementById("hey-dood-glass");
+    if (!glass) return;
+    glass.style.display = "block";
+    var down = null;
+    function finish(ev) {
+      if (!down) return;
+      var rect = glass.getBoundingClientRect();
+      var x1 = down.clientX - rect.left;
+      var y1 = down.clientY - rect.top;
+      var x2 = ev.clientX - rect.left;
+      var y2 = ev.clientY - rect.top;
+      down = null;
+      glass.style.display = "none";
+      glass.onmousedown = null;
+      glass.onmousemove = null;
+      glass.onmouseup = null;
+      if (rect.width < 1 || rect.height < 1) return;
+      if (Math.abs(x2 - x1) < 8 && Math.abs(y2 - y1) < 8) return;
+      var nx = Math.max(0, Math.min(1, ((x1 + x2) / 2) / rect.width));
+      var ny = Math.max(0, Math.min(1, ((y1 + y2) / 2) / rect.height));
+      sketchNote = "The user circled the panel near x " + nx.toFixed(2) + ", y " + ny.toFixed(2) + ".";
+    }
+    glass.onmousedown = function (ev) {
+      down = ev;
+    };
+    glass.onmousemove = function (ev) {
+      if (!down) return;
+      var ctx = glass.getContext("2d");
+      if (!ctx) return;
+      ctx.strokeStyle = "var(--esi-accent)";
+      ctx.strokeStyle = "#2dd4bf";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(down.clientX - glass.getBoundingClientRect().left, down.clientY - glass.getBoundingClientRect().top);
+      ctx.lineTo(ev.clientX - glass.getBoundingClientRect().left, ev.clientY - glass.getBoundingClientRect().top);
+      ctx.stroke();
+      down = ev;
+    };
+    glass.onmouseup = finish;
   }
 
   /* -------------------------------------------------- named Dood commands */
@@ -278,7 +337,10 @@
     if (lesson.executes_geometry) return;
     lesson.speak = HeyDoodCoach.address(lesson.speak, name);
     showLesson(lesson);
-    askVision(text, lesson);
+    var said = text || "";
+    var sketch = takeSketch();
+    if (sketch) said = said + " " + sketch;
+    askVision(said, lesson);
   }
 
   /* ------------------------------------------------------------ listen */
@@ -290,9 +352,98 @@
     try {
       if (recognition) recognition.stop();
     } catch (e) {}
+    if (window.__doudWhisperStop) {
+      try { window.__doudWhisperStop(); } catch (e) {}
+      window.__doudWhisperStop = null;
+    }
+  }
+
+  function wavBytes(samples, rate) {
+    var buffer = Buffer.alloc(44 + samples.length * 2);
+    buffer.write("RIFF", 0);
+    buffer.writeUInt32LE(36 + samples.length * 2, 4);
+    buffer.write("WAVE", 8);
+    buffer.write("fmt ", 12);
+    buffer.writeUInt32LE(16, 16);
+    buffer.writeUInt16LE(1, 20);
+    buffer.writeUInt16LE(1, 22);
+    buffer.writeUInt32LE(rate, 24);
+    buffer.writeUInt32LE(rate * 2, 28);
+    buffer.writeUInt16LE(2, 32);
+    buffer.writeUInt16LE(16, 34);
+    buffer.write("data", 36);
+    buffer.writeUInt32LE(samples.length * 2, 40);
+    for (var i = 0; i < samples.length; i++) {
+      var s = Math.max(-1, Math.min(1, samples[i]));
+      buffer.writeInt16LE(s < 0 ? s * 0x8000 : s * 0x7fff, 44 + i * 2);
+    }
+    return buffer;
+  }
+
+  function startWhisper() {
+    var path = require("path");
+    var os = require("os");
+    var fs = require("fs");
+    var cp = require("child_process");
+    var home = path.join(os.homedir(), ".esi", "whisper");
+    var exe = path.join(home, "whisper-cli.exe");
+    var model = path.join(home, "ggml-tiny.en.bin");
+    if (!fs.existsSync(exe) || !fs.existsSync(model)) {
+      say("Doud is still fetching Whisper. Listen once in Rhino, or type here.");
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say("This panel cannot hear you. Type what you need instead.");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      var source = ctx.createMediaStreamSource(stream);
+      var proc = ctx.createScriptProcessor(4096, 1, 1);
+      var chunks = [];
+      var busy = false;
+      proc.onaudioprocess = function (e) {
+        if (!listening || busy) return;
+        chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+        var n = 0;
+        for (var i = 0; i < chunks.length; i++) n += chunks[i].length;
+        if (n < 16000 * 4) return;
+        var pcm = new Float32Array(n);
+        var offset = 0;
+        for (var j = 0; j < chunks.length; j++) {
+          pcm.set(chunks[j], offset);
+          offset += chunks[j].length;
+        }
+        chunks = [];
+        busy = true;
+        var file = path.join(os.tmpdir(), "doud-ai-listen.wav");
+        fs.writeFileSync(file, wavBytes(pcm, ctx.sampleRate || 16000));
+        cp.execFile(exe, ["-m", model, "-f", file, "-nt", "-np", "-l", "en"], { timeout: 20000 }, function (err, stdout) {
+          busy = false;
+          if (stdout && String(stdout).trim()) ask(String(stdout).trim());
+        });
+      };
+      source.connect(proc);
+      proc.connect(ctx.destination);
+      listening = true;
+      var btn = document.getElementById("hey-dood-listen");
+      if (btn) btn.textContent = "Stop";
+      window.__doudWhisperStop = function () {
+        try { proc.disconnect(); } catch (e) {}
+        try { source.disconnect(); } catch (e) {}
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        try { ctx.close(); } catch (e) {}
+      };
+    }).catch(function () {
+      say("This panel cannot hear you. Type what you need instead.");
+    });
   }
 
   function startListen() {
+    if (process.platform === "win32") {
+      startWhisper();
+      return;
+    }
     var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Ctor) {
       say("This panel cannot hear you. Type what you need instead.");
@@ -333,17 +484,20 @@
     row.innerHTML =
       '<div style="display:flex;gap:6px;align-items:center;">' +
       '<button type="button" id="hey-dood-listen" title="Doud listens for hey doud, doud, or dude">Listen</button>' +
-      '<span id="hey-dood-turn" class="hidden" title="Your turn. Say: dude, your turn" style="display:inline-flex;align-items:center;gap:4px;color:var(--esi-accent);font-size:11px;">' +
+      '<span id="hey-dood-turn" class="hidden" title="Click, then drag once. The ink stays in the panel." style="display:inline-flex;align-items:center;gap:4px;color:var(--esi-accent);font-size:11px;cursor:pointer;">' +
       '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1 L2 13 L5 10 L8 15 L10 14 L7 9 L11 9 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' +
       "Your turn</span>" +
       "</div>" +
       '<input id="hey-dood-q" type="text" placeholder="hey doud, show me the pen" style="width:100%;margin-top:6px;background:var(--esi-bg);color:var(--esi-text);border:1px solid var(--esi-border-subtle);border-radius:6px;padding:4px 6px;" />' +
+      '<canvas id="hey-dood-glass" width="280" height="72" style="display:none;width:100%;height:72px;margin-top:6px;border:1px solid var(--esi-border-subtle);border-radius:6px;background:transparent;"></canvas>' +
       '<div id="hey-dood-card" class="hidden" style="margin-top:6px;padding:6px;border:1px solid var(--esi-border-subtle);border-radius:6px;">' +
       '<span id="hey-dood-mark" data-kind="arrow" style="display:inline-block;width:18px;height:18px;margin-right:6px;vertical-align:middle;border:2px solid var(--esi-accent);border-radius:50%;"></span>' +
       '<span id="hey-dood-say"></span>' +
       '<div id="hey-dood-steps" style="color:var(--esi-text-muted);margin-top:4px;"></div>' +
       "</div>";
     options.appendChild(row);
+    var turn = document.getElementById("hey-dood-turn");
+    if (turn) turn.addEventListener("click", armSketch);
     var listen = document.getElementById("hey-dood-listen");
     if (listen) {
       listen.addEventListener("click", function () {
