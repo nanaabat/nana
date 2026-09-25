@@ -6,6 +6,7 @@
 
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
+import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { OOO_SETUP_CONFIG_BASENAME, OOO_SETUP_VERSION } from "@/lib/ooo/ooo-setup-model";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
@@ -98,6 +99,7 @@ Write-Host ""
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
+${buildDoudUxConsentPsFragment("install_rhino")}
 ${buildEchoProfilePersistPsFragment()}
 if (-not (Ensure-EchoHostSession)) { exit 1 }
 

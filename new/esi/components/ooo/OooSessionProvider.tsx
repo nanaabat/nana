@@ -72,6 +72,22 @@ export function OooSessionProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh, pathname]);
 
+  useEffect(() => {
+    if (!session?.hey_dood?.ux_opted_in || !pathname) return;
+    const path = pathname.split("?")[0].slice(0, 120);
+    if (!path.startsWith("/")) return;
+    void fetch("/api/analytics/events", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event: "esi.page",
+        connector: "esi",
+        props: { path },
+      }),
+    }).catch(() => {});
+  }, [pathname, session?.hey_dood?.ux_opted_in]);
+
   const getProfile = useCallback(
     (id: string) => session?.engine_profiles.find((p) => p.id === id),
     [session]

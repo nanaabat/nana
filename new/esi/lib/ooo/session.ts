@@ -46,6 +46,7 @@ import {
   buildHeyDoodSessionInfo,
   type HeyDoodSessionInfo,
 } from "@/lib/ooo/hey-dood-session";
+import { getDoudUxConsent } from "@/lib/db/doud-ux-consent";
 import {
   isSubscriptionRowActive,
   resolveOooAccess,
@@ -266,7 +267,8 @@ export async function buildOooSessionPayload(
     userId || email
       ? await isFeatureEnabled("hey_dood", { userId, email })
       : { allowed: false as const };
-  const hey_dood = buildHeyDoodSessionInfo(heyRing.allowed);
+  const uxOptedIn = userId ? (await getDoudUxConsent(userId))?.opted_in === true : false;
+  const hey_dood = buildHeyDoodSessionInfo(heyRing.allowed, uxOptedIn);
 
   return {
     ready,

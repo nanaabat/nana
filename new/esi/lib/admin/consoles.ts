@@ -15,6 +15,7 @@ export type AdminConsoleId =
   | "access"
   | "legal"
   | "rd"
+  | "ai"
   | "studio"
   | "performance";
 
@@ -183,6 +184,16 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     accent: "#e879f9",
   },
   {
+    id: "ai",
+    path: "/admin/ai",
+    label: "AI data",
+    blurb: "User fields Doud may use, plus opted-in Doud and Esi activity",
+    capability: "app_analytics",
+    status: "live",
+    category: "product",
+    accent: "#67e8f9",
+  },
+  {
     id: "access",
     path: "/admin/access",
     label: "Access",
@@ -235,6 +246,7 @@ export function redirectPathForLegacyTab(
   if (tab === "issue_care") return "/admin/issues";
   if (tab === "legal") return "/admin/legal";
   if (tab === "rd" || tab === "research") return "/admin/rd";
+  if (tab === "ai" || tab === "doud_ai") return "/admin/ai";
   if (tab === "studio") return "/admin/studio";
   if (tab === "performance" || tab === "perf") return "/admin/performance";
   if (tab === "beta_program" || tab === "lead_pay" || tab === "beta" || tab === "host_calendar") {

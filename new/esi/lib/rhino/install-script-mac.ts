@@ -1,6 +1,7 @@
 /** One-click Echo setup for Rhino 8 on macOS (authorize + install net8.0 plugin). */
 
 import { buildDoudBuddyStampShFragment } from "@/lib/echo/doud-buddy-stamp";
+import { buildDoudUxConsentShFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildEchoProfilePersistBashFragment } from "@/lib/echo/echo-host-profiles";
 import {
   ECHO_SETUP_VERSION,
@@ -29,6 +30,7 @@ export function buildEchoSetupCommand(
   const safeRefresh = shellSingleQuote(refreshToken ?? "");
   const profileFragment = buildEchoProfilePersistBashFragment();
   const buddyFragment = buildDoudBuddyStampShFragment(buddy);
+  const consentFragment = buildDoudUxConsentShFragment("install_mac");
 
   const script = `#!/bin/bash
 # Dood - Esi (auto-install for Rhino 8 on macOS)
@@ -64,6 +66,8 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 ${profileFragment}
+mkdir -p "$ESI_DIR"
+${consentFragment}
 
 ensure_echo_access_token() {
   local profile_id

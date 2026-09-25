@@ -35,6 +35,8 @@ public sealed class HeyDoodCoachTests
         Assert.Contains("Not connected", HeyDoodCoach.StatusSpeak(null));
         Assert.True(HeyDoodCoach.ReadUnlock("{\"buddy\":\"voice\"}"));
         Assert.False(HeyDoodCoach.ReadUnlock("{\"buddy\":\"quiet\"}"));
+        Assert.True(HeyDoodCoach.ReadUxConsent("{\"opted_in\":true}"));
+        Assert.False(HeyDoodCoach.ReadUxConsent("{\"opted_in\":false}"));
     }
 
     [Fact]

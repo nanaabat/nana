@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.54: Install asks whether Doud may collect Doud and Esi activity (default no). */
 /** 1.8.53: Doud test download. Setup ?buddy=voice stamps ~/.esi/hey-dood.json so Doud listens after load (wake: hey doud, doud, dude; my turn / your turn; spoken Connect, Seal, Land only when said). Default download stamps buddy quiet and behaves like 1.8.52. */
 /** 1.8.51: Journal flush also POSTs each moment to Esi so Open Seal lists the leading moments, not only the Seal tip. */
 /** 1.8.52: Canvas truth (WorkingRecordId): tip Seal after a past Land rebuilds the tip instead of "Already at" on stale Working. Click = Here overlay, never Lands; Land button or first edit from Here rewrites Working (selection kept). Past edit appended to tip reconciles Core state to the canvas. Moments drill prefetch + honest Loading status. */
@@ -66,7 +67,7 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.53";
+export const ECHO_SETUP_VERSION = "1.8.54";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /

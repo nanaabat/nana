@@ -37,9 +37,11 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("dood-stage-");
     expect(ps1).toContain("Install-OooRhinoIfDetected");
     expect(ps1).toContain("RhinoPluginMarkerVersion");
-    expect(ECHO_SETUP_VERSION).toBe("1.8.53");
-    expect(ps1).toContain("$EchoSetupVersion = '1.8.53'");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.54");
+    expect(ps1).toContain("$EchoSetupVersion = '1.8.54'");
     expect(ps1).toContain("$RhinoPluginMarkerVersion = '1.8.53'");
+    expect(ps1).toContain("Collect experience data?");
+    expect(ps1).toContain("/api/doud/ux-consent");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
     expect(ps1).not.toContain("OOO_MVP1B=1");
@@ -81,6 +83,8 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(sh).toContain("dood-setup.json");
     expect(sh).toContain("Gatekeeper");
     expect(sh).toContain("xattr");
+    expect(sh).toContain("Collect experience data?");
+    expect(sh).toContain("/api/doud/ux-consent");
     expect(sh).toContain("Connect (dc)");
     expect(sh).toContain("powered by ooo");
     expect(sh).not.toContain("OooConnect");
@@ -90,7 +94,7 @@ describe("EchoSetup payload ASCII safety", () => {
 
 describe("EchoSetup Mac version payload", () => {
   it("exposes Mac filename and download URL", () => {
-    expect(ECHO_SETUP_VERSION).toBe("1.8.53");
+    expect(ECHO_SETUP_VERSION).toBe("1.8.54");
     expect(echoSetupFilename("8")).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
