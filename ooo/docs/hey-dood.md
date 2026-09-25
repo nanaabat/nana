@@ -45,7 +45,12 @@ The same context rides along on every vision call (`context` in `POST /api/dood/
 
 ## HeyClicky loop, our version
 
-HeyClicky: wake word, one screenshot, a vision model, a spoken sentence, a pointer on the control. We keep that loop and change four things: (1) our route and our key, not their wrapper; (2) named Dood commands run for real through the host command path; (3) the OOO memory layer answers "where am I" without a model; (4) hard locks: Seal never Lands, no auto travel, nothing on the modeling command thread.
+HeyClicky: wake word, one screenshot, a vision model, a spoken sentence, a pointer on the control that clears, and a circle you draw on glass that is not part of the file. We keep that loop and change four things: (1) our route and our key, not their wrapper; (2) named Dood commands run for real through the host command path; (3) the OOO memory layer answers "where am I" without a model; (4) hard locks: Seal never Lands, no auto travel, nothing on the modeling command thread.
+
+Sketch and highlight:
+
+- Highlight: the arrow or circle sits on the Rhino window at the lesson mark, then leaves after 2 seconds. The lesson card can stay so the steps remain readable. In Illustrator the mark is in the panel and hides after 2 seconds.
+- Sketch: say `dude, my turn`, then click the dude mouse and drag once. The stroke is chrome. Mouse-up removes the glass. The next lesson sends "circled near x, y" with the screenshot. `your turn` throws the stroke away. Nothing is added to the Rhino document or the Illustrator artboard.
 
 ## What it does
 
@@ -96,7 +101,7 @@ Quiet download:
 Doud download:
 1. Open the host. Nothing speaks. Rhino: `Doud: listening (voice build)` in debug only.
 2. Say `hey doud`. The first time, Doud asks what to call you. Say your name. Then say `hey doud, show me extrude`. Doud speaks your name, a card with an arrow appears, the model does not move.
-3. Say `dude, my turn`. The dude mouse badge shows. Draw. Nothing in the file changes except what you drew.
+3. Say `dude, my turn`. The dude mouse badge shows. Click it and drag once. The glass stroke leaves on mouse-up. The file does not change.
 4. Say `your turn, dude`. The badge goes.
 5. Say `hey doud, connect`. Normal Connect runs (same prompts as `dc`).
 6. Say `hey dude, seal`. `DoodSeal` runs. The canvas stays put. History shows the new Seal.
