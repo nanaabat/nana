@@ -418,6 +418,8 @@ public static class HeyDoodCoach
         public int? SealCount { get; set; }
         public int? MomentCount { get; set; }
         public IReadOnlyList<string> RecentMoments { get; set; } = Array.Empty<string>();
+        /// <summary>Plain description of the open drawing. No mesh bytes.</summary>
+        public string? GeometryNote { get; set; }
 
         public bool IsConnected =>
             !string.IsNullOrWhiteSpace(VaultTitle) || !string.IsNullOrWhiteSpace(SheetName) || !string.IsNullOrWhiteSpace(LastSeal);
@@ -426,8 +428,13 @@ public static class HeyDoodCoach
     /// <summary>Mirror of statusSpeak in hey-dood-coach.js.</summary>
     public static string StatusSpeak(WorkContext? context)
     {
-        if (context is null || !context.IsConnected)
+        if (context is null)
             return "Not connected yet. Say hey doud, connect, and I will remember this sheet from then on.";
+        if (!context.IsConnected)
+        {
+            var idle = "Not connected yet. Say hey doud, connect, and I will remember this sheet from then on.";
+            return string.IsNullOrWhiteSpace(context.GeometryNote) ? idle : idle + " " + context.GeometryNote;
+        }
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(context.VaultTitle)) parts.Add("You are in the vault " + context.VaultTitle);
         if (!string.IsNullOrWhiteSpace(context.SheetName))
@@ -442,6 +449,7 @@ public static class HeyDoodCoach
             if (context.RecentMoments.Count > 0) line += ", last one: " + context.RecentMoments[context.RecentMoments.Count - 1];
             line += ".";
         }
+        if (!string.IsNullOrWhiteSpace(context.GeometryNote)) line += " " + context.GeometryNote;
         return Regex.Replace(line, @"\s+", " ").Trim();
     }
 

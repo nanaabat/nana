@@ -28,12 +28,14 @@ internal static class HeyDoodTurn
     public static void YourTurn()
     {
         _yours = false;
+        HeyDoodSketch.Clear();
         RhinoApp.InvokeOnUiThread(new Action(HideBadge));
     }
 
     public static void Hide()
     {
         _yours = false;
+        HeyDoodSketch.Clear();
         RhinoApp.InvokeOnUiThread(new Action(HideBadge));
     }
 
@@ -58,6 +60,7 @@ internal static class HeyDoodTurn
             BackgroundColor = Color.FromArgb(28, 28, 28),
         };
         _badge = form;
+        form.MouseUp += (_, _) => HeyDoodSketch.BeginOneStroke();
         form.Show();
     }
 
@@ -85,6 +88,6 @@ internal static class HeyDoodTurn
             g.DrawEllipse(pen, 28, 6, 8, 8);
         }
         g.DrawText(new Font(SystemFont.Bold, 11), ink, 46, 8, "Your turn");
-        g.DrawText(new Font(SystemFont.Default, 9), accent, 46, 25, "say: dude, your turn");
+        g.DrawText(new Font(SystemFont.Default, 9), accent, 46, 25, "click, drag once");
     }
 }
