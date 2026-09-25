@@ -43,12 +43,21 @@ function Resolve-Bin {
 function Pack-Bundle {
     param(
         [string]$Name,
-        [string]$Bin
+        [string]$Bin,
+        [string]$SpeechFrom
     )
     $stage = Join-Path $Dist $Name
     if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item "$Bin\Ooo.Rhino.rhp", "$Bin\Ooo.Client.dll" $stage -Force
+    $speech = Join-Path $Bin "System.Speech.dll"
+    if (-not (Test-Path $speech) -and $SpeechFrom) {
+        $speech = Join-Path $SpeechFrom "System.Speech.dll"
+    }
+    if (Test-Path $speech) {
+        Copy-Item $speech $stage -Force
+        Write-Host "  Included System.Speech.dll" -ForegroundColor DarkGray
+    }
     $zip = Join-Path $Dist "$Name.zip"
     if (Test-Path $zip) { Remove-Item -Force $zip }
     Compress-Archive -Path "$stage\*" -DestinationPath $zip
@@ -69,7 +78,7 @@ $r7Bin = Resolve-Bin -ProjectDir $r7Project -Tfm "net48"
 
 if ($Pack) {
     New-Item -ItemType Directory -Force -Path $Dist | Out-Null
-    Pack-Bundle -Name "rhino8" -Bin $r8WinBin
+    Pack-Bundle -Name "rhino8" -Bin $r8WinBin -SpeechFrom $r8MacBin
     Pack-Bundle -Name "rhino8-mac" -Bin $r8MacBin
     Pack-Bundle -Name "rhino7" -Bin $r7Bin
 }

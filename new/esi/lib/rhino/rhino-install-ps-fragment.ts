@@ -24,7 +24,7 @@ function Get-EchoRhinoLegacyInstallDir([string]$Major) {
 }
 function Remove-ExtraRhinoBundleFiles([string]$Dir) {
   Get-ChildItem $Dir -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -notin @("Ooo.Rhino.rhp", "Ooo.Client.dll") } |
+    Where-Object { $_.Name -notin @("Ooo.Rhino.rhp", "Ooo.Client.dll", "System.Speech.dll") } |
     Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
