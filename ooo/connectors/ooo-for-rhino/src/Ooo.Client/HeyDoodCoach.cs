@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Ooo.Client;
@@ -121,6 +123,249 @@ public static class HeyDoodCoach
         if (value < 0) return 0;
         if (value > 1) return 1;
         return value;
+    }
+
+    public sealed class CallNameProfile
+    {
+        public string CallName { get; set; } = "";
+        public bool AwaitingCallName { get; set; }
+        public string PendingUtterance { get; set; } = "";
+    }
+
+    public sealed class CallNameProfilePatch
+    {
+        public string? CallName { get; set; }
+        public bool? AwaitingCallName { get; set; }
+        public string? PendingUtterance { get; set; }
+    }
+
+    public static CallNameProfile ReadCallNameProfile(string? jsonText)
+    {
+        if (string.IsNullOrWhiteSpace(jsonText)) return new CallNameProfile();
+        try
+        {
+            using var doc = JsonDocument.Parse(jsonText);
+            var root = doc.RootElement;
+            var name = root.TryGetProperty("call_name", out var nameEl)
+                ? Regex.Replace(nameEl.GetString() ?? "", @"\s+", " ").Trim()
+                : "";
+            if (name.Length > 40) name = name.Substring(0, 40);
+            var awaiting = root.TryGetProperty("awaiting_call_name", out var awaitEl)
+                && awaitEl.ValueKind == JsonValueKind.True;
+            var pending = root.TryGetProperty("pending_utterance", out var pendingEl)
+                ? Regex.Replace(pendingEl.GetString() ?? "", @"\s+", " ").Trim()
+                : "";
+            if (pending.Length > 240) pending = pending.Substring(0, 240);
+            return new CallNameProfile { CallName = name, AwaitingCallName = awaiting, PendingUtterance = pending };
+        }
+        catch
+        {
+            return new CallNameProfile();
+        }
+    }
+
+    public static string MergeProfileJson(string? jsonText, CallNameProfilePatch patch)
+    {
+        var map = new Dictionary<string, object>();
+        if (!string.IsNullOrWhiteSpace(jsonText))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(jsonText);
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    map[prop.Name] = prop.Value.ValueKind switch
+                    {
+                        JsonValueKind.String => prop.Value.GetString() ?? "",
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        JsonValueKind.Number => prop.Value.GetDouble(),
+                        _ => prop.Value.GetRawText(),
+                    };
+                }
+            }
+            catch
+            {
+                map.Clear();
+            }
+        }
+
+        if (patch.CallName != null)
+        {
+            if (patch.CallName.Length > 0) map["call_name"] = patch.CallName;
+            else map.Remove("call_name");
+        }
+
+        if (patch.AwaitingCallName.HasValue)
+        {
+            if (patch.AwaitingCallName.Value) map["awaiting_call_name"] = true;
+            else map.Remove("awaiting_call_name");
+        }
+
+        if (patch.PendingUtterance != null)
+        {
+            if (patch.PendingUtterance.Length > 0) map["pending_utterance"] = patch.PendingUtterance;
+            else map.Remove("pending_utterance");
+        }
+
+        return JsonSerializer.Serialize(map);
+    }
+
+    static string SanitizeCallName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        var s = Norm(raw);
+        s = WakeRegex.Replace(s, " ");
+        s = Regex.Replace(s, @"\b(my name is|call me|i am|im|i m|this is|it is|its)\b", " ");
+        s = Regex.Replace(s, @"\s+", " ").Trim();
+        if (s.Length > 40) s = s.Substring(0, 40);
+        if (s.Length == 0 || !Regex.IsMatch(s, @"^[a-z][a-z '\-]{0,39}$", RegexOptions.IgnoreCase)) return "";
+        var words = s.Split(' ').Where(w => w.Length > 0).Take(3).ToArray();
+        if (words.Any(w => NameWord.IsMatch(w))) return "";
+        return string.Join(" ", words.Select(w => char.ToUpper(w[0]) + w.Substring(1)));
+    }
+
+    static readonly Regex NameWord = new(
+        @"^(connect|reconnect|disconnect|seal|land|extrude|boolean|panel|version|pen|type|text|pathfinder|gumball|move|rotate|scale|trim|split|union|difference|dood|doud|dude|hey|please|stuck|help|unite|minus|open)$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    static bool LooksLikeRequest(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return false;
+        var parsed = Parse("hey dood " + body);
+        if (parsed.Action.Length > 0) return true;
+        return Regex.IsMatch(body, @"\b(extrude|boolean|union|difference|scale|gumball|move|rotate|trim|split|seal|land|pen|type|text|pathfinder|unite|minus|stuck)\b");
+    }
+
+    static CallNameIntroResult AskForName(string host, string pending) => new()
+    {
+        Lesson = new Lesson
+        {
+            Heard = true,
+            Reason = "intro",
+            Action = "intro",
+            Host = host,
+            Id = "intro",
+            Speak = "Hey, what may I call you?",
+            ExecutesGeometry = false,
+        },
+        Patch = new CallNameProfilePatch { AwaitingCallName = true, PendingUtterance = pending ?? "" },
+    };
+
+    static CallNameIntroResult SavedName(string host, string name, string followUp) => new()
+    {
+        Lesson = new Lesson
+        {
+            Heard = true,
+            Reason = "intro",
+            Action = "intro-done",
+            Host = host,
+            Id = "intro-done",
+            Speak = string.IsNullOrEmpty(followUp) ? "Hey, " + name + ". What do you need?" : "Hey, " + name + ".",
+            ExecutesGeometry = false,
+        },
+        Patch = new CallNameProfilePatch { CallName = name, AwaitingCallName = false, PendingUtterance = "" },
+        FollowUp = followUp ?? "",
+    };
+
+    /// <summary>Prefix a spoken line with the saved name.</summary>
+    public static string Address(string? speak, string? callName)
+    {
+        var line = Regex.Replace(speak ?? "", @"\s+", " ").Trim();
+        var name = (callName ?? "").Trim();
+        if (line.Length == 0 || name.Length == 0) return line;
+        if (line.StartsWith(name, StringComparison.OrdinalIgnoreCase)) return line;
+        return name + ", " + char.ToLower(line[0]) + line.Substring(1);
+    }
+
+    public sealed class CallNameIntroResult
+    {
+        public Lesson Lesson { get; init; } = new();
+        public CallNameProfilePatch? Patch { get; init; }
+        public string FollowUp { get; init; } = "";
+    }
+
+    static (bool Woke, string Body) WakeBody(string? text)
+    {
+        var heard = Regex.Replace(Norm(text), @"\bdu{2,}de\b", "dude");
+        var woke = Regex.IsMatch(heard, @"\b(dood|doud|dude)\b");
+        var body = Regex.Replace(WakeRegex.Replace(heard, " "), @"\s+", " ").Trim();
+        return (woke, body);
+    }
+
+    /// <summary>First wake asks for a name. A name or a request in that same phrase is kept.</summary>
+    public static CallNameIntroResult? TryCallNameIntro(CallNameProfile profile, string? text, string host)
+    {
+        var resolvedHost = host == "illustrator" ? "illustrator" : "rhino";
+        var wb = WakeBody(text);
+
+        if (!string.IsNullOrWhiteSpace(profile.CallName))
+        {
+            if (!wb.Woke) return null;
+            var rename = Regex.Match(wb.Body, @"^(?:my name is|call me|i am|im|i m|this is)\s+(.+)$");
+            if (!rename.Success) return null;
+            var next = SanitizeCallName(rename.Groups[1].Value);
+            if (next.Length == 0)
+            {
+                return new CallNameIntroResult
+                {
+                    Lesson = new Lesson
+                    {
+                        Heard = true, Reason = "intro", Action = "intro", Host = resolvedHost, Id = "intro",
+                        Speak = "I did not catch that. What may I call you?", ExecutesGeometry = false,
+                    },
+                };
+            }
+            return new CallNameIntroResult
+            {
+                Lesson = new Lesson
+                {
+                    Heard = true, Reason = "intro", Action = "intro-done", Host = resolvedHost, Id = "intro-rename",
+                    Speak = "Okay, I will call you " + next + ".", ExecutesGeometry = false,
+                },
+                Patch = new CallNameProfilePatch { CallName = next, AwaitingCallName = false, PendingUtterance = "" },
+            };
+        }
+
+        if (profile.AwaitingCallName)
+        {
+            if (wb.Woke && wb.Body.Length == 0) return AskForName(resolvedHost, profile.PendingUtterance ?? "");
+            if (wb.Woke && LooksLikeRequest(wb.Body)) return AskForName(resolvedHost, (text ?? "").Trim());
+            if (!wb.Woke && LooksLikeRequest(Norm(text))) return AskForName(resolvedHost, "hey dood " + Norm(text));
+            var heardName = SanitizeCallName(text);
+            if (heardName.Length == 0)
+            {
+                return new CallNameIntroResult
+                {
+                    Lesson = new Lesson
+                    {
+                        Heard = true, Reason = "intro", Action = "intro", Host = resolvedHost, Id = "intro",
+                        Speak = "I did not catch that. What may I call you?", ExecutesGeometry = false,
+                    },
+                    Patch = new CallNameProfilePatch { AwaitingCallName = true, PendingUtterance = profile.PendingUtterance ?? "" },
+                };
+            }
+            return SavedName(resolvedHost, heardName, profile.PendingUtterance ?? "");
+        }
+
+        if (!wb.Woke) return null;
+        var lead = Regex.Match(wb.Body, @"^(?:my name is|call me|i am|im|i m|this is)\s+([a-z][a-z '\-]{0,40})(?:\s+(.*))?$");
+        if (lead.Success)
+        {
+            var led = SanitizeCallName(lead.Groups[1].Value);
+            var rest = lead.Groups[2].Value.Trim();
+            if (led.Length > 0)
+            {
+                var follow = rest.Length > 0 && LooksLikeRequest(rest) ? "hey dood " + rest : "";
+                return SavedName(resolvedHost, led, follow);
+            }
+        }
+        if (wb.Body.Length == 0) return AskForName(resolvedHost, "");
+        if (LooksLikeRequest(wb.Body)) return AskForName(resolvedHost, (text ?? "").Trim());
+        var glued = SanitizeCallName(wb.Body);
+        if (glued.Length > 0 && string.Equals(glued, wb.Body, StringComparison.OrdinalIgnoreCase))
+            return SavedName(resolvedHost, glued, "");
+        return AskForName(resolvedHost, "");
     }
 
     public static Lesson Coach(string host, string? text)

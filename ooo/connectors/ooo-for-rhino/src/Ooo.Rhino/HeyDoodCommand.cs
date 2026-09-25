@@ -86,6 +86,22 @@ public class HeyDoodCommand : Command
 
     internal static void Teach(string? utterance)
     {
+        var json = ReadHeyDoodJson();
+        var profile = HeyDoodCoach.ReadCallNameProfile(json);
+        var intro = HeyDoodCoach.TryCallNameIntro(profile, utterance, "rhino");
+        if (intro is not null)
+        {
+            if (intro.Patch is not null)
+                WriteHeyDoodJson(HeyDoodCoach.MergeProfileJson(json, intro.Patch));
+            OooLog.Line("Doud: " + intro.Lesson.Speak);
+            HeyDoodVoice.Speak(intro.Lesson.Speak);
+            TrackIfConsented("doud.intro", intro.Lesson.Action);
+            if (!string.IsNullOrWhiteSpace(intro.FollowUp))
+                Teach(intro.FollowUp);
+            return;
+        }
+
+        var callName = profile.CallName;
         var lesson = HeyDoodCoach.Coach("rhino", utterance);
         if (!lesson.Heard)
         {
@@ -103,7 +119,7 @@ public class HeyDoodCommand : Command
         if (lesson.Action == "status")
         {
             // Answered from the OOO memory layer. No model, no Core round trip.
-            var status = HeyDoodCoach.StatusSpeak(memory);
+            var status = HeyDoodCoach.Address(HeyDoodCoach.StatusSpeak(memory), callName);
             OooLog.Line("Doud: " + status);
             HeyDoodVoice.Speak(status);
             return;
@@ -111,8 +127,9 @@ public class HeyDoodCommand : Command
 
         if (lesson.Action.Length > 0)
         {
-            OooLog.Line("Doud: " + lesson.Speak);
-            HeyDoodVoice.Speak(lesson.Speak);
+            var spoken = HeyDoodCoach.Address(lesson.Speak, callName);
+            OooLog.Line("Doud: " + spoken);
+            HeyDoodVoice.Speak(spoken);
             HeyDoodDispatch.Queue(lesson.Action);
             return;
         }
@@ -122,11 +139,13 @@ public class HeyDoodCommand : Command
             OooLog.Line("Doud refused a geometry change.");
             return;
         }
-        OooLog.Line("Doud: " + lesson.Speak);
+        var lessonSpoken = HeyDoodCoach.Address(lesson.Speak, callName);
+        OooLog.Line("Doud: " + lessonSpoken);
         foreach (var step in lesson.Steps)
             OooLog.Line("  " + step);
+        lesson.Speak = lessonSpoken;
         HeyDoodOverlay.Show(lesson);
-        HeyDoodVoice.Speak(lesson.Speak);
+        HeyDoodVoice.Speak(lessonSpoken);
         var said = utterance ?? "";
         byte[]? jpeg = null;
         try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
@@ -137,6 +156,7 @@ public class HeyDoodCommand : Command
             if (vision is null || vision.ExecutesGeometry) return;
             RhinoApp.InvokeOnUiThread(new Action(() =>
             {
+                vision.Speak = HeyDoodCoach.Address(vision.Speak, callName);
                 OooLog.Line("Doud: " + vision.Speak);
                 HeyDoodOverlay.Show(vision);
                 HeyDoodVoice.Speak(vision.Speak);
@@ -169,13 +189,41 @@ public class HeyDoodCommand : Command
         _ = EsiPlatformClient.EmitAsync(eventName, props);
     }
 
-    internal static bool IsUnlocked()
+    static string ReadHeyDoodJson()
     {
         try
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var path = Path.Combine(home, ".esi", "hey-dood.json");
-            return HeyDoodCoach.ReadUnlock(DurableConfigFile.ReadValidText(path));
+            return DurableConfigFile.ReadValidText(path) ?? "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    static void WriteHeyDoodJson(string json)
+    {
+        try
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var esiDir = Path.Combine(home, ".esi");
+            Directory.CreateDirectory(esiDir);
+            var path = Path.Combine(esiDir, "hey-dood.json");
+            File.WriteAllText(path, json, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    internal static bool IsUnlocked()
+    {
+        try
+        {
+            return HeyDoodCoach.ReadUnlock(ReadHeyDoodJson());
         }
         catch
         {
