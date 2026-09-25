@@ -54,6 +54,8 @@ describe("ooo setup filenames and urls", () => {
     expect(payload.download_urls.rhino).toContain("hosts=rhino");
     expect(payload.download_urls.revit).toContain("hosts=revit");
     expect(payload.enable_products).toEqual(["echo", "mist"]);
+    expect(payload.voice_version).toBe("1.8.56");
+    expect(payload.version).toBe("1.8.55");
   });
 
   it("labels host scopes for UI", () => {
