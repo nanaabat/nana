@@ -103,6 +103,9 @@ describe("ooo setup filenames and urls", () => {
     );
     expect(voice).toContain('"buddy":"voice"');
     expect(voice).toContain("Doud voice on");
+    expect(quiet).toContain("$EchoSetupVersion = '1.8.55'");
+    expect(voice).toContain("$EchoSetupVersion = '1.8.56'");
+    expect(voice).toContain("$RhinoPluginMarkerVersion = '1.8.56'");
     expect(oooSetupFilename("all", "voice")).toMatch(/-all-doud\.cmd$/);
     expect(oooSetupDownloadUrl("all", "voice")).toContain("buddy=voice");
   });
