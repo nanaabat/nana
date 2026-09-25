@@ -11,7 +11,7 @@ type Props = {
   product: CadSetupProduct;
 };
 
-/** Single Download. No host tabs. */
-export function CadHostSetupTabs({ session: _session, product }: Props) {
-  return <ProductSetupDownloadCard product={product} hosts="all" />;
+/** Single Download. Staff also see Doud voice under it. */
+export function CadHostSetupTabs({ session, product }: Props) {
+  return <ProductSetupDownloadCard product={product} hosts="all" session={session} />;
 }

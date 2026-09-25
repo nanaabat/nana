@@ -6,10 +6,13 @@ import {
   PRODUCT_CAD_SETUP,
   type CadSetupProduct,
 } from "@/lib/ooo/product-cad-setup";
+import { doodDownloadUrl, doodFallbackFilename } from "@/lib/ooo/dood";
+import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type Props = {
   product: CadSetupProduct;
   hosts?: "all" | string;
+  session?: OooSessionPayload | null;
 };
 
 type DownloadPhase = "idle" | "preparing" | "ready";
@@ -18,7 +21,17 @@ function resolveFilename(
   product: CadSetupProduct,
   hosts: "all" | string,
   versionPayload: Record<string, unknown> | null,
+  buddy: "quiet" | "voice",
 ): string {
+  if (buddy === "voice") {
+    const version =
+      typeof versionPayload?.version === "string" && versionPayload.version.trim()
+        ? versionPayload.version.trim()
+        : null;
+    return version
+      ? `DoudSetup-v${version}-${hosts === "all" ? "all" : hosts}-doud.cmd`
+      : doodFallbackFilename(hosts, "voice");
+  }
   const route = PRODUCT_CAD_SETUP[product];
   const filenames = versionPayload?.filenames as Record<string, string> | undefined;
   if (filenames) {
@@ -35,10 +48,11 @@ function resolveFilename(
   return route.fallbackFilename(hosts);
 }
 
-/** One Download control. Shows setup version on the button. */
+/** One Download control. Staff also get Doud voice under it. */
 export function ProductSetupDownloadCard({
   product,
   hosts = "all",
+  session = null,
 }: Props) {
   const route = PRODUCT_CAD_SETUP[product];
   const [phase, setPhase] = useState<DownloadPhase>("idle");
@@ -48,6 +62,8 @@ export function ProductSetupDownloadCard({
   );
 
   const downloadUrl = route.downloadUrl(hosts);
+  const doudOpen = session?.hey_dood?.teacher_enabled === true;
+  const doudUrl = doudOpen ? doodDownloadUrl(hosts, "voice") : null;
   const available = Boolean(downloadUrl);
 
   useEffect(() => {
@@ -68,18 +84,18 @@ export function ProductSetupDownloadCard({
     return () => window.clearTimeout(t);
   }, [phase]);
 
-  const filename = resolveFilename(product, hosts, versionPayload);
   const version =
     typeof versionPayload?.version === "string" && versionPayload.version.trim()
       ? versionPayload.version.trim()
       : null;
 
-  async function onDownload() {
-    if (!downloadUrl || phase === "preparing") return;
+  async function onDownload(buddy: "quiet" | "voice" = "quiet") {
+    const url = buddy === "voice" ? doudUrl : downloadUrl;
+    if (!url || phase === "preparing") return;
     setError(null);
     setPhase("preparing");
     try {
-      const res = await fetch(downloadUrl, { credentials: "include", cache: "no-store" });
+      const res = await fetch(url, { credentials: "include", cache: "no-store" });
       if (!res.ok) {
         let message = "Doud could not be downloaded. Refresh and try again.";
         try {
@@ -96,7 +112,7 @@ export function ProductSetupDownloadCard({
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = objectUrl;
-      a.setAttribute("download", filename);
+      a.setAttribute("download", resolveFilename(product, hosts, versionPayload, buddy));
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -115,12 +131,28 @@ export function ProductSetupDownloadCard({
       : version
         ? `Download v${version}`
         : "Download";
+  const doudLabel =
+    phase === "preparing"
+      ? "Preparing..."
+      : version
+        ? `Download Doud v${version}`
+        : "Download Doud";
 
   return (
     <div className="flex flex-col gap-2 items-start">
-      <Button onClick={() => void onDownload()} type="button" disabled={phase === "preparing"}>
+      <Button onClick={() => void onDownload("quiet")} type="button" disabled={phase === "preparing"}>
         {label}
       </Button>
+      {doudUrl ? (
+        <Button
+          variant="secondary"
+          onClick={() => void onDownload("voice")}
+          type="button"
+          disabled={phase === "preparing"}
+        >
+          {doudLabel}
+        </Button>
+      ) : null}
       {error ? (
         <p className="m-0 text-sm text-[var(--esi-text)]" role="alert">
           {error}
