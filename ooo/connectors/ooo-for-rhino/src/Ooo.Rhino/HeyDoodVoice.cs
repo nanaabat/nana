@@ -7,7 +7,7 @@ using System.Threading;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Local wake listener. Audio stays on this PC (Windows Speech, when present).
+/// Local wake listener. Whisper transcribes on this PC. Speaking uses Windows SAPI.
 /// Started only by HeyDood On, never during modeling commands.
 /// </summary>
 internal static class HeyDoodVoice
@@ -25,12 +25,8 @@ internal static class HeyDoodVoice
     public static string? Start(Action<string> onPhrase)
     {
         Stop();
-        var engineType = SpeechType("System.Speech.Recognition.SpeechRecognitionEngine");
-        if (engineType is null)
-        {
-            Volatile.Write(ref _running, 1);
-            return "Doud is on, but this PC has no Windows Speech engine. Use HeyDood Ask.";
-        }
+        var ready = HeyDoodWhisper.Ensure(OooLog.Line);
+        if (ready is not null) return ready;
 
         var error = "";
         StopPump.Reset();
@@ -39,40 +35,25 @@ internal static class HeyDoodVoice
         {
             try
             {
-                var engine = Activator.CreateInstance(engineType);
-                var dictation = SpeechType("System.Speech.Recognition.DictationGrammar");
-                if (engine is null || dictation is null)
-                {
-                    error = "Doud could not start dictation.";
-                    return;
-                }
-                var grammar = Activator.CreateInstance(dictation);
-                engineType.GetMethod("LoadGrammar")?.Invoke(engine, new[] { grammar });
-                engineType.GetMethod("SetInputToDefaultAudioDevice")?.Invoke(engine, null);
-                var recognized = engineType.GetEvent("SpeechRecognized");
-                if (recognized is null)
-                {
-                    error = "Doud could not hear results.";
-                    return;
-                }
-                var handler = Delegate.CreateDelegate(
-                    recognized.EventHandlerType!,
-                    typeof(HeyDoodVoice).GetMethod(nameof(OnRecognized), BindingFlags.NonPublic | BindingFlags.Static)!);
                 PhraseHandler = onPhrase;
-                recognized.AddEventHandler(engine, handler);
-                var mode = SpeechType("System.Speech.Recognition.RecognizeMode");
-                var multiple = mode?.GetField("Multiple")?.GetValue(null);
-                engineType.GetMethod("RecognizeAsync")?.Invoke(engine, new[] { multiple });
-                _engine = engine;
-                _recognized = recognized;
-                _recognizedHandler = handler;
                 Volatile.Write(ref _running, 1);
                 started.Set();
-                // RecognizeAsync posts results to this thread. If the thread returns, the mic goes dead.
+                var wav = Path.Combine(Path.GetTempPath(), "doud-listen.wav");
                 while (!StopPump.IsSet)
                 {
-                    PumpMessages();
-                    Thread.Sleep(30);
+                    if (!HeyDoodWhisper.RecordWav(wav, 4))
+                    {
+                        Thread.Sleep(500);
+                        continue;
+                    }
+                    var text = HeyDoodWhisper.TranscribeWav(wav);
+                    if (string.IsNullOrWhiteSpace(text) || StopPump.IsSet) continue;
+                    var handler = PhraseHandler;
+                    if (handler is null) continue;
+                    global::Rhino.RhinoApp.InvokeOnUiThread(new Action(() =>
+                    {
+                        try { handler(text); } catch { /* teacher must not throw into Rhino */ }
+                    }));
                 }
             }
             catch (Exception ex)
@@ -161,10 +142,10 @@ internal static class HeyDoodVoice
         if (string.IsNullOrWhiteSpace(text)) return;
         try
         {
-            var synthType = SpeechType("System.Speech.Synthesis.SpeechSynthesizer");
+            var synthType = Type.GetTypeFromProgID("SAPI.SpVoice");
             if (synthType is null) return;
             _synth ??= Activator.CreateInstance(synthType);
-            synthType.GetMethod("SpeakAsync", new[] { typeof(string) })?.Invoke(_synth, new object[] { text });
+            synthType.InvokeMember("Speak", BindingFlags.InvokeMethod, null, _synth, new object[] { text, 1 });
         }
         catch
         {
