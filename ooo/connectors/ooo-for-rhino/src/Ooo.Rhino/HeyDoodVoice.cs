@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace Ooo.Rhino;
@@ -14,6 +15,8 @@ internal static class HeyDoodVoice
     private static object? _synth;
     private static EventInfo? _recognized;
     private static Delegate? _recognizedHandler;
+    private static Thread? _thread;
+    private static readonly ManualResetEventSlim StopPump = new(false);
     private static int _running;
 
     public static bool IsRunning => Volatile.Read(ref _running) == 1;
@@ -29,6 +32,8 @@ internal static class HeyDoodVoice
         }
 
         var error = "";
+        StopPump.Reset();
+        var started = new ManualResetEventSlim(false);
         var thread = new Thread(() =>
         {
             try
@@ -52,7 +57,6 @@ internal static class HeyDoodVoice
                 var handler = Delegate.CreateDelegate(
                     recognized.EventHandlerType!,
                     typeof(HeyDoodVoice).GetMethod(nameof(OnRecognized), BindingFlags.NonPublic | BindingFlags.Static)!);
-                // The static handler closes over the latest callback via a field.
                 PhraseHandler = onPhrase;
                 recognized.AddEventHandler(engine, handler);
                 var mode = SpeechType("System.Speech.Recognition.RecognizeMode");
@@ -62,17 +66,31 @@ internal static class HeyDoodVoice
                 _recognized = recognized;
                 _recognizedHandler = handler;
                 Volatile.Write(ref _running, 1);
+                started.Set();
+                // RecognizeAsync posts results to this thread. If the thread returns, the mic goes dead.
+                while (!StopPump.IsSet)
+                {
+                    PumpMessages();
+                    Thread.Sleep(30);
+                }
             }
             catch (Exception ex)
             {
-                error = "Doud voice did not start: " + ex.Message;
+                error = "Doud voice did not start: " + ex.GetBaseException().Message;
                 Volatile.Write(ref _running, 0);
+            }
+            finally
+            {
+                started.Set();
+                DisposeEngine();
             }
         });
         thread.IsBackground = true;
         thread.SetApartmentState(ApartmentState.STA);
+        thread.Name = "Doud voice";
+        _thread = thread;
         thread.Start();
-        thread.Join(TimeSpan.FromSeconds(4));
+        started.Wait(TimeSpan.FromSeconds(4));
         return string.IsNullOrEmpty(error) && IsRunning
             ? null
             : (string.IsNullOrEmpty(error) ? "Doud voice did not start." : error);
@@ -82,6 +100,17 @@ internal static class HeyDoodVoice
     {
         Volatile.Write(ref _running, 0);
         PhraseHandler = null;
+        StopPump.Set();
+        var thread = _thread;
+        if (thread is not null && thread.IsAlive && Thread.CurrentThread != thread)
+            thread.Join(TimeSpan.FromSeconds(2));
+        _thread = null;
+        try { (_synth as IDisposable)?.Dispose(); } catch { /* ignore */ }
+        _synth = null;
+    }
+
+    static void DisposeEngine()
+    {
         var engine = _engine;
         _engine = null;
         if (engine is not null && _recognized is not null && _recognizedHandler is not null)
@@ -92,9 +121,39 @@ internal static class HeyDoodVoice
         _recognizedHandler = null;
         try { engine?.GetType().GetMethod("RecognizeAsyncCancel")?.Invoke(engine, null); } catch { /* ignore */ }
         try { (engine as IDisposable)?.Dispose(); } catch { /* ignore */ }
-        try { (_synth as IDisposable)?.Dispose(); } catch { /* ignore */ }
-        _synth = null;
+        Volatile.Write(ref _running, 0);
     }
+
+    static void PumpMessages()
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
+        while (PeekMessage(out var msg, IntPtr.Zero, 0, 0, 1))
+        {
+            TranslateMessage(ref msg);
+            DispatchMessage(ref msg);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct NativeMsg
+    {
+        public IntPtr Hwnd;
+        public uint Message;
+        public IntPtr WParam;
+        public IntPtr LParam;
+        public uint Time;
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    static extern bool PeekMessage(out NativeMsg lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax, uint wRemoveMsg);
+
+    [DllImport("user32.dll")]
+    static extern bool TranslateMessage(ref NativeMsg lpMsg);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr DispatchMessage(ref NativeMsg lpMsg);
 
     public static void Speak(string text)
     {
@@ -137,7 +196,9 @@ internal static class HeyDoodVoice
 
     private static Type? SpeechType(string fullName)
     {
-        return Type.GetType(fullName + ", System.Speech, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
+        try { Assembly.Load("System.Speech"); } catch { /* net48 GAC or missing */ }
+        return Type.GetType(fullName + ", System.Speech, Version=8.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
+            ?? Type.GetType(fullName + ", System.Speech, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
             ?? Type.GetType(fullName + ", System.Speech");
     }
 }
