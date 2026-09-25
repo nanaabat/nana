@@ -48,7 +48,7 @@ function resolveFilename(
   return route.fallbackFilename(hosts);
 }
 
-/** One Download control. Staff also get Doud voice under it. */
+/** One Download. Staff get voice on that same button. */
 export function ProductSetupDownloadCard({
   product,
   hosts = "all",
@@ -61,14 +61,17 @@ export function ProductSetupDownloadCard({
     null,
   );
 
-  const downloadUrl = route.downloadUrl(hosts);
-  const doudOpen = session?.hey_dood?.teacher_enabled === true;
-  const doudUrl = doudOpen ? doodDownloadUrl(hosts, "voice") : null;
+  const quietUrl = route.downloadUrl(hosts);
+  const voiceUrl = doodDownloadUrl(hosts, "voice");
+  const doudOpen =
+    session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
+  const downloadUrl = doudOpen ? voiceUrl ?? quietUrl : quietUrl;
+  const buddy: "quiet" | "voice" = doudOpen ? "voice" : "quiet";
   const available = Boolean(downloadUrl);
 
   useEffect(() => {
     if (!route.versionUrl || !available) return;
-    fetch(route.versionUrl, { cache: "no-store" })
+    fetch(route.versionUrl, { cache: "no-store", credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && typeof data === "object") {
@@ -89,13 +92,12 @@ export function ProductSetupDownloadCard({
       ? versionPayload.version.trim()
       : null;
 
-  async function onDownload(buddy: "quiet" | "voice" = "quiet") {
-    const url = buddy === "voice" ? doudUrl : downloadUrl;
-    if (!url || phase === "preparing") return;
+  async function onDownload() {
+    if (!downloadUrl || phase === "preparing") return;
     setError(null);
     setPhase("preparing");
     try {
-      const res = await fetch(url, { credentials: "include", cache: "no-store" });
+      const res = await fetch(downloadUrl, { credentials: "include", cache: "no-store" });
       if (!res.ok) {
         let message = "Doud could not be downloaded. Refresh and try again.";
         try {
@@ -131,28 +133,12 @@ export function ProductSetupDownloadCard({
       : version
         ? `Download v${version}`
         : "Download";
-  const doudLabel =
-    phase === "preparing"
-      ? "Preparing..."
-      : version
-        ? `Download Doud v${version}`
-        : "Download Doud";
 
   return (
     <div className="flex flex-col gap-2 items-start">
-      <Button onClick={() => void onDownload("quiet")} type="button" disabled={phase === "preparing"}>
+      <Button onClick={() => void onDownload()} type="button" disabled={phase === "preparing"}>
         {label}
       </Button>
-      {doudUrl ? (
-        <Button
-          variant="secondary"
-          onClick={() => void onDownload("voice")}
-          type="button"
-          disabled={phase === "preparing"}
-        >
-          {doudLabel}
-        </Button>
-      ) : null}
       {error ? (
         <p className="m-0 text-sm text-[var(--esi-text)]" role="alert">
           {error}
