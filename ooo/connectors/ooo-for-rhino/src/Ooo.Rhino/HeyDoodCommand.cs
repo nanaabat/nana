@@ -79,8 +79,8 @@ public class HeyDoodCommand : Command
         _ = System.Threading.Tasks.Task.Run(() =>
         {
             var error = HeyDoodVoice.Start(Teach);
-            if (error is not null) OooLog.Debug("Doud: " + error);
-            else OooLog.Debug("Doud: listening (voice build).");
+            if (error is not null) OooLog.Line("Doud: " + error);
+            else OooLog.Line("Doud is listening. Say hey doud, then what you need.");
         });
     }
 
