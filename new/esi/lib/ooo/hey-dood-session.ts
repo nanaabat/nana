@@ -32,3 +32,14 @@ export function buildHeyDoodSessionInfo(
     ux_opted_in: uxOptedIn === true,
   };
 }
+
+/** Staff omitted buddy= on the normal /dood Download: stamp voice. */
+export function heyDoodBuddyForDownload(
+  rawBuddy: string | null | undefined,
+  voiceOpen: boolean,
+): "quiet" | "voice" {
+  if (rawBuddy == null || rawBuddy.trim() === "") {
+    return voiceOpen ? "voice" : "quiet";
+  }
+  return rawBuddy.trim().toLowerCase() === "voice" ? "voice" : "quiet";
+}
