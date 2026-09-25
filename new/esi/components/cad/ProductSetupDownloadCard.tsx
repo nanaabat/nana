@@ -79,6 +79,10 @@ export function ProductSetupDownloadCard({
     typeof versionPayload?.version === "string" && versionPayload.version.trim()
       ? versionPayload.version.trim()
       : null;
+  const voiceVersion =
+    typeof versionPayload?.voice_version === "string" && versionPayload.voice_version.trim()
+      ? versionPayload.voice_version.trim()
+      : version;
 
   const staffVoice =
     session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
@@ -135,7 +139,7 @@ export function ProductSetupDownloadCard({
     active === "voice"
       ? "Preparing..."
       : version
-        ? `Download v${version} (Doud voice)`
+        ? `Download v${voiceVersion} (Doud voice)`
         : "Download (Doud voice)";
 
   return (

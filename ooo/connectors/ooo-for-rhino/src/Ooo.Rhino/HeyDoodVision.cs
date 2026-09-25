@@ -48,6 +48,7 @@ internal static class HeyDoodVision
                         seal_count = context.SealCount,
                         moment_count = context.MomentCount,
                         recent_moments = context.RecentMoments,
+                        geometry_note = context.GeometryNote,
                     },
             };
             request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");

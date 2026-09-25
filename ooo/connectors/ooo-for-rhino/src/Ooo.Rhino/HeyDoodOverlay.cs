@@ -32,8 +32,73 @@ internal static class HeyDoodOverlay
         _hide = null;
         var form = _form;
         _form = null;
-        if (form is null) return;
-        try { form.Close(); } catch { /* already closed */ }
+        if (form is not null)
+        {
+            try { form.Close(); } catch { /* already closed */ }
+        }
+        CloseMark();
+    }
+
+    private static Form? _mark;
+    private static UITimer? _markHide;
+
+    /// <summary>
+    /// HeyClicky highlight: the arrow or circle sits on the control, then leaves after 2 seconds.
+    /// The lesson card can stay so the steps remain readable.
+    /// </summary>
+    private static void ShowMark(Rectangle bounds, HeyDoodCoach.Lesson lesson, int targetX, int targetY)
+    {
+        CloseMark();
+        const int size = 64;
+        var x = Math.Max(bounds.Left, Math.Min(bounds.Right - size, targetX - size / 2));
+        var y = Math.Max(bounds.Top, Math.Min(bounds.Bottom - size, targetY - size / 2));
+        var kind = lesson.Draw?.Kind ?? "arrow";
+        var drawable = new Drawable();
+        drawable.Paint += (_, e) =>
+        {
+            var accent = Color.FromArgb(45, 212, 191);
+            using var pen = new Pen(accent, 3);
+            if (kind == "circle")
+                e.Graphics.DrawEllipse(pen, 8, 8, 48, 48);
+            else
+            {
+                e.Graphics.DrawLine(pen, 50, 32, 12, 32);
+                e.Graphics.DrawLine(pen, 28, 14, 10, 32);
+                e.Graphics.DrawLine(pen, 28, 50, 10, 32);
+            }
+        };
+        var mark = new Form
+        {
+            Title = "Doud",
+            WindowStyle = WindowStyle.None,
+            ShowInTaskbar = false,
+            Resizable = false,
+            Topmost = true,
+            Size = new Size(size, size),
+            Location = new Point(x, y),
+            Content = drawable,
+            BackgroundColor = Color.FromArgb(20, 24, 28, 210),
+        };
+        _mark = mark;
+        mark.Show();
+        var timer = new UITimer { Interval = 2 };
+        timer.Elapsed += (_, _) =>
+        {
+            timer.Stop();
+            CloseMark();
+        };
+        _markHide = timer;
+        timer.Start();
+    }
+
+    private static void CloseMark()
+    {
+        try { _markHide?.Stop(); } catch { /* timer already dead */ }
+        _markHide = null;
+        var mark = _mark;
+        _mark = null;
+        if (mark is null) return;
+        try { mark.Close(); } catch { /* already closed */ }
     }
 
     private static void ShowOnUi(HeyDoodCoach.Lesson lesson)
@@ -66,7 +131,8 @@ internal static class HeyDoodOverlay
         };
         _form = form;
         form.Show();
-        var timer = new UITimer { Interval = 12 };
+        ShowMark(bounds, lesson, targetX, targetY);
+        var timer = new UITimer { Interval = 8 };
         timer.Elapsed += (_, _) =>
         {
             timer.Stop();
