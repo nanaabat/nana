@@ -44,6 +44,7 @@ import {
 } from "@/lib/ooo/trace-session";
 import {
   buildHeyDoodSessionInfo,
+  heyDoodTeacherAllowed,
   type HeyDoodSessionInfo,
 } from "@/lib/ooo/hey-dood-session";
 import { getDoudUxConsent } from "@/lib/db/doud-ux-consent";
@@ -268,7 +269,14 @@ export async function buildOooSessionPayload(
       ? await isFeatureEnabled("hey_dood", { userId, email })
       : { allowed: false as const };
   const uxOptedIn = userId ? (await getDoudUxConsent(userId))?.opted_in === true : false;
-  const hey_dood = buildHeyDoodSessionInfo(heyRing.allowed, uxOptedIn);
+  const hey_dood = buildHeyDoodSessionInfo(
+    heyDoodTeacherAllowed({
+      ringAllowed: heyRing.allowed,
+      plan,
+      isStaff,
+    }),
+    uxOptedIn,
+  );
 
   return {
     ready,
