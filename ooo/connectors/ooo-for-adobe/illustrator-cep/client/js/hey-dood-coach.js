@@ -397,6 +397,16 @@
    * or the installed build was stamped with the voice buddy (buddy: "voice").
    * Missing file, bad JSON, or unlock false: protected.
    */
+  function readUxConsent(jsonText) {
+    if (jsonText == null || String(jsonText).trim() === "") return false;
+    try {
+      var data = JSON.parse(jsonText);
+      return !!(data && data.opted_in === true);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function readUnlock(jsonText) {
     if (jsonText == null || String(jsonText).trim() === "") return false;
     try {
@@ -463,6 +473,8 @@
     eq(readUnlock("{"), false, "bad unlock");
     eq(readUnlock('{"unlock":false}'), false, "false unlock");
     eq(readUnlock('{"unlock":true}'), true, "true unlock");
+    eq(readUxConsent('{"opted_in":true}'), true, "ux yes");
+    eq(readUxConsent('{"opted_in":false}'), false, "ux no");
     eq(PROTECTED_VERSION, "1.8.52", "protected version");
     return { ok: errors.length === 0, errors: errors };
   }
@@ -475,6 +487,7 @@
     coach: coach,
     applyVisionLesson: applyVisionLesson,
     readUnlock: readUnlock,
+    readUxConsent: readUxConsent,
     selfTest: selfTest,
   };
 });

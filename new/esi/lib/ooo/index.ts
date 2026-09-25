@@ -79,6 +79,7 @@ export {
 } from "@/lib/ooo/trace-session";
 export {
   buildHeyDoodSessionInfo,
+  heyDoodTeacherAllowed,
   type HeyDoodSessionInfo,
 } from "@/lib/ooo/hey-dood-session";
 export {

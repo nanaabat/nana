@@ -28,13 +28,21 @@ export function doodUnavailable(_hostLabel: string): string {
   return "Soon";
 }
 
-export function doodDownloadUrl(hosts: "all" | string): string | null {
+export function doodDownloadUrl(
+  hosts: "all" | string,
+  buddy: "quiet" | "voice" = "quiet",
+): string | null {
   if (hosts === "all" || hosts === "rhino" || hosts === "revit" || hosts === "illustrator") {
-    return `/api/ooo/setup?download=auto&hosts=${hosts}`;
+    const buddyQs = buddy === "voice" ? "&buddy=voice" : "";
+    return `/api/ooo/setup?download=auto&hosts=${hosts}${buddyQs}`;
   }
   return null;
 }
 
-export function doodFallbackFilename(hosts: "all" | string): string {
-  return hosts === "all" ? "DoodSetup-all.cmd" : `DoodSetup-${hosts}.cmd`;
+export function doodFallbackFilename(
+  hosts: "all" | string,
+  buddy: "quiet" | "voice" = "quiet",
+): string {
+  const tag = buddy === "voice" ? "-doud" : "";
+  return hosts === "all" ? `DoodSetup-all${tag}.cmd` : `DoodSetup-${hosts}${tag}.cmd`;
 }

@@ -245,6 +245,7 @@ function adminTitleForPath(pathname: string): string {
   if (pathname.startsWith("/admin/landing")) return "Landing";
   if (pathname.startsWith("/admin/products")) return "Products";
   if (pathname.startsWith("/admin/rd")) return "R&D";
+  if (pathname.startsWith("/admin/ai")) return "AI data";
   if (pathname.startsWith("/admin/access")) return "Access";
   if (pathname.startsWith("/admin/studio")) return "Studio";
   if (pathname.startsWith("/admin/c/")) return "Custom console";

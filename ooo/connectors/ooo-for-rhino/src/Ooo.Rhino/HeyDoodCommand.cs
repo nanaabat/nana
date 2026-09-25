@@ -94,6 +94,10 @@ public class HeyDoodCommand : Command
             return;
         }
 
+        TrackIfConsented(lesson.Action.Length > 0
+            ? (lesson.Action == "status" ? "doud.status" : "doud.action")
+            : "doud.lesson", lesson.Action);
+
         var memory = HeyDoodMemory.For(RhinoDoc.ActiveDoc);
 
         if (lesson.Action == "status")
@@ -138,6 +142,31 @@ public class HeyDoodCommand : Command
                 HeyDoodVoice.Speak(vision.Speak);
             }));
         });
+    }
+
+    static bool UxConsented()
+    {
+        try
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var path = Path.Combine(home, ".esi", "ux-consent.json");
+            return HeyDoodCoach.ReadUxConsent(DurableConfigFile.ReadValidText(path));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    static void TrackIfConsented(string eventName, string action)
+    {
+        if (!UxConsented()) return;
+        var props = new System.Collections.Generic.Dictionary<string, object>
+        {
+            ["host"] = "rhino",
+        };
+        if (!string.IsNullOrWhiteSpace(action)) props["action"] = action;
+        _ = EsiPlatformClient.EmitAsync(eventName, props);
     }
 
     internal static bool IsUnlocked()

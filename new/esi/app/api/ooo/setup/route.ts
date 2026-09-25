@@ -6,6 +6,8 @@ import { requireOooBetaAccessForDownload } from "@/lib/billing/require-ooo-beta-
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { env } from "@/config/env";
+import { isEmailAdmin } from "@/lib/auth/require-admin";
+import { isFeatureEnabled } from "@/lib/features/flags";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { resolveEntitledProducts } from "@/lib/ooo/product-capabilities";
 import { buildOooSetupCmd } from "@/lib/ooo/ooo-install-script";
@@ -16,8 +18,11 @@ import {
   oooSetupVersionPayload,
 } from "@/lib/ooo/ooo-setup-model";
 import { parseOooSetupHosts } from "@/lib/ooo/setup-hosts";
+import { heyDoodTeacherAllowed } from "@/lib/ooo/hey-dood-session";
+import { heyDoodVisionAllowed } from "@/lib/ooo/hey-dood-vision";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 import { filterDoodSkusForHost } from "@/lib/ooo/dood-host-skus";
+import { parseDoodBuddyParam } from "@/lib/rhino/echo-setup-version";
 
 export const runtime = "nodejs";
 
@@ -66,9 +71,33 @@ export async function GET(request: Request) {
         });
       }
 
-      const filename = oooSetupFilename(hostsParam);
+      const buddy = parseDoodBuddyParam(url.searchParams.get("buddy"));
+      if (buddy === "voice") {
+        const ring = await isFeatureEnabled("hey_dood", {
+          userId: access.userId,
+          email: user?.email,
+        });
+        const staff = user?.email ? await isEmailAdmin(user.email) : false;
+        if (
+          !heyDoodVisionAllowed({
+            ringAllowed: heyDoodTeacherAllowed({
+              ringAllowed: ring.allowed,
+              plan,
+              isStaff: staff,
+            }),
+            devSwitch: env.ESI_HEY_DOOD === "1",
+          })
+        ) {
+          return jsonError(request, 403, {
+            code: "hey_dood_protected",
+            message: "The Doud download is not open for this account yet. Download the normal Dood.",
+          });
+        }
+      }
+
+      const filename = oooSetupFilename(hostsParam, buddy);
       return new Response(
-        buildOooSetupCmd(appUrl, token, enableProducts, hostsParam, refreshToken),
+        buildOooSetupCmd(appUrl, token, enableProducts, hostsParam, refreshToken, buddy),
         {
           status: 200,
           headers: {
@@ -77,6 +106,7 @@ export async function GET(request: Request) {
             "X-OOO-Setup-Version": OOO_SETUP_VERSION,
             "X-OOO-Enable-Products": enableProducts.join(","),
             "X-OOO-Setup-Hosts": hostsParam,
+            "X-Dood-Buddy": buddy,
             "Cache-Control": "no-store",
           },
         },
@@ -125,6 +155,7 @@ export async function GET(request: Request) {
       setup_model: buildOooSetupModelManifest(enableProducts),
       hosts: hostsParam,
       download_auto_url: `/api/ooo/setup?download=auto&hosts=${hostsParam}`,
+      download_auto_doud_url: `/api/ooo/setup?download=auto&hosts=${hostsParam}&buddy=voice`,
     });
   } catch (err) {
     console.error("[ooo/setup]", err);
