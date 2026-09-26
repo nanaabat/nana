@@ -164,7 +164,64 @@ internal static class HeyDoodVoice
         }
         catch
         {
+            SpeakBlocking(text);
+        }
+    }
+
+    /// <summary>Mic test and boot prompts: must be audible (sync, STA thread, SAPI fallback).</summary>
+    public static void SpeakBlocking(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
+        {
+            _synth ??= CreateSynth();
+            _synth.SpeakAsyncCancelAll();
+            _synth.SetOutputToDefaultAudioDevice();
+            _synth.Speak(text);
+            return;
+        }
+        catch
+        {
+            /* fall through */
+        }
+
+        try
+        {
+            var synthType = Type.GetTypeFromProgID("SAPI.SpVoice");
+            if (synthType is null) return;
+            var voice = Activator.CreateInstance(synthType);
+            TrySelectSpVoice(voice, synthType);
+            synthType.InvokeMember("Speak", BindingFlags.InvokeMethod, null, voice, new object[] { text, 0 });
+        }
+        catch
+        {
             // Command line already has the lesson.
+        }
+    }
+
+    static void TrySelectSpVoice(object voice, Type synthType)
+    {
+        try
+        {
+            var voices = synthType.InvokeMember("GetVoices", BindingFlags.InvokeMethod, null, voice, new object[] { "Language=409", "" });
+            if (voices is null) return;
+            var count = (int)(voices.GetType().InvokeMember("Count", BindingFlags.GetProperty, null, voices, null) ?? 0);
+            for (var i = 0; i < count; i++)
+            {
+                var item = voices.GetType().InvokeMember("Item", BindingFlags.InvokeMethod, null, voices, new object[] { i });
+                var desc = item?.GetType().InvokeMember("GetDescription", BindingFlags.InvokeMethod, null, item, null) as string ?? "";
+                if (desc.Contains("Natural", StringComparison.OrdinalIgnoreCase)
+                    || desc.Contains("Jenny", StringComparison.OrdinalIgnoreCase)
+                    || desc.Contains("Zira", StringComparison.OrdinalIgnoreCase))
+                {
+                    synthType.InvokeMember("Voice", BindingFlags.SetProperty, null, voice, new object[] { item });
+                    return;
+                }
+            }
+        }
+        catch
+        {
+            /* default voice */
         }
     }
 

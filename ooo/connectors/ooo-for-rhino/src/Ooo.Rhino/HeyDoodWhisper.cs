@@ -124,14 +124,46 @@ internal static class HeyDoodWhisper
 
     static void OnWaveIn(IntPtr hWaveIn, uint msg, IntPtr dwInstance, IntPtr dwParam1, IntPtr dwParam2)
     {
-        if (msg == WimData)
+        if (msg == WimData || msg == 0x03C3)
             RecordDone?.Set();
     }
 
-    public static bool RecordWav(string path, int seconds)
+    public static bool RecordWav(string path, int seconds) => RecordWav(path, seconds, out _);
+
+    public static bool RecordWav(string path, int seconds, out int peakSample)
     {
+        peakSample = 0;
         if (seconds < 1) seconds = 1;
         const int rate = 16000;
+        const int minPeak = 400;
+        byte[]? bestPcm = null;
+        var bestPeak = 0;
+        var devices = new System.Collections.Generic.List<int> { WaveMapper };
+        var count = waveInGetNumDevs();
+        for (var i = 0; i < count; i++)
+            devices.Add(i);
+
+        foreach (var device in devices)
+        {
+            if (!TryRecordDevice(device, seconds, rate, out var pcm, out var peak)) continue;
+            if (peak <= bestPeak) continue;
+            bestPcm = pcm;
+            bestPeak = peak;
+            if (peak >= minPeak) break;
+        }
+
+        if (bestPcm is null || bestPeak < 200)
+            return false;
+
+        peakSample = bestPeak;
+        WriteWav(path, bestPcm, rate);
+        return true;
+    }
+
+    static bool TryRecordDevice(int deviceId, int seconds, int rate, out byte[] pcm, out int peak)
+    {
+        pcm = Array.Empty<byte>();
+        peak = 0;
         var byteCount = rate * 2 * seconds;
         var buffer = Marshal.AllocHGlobal(byteCount);
         var headerSize = Marshal.SizeOf(typeof(WaveHdr));
@@ -149,23 +181,24 @@ internal static class HeyDoodWhisper
                 BlockAlign = 2,
                 AvgBytesPerSec = rate * 2,
             };
-            if (waveInOpen(out handle, WaveMapper, ref format, WaveInProc, IntPtr.Zero, CallbackFunction) != 0)
+            if (waveInOpen(out handle, deviceId, ref format, WaveInProc, IntPtr.Zero, CallbackFunction) != 0)
                 return false;
             var hdr = new WaveHdr { Data = buffer, BufferLength = byteCount };
             Marshal.StructureToPtr(hdr, header, false);
             if (waveInPrepareHeader(handle, header, headerSize) != 0) return false;
             if (waveInAddBuffer(handle, header, headerSize) != 0) return false;
             if (waveInStart(handle) != 0) return false;
-            var waited = RecordDone.WaitOne(TimeSpan.FromMilliseconds(seconds * 1000 + 1500));
+            RecordDone.WaitOne(TimeSpan.FromMilliseconds(seconds * 1000 + 1500));
             waveInStop(handle);
+            waveInReset(handle);
             waveInUnprepareHeader(handle, header, headerSize);
             hdr = (WaveHdr)Marshal.PtrToStructure(header, typeof(WaveHdr))!;
-            var recorded = hdr.BytesRecorded > 0 ? hdr.BytesRecorded : (waited ? byteCount : 0);
+            var recorded = hdr.BytesRecorded > 0 ? hdr.BytesRecorded : byteCount;
             if (recorded < rate) return false;
-            var pcm = new byte[recorded];
+            pcm = new byte[recorded];
             Marshal.Copy(buffer, pcm, 0, recorded);
-            WriteWav(path, pcm, rate);
-            return true;
+            peak = PeakPcm16(pcm);
+            return peak >= 200;
         }
         catch
         {
@@ -179,6 +212,17 @@ internal static class HeyDoodWhisper
             Marshal.FreeHGlobal(buffer);
             Marshal.FreeHGlobal(header);
         }
+    }
+
+    static int PeakPcm16(byte[] pcm)
+    {
+        var peak = 0;
+        for (var i = 0; i + 1 < pcm.Length; i += 2)
+        {
+            var sample = Math.Abs(BitConverter.ToInt16(pcm, i));
+            if (sample > peak) peak = sample;
+        }
+        return peak;
     }
 
     static void WriteWav(string path, byte[] pcm, int rate)
@@ -254,4 +298,10 @@ internal static class HeyDoodWhisper
 
     [DllImport("winmm.dll")]
     static extern int waveInClose(IntPtr handle);
+
+    [DllImport("winmm.dll")]
+    static extern int waveInReset(IntPtr handle);
+
+    [DllImport("winmm.dll")]
+    static extern int waveInGetNumDevs();
 }
