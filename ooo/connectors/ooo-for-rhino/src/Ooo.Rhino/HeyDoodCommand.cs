@@ -39,6 +39,7 @@ public class HeyDoodCommand : Command
         var on = go.AddOption("On");
         var off = go.AddOption("Off");
         var ask = go.AddOption("Ask");
+        var mic = go.AddOption("MicTest");
         var result = go.Get();
         if (result == GetResult.Cancel) return Result.Cancel;
         if (result != GetResult.Option) return Result.Cancel;
@@ -51,8 +52,23 @@ public class HeyDoodCommand : Command
             OooLog.Line("Doud off.");
             return Result.Success;
         }
+        if (index == mic)
+        {
+            RunMicTest(setMicOk: true);
+            return Result.Success;
+        }
         if (index == on)
         {
+            if (!ReadMicOk())
+            {
+                OooLog.Line("Doud: quick mic check first. You will hear what Doud heard.");
+                var test = RunMicTest(setMicOk: true);
+                if (!test.Ok)
+                {
+                    OooLog.Line("Doud: fix the mic, then HeyDood MicTest or On again.");
+                    return Result.Success;
+                }
+            }
             var voice = HeyDoodVoice.Start(Teach);
             OooLog.Line(voice ?? "Doud is listening. Say hey doud, doud, or dude, then what you need.");
             return Result.Success;
@@ -78,10 +94,59 @@ public class HeyDoodCommand : Command
         if (!IsUnlocked()) return;
         _ = System.Threading.Tasks.Task.Run(() =>
         {
+            if (!ReadMicOk())
+            {
+                OooLog.Line("Doud: quick mic check first. You will hear what Doud heard.");
+                var test = HeyDoodMicTest.Run(OooLog.Line);
+                if (test.Ok) WriteMicOk();
+                else
+                {
+                    if (test.LogLine is not null) OooLog.Line(test.LogLine);
+                    OooLog.Line("Doud: say HeyDood MicTest after the mic works. Listening stays off until then.");
+                    return;
+                }
+            }
             var error = HeyDoodVoice.Start(Teach);
             if (error is not null) OooLog.Line("Doud: " + error);
             else OooLog.Line("Doud is listening. Say hey doud, then what you need.");
         });
+    }
+
+    static HeyDoodMicTestResult RunMicTest(bool setMicOk)
+    {
+        var test = HeyDoodMicTest.Run(OooLog.Line);
+        if (test.LogLine is not null) OooLog.Line(test.LogLine);
+        if (setMicOk && test.Ok) WriteMicOk();
+        return test;
+    }
+
+    static bool ReadMicOk()
+    {
+        try
+        {
+            var json = ReadHeyDoodJson();
+            if (string.IsNullOrWhiteSpace(json)) return false;
+            return json.Contains("\"mic_ok\":true", StringComparison.Ordinal)
+                || json.Contains("\"mic_ok\": true", StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    static void WriteMicOk()
+    {
+        try
+        {
+            if (ReadMicOk()) return;
+            var json = ReadHeyDoodJson();
+            WriteHeyDoodJson(HeyDoodCoach.MergeMicOkJson(json));
+        }
+        catch
+        {
+            /* local profile only */
+        }
     }
 
     internal static void Teach(string? utterance)
