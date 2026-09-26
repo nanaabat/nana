@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Ooo.Client;
 using Rhino;
 using Rhino.Commands;
@@ -92,7 +93,7 @@ public class HeyDoodCommand : Command
     internal static void AutoStartIfVoiceBuild()
     {
         if (!IsUnlocked()) return;
-        _ = System.Threading.Tasks.Task.Run(() =>
+        var boot = new Thread(() =>
         {
             if (!ReadMicOk())
             {
@@ -109,7 +110,13 @@ public class HeyDoodCommand : Command
             var error = HeyDoodVoice.Start(Teach);
             if (error is not null) OooLog.Line("Doud: " + error);
             else OooLog.Line("Doud is listening. Say hey doud, then what you need.");
-        });
+        })
+        {
+            IsBackground = true,
+            Name = "Doud boot voice",
+        };
+        boot.SetApartmentState(ApartmentState.STA);
+        boot.Start();
     }
 
     static HeyDoodMicTestResult RunMicTest(bool setMicOk)

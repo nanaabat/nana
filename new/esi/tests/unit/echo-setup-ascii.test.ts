@@ -39,7 +39,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("RhinoPluginMarkerVersion");
     expect(ECHO_SETUP_VERSION).toBe("1.8.55");
     expect(ps1).toContain("$EchoSetupVersion = '1.8.55'");
-    expect(ps1).toContain("$RhinoPluginMarkerVersion = '1.8.58'");
+    expect(ps1).toContain("$RhinoPluginMarkerVersion = '1.8.59'");
     expect(ps1).toContain("Collect experience data?");
     expect(ps1).toContain("/api/doud/ux-consent");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
@@ -98,7 +98,7 @@ describe("EchoSetup Mac version payload", () => {
     expect(echoSetupFilename("8")).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`);
     expect(echoSetupFilenameMac()).toBe(`DoodSetup-v${ECHO_SETUP_VERSION}-rh8.command`);
     const payload = echoSetupVersionPayload();
-    expect(payload.plugin_marker_version).toBe("1.8.58");
+    expect(payload.plugin_marker_version).toBe("1.8.59");
     expect(payload.filenames.rhino8Mac).toBe(echoSetupFilenameMac());
     expect(payload.download_urls.rhino8Mac).toContain("platform=mac");
   });
@@ -121,9 +121,9 @@ describe("EchoSetup Mac version payload", () => {
     expect(voice).toContain('{"buddy":"voice","unlock":true}');
     expect(voice).toContain("Doud is in this build");
     expect(quiet).not.toContain("Doud is in this build");
-    expect(voice).toContain("$EchoSetupVersion = '1.8.58'");
-    expect(echoSetupFilename("8", "voice")).toBe("DoodSetup-v1.8.58-rh8-doud.cmd");
-    expect(echoSetupFilenameMac("voice")).toBe("DoodSetup-v1.8.58-rh8-doud.command");
+    expect(voice).toContain("$EchoSetupVersion = '1.8.59'");
+    expect(echoSetupFilename("8", "voice")).toBe("DoodSetup-v1.8.59-rh8-doud.cmd");
+    expect(echoSetupFilenameMac("voice")).toBe("DoodSetup-v1.8.59-rh8-doud.command");
     const sh = buildEchoSetupCommand("https://tryesi.com", "t", "r", "voice");
     expect(sh).toMatch(ASCII_ONLY);
     expect(sh).toContain('{"buddy":"voice","unlock":true}');
