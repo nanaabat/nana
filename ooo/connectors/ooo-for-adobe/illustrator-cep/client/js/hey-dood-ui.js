@@ -1,7 +1,7 @@
 /**
  * Doud in the Illustrator Dood panel: the voice and visual side of Dood.
  * Stays invisible unless ~/.esi/hey-dood.json says unlock true or buddy "voice".
- * Voice build listens after mount (no welcome). Quiet build never mounts.
+ * Voice build runs a mic check once (Doud repeats what it heard), then listens. Quiet build never mounts.
  * Named commands click the panel's own buttons (same path as your finger).
  * Seal never Lands. Land runs only when you said land and the Land button is live.
  * Lessons never call the host to edit paths.
@@ -11,9 +11,33 @@
   if (typeof HeyDoodCoach === "undefined") return;
 
   var listening = false;
+  var micTesting = false;
   var recognition = null;
   var voiceBuild = false;
   var sketchNote = "";
+
+  function micOk() {
+    return HeyDoodCoach.readMicOk(homeUnlockText());
+  }
+
+  function setMicOk() {
+    if (micOk()) return;
+    writeHeyDoodJson(HeyDoodCoach.mergeMicOkJson(homeUnlockText()));
+  }
+
+  function whisperPaths() {
+    try {
+      var path = require("path");
+      var os = require("os");
+      var fs = require("fs");
+      var home = path.join(os.homedir(), ".esi", "whisper");
+      var exe = path.join(home, "whisper-cli.exe");
+      var model = path.join(home, "ggml-tiny.en.bin");
+      return { exe: exe, model: model, ok: fs.existsSync(exe) && fs.existsSync(model) };
+    } catch (e) {
+      return { ok: false };
+    }
+  }
 
   function heyDoodFile() {
     try {
@@ -380,18 +404,124 @@
     return buffer;
   }
 
+  function runMicTest(onDone) {
+    if (micTesting) return;
+    if (listening) stopListen();
+    var w = whisperPaths();
+    if (!w.ok) {
+      var wait =
+        "Doud is still fetching Whisper. Run HeyDood MicTest in Rhino first, or type here.";
+      say(wait);
+      speak(wait);
+      if (onDone) onDone(false);
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      var noMic = "This panel cannot hear you. Type what you need instead.";
+      say(noMic);
+      speak(noMic);
+      if (onDone) onDone(false);
+      return;
+    }
+    micTesting = true;
+    var prompt = "Listening for three seconds. Say hey doud, or anything.";
+    speak(prompt);
+    say(prompt);
+    var path = require("path");
+    var os = require("os");
+    var fs = require("fs");
+    var cp = require("child_process");
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then(function (stream) {
+        var ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        var source = ctx.createMediaStreamSource(stream);
+        var proc = ctx.createScriptProcessor(4096, 1, 1);
+        var chunks = [];
+        proc.onaudioprocess = function (e) {
+          chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+        };
+        source.connect(proc);
+        proc.connect(ctx.destination);
+        window.setTimeout(function () {
+          try {
+            proc.disconnect();
+          } catch (e) {}
+          try {
+            source.disconnect();
+          } catch (e) {}
+          try {
+            stream.getTracks().forEach(function (t) {
+              t.stop();
+            });
+          } catch (e) {}
+          try {
+            ctx.close();
+          } catch (e) {}
+          micTesting = false;
+          var n = 0;
+          for (var i = 0; i < chunks.length; i++) n += chunks[i].length;
+          if (n < 8000) {
+            var quiet =
+              "I did not hear anything. Check the mic, then tap Mic test again.";
+            say(quiet);
+            speak(quiet);
+            if (onDone) onDone(false);
+            return;
+          }
+          var pcm = new Float32Array(n);
+          var offset = 0;
+          for (var j = 0; j < chunks.length; j++) {
+            pcm.set(chunks[j], offset);
+            offset += chunks[j].length;
+          }
+          var file = path.join(os.tmpdir(), "doud-mic-test.wav");
+          fs.writeFileSync(file, wavBytes(pcm, ctx.sampleRate || 16000));
+          cp.execFile(
+            w.exe,
+            ["-m", w.model, "-f", file, "-nt", "-np", "-l", "en"],
+            { timeout: 20000 },
+            function (err, stdout) {
+              var heard = stdout ? String(stdout).trim() : "";
+              if (!heard) {
+                var empty =
+                  "I did not hear anything. Check the mic, then tap Mic test again.";
+                say(empty);
+                speak(empty);
+                if (onDone) onDone(false);
+                return;
+              }
+              var repeat = "I heard: " + heard;
+              say(repeat);
+              speak(repeat);
+              setMicOk();
+              if (onDone) onDone(true);
+            },
+          );
+        }, 3000);
+      })
+      .catch(function () {
+        micTesting = false;
+        var denied =
+          "I could not open your microphone. Allow the mic for this app, then tap Mic test again.";
+        say(denied);
+        speak(denied);
+        if (onDone) onDone(false);
+      });
+  }
+
   function startWhisper() {
     var path = require("path");
     var os = require("os");
     var fs = require("fs");
     var cp = require("child_process");
-    var home = path.join(os.homedir(), ".esi", "whisper");
-    var exe = path.join(home, "whisper-cli.exe");
-    var model = path.join(home, "ggml-tiny.en.bin");
-    if (!fs.existsSync(exe) || !fs.existsSync(model)) {
-      say("Doud is still fetching Whisper. Listen once in Rhino, or type here.");
+    var w = whisperPaths();
+    if (!w.ok) {
+      say("Doud is still fetching Whisper. Run HeyDood MicTest in Rhino, or type here.");
       return;
     }
+    var exe = w.exe;
+    var model = w.model;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       say("This panel cannot hear you. Type what you need instead.");
       return;
@@ -440,6 +570,12 @@
   }
 
   function startListen() {
+    if (!micOk()) {
+      runMicTest(function (ok) {
+        if (ok) startListen();
+      });
+      return;
+    }
     if (process.platform === "win32") {
       startWhisper();
       return;
@@ -483,6 +619,7 @@
     row.style.flex = "1 1 100%";
     row.innerHTML =
       '<div style="display:flex;gap:6px;align-items:center;">' +
+      '<button type="button" id="hey-dood-mic" title="Doud listens once and repeats what it heard">Mic test</button>' +
       '<button type="button" id="hey-dood-listen" title="Doud listens for hey doud, doud, or dude">Listen</button>' +
       '<span id="hey-dood-turn" class="hidden" title="Click, then drag once. The ink stays in the panel." style="display:inline-flex;align-items:center;gap:4px;color:var(--esi-accent);font-size:11px;cursor:pointer;">' +
       '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1 L2 13 L5 10 L8 15 L10 14 L7 9 L11 9 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' +
@@ -498,6 +635,8 @@
     options.appendChild(row);
     var turn = document.getElementById("hey-dood-turn");
     if (turn) turn.addEventListener("click", armSketch);
+    var micBtn = document.getElementById("hey-dood-mic");
+    if (micBtn) micBtn.addEventListener("click", function () { runMicTest(); });
     var listen = document.getElementById("hey-dood-listen");
     if (listen) {
       listen.addEventListener("click", function () {
@@ -515,8 +654,11 @@
         input.value = "";
       });
     }
-    // Voice build: listen from the start. No welcome line. Doud speaks only after a wake.
-    if (voiceBuild) startListen();
+    // Voice build: mic check once, then listen. No welcome line. Doud speaks only after a wake.
+    if (voiceBuild) {
+      if (micOk()) startListen();
+      else runMicTest(function (ok) { if (ok) startListen(); });
+    }
   }
 
   if (document.readyState === "loading") {
