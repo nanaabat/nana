@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -16,6 +18,12 @@ internal static class HeyDoodWhisper
 {
     const string ModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin";
     const string BinUrl = "https://github.com/ggml-org/whisper.cpp/releases/download/v1.7.6/whisper-bin-x64.zip";
+
+    internal readonly struct TranscribeResult
+    {
+        public string? Text { get; init; }
+        public int ExitCode { get; init; }
+    }
 
     public static string Home
     {
@@ -38,19 +46,30 @@ internal static class HeyDoodWhisper
                 log?.Invoke("Doud is downloading Whisper. This happens once.");
                 Download(ModelUrl, model);
             }
-            if (!File.Exists(exe))
+            if (!File.Exists(exe) || !CliHasNativeDlls(Path.GetDirectoryName(exe)!))
             {
                 var zip = Path.Combine(Home, "whisper-bin.zip");
-                Download(BinUrl, zip);
-                ZipFile.ExtractToDirectory(zip, Home);
-                if (!File.Exists(exe))
+                if (!File.Exists(zip))
                 {
-                    var found = Directory.GetFiles(Home, "whisper-cli.exe", SearchOption.AllDirectories);
-                    if (found.Length > 0) File.Copy(found[0], exe, true);
+                    log?.Invoke("Doud is downloading Whisper tools. This happens once.");
+                    Download(BinUrl, zip);
                 }
-                try { File.Delete(zip); } catch { /* keep going */ }
+                if (File.Exists(zip))
+                {
+                    var staging = Path.Combine(Home, "_whisper_bin");
+                    if (Directory.Exists(staging))
+                    {
+                        try { Directory.Delete(staging, true); } catch { /* keep going */ }
+                    }
+                    Directory.CreateDirectory(staging);
+                    ZipFile.ExtractToDirectory(zip, staging);
+                    FlattenWhisperBinariesFrom(staging, log);
+                    try { Directory.Delete(staging, true); } catch { /* keep going */ }
+                    try { File.Delete(zip); } catch { /* keep going */ }
+                }
+                FlattenWhisperBinaries(log);
             }
-            if (!File.Exists(model) || !File.Exists(exe))
+            if (!File.Exists(model) || ResolveCliExe() is null)
                 return "Doud could not install Whisper. Use HeyDood Ask.";
             return null;
         }
@@ -60,14 +79,88 @@ internal static class HeyDoodWhisper
         }
     }
 
-    public static string? TranscribeWav(string wavPath)
+    static void FlattenWhisperBinaries(Action<string>? log) => FlattenWhisperBinariesFrom(Home, log);
+
+    static void FlattenWhisperBinariesFrom(string root, Action<string>? log)
     {
-        var exe = Path.Combine(Home, "whisper-cli.exe");
+        if (!Directory.Exists(root)) return;
+        var found = Directory.GetFiles(root, "whisper-cli.exe", SearchOption.AllDirectories);
+        if (found.Length == 0) return;
+        var srcDir = Path.GetDirectoryName(found[0]);
+        if (srcDir is null) return;
+        if (!CliHasNativeDlls(srcDir))
+        {
+            foreach (var path in found)
+            {
+                var dir = Path.GetDirectoryName(path);
+                if (dir is not null && CliHasNativeDlls(dir))
+                {
+                    srcDir = dir;
+                    break;
+                }
+            }
+        }
+        if (!CliHasNativeDlls(srcDir)) return;
+        foreach (var file in Directory.GetFiles(srcDir))
+        {
+            var name = Path.GetFileName(file);
+            if (string.IsNullOrEmpty(name)) continue;
+            var dest = Path.Combine(Home, name);
+            if (string.Equals(Path.GetFullPath(srcDir), Path.GetFullPath(Home), StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Path.GetFullPath(file), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
+                continue;
+            try
+            {
+                File.Copy(file, dest, true);
+            }
+            catch
+            {
+                log?.Invoke("Doud: could not copy Whisper file " + name);
+            }
+        }
+    }
+
+    static bool CliHasNativeDlls(string dir) =>
+        Directory.Exists(dir) && Directory.GetFiles(dir, "*.dll").Length > 0;
+
+    static string? ResolveCliExe()
+    {
+        var candidates = new List<string>();
+        var root = Path.Combine(Home, "whisper-cli.exe");
+        if (File.Exists(root)) candidates.Add(root);
+        try
+        {
+            candidates.AddRange(Directory.GetFiles(Home, "whisper-cli.exe", SearchOption.AllDirectories));
+        }
+        catch
+        {
+            /* ignore */
+        }
+
+        foreach (var path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (dir is null) continue;
+            if (CliHasNativeDlls(dir)) return path;
+        }
+
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    public static string? TranscribeWav(string wavPath) => TranscribeWavDetailed(wavPath).Text;
+
+    public static TranscribeResult TranscribeWavDetailed(string wavPath)
+    {
+        var exe = ResolveCliExe();
         var model = Path.Combine(Home, "ggml-tiny.en.bin");
-        if (!File.Exists(exe) || !File.Exists(model) || !File.Exists(wavPath)) return null;
+        if (exe is null || !File.Exists(model) || !File.Exists(wavPath))
+            return new TranscribeResult { ExitCode = -1 };
+
+        var workDir = Path.GetDirectoryName(exe)!;
         var psi = new ProcessStartInfo
         {
             FileName = exe,
+            WorkingDirectory = workDir,
             Arguments = "-m \"" + model + "\" -f \"" + wavPath + "\" -nt -np -l en",
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -75,34 +168,48 @@ internal static class HeyDoodWhisper
             RedirectStandardError = true,
         };
         using var process = Process.Start(psi);
-        if (process is null) return null;
+        if (process is null) return new TranscribeResult { ExitCode = -1 };
         var stdout = process.StandardOutput.ReadToEnd();
         var stderr = process.StandardError.ReadToEnd();
         if (!process.WaitForExit(20000))
         {
             try { process.Kill(); } catch { /* ignore */ }
-            return null;
+            return new TranscribeResult { ExitCode = -2 };
         }
+
         var text = PickTranscript(stdout, stderr);
-        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        return new TranscribeResult { Text = string.IsNullOrWhiteSpace(text) ? null : text.Trim(), ExitCode = process.ExitCode };
     }
 
     static string? PickTranscript(string stdout, string stderr)
     {
+        var parts = new List<string>();
         foreach (var raw in new[] { stdout, stderr })
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;
+            var trimmed = raw.Trim();
+            if (trimmed.Length > 0 && !LooksLikeWhisperMeta(trimmed))
+                parts.Add(trimmed);
             foreach (var line in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 var t = line.Trim();
-                if (t.Length == 0) continue;
-                if (t.StartsWith("whisper_", StringComparison.OrdinalIgnoreCase)) continue;
-                if (t.StartsWith("[", StringComparison.Ordinal)) continue;
-                if (t.IndexOf("load time", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                return t;
+                if (t.Length == 0 || LooksLikeWhisperMeta(t)) continue;
+                parts.Add(t);
             }
         }
-        return null;
+
+        if (parts.Count == 0) return null;
+        return string.Join(" ", parts.Distinct(StringComparer.OrdinalIgnoreCase));
+    }
+
+    static bool LooksLikeWhisperMeta(string t)
+    {
+        if (t.StartsWith("whisper_", StringComparison.OrdinalIgnoreCase)) return true;
+        if (t.StartsWith("[", StringComparison.Ordinal)) return true;
+        if (t.IndexOf("load time", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (t.IndexOf("whisper.cpp", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (t.StartsWith("main:", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     static void Download(string url, string dest)
@@ -124,7 +231,7 @@ internal static class HeyDoodWhisper
 
     static void OnWaveIn(IntPtr hWaveIn, uint msg, IntPtr dwInstance, IntPtr dwParam1, IntPtr dwParam2)
     {
-        if (msg == WimData || msg == 0x03C3)
+        if (msg == WimData)
             RecordDone?.Set();
     }
 
@@ -138,7 +245,7 @@ internal static class HeyDoodWhisper
         const int minPeak = 400;
         byte[]? bestPcm = null;
         var bestPeak = 0;
-        var devices = new System.Collections.Generic.List<int> { WaveMapper };
+        var devices = new List<int> { WaveMapper };
         var count = waveInGetNumDevs();
         for (var i = 0; i < count; i++)
             devices.Add(i);
@@ -188,8 +295,9 @@ internal static class HeyDoodWhisper
             if (waveInPrepareHeader(handle, header, headerSize) != 0) return false;
             if (waveInAddBuffer(handle, header, headerSize) != 0) return false;
             if (waveInStart(handle) != 0) return false;
-            RecordDone.WaitOne(TimeSpan.FromMilliseconds(seconds * 1000 + 1500));
+            Thread.Sleep(seconds * 1000);
             waveInStop(handle);
+            RecordDone.WaitOne(2000);
             waveInReset(handle);
             waveInUnprepareHeader(handle, header, headerSize);
             hdr = (WaveHdr)Marshal.PtrToStructure(header, typeof(WaveHdr))!;

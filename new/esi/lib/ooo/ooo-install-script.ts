@@ -8,6 +8,10 @@ import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
+import {
+  buildDoudMicWindowsHintCmdEchoFragment,
+  buildDoudMicWindowsHintPsFragment,
+} from "@/lib/echo/doud-mic-windows-hint";
 import { OOO_SETUP_CONFIG_BASENAME, OOO_SETUP_VERSION } from "@/lib/ooo/ooo-setup-model";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
@@ -102,8 +106,8 @@ Write-Host ""
 Write-Host "  Doud v$OooSetupVersion" -ForegroundColor Cyan
 Write-Host "  One install: Rhino, Revit, and Illustrator (only apps on this PC)" -ForegroundColor Cyan
 Write-Host "  Installing..." -ForegroundColor Cyan
-${buddy === "voice" ? `Write-Host "  Doud voice on. Say hey doud, doud, or dude." -ForegroundColor Cyan` : ""}
-Write-Host ""
+${buddy === "voice" ? `Write-Host "  Doud voice on. Say hey doud, doud, or dude." -ForegroundColor Cyan
+${buildDoudMicWindowsHintPsFragment()}` : `Write-Host ""`}
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
@@ -229,6 +233,7 @@ if ($EnableProducts.Count -eq 1 -and $EnableProducts[0] -eq 'echo') {
 } else {
   Write-Host "  Dood ready. Open your CAD app and Connect." -ForegroundColor Green
 }
+${buddy === "voice" ? buildDoudMicWindowsHintPsFragment() : ""}
 Write-Host "  powered by ooo" -ForegroundColor DarkGray
 Write-Host ""
 `;
@@ -277,7 +282,7 @@ if errorlevel 1 (
 )
 echo.
 echo   Success! Open Rhino and Connect (dc).
-echo   powered by ooo
+${buddy === "voice" ? buildDoudMicWindowsHintCmdEchoFragment() : ""}echo   powered by ooo
 echo.
 pause
 exit /b 0

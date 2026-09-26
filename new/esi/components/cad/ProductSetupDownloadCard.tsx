@@ -6,6 +6,7 @@ import {
   PRODUCT_CAD_SETUP,
   type CadSetupProduct,
 } from "@/lib/ooo/product-cad-setup";
+import { DOUD_WINDOWS_MIC_SETUP_NOTE } from "@/lib/echo/doud-mic-windows-hint";
 import { doodFallbackFilename } from "@/lib/ooo/dood";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
@@ -86,6 +87,10 @@ export function ProductSetupDownloadCard({
 
   const staffVoice =
     session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
+  const showWindowsMicNote =
+    staffVoice &&
+    typeof navigator !== "undefined" &&
+    /Windows/i.test(navigator.userAgent);
 
   async function onDownload(buddy: DownloadBuddy) {
     if (!downloadUrl || active) return;
@@ -148,14 +153,21 @@ export function ProductSetupDownloadCard({
         {quietLabel}
       </Button>
       {staffVoice ? (
-        <Button
-          onClick={() => void onDownload("voice")}
-          type="button"
-          disabled={active !== null}
-          variant="secondary"
-        >
-          {voiceLabel}
-        </Button>
+        <>
+          <Button
+            onClick={() => void onDownload("voice")}
+            type="button"
+            disabled={active !== null}
+            variant="secondary"
+          >
+            {voiceLabel}
+          </Button>
+          {showWindowsMicNote ? (
+            <p className="m-0 max-w-md text-xs text-[var(--esi-text-muted)]">
+              {DOUD_WINDOWS_MIC_SETUP_NOTE}
+            </p>
+          ) : null}
+        </>
       ) : null}
       {error ? (
         <p className="m-0 text-sm text-[var(--esi-text)]" role="alert">

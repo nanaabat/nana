@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { DOUD_WINDOWS_MIC_SETUP_NOTE } from "@/lib/echo/doud-mic-windows-hint";
 import { ILLUSTRATOR_ECHO_SETUP_VERSION } from "@/lib/illustrator/echo-setup-version";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
@@ -151,6 +152,9 @@ export function IllustratorConnectWizard({ session }: Props) {
           <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
             Run the plain setup again to turn Doud off.
           </p>
+          {typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent) ? (
+            <p className="mt-2 text-xs text-[var(--esi-text-muted)]">{DOUD_WINDOWS_MIC_SETUP_NOTE}</p>
+          ) : null}
         </div>
       ) : null}
     </Card>
