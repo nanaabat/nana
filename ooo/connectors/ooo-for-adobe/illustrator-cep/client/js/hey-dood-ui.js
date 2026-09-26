@@ -71,11 +71,40 @@
     } catch (e) {}
   }
 
+  function pickAmericanVoice() {
+    var voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+    function enUs(v) {
+      return v && String(v.lang || "").toLowerCase().indexOf("en-us") === 0;
+    }
+    function nameHas(v, bit) {
+      return v.name && v.name.toLowerCase().indexOf(bit) >= 0;
+    }
+    var i;
+    for (i = 0; i < voices.length; i++) {
+      if (enUs(voices[i]) && nameHas(voices[i], "natural")) return voices[i];
+    }
+    for (i = 0; i < voices.length; i++) {
+      if (enUs(voices[i]) && (nameHas(voices[i], "jenny") || nameHas(voices[i], "aria") || nameHas(voices[i], "zira"))) {
+        return voices[i];
+      }
+    }
+    for (i = 0; i < voices.length; i++) {
+      if (enUs(voices[i])) return voices[i];
+    }
+    return null;
+  }
+
   function speak(text) {
     try {
       if (!window.speechSynthesis || !text) return;
       window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = 0.92;
+      u.pitch = 1;
+      var voice = pickAmericanVoice();
+      if (voice) u.voice = voice;
+      window.speechSynthesis.speak(u);
     } catch (e) {}
   }
 
