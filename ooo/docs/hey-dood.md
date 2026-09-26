@@ -82,7 +82,8 @@ The quiet setup keeps a hand-written `{"unlock": true}` so a developer machine i
 - Feature ring `hey_dood` defaults to `staff` (migration `20260923220000_hey_dood_feature_flag.sql`). Session field `hey_dood.teacher_enabled` is true only for accounts inside that ring. Prod migrations are applied by hand.
 - `?buddy=voice` downloads return 403 `hey_dood_protected` unless the ring allows the user or the server has `ESI_HEY_DOOD=1`. The Dood + Doud button on `/dood` and the Illustrator page shows only when `teacher_enabled` is true.
 - Plugin and panel do nothing unless `~/.esi/hey-dood.json` unlocks them (`unlock: true` or `buddy: "voice"`).
-- Rhino: `HeyDood` then `On` (listen), `Ask` (type), or `Off`. Off also hides the dude mouse.
+- Rhino: `HeyDood` then `On` (listen), `MicTest` (Siri-style check), `Ask` (type), or `Off`. Off also hides the dude mouse.
+- First voice session on a machine runs a mic check once: three seconds of audio, Whisper, then Doud says **I heard: …** and sets `mic_ok` in `~/.esi/hey-dood.json`. Continuous listen stays off until that passes. Illustrator: **Mic test** in the panel, same repeat line.
 
 ## Vision (our route)
 
@@ -99,7 +100,7 @@ Quiet download:
 2. Rhino `HeyDood` prints "Doud is not in this Dood build".
 
 Doud download:
-1. Open the host. Nothing speaks. Rhino: `Doud: listening (voice build)` in debug only.
+1. Open the host. Doud runs a mic check once (Rhino auto on voice build, or `HeyDood` → `MicTest`). Say anything for three seconds. Doud speaks **I heard: …** before listen mode starts.
 2. Say `hey doud`. The first time, Doud asks what to call you. Say your name. Then say `hey doud, show me extrude`. Doud speaks your name, a card with an arrow appears, the model does not move.
 3. Say `dude, my turn`. The dude mouse badge shows. Click it and drag once. The glass stroke leaves on mouse-up. The file does not change.
 4. Say `your turn, dude`. The badge goes.

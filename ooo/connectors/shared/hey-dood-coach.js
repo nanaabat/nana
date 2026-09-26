@@ -618,6 +618,30 @@
     }
   }
 
+  function readMicOk(jsonText) {
+    if (jsonText == null || String(jsonText).trim() === "") return false;
+    try {
+      var data = JSON.parse(jsonText);
+      return !!(data && data.mic_ok === true);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function mergeMicOkJson(jsonText) {
+    var map = {};
+    if (jsonText != null && String(jsonText).trim() !== "") {
+      try {
+        map = JSON.parse(jsonText);
+        if (!map || typeof map !== "object") map = {};
+      } catch (e) {
+        map = {};
+      }
+    }
+    map.mic_ok = true;
+    return JSON.stringify(map);
+  }
+
   function selfTest() {
     var errors = [];
     function eq(actual, expected, label) {
@@ -672,6 +696,9 @@
     eq(readUnlock("{"), false, "bad unlock");
     eq(readUnlock('{"unlock":false}'), false, "false unlock");
     eq(readUnlock('{"unlock":true}'), true, "true unlock");
+    eq(readMicOk('{"mic_ok":true}'), true, "mic ok");
+    eq(readMicOk('{"buddy":"voice"}'), false, "mic not yet");
+    eq(JSON.parse(mergeMicOkJson('{"buddy":"voice"}')).mic_ok, true, "merge mic ok");
     eq(readUxConsent('{"opted_in":true}'), true, "ux yes");
     eq(readUxConsent('{"opted_in":false}'), false, "ux no");
     eq(PROTECTED_VERSION, "1.8.52", "protected version");
@@ -711,6 +738,8 @@
     coach: coach,
     applyVisionLesson: applyVisionLesson,
     readUnlock: readUnlock,
+    readMicOk: readMicOk,
+    mergeMicOkJson: mergeMicOkJson,
     readUxConsent: readUxConsent,
     readCallNameProfile: readCallNameProfile,
     mergeProfileJson: mergeProfileJson,
