@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** redeploy: ship 1.8.57 mic check to esi-main after merge #967 push deploy startup_failure. */
 /** 1.8.57: Doud mic check (Whisper, speaks I heard) before voice listen; Rhino MicTest + Illustrator Mic test. */
 /** 1.8.55: Rhino 8 voice loads System.Speech.dll beside the plugin. The listener thread stays up. */
 /** 1.8.54: Install asks whether Doud may collect Doud and Esi activity (default no). Unified /dood Setup honors ?buddy=voice for staff. */
