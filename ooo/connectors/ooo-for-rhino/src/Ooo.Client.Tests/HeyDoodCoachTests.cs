@@ -145,4 +145,12 @@ public sealed class HeyDoodCoachTests
         Assert.True(HeyDoodCoach.ReadUnlock("{\"unlock\":true}"));
         Assert.Equal("1.8.52", HeyDoodCoach.ProtectedDoodVersion);
     }
+
+    [Fact]
+    public void Mic_ok_merge_preserves_profile()
+    {
+        var merged = HeyDoodCoach.MergeMicOkJson("{\"buddy\":\"voice\"}");
+        Assert.Contains("mic_ok", merged);
+        Assert.Contains("voice", merged);
+    }
 }
