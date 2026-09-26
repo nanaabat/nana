@@ -211,6 +211,36 @@ public static class HeyDoodCoach
         return JsonSerializer.Serialize(map);
     }
 
+    public static string MergeMicOkJson(string? jsonText)
+    {
+        var map = new Dictionary<string, object>();
+        if (!string.IsNullOrWhiteSpace(jsonText))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(jsonText);
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    map[prop.Name] = prop.Value.ValueKind switch
+                    {
+                        JsonValueKind.String => prop.Value.GetString() ?? "",
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        JsonValueKind.Number => prop.Value.GetDouble(),
+                        _ => prop.Value.GetRawText(),
+                    };
+                }
+            }
+            catch
+            {
+                map.Clear();
+            }
+        }
+
+        map["mic_ok"] = true;
+        return JsonSerializer.Serialize(map);
+    }
+
     static string SanitizeCallName(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return "";

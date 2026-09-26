@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.57: Doud mic check (Whisper, speaks I heard) before voice listen; Rhino MicTest + Illustrator Mic test. */
 /** 1.8.55: Rhino 8 voice loads System.Speech.dll beside the plugin. The listener thread stays up. */
 /** 1.8.54: Install asks whether Doud may collect Doud and Esi activity (default no). Unified /dood Setup honors ?buddy=voice for staff. */
 /** 1.8.53: Doud test download. Setup ?buddy=voice stamps ~/.esi/hey-dood.json so Doud listens after load (wake: hey doud, doud, dude; my turn / your turn; spoken Connect, Seal, Land only when said). Default download stamps buddy quiet and behaves like 1.8.52. */
@@ -74,13 +75,13 @@ export const ECHO_SETUP_VERSION = "1.8.55";
  * Voice download only. Quiet Download stays on ECHO_SETUP_VERSION.
  * Both installers still check RHINO_PLUGIN_MARKER_VERSION inside the plugin.
  */
-export const DOUD_VOICE_VERSION = "1.8.56";
+export const DOUD_VOICE_VERSION = "1.8.57";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.56";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.57";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
@@ -90,7 +91,7 @@ export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
  */
 export type DoodBuddy = "quiet" | "voice";
 
-/** Label on the .cmd and in the install banner. Quiet stays 1.8.55; voice is 1.8.56. */
+/** Label on the .cmd and in the install banner. Quiet stays 1.8.55; voice is 1.8.57. */
 export function doodSetupLabelVersion(buddy: DoodBuddy = "quiet"): string {
   return buddy === "voice" ? DOUD_VOICE_VERSION : ECHO_SETUP_VERSION;
 }
