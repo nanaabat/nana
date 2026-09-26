@@ -9,6 +9,7 @@ import {
   echoSetupFilename,
   echoSetupFilenameMac,
 } from "@/lib/rhino/echo-setup-version";
+import { DOUD_WINDOWS_MIC_SETUP_NOTE } from "@/lib/echo/doud-mic-windows-hint";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type EchoSetupVersionInfo = {
@@ -197,6 +198,9 @@ export function RhinoConnectWizard({ session }: Props) {
             Saves as <code className="text-[var(--esi-text)]">{doudFilename}</code>. Run the plain
             DoodSetup again to turn Doud off.
           </p>
+          {!isMac ? (
+            <p className="mt-2 text-xs text-[var(--esi-text-muted)]">{DOUD_WINDOWS_MIC_SETUP_NOTE}</p>
+          ) : null}
         </div>
       ) : null}
 

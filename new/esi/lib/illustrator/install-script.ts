@@ -3,6 +3,7 @@
 import { ILLUSTRATOR_ECHO_SETUP_VERSION } from "@/lib/illustrator/echo-setup-version";
 import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
+import { buildDoudMicWindowsHintPsFragment } from "@/lib/echo/doud-mic-windows-hint";
 import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import type { DoodBuddy } from "@/lib/rhino/echo-setup-version";
@@ -33,7 +34,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 Write-Host ""
 Write-Host "  Dood Setup Illustrator v$EchoSetupVersion - Esi" -ForegroundColor Cyan
 Write-Host "  Authorize + install the Dood panel (opens with Illustrator)" -ForegroundColor Cyan
-Write-Host ""
+${buddy === "voice" ? buildDoudMicWindowsHintPsFragment() : `Write-Host ""`}
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
@@ -58,8 +59,8 @@ Save-EchoHostProfile $config $AppUrl
 ${ILLUSTRATOR_PLUGIN_INSTALL_PS}
 
 if (-not (Install-EchoIllustratorPlugin)) { exit 1 }
-${buddy === "voice" ? `Write-Host "  Doud is in this build. In the Dood panel say hey doud, doud, or dude." -ForegroundColor Green` : ""}
-Write-Host ""
+${buddy === "voice" ? `Write-Host "  Doud is in this build. In the Dood panel say hey doud, doud, or dude." -ForegroundColor Green
+${buildDoudMicWindowsHintPsFragment()}` : `Write-Host ""`}
 `;
 }
 

@@ -1,6 +1,10 @@
 /** One-click Echo/Dood setup for Rhino 7/8 on Windows (authorize + install plugin). */
 
 import { buildDoudBuddyStampPsFragment } from "@/lib/echo/doud-buddy-stamp";
+import {
+  buildDoudMicWindowsHintCmdEchoFragment,
+  buildDoudMicWindowsHintPsFragment,
+} from "@/lib/echo/doud-mic-windows-hint";
 import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import {
@@ -40,7 +44,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 Write-Host ""
 Write-Host "  Dood v$EchoSetupVersion" -ForegroundColor Cyan
 Write-Host "  Installing..." -ForegroundColor Cyan
-Write-Host ""
+${buddy === "voice" ? buildDoudMicWindowsHintPsFragment() : ""}
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
@@ -90,7 +94,8 @@ if (-not $installed) {
 }
 
 Write-Host "  Dood ready. Open Rhino and Connect (dc)." -ForegroundColor Green
-${buddy === "voice" ? `Write-Host "  Doud is in this build. Say hey doud, doud, or dude once Rhino is open." -ForegroundColor Green` : ""}
+${buddy === "voice" ? `Write-Host "  Doud is in this build. Say hey doud, doud, or dude once Rhino is open." -ForegroundColor Green
+${buildDoudMicWindowsHintPsFragment()}` : ""}
 Write-Host "  powered by ooo" -ForegroundColor DarkGray
 Write-Host ""
 `;
@@ -134,7 +139,7 @@ if errorlevel 1 (
 )
 echo.
 echo   Success! Open Rhino and Connect (dc).
-echo   powered by ooo
+${buddy === "voice" ? buildDoudMicWindowsHintCmdEchoFragment() : ""}echo   powered by ooo
 echo.
 pause
 exit /b 0
