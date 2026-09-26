@@ -76,13 +76,33 @@ internal static class HeyDoodWhisper
         };
         using var process = Process.Start(psi);
         if (process is null) return null;
-        var text = process.StandardOutput.ReadToEnd();
+        var stdout = process.StandardOutput.ReadToEnd();
+        var stderr = process.StandardError.ReadToEnd();
         if (!process.WaitForExit(20000))
         {
             try { process.Kill(); } catch { /* ignore */ }
             return null;
         }
+        var text = PickTranscript(stdout, stderr);
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    }
+
+    static string? PickTranscript(string stdout, string stderr)
+    {
+        foreach (var raw in new[] { stdout, stderr })
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            foreach (var line in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var t = line.Trim();
+                if (t.Length == 0) continue;
+                if (t.StartsWith("whisper_", StringComparison.OrdinalIgnoreCase)) continue;
+                if (t.StartsWith("[", StringComparison.Ordinal)) continue;
+                if (t.IndexOf("load time", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                return t;
+            }
+        }
+        return null;
     }
 
     static void Download(string url, string dest)
@@ -95,6 +115,19 @@ internal static class HeyDoodWhisper
         File.Move(partial, dest);
     }
 
+    const int WimData = 0x03C0;
+    const int CallbackFunction = 0x00030000;
+    const int WaveMapper = -1;
+
+    static readonly WaveInDelegate WaveInProc = OnWaveIn;
+    static ManualResetEvent? RecordDone;
+
+    static void OnWaveIn(IntPtr hWaveIn, uint msg, IntPtr dwInstance, IntPtr dwParam1, IntPtr dwParam2)
+    {
+        if (msg == WimData)
+            RecordDone?.Set();
+    }
+
     public static bool RecordWav(string path, int seconds)
     {
         if (seconds < 1) seconds = 1;
@@ -104,6 +137,7 @@ internal static class HeyDoodWhisper
         var headerSize = Marshal.SizeOf(typeof(WaveHdr));
         var header = Marshal.AllocHGlobal(headerSize);
         var handle = IntPtr.Zero;
+        RecordDone = new ManualResetEvent(false);
         try
         {
             var format = new WaveFormat
@@ -115,17 +149,19 @@ internal static class HeyDoodWhisper
                 BlockAlign = 2,
                 AvgBytesPerSec = rate * 2,
             };
-            if (waveInOpen(out handle, -1, ref format, IntPtr.Zero, IntPtr.Zero, 0) != 0) return false;
+            if (waveInOpen(out handle, WaveMapper, ref format, WaveInProc, IntPtr.Zero, CallbackFunction) != 0)
+                return false;
             var hdr = new WaveHdr { Data = buffer, BufferLength = byteCount };
             Marshal.StructureToPtr(hdr, header, false);
             if (waveInPrepareHeader(handle, header, headerSize) != 0) return false;
             if (waveInAddBuffer(handle, header, headerSize) != 0) return false;
             if (waveInStart(handle) != 0) return false;
-            Thread.Sleep(seconds * 1000);
+            var waited = RecordDone.WaitOne(TimeSpan.FromMilliseconds(seconds * 1000 + 1500));
             waveInStop(handle);
             waveInUnprepareHeader(handle, header, headerSize);
             hdr = (WaveHdr)Marshal.PtrToStructure(header, typeof(WaveHdr))!;
-            var recorded = hdr.BytesRecorded > 0 ? hdr.BytesRecorded : byteCount;
+            var recorded = hdr.BytesRecorded > 0 ? hdr.BytesRecorded : (waited ? byteCount : 0);
+            if (recorded < rate) return false;
             var pcm = new byte[recorded];
             Marshal.Copy(buffer, pcm, 0, recorded);
             WriteWav(path, pcm, rate);
@@ -137,6 +173,8 @@ internal static class HeyDoodWhisper
         }
         finally
         {
+            RecordDone?.Dispose();
+            RecordDone = null;
             if (handle != IntPtr.Zero) waveInClose(handle);
             Marshal.FreeHGlobal(buffer);
             Marshal.FreeHGlobal(header);
@@ -188,8 +226,16 @@ internal static class HeyDoodWhisper
         public IntPtr Reserved;
     }
 
+    delegate void WaveInDelegate(IntPtr hWaveIn, uint msg, IntPtr dwInstance, IntPtr dwParam1, IntPtr dwParam2);
+
     [DllImport("winmm.dll")]
-    static extern int waveInOpen(out IntPtr handle, int deviceId, ref WaveFormat format, IntPtr callback, IntPtr instance, int flags);
+    static extern int waveInOpen(
+        out IntPtr handle,
+        int deviceId,
+        ref WaveFormat format,
+        WaveInDelegate callback,
+        IntPtr instance,
+        int flags);
 
     [DllImport("winmm.dll")]
     static extern int waveInPrepareHeader(IntPtr handle, IntPtr header, int size);

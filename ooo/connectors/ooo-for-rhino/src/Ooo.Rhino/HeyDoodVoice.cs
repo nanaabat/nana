@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Speech.Synthesis;
 using System.Threading;
 
 namespace Ooo.Rhino;
@@ -13,7 +15,8 @@ namespace Ooo.Rhino;
 internal static class HeyDoodVoice
 {
     private static object? _engine;
-    private static object? _synth;
+    private static SpeechSynthesizer? _synth;
+    private static long _lastListenHintTicks;
     private static EventInfo? _recognized;
     private static Delegate? _recognizedHandler;
     private static Thread? _thread;
@@ -41,13 +44,18 @@ internal static class HeyDoodVoice
                 var wav = Path.Combine(Path.GetTempPath(), "doud-listen.wav");
                 while (!StopPump.IsSet)
                 {
-                    if (!HeyDoodWhisper.RecordWav(wav, 4))
+                    if (!HeyDoodWhisper.RecordWav(wav, 5))
                     {
+                        MaybeListenHint("Doud: could not record from the mic. In Windows Settings, allow the microphone for desktop apps, then HeyDood MicTest.");
                         Thread.Sleep(500);
                         continue;
                     }
                     var text = HeyDoodWhisper.TranscribeWav(wav);
-                    if (string.IsNullOrWhiteSpace(text) || StopPump.IsSet) continue;
+                    if (string.IsNullOrWhiteSpace(text) || StopPump.IsSet)
+                    {
+                        MaybeListenHint("Doud: that clip was quiet. Speak toward the mic, then say hey doud.");
+                        continue;
+                    }
                     var handler = PhraseHandler;
                     if (handler is null) continue;
                     global::Rhino.RhinoApp.InvokeOnUiThread(new Action(() =>
@@ -87,8 +95,16 @@ internal static class HeyDoodVoice
         if (thread is not null && thread.IsAlive && Thread.CurrentThread != thread)
             thread.Join(TimeSpan.FromSeconds(2));
         _thread = null;
-        try { (_synth as IDisposable)?.Dispose(); } catch { /* ignore */ }
+        try { _synth?.Dispose(); } catch { /* ignore */ }
         _synth = null;
+    }
+
+    static void MaybeListenHint(string line)
+    {
+        var now = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+        if (now - _lastListenHintTicks < 15000) return;
+        _lastListenHintTicks = now;
+        OooLog.Line(line);
     }
 
     static void DisposeEngine()
@@ -142,14 +158,44 @@ internal static class HeyDoodVoice
         if (string.IsNullOrWhiteSpace(text)) return;
         try
         {
-            var synthType = Type.GetTypeFromProgID("SAPI.SpVoice");
-            if (synthType is null) return;
-            _synth ??= Activator.CreateInstance(synthType);
-            synthType.InvokeMember("Speak", BindingFlags.InvokeMethod, null, _synth, new object[] { text, 1 });
+            _synth ??= CreateSynth();
+            _synth.SpeakAsyncCancelAll();
+            _synth.SpeakAsync(text);
         }
         catch
         {
             // Command line already has the lesson.
+        }
+    }
+
+    static SpeechSynthesizer CreateSynth()
+    {
+        var synth = new SpeechSynthesizer { Volume = 100, Rate = -1 };
+        SelectAmericanVoice(synth);
+        return synth;
+    }
+
+    static void SelectAmericanVoice(SpeechSynthesizer synth)
+    {
+        var voices = synth.GetInstalledVoices().Where(v => v.Enabled).ToList();
+        string? Pick(Func<string, bool> pred) =>
+            voices.Select(v => v.VoiceInfo)
+                .FirstOrDefault(i => i.Culture.Name.StartsWith("en-US", StringComparison.OrdinalIgnoreCase) && pred(i.Name))
+                ?.Name;
+
+        var name =
+            Pick(n => n.Contains("Natural", StringComparison.OrdinalIgnoreCase))
+            ?? Pick(n => n.Contains("Jenny", StringComparison.OrdinalIgnoreCase))
+            ?? Pick(n => n.Contains("Aria", StringComparison.OrdinalIgnoreCase))
+            ?? Pick(n => n.Contains("Zira", StringComparison.OrdinalIgnoreCase))
+            ?? Pick(n => n.Contains("David", StringComparison.OrdinalIgnoreCase))
+            ?? voices.Select(v => v.VoiceInfo)
+                .FirstOrDefault(i => i.Culture.Name.StartsWith("en-US", StringComparison.OrdinalIgnoreCase))
+                ?.Name;
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            try { synth.SelectVoice(name); } catch { /* keep default */ }
         }
     }
 
