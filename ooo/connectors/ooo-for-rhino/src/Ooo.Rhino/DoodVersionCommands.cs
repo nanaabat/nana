@@ -6,7 +6,7 @@ using Rhino.Commands;
 
 namespace Ooo.Rhino;
 
-/// <summary>Show installed Dood version. Alias: dv</summary>
+/// <summary>Show installed Doud version. Alias: dv</summary>
 [Guid("A217E3E9-2A38-4CE2-8A8B-F42097F179B4")]
 public class DoodVersionCommand : Command
 {
@@ -21,11 +21,11 @@ public class DoodVersionCommand : Command
             OooLog.Info($"Update available: v{probe.RemoteVersion}. Type du (or DoodUpdate).");
             DoodUpdateService.SetBubble(
                 probe.RemoteVersion,
-                $"Dood v{probe.RemoteVersion} ready · click to update (du)");
+                $"Doud v{probe.RemoteVersion} ready · click to update (du)");
         }
         else
         {
-            OooLog.Info("Dood is up to date.");
+            OooLog.Info("Doud is up to date.");
             DoodUpdateService.ClearBubble();
         }
         return Result.Success;
@@ -40,22 +40,22 @@ public class DoodCheckUpdatesCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        OooLog.Info("Checking for Dood updates…");
+        OooLog.Info("Checking for Doud updates…");
         try
         {
             var probe = DoodUpdateService.ProbeAsync().GetAwaiter().GetResult();
             if (!probe.UpdateAvailable)
             {
-                OooLog.Info($"Dood v{probe.LocalVersion} is current.");
+                OooLog.Info($"Doud v{probe.LocalVersion} is current.");
                 DoodUpdateService.ClearBubble();
                 return Result.Success;
             }
 
             var src = probe.FromLocalStaging ? "local build" : "Esi";
-            OooLog.Info($"Dood v{probe.RemoteVersion} available ({src}). Type du to install.");
+            OooLog.Info($"Doud v{probe.RemoteVersion} available ({src}). Type du to install.");
             DoodUpdateService.SetBubble(
                 probe.RemoteVersion,
-                $"Dood v{probe.RemoteVersion} ready · click to update (du)");
+                $"Doud v{probe.RemoteVersion} ready · click to update (du)");
             return Result.Success;
         }
         catch (Exception ex)
@@ -76,7 +76,7 @@ public class DoodUpdateCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        OooLog.Info("Updating Dood…");
+        OooLog.Info("Updating Doud…");
         try
         {
             var result = DoodUpdateService.UpdateAsync().GetAwaiter().GetResult();
@@ -85,12 +85,12 @@ public class DoodUpdateCommand : Command
             {
                 var quit = global::Rhino.UI.Dialogs.ShowMessage(
                     result.NeedsForcedExit
-                        ? "Dood downloaded. Rhino must fully quit so files can be replaced.\n\n"
+                        ? "Doud downloaded. Rhino must fully quit so files can be replaced.\n\n"
                           + "Click Yes, then confirm any Save prompts.\n"
                           + "If Rhino stays open, use File → Exit, wait 5 seconds, then reopen.\n"
                           + "Still on an old build? Close Rhino and re-download from tryesi.com/dood."
-                        : "Dood update is ready. Close Rhino now so the new version can load?",
-                    "Dood update",
+                        : "Doud update is ready. Close Rhino now so the new version can load?",
+                    "Doud update",
                     global::Rhino.UI.ShowMessageButton.YesNo,
                     global::Rhino.UI.ShowMessageIcon.Question);
                 if (quit == global::Rhino.UI.ShowMessageResult.Yes)

@@ -1230,13 +1230,13 @@ public static class EsiPlatformClient
         CancellationToken ct = default)
     {
         if (!IsConfigured || !HasCadAuth)
-            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Dood from /dood." };
+            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Doud from /dood." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
             return new ForkGateResponse { CanFork = false, Error = "No Esi project linked." };
 
         var token = CadRequestToken();
         if (token is null)
-            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Dood from /dood." };
+            return new ForkGateResponse { CanFork = false, Error = "Esi sign-in required - open Doud from /dood." };
         using var http = CreateAuthedHttp(AppUrl!, token);
         var resp = await http
             .GetAsync($"api/projects/{Uri.EscapeDataString(parentEsiProjectId)}/fork/gate", ct)
@@ -1337,13 +1337,13 @@ public static class EsiPlatformClient
         CancellationToken ct = default)
     {
         if (!IsConfigured || !HasCadAuth)
-            return new ForkProjectResponse { Error = "Esi sign-in required - open Dood from /dood." };
+            return new ForkProjectResponse { Error = "Esi sign-in required - open Doud from /dood." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
             return new ForkProjectResponse { Error = "No Esi project linked - Connect (dc)." };
 
         var token = CadRequestToken();
         if (token is null)
-            return new ForkProjectResponse { Error = "Esi sign-in required - open Dood from /dood." };
+            return new ForkProjectResponse { Error = "Esi sign-in required - open Doud from /dood." };
         using var http = CreateAuthedHttp(AppUrl!, token);
         var body = new Dictionary<string, object?>
         {
@@ -2538,7 +2538,7 @@ public static class EsiPlatformClient
         var appUrl = AppUrl;
         if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth)
         {
-            LastSealSyncFailure = "not signed in to Esi (run Dood from /dood)";
+            LastSealSyncFailure = "not signed in to Esi (run Doud from /dood)";
             return;
         }
         var token = CadRequestToken();
@@ -3078,7 +3078,7 @@ public static class EsiPlatformClient
             {
                 Ok = false,
                 Message =
-                    "Esi sign-in required. Open Esi -> /dood to download Dood and authorize this PC, "
+                    "Esi sign-in required. Open Esi -> /dood to download Doud and authorize this PC, "
                     + $"or save config to {ConfigFilePath()}",
             };
         }
@@ -3176,30 +3176,30 @@ public static class EsiPlatformClient
                 {
                     "missing_refresh_token" =>
                         "Esi auth missing refreshToken in ~/.esi/config.json. "
-                        + "Open Esi -> /dood, download Dood while signed in, and double-click it ("
+                        + "Open Esi -> /dood, download Doud while signed in, and double-click it ("
                         + doodUrl + "). Geometry stays in the file.",
                     "persist_failed" =>
-                        "Esi signed in but could not save keys to ~/.esi. Retry Connect (dc). Dood only if it keeps failing.",
+                        "Esi signed in but could not save keys to ~/.esi. Retry Connect (dc). Doud setup only if it keeps failing.",
                     "refresh_token_already_used" =>
                         "Esi refresh token was already used (another Esi client rotated it). "
-                        + "Retry Connect (dc) once. If it still fails, open Esi -> /dood, download Dood once ("
+                        + "Retry Connect (dc) once. If it still fails, open Esi -> /dood, download Doud once ("
                         + doodUrl + "). Then Connect (dc) resumes History on this .3dm.",
                     "refresh_lock_timeout" =>
-                        "Esi sign-in was busy (another Dood app refreshing). Retry Connect (dc) - no Setup needed.",
+                        "Esi sign-in was busy (another Doud app refreshing). Retry Connect (dc) - no Setup needed.",
                     "refresh_timeout" or "refresh_network" =>
-                        "Could not renew Esi sign-in briefly. Retry Connect (dc) - no Dood reinstall needed.",
+                        "Could not renew Esi sign-in briefly. Retry Connect (dc) - no Doud reinstall needed.",
                     "refresh_empty_token" =>
-                        "Esi renew returned an empty token. Retry Connect (dc) - no Dood reinstall unless it keeps failing.",
+                        "Esi renew returned an empty token. Retry Connect (dc) - no Doud reinstall unless it keeps failing.",
                     "refresh_failed" =>
                         "Esi website sign-in could not renew (GoTrue refresh rejected). "
-                        + "If this PC has no AWS device lease yet, open Esi -> /dood, run Dood once ("
+                        + "If this PC has no AWS device lease yet, open Esi -> /dood, run Doud once ("
                         + doodUrl + "). After that, Rhino remints from the lease and stays signed in.",
                     _ when failure.StartsWith("refresh_http_", StringComparison.Ordinal) =>
                         "Could not renew Esi sign-in (" + failure + "). Retry Connect (dc). "
-                        + "Dood only if retries keep failing (" + doodUrl + ").",
+                        + "Doud setup only if retries keep failing (" + doodUrl + ").",
                     _ =>
                         "Esi session expired. Retry Connect (dc) first (silent renew). "
-                        + "Only if that fails: open Esi -> /dood, download Dood again ("
+                        + "Only if that fails: open Esi -> /dood, download Doud again ("
                         + doodUrl + "). Geometry stays; Connect (dc) resumes History after re-auth.",
                 };
                 return new ConnectGateResult

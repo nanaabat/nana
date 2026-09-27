@@ -1,19 +1,21 @@
 ---
-description: Dood is the CAD adapter; models appear inside it
+description: Doud is the CAD adapter; models appear inside it
 alwaysApply: true
 ---
 
-# Dood vs Esi vs Desk vs OOO vs models
+# Doud vs Esi vs Desk vs OOO vs models
 
 | Name | Surface |
 |---|---|
 | **Esi** | Website only |
 | **Desk** | Desktop app |
-| **Dood** | CAD adapter (Rhino / Revit / Illustrator) |
+| **Doud** | CAD adapter (Rhino / Revit / Illustrator). Say *dude*. |
 | **OOO** | Engine (Core, protocol). Not user-facing install |
-| **Echo, ORWD, Mist, Inum, Trace** | Models inside Dood |
+| **Echo, ORWD, Mist, Inum, Trace** | Models inside Doud |
 
-User copy: install Dood once. Models show up from entitlements / rings. Never "Esi for Rhino", never Echo as the installer name, never a second Setup per model as the primary CTA.
+User copy: install **Doud** once. Models show up from entitlements / rings. Never "Esi for Rhino", never Echo as the installer name, never a second Setup per model as the primary CTA.
+
+Internal **dood** stays in filenames (`DoodSetup`), routes (`/dood`, `/api/dood/*`), config (`dood-setup.json`), and Rhino plug-in folder `Dood (guid)`.
 
 APIs and `Ooo.Rhino.rhp` may stay `ooo` / `echo` internally.
 

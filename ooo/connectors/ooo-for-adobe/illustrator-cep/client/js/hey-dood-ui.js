@@ -237,7 +237,7 @@
     }
     if (action === "version") {
       var pv = document.getElementById("panel-version");
-      var text = pv ? pv.textContent : "Dood";
+      var text = pv ? pv.textContent : "Doud";
       say(text);
       speak(text);
     }

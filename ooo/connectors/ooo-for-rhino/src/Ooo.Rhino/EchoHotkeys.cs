@@ -69,9 +69,9 @@ internal static class EchoHotkeys
             if (TryClaimChord(KeyboardKey.O, ModifierKey.Control | ModifierKey.Alt, MakeVaultMacro, "Ctrl+Alt+O"))
                 OooLog.Info("OOO: Ooo (new vault) hotkey Ctrl+Alt+O registered.");
             if (TryClaimChord(KeyboardKey.C, ModifierKey.Control | ModifierKey.Alt, ConnectMacro, "Ctrl+Alt+C"))
-                OooLog.Info("Dood: Connect hotkey Ctrl+Alt+C registered.");
+                OooLog.Info("Doud: Connect hotkey Ctrl+Alt+C registered.");
             if (TryClaimChord(KeyboardKey.H, ModifierKey.Control | ModifierKey.Alt, ShowHistoryMacro, "Ctrl+Alt+H"))
-                OooLog.Info("Dood: panel hotkey Ctrl+Alt+H registered.");
+                OooLog.Info("Doud: panel hotkey Ctrl+Alt+H registered.");
             if (TryClaimChord(KeyboardKey.G, ModifierKey.Control | ModifierKey.Alt, HistoryGoMacro, "Ctrl+Alt+G"))
                 OooLog.Info("OOO: HistoryGo Switcher hotkey Ctrl+Alt+G registered.");
 
@@ -83,7 +83,7 @@ internal static class EchoHotkeys
             if (TryClaimChord(KeyboardKey.S, ModifierKey.Control | ModifierKey.Alt, SealMacro, "Ctrl+Alt+S"))
             {
                 claimed.Add("Ctrl+Alt+S=_OooSeal");
-                OooLog.Info("Dood: Seal hotkey Ctrl+Alt+S registered (Save stays Ctrl+S).");
+                OooLog.Info("Doud: Seal hotkey Ctrl+Alt+S registered (Save stays Ctrl+S).");
             }
             else
             {

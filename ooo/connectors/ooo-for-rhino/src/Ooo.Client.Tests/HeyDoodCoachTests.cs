@@ -136,6 +136,18 @@ public sealed class HeyDoodCoachTests
     }
 
     [Fact]
+    public void Sketch_lessons_never_run_geometry()
+    {
+        var line = HeyDoodCoach.Coach("rhino", "hey dude how do I sketch a line");
+        Assert.Equal("sketch-line", line.Id);
+        Assert.False(line.ExecutesGeometry);
+        Assert.Contains("Line", line.Speak);
+        var curve = HeyDoodCoach.Coach("illustrator", "dude show me how to draw a curve");
+        Assert.Equal("sketch-curve", curve.Id);
+        Assert.False(curve.ExecutesGeometry);
+    }
+
+    [Fact]
     public void Unlock_file_defaults_protected()
     {
         Assert.False(HeyDoodCoach.ReadUnlock(null));

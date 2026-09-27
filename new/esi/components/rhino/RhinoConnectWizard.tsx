@@ -117,7 +117,7 @@ export function RhinoConnectWizard({ session }: Props) {
     <Card className="flex max-w-xl flex-col gap-4 p-6">
       <div>
         <h2 className="text-lg font-semibold">
-          {isMac ? "Install Dood on this Mac" : "Install Dood on this PC"}
+          {isMac ? "Install Doud on this Mac" : "Install Doud on this PC"}
         </h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
           {isMac
@@ -180,7 +180,7 @@ export function RhinoConnectWizard({ session }: Props) {
       {doudOpen ? (
         <div className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] p-3">
           <p className="text-sm text-[var(--esi-text)]">
-            <strong>Dood + Doud</strong> (test build). Same Dood, plus the voice buddy: say{" "}
+            <strong>Doud voice</strong> (test build). Same adapter, plus the voice buddy: say{" "}
             <em>hey doud</em>, <em>doud</em>, or <em>dude</em> inside Rhino. Doud points at the
             control you need, runs Connect or Seal when you name them, and hands the pen back and
             forth with <em>dude, my turn</em> / <em>dude, your turn</em>. It never changes your
@@ -192,7 +192,7 @@ export function RhinoConnectWizard({ session }: Props) {
             onClick={() => downloadEchoSetup("voice")}
             disabled={loading}
           >
-            {loading ? "Preparing…" : `Download Dood + Doud v${displayVersion}`}
+            {loading ? "Preparing…" : `Download Doud voice v${displayVersion}`}
           </Button>
           <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
             Saves as <code className="text-[var(--esi-text)]">{doudFilename}</code>. Run the plain
@@ -226,7 +226,7 @@ export function RhinoConnectWizard({ session }: Props) {
               </li>
               <li>
                 Confirm the window shows{" "}
-                <strong>Dood v{displayVersion}</strong> - if not, hard-refresh /models/ooo and
+                <strong>Doud v{displayVersion}</strong> - if not, hard-refresh /models/ooo and
                 download again
               </li>
               <li>
@@ -260,11 +260,11 @@ export function RhinoConnectWizard({ session }: Props) {
               </li>
               <li>
                 Confirm the window title says{" "}
-                <strong>Dood v{displayVersion}</strong> - if not, hard-refresh /models/ooo and
+                <strong>Doud v{displayVersion}</strong> - if not, hard-refresh /models/ooo and
                 download again
               </li>
               <li>
-                Wait until it says <strong>Success</strong> - Rhino opens, installs Dood, then
+                Wait until it says <strong>Success</strong> - Rhino opens, installs Doud, then
                 closes
               </li>
               <li>

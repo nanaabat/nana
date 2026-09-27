@@ -6,7 +6,7 @@ import {
 
 describe("readMaxSemverFromRhpBytes", () => {
   it("reads Dood v stamp from UTF-16LE plugin bytes", () => {
-    const text = "noise Dood v1.8.38 · powered by ooo more [[[OOO_RHP:1.8.38]]] end";
+    const text = "noise Doud v1.8.38 · powered by ooo more [[[OOO_RHP:1.8.38]]] end";
     const rhp = Buffer.from(text, "utf16le");
     const v = readMaxSemverFromRhpBytes(rhp);
     expect(v).toBe("1.8.38");

@@ -103,7 +103,7 @@ $EnableProducts = @(${productsPs})
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
-Write-Host "  Doud v$OooSetupVersion" -ForegroundColor Cyan
+Write-Host "  Doud v$OooSetupVersion (sounds like dude)" -ForegroundColor Cyan
 Write-Host "  One install: Rhino, Revit, and Illustrator (only apps on this PC)" -ForegroundColor Cyan
 Write-Host "  Installing..." -ForegroundColor Cyan
 ${buddy === "voice" ? `Write-Host "  Doud voice on. Say hey doud, doud, or dude." -ForegroundColor Cyan
@@ -229,9 +229,9 @@ $doodConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "dood-setup.
 
 Write-Host ""
 if ($EnableProducts.Count -eq 1 -and $EnableProducts[0] -eq 'echo') {
-  Write-Host "  Dood ready. Open Rhino and Connect (dc)." -ForegroundColor Green
+  Write-Host "  Doud ready. Open Rhino and Connect (dc)." -ForegroundColor Green
 } else {
-  Write-Host "  Dood ready. Open your CAD app and Connect." -ForegroundColor Green
+  Write-Host "  Doud ready. Open your CAD app and Connect." -ForegroundColor Green
 }
 ${buddy === "voice" ? buildDoudMicWindowsHintPsFragment() : ""}
 Write-Host "  powered by ooo" -ForegroundColor DarkGray
@@ -266,10 +266,10 @@ export function buildOooSetupCmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title Dood v${labelVersion}${buddy === "voice" ? " + Doud voice" : ""}
+title Doud v${labelVersion}${buddy === "voice" ? " + voice buddy" : ""}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Dood v${labelVersion}${buddy === "voice" ? " + Doud voice" : ""}
+echo   Doud v${labelVersion}${buddy === "voice" ? " + voice buddy" : ""}
 echo   Installing...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt Dood.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"

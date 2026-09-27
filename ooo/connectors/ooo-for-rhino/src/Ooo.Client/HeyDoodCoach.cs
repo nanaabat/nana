@@ -264,7 +264,7 @@ public static class HeyDoodCoach
         if (string.IsNullOrWhiteSpace(body)) return false;
         var parsed = Parse("hey dood " + body);
         if (parsed.Action.Length > 0) return true;
-        return Regex.IsMatch(body, @"\b(extrude|boolean|union|difference|scale|gumball|move|rotate|trim|split|seal|land|pen|type|text|pathfinder|unite|minus|stuck)\b");
+        return Regex.IsMatch(body, @"\b(extrude|boolean|union|difference|scale|gumball|move|rotate|trim|split|seal|land|pen|type|text|pathfinder|unite|minus|stuck|sketch|draw|line|curve|polyline|pencil|anchor|bezier)\b");
     }
 
     static CallNameIntroResult AskForName(string host, string pending) => new()
@@ -624,19 +624,75 @@ public static class HeyDoodCoach
                 },
                 "arrow", 0.5, 0.92, "Command line");
         }
+        if (Regex.IsMatch(topic, @"\b(sketch|draw|line|polyline|curve|spline|control\s*points?|controlpoint|interp|freeform|pencil)\b"))
+        {
+            if (Regex.IsMatch(topic, @"\b(control\s*points?|controlpoint|edit\s*points?|fair)\b"))
+            {
+                return Make(
+                    "rhino",
+                    "sketch-cp",
+                    "Select your curve, then use EditControlPoints or turn on control points from the status bar. Drag one point to shape the form. I will not move anything.",
+                    new[]
+                    {
+                        "Select the curve you sketched.",
+                        "Command line: EditControlPoints, or click Control points on the status bar.",
+                        "Drag a control point. Press Enter when the silhouette reads right.",
+                    },
+                    "circle", 0.42, 0.96, "Control points");
+            }
+            if (Regex.IsMatch(topic, @"\b(line|straight)\b"))
+            {
+                return Make(
+                    "rhino",
+                    "sketch-line",
+                    "Type Line for a straight edge. Click start, then end. Hold Ortho on the status bar if you want square corners.",
+                    new[]
+                    {
+                        "Command line: Line.",
+                        "Click the first corner of your profile.",
+                        "Click the next point. Enter to finish the chain.",
+                    },
+                    "arrow", 0.5, 0.92, "Command line");
+            }
+            if (Regex.IsMatch(topic, @"\b(polyline)\b"))
+            {
+                return Make(
+                    "rhino",
+                    "sketch-polyline",
+                    "Polyline is good for a product outline with straight segments. Type Polyline, click corners, Enter to close.",
+                    new[]
+                    {
+                        "Command line: Polyline.",
+                        "Click each corner of your outline.",
+                        "Type C and Enter to close, or Enter to stop open.",
+                    },
+                    "arrow", 0.5, 0.92, "Command line");
+            }
+            return Make(
+                "rhino",
+                "sketch-curve",
+                "For a smooth physical form, type InterpCrv and click points along your silhouette. Fewer points make a cleaner curve. Seal when the outline reads well.",
+                new[]
+                {
+                    "Command line: InterpCrv.",
+                    "Click along the profile you want, left to right or bottom to top.",
+                    "Enter when done. Say hey doud, seal, when this sketch is the moment you want.",
+                },
+                "arrow", 0.5, 0.92, "Command line");
+        }
         if (Regex.IsMatch(topic, @"\bseal\b"))
         {
             return Make(
                 "rhino",
                 "seal",
-                "Seal is the button in the Dood panel. It names this moment and does not move your geometry.",
+                "Seal is the button in the Doud panel. It names this moment and does not move your geometry.",
                 new[]
                 {
-                    "Open the Dood panel.",
+                    "Open the Doud panel.",
                     "Press Seal.",
                     "The canvas stays as it is.",
                 },
-                "circle", 0.9, 0.5, "Dood panel");
+                "circle", 0.9, 0.5, "Doud panel");
         }
         if (Regex.IsMatch(topic, @"\bland\b"))
         {
@@ -646,14 +702,14 @@ public static class HeyDoodCoach
                 "Land is the only way to make a past moment your Working geometry. Use the Land button, not Seal.",
                 new[]
                 {
-                    "Click a Seal or moment in Dood.",
+                    "Click a Seal or moment in Doud.",
                     "When you are looking at the past, press Land.",
                     "Seal never Lands.",
                 },
                 "circle", 0.9, 0.55, "Land");
         }
         var stuck = topic.Length == 0
-            ? "Say what you are stuck on, like extrude, boolean, or seal."
+            ? "Say what you are stuck on, like sketch a line, extrude, boolean, or seal."
             : "I can point you at the command line. Type the Rhino command there. I will not change the model.";
         return Make(
             "rhino",
@@ -670,16 +726,72 @@ public static class HeyDoodCoach
 
     private static Lesson Illustrator(string topic)
     {
+        if (Regex.IsMatch(topic, @"\b(sketch|draw|line|curve|pencil|anchor|bezier|handle)\b") && !Regex.IsMatch(topic, @"\bpen\b"))
+        {
+            if (Regex.IsMatch(topic, @"\b(pencil|sketch)\b"))
+            {
+                return Make(
+                    "illustrator",
+                    "sketch-pencil",
+                    "The Pencil tool draws freehand paths. On the left toolbar, press and hold the Pen icon to pick Pencil, then sketch lightly on the artboard.",
+                    new[]
+                    {
+                        "Left toolbar: hold Pen, choose Pencil.",
+                        "Drag on the artboard to sketch the form.",
+                        "Switch to the Direct Selection tool to clean up points if needed.",
+                    },
+                    "arrow", 0.04, 0.28, "Pencil tool");
+            }
+            if (Regex.IsMatch(topic, @"\b(line|straight)\b"))
+            {
+                return Make(
+                    "illustrator",
+                    "sketch-line",
+                    "The Line Segment tool makes straight edges. Hold the Rectangle tool icon to find it, then click start and end on the artboard.",
+                    new[]
+                    {
+                        "Left toolbar: Line Segment tool.",
+                        "Click the first point of your edge.",
+                        "Click the second point. Shift keeps it horizontal or vertical.",
+                    },
+                    "arrow", 0.04, 0.32, "Line tool");
+            }
+            if (Regex.IsMatch(topic, @"\b(curve|bezier|handle|anchor)\b"))
+            {
+                return Make(
+                    "illustrator",
+                    "sketch-curve",
+                    "Use the Pen tool: click for corners, click and drag for smooth curves. Handles control how the curve leaves each point.",
+                    new[]
+                    {
+                        "Left toolbar: Pen tool.",
+                        "Click and drag to set a curved anchor with handles.",
+                        "Use the Direct Selection tool to move anchors or handles without redrawing.",
+                    },
+                    "arrow", 0.04, 0.28, "Pen tool");
+            }
+            return Make(
+                "illustrator",
+                "sketch-draw",
+                "Start with the Pen or Pencil on the left toolbar. Block in the outer silhouette first, then refine curves. Seal in Doud when the outline reads well.",
+                new[]
+                {
+                    "Pick Pen for precise points or Pencil for quick strokes.",
+                    "Draw the outer shape before details.",
+                    "Say hey doud, seal, when this sketch is the moment you want.",
+                },
+                "arrow", 0.04, 0.28, "Toolbar");
+        }
         if (Regex.IsMatch(topic, @"\bpen\b"))
         {
             return Make(
                 "illustrator",
                 "pen",
-                "The Pen tool is on the left toolbar. Click it, then click the artboard to place points.",
+                "The Pen tool is on the left toolbar. Click for corners, click and drag for curves. Close the path by clicking the first point.",
                 new[]
                 {
                     "Left toolbar: Pen tool.",
-                    "Click to place anchor points.",
+                    "Click to place anchor points. Drag on a point for curve handles.",
                     "Click the first point again to close the path.",
                 },
                 "arrow", 0.04, 0.28, "Pen tool");
@@ -717,17 +829,17 @@ public static class HeyDoodCoach
             return Make(
                 "illustrator",
                 "seal",
-                "Seal is in this Dood panel. It records the moment and leaves the artboard alone.",
+                "Seal is in this Doud panel. It records the moment and leaves the artboard alone.",
                 new[]
                 {
-                    "Stay in the Dood panel.",
+                    "Stay in the Doud panel.",
                     "Press Seal.",
                     "Your paths stay where they are.",
                 },
                 "circle", 0.5, 0.92, "Seal");
         }
         var stuck = topic.Length == 0
-            ? "Say what you are stuck on, like the pen, type, or pathfinder."
+            ? "Say what you are stuck on, like sketch a line, the pen, type, or pathfinder."
             : "Hover the left toolbar. The tool name shows under the cursor. I will not edit the file.";
         return Make(
             "illustrator",

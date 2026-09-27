@@ -5,7 +5,7 @@ export default function AccountPluginsPage() {
   return (
     <DashboardComingSoon
       title="Plugins"
-      body="Extend Esi and Dood. Not open yet."
+      body="Extend Esi and Doud. Not open yet."
       href="/activity"
       hrefLabel="Overview"
     />

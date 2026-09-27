@@ -118,7 +118,7 @@ internal static class EsiLocalChronicleBackfill
                 if (seals.Count > 0 || entries.Count > 0)
                 {
                     OooLog.Info(
-                        $"Dood: pushed {entries.Count} moment(s) + {seals.Count} Seal(s) to Esi Chronicle.");
+                        $"Doud: pushed {entries.Count} moment(s) + {seals.Count} Seal(s) to Esi Chronicle.");
                 }
             }
             catch (Exception ex)

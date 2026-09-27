@@ -6,6 +6,8 @@ Doud remembers what you are making through the OOO memory layer (geometry, state
 
 Front end says **Doud**. Routes, files, env names, and the `.rhp` may stay `dood` / `hey-dood`.
 
+Product and ML roadmap (teacher, OOO data, Doud mouse): `ooo/docs/hey-doud-product-plan.md`. Data corpora and Egyir/Addo: `ooo/docs/egyir-addo-data-strategy.md`.
+
 ## What you say
 
 Wake: `hey doud`, `doud`, `dude`, `hey dude`. `dood` still counts. `duuuude` and `damn dude` are the same wake.

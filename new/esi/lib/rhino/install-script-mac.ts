@@ -48,8 +48,8 @@ InstallDir="\${HOME}/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/
 LegacyInstallDir="\${HOME}/Library/Application Support/McNeel/Rhinoceros/8.0/Plug-ins/Ooo Echo (\${EchoPluginGuid})"
 
 echo ""
-echo "  Dood v\${EchoSetupVersion}"
-echo "  Installing Dood for Rhino 8 on macOS..."
+echo "  Doud v\${EchoSetupVersion} (sounds like dude)"
+echo "  Installing Doud for Rhino 8 on macOS..."
 echo ""
 
 if ! command -v curl >/dev/null 2>&1; then
@@ -102,7 +102,7 @@ PY
     return 0
   fi
   if [ -z "\${REFRESH_TOKEN}" ]; then
-    echo "  Session expired. Sign in at \${APP_URL}/dood and download Dood."
+    echo "  Session expired. Sign in at \${APP_URL}/dood and download Doud."
     return 1
   fi
   echo "  Refreshing Esi session..."
@@ -121,7 +121,7 @@ PY
     "\${APP_URL}/api/desktop/auth/refresh" || true)
   if [ "\$code" != "200" ]; then
     echo "  Could not refresh session (HTTP \$code)."
-    echo "  Sign in at \${APP_URL}/dood and download Dood."
+    echo "  Sign in at \${APP_URL}/dood and download Doud."
     return 1
   fi
   TOKEN=$(python3 - <<'PY'
@@ -132,7 +132,7 @@ PY
 )
   if [ -z "\$TOKEN" ]; then
     echo "  Refresh returned no token."
-    echo "  Sign in at \${APP_URL}/dood and download Dood."
+    echo "  Sign in at \${APP_URL}/dood and download Doud."
     return 1
   fi
   local new_rt
@@ -172,12 +172,12 @@ ensure_echo_device_lease || true
 if [ -n "\${REFRESH_TOKEN}" ]; then
   :
 else
-  echo "  [WARN] Sign in at \${APP_URL}/dood and re-download Dood while signed in."
+  echo "  [WARN] Sign in at \${APP_URL}/dood and re-download Doud while signed in."
 fi
 
 # Prefer quitting Rhino so plugin files are not locked.
 if pgrep -x "Rhinoceros" >/dev/null 2>&1 || pgrep -x "Rhino" >/dev/null 2>&1; then
-  echo "  Closing Rhino so Dood can install..."
+  echo "  Closing Rhino so Doud can install..."
   osascript -e 'quit app "Rhino 8"' >/dev/null 2>&1 || true
   osascript -e 'quit app "Rhinoceros"' >/dev/null 2>&1 || true
   sleep 2
@@ -204,7 +204,7 @@ HTTP_CODE=$(curl -sS -o "\$ZIP_PATH" -w "%{http_code}" \\
 if [ "\$HTTP_CODE" != "200" ]; then
   echo "  Failed to download plugin bundle (HTTP \$HTTP_CODE)."
   if [ "\$HTTP_CODE" = "401" ] || [ "\$HTTP_CODE" = "403" ]; then
-    echo "  Hint: session expired mid-setup. Re-download Dood from \${APP_URL}/dood."
+    echo "  Hint: session expired mid-setup. Re-download Doud from \${APP_URL}/dood."
   fi
   exit 1
 fi
@@ -257,7 +257,7 @@ raise SystemExit(1)
 PY
   then
     echo "  Installed plugin version mismatch."
-    echo "  Quit Rhino, then re-download Dood from \${APP_URL}/dood."
+    echo "  Quit Rhino, then re-download Doud from \${APP_URL}/dood."
     exit 1
   fi
 else
@@ -286,7 +286,7 @@ stamp = {
 }
 open(os.path.join(esi, "dood-setup.json"), "w").write(json.dumps(stamp, indent=2) + "\\n")
 PY
-echo "  Dood ready. Open Rhino and Connect (dc)."
+echo "  Doud ready. Open Rhino and Connect (dc)."
 echo "  powered by ooo"
 echo ""
 `;
