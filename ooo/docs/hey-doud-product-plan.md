@@ -266,6 +266,7 @@ Each phase has Ops To-do rows on esi-test / p4x2q8 / tryesi per `ops-mvp-todos.m
 
 ## 10. References
 
+- **CAD voice backlog (35 deliverables):** `ooo/docs/doud-voice-beats-heyclicky-plan.md`
 - Egyir / Addo data strategy: `ooo/docs/egyir-addo-data-strategy.md`
 - Loop and locks: `ooo/docs/hey-dood.md`
 - Vision route: `new/esi/app/api/dood/hey/route.ts`, `new/esi/lib/ooo/hey-dood-vision.ts`
