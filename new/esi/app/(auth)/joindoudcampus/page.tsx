@@ -20,11 +20,7 @@ export default async function JoinDoudCampusPage() {
 
   return (
     <CareersShell>
-      <main className="esi-doud-campus">
-        <p className="esi-doud-campus__kicker">Join Campus</p>
-        <h1 className="esi-doud-campus__title">Join Beta</h1>
-        <JoinDoudCampusForm signedInEmail={user?.email?.toLowerCase()} />
-      </main>
+      <JoinDoudCampusForm signedInEmail={user?.email?.toLowerCase()} />
     </CareersShell>
   );
 }

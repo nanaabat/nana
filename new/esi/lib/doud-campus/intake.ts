@@ -4,7 +4,7 @@ import {
   isDoudCampusDayPair,
   isDoudCampusLevel,
   isDoudCampusTime,
-  isEduEmail,
+  finishEduEmail,
   sanitizeAiIds,
   sanitizeCadIds,
   sanitizeVersionIds,
@@ -35,7 +35,7 @@ export function parseDoudCampusIntake(
 ): { ok: true; value: DoudCampusIntake } | { ok: false; error: string } {
   const body = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const name = String(body.name ?? "").trim();
-  const email = String(body.email ?? "").trim().toLowerCase();
+  const email = finishEduEmail(String(body.email ?? ""));
   const major = String(body.major ?? "").trim();
   const level = String(body.level ?? "").trim();
   const schoolId = String(body.schoolId ?? "").trim();
@@ -48,8 +48,8 @@ export function parseDoudCampusIntake(
   const versioningTools = sanitizeVersionIds(body.versioningTools);
 
   if (name.length < 1 || name.length > 200) return { ok: false, error: "Enter your name." };
-  if (!isEduEmail(email)) {
-    return { ok: false, error: "Use your .edu email. Only students are eligible for this program." };
+  if (!email) {
+    return { ok: false, error: "Enter your school email. We add .edu." };
   }
   if (!phone) return { ok: false, error: "Enter a valid mobile number." };
   if (!isDoudCampusLevel(level)) return { ok: false, error: "Choose undergraduate or graduate." };
