@@ -76,8 +76,14 @@ internal static class HeyDoodPttHotkey
 
     sealed class ChordSpec
     {
-        public required HashSet<int> Keys { get; init; }
-        public required string Label { get; init; }
+        public ChordSpec(HashSet<int> keys, string label)
+        {
+            Keys = keys;
+            Label = label;
+        }
+
+        public HashSet<int> Keys { get; }
+        public string Label { get; }
     }
 
     static readonly object Gate = new();
@@ -290,6 +296,6 @@ internal static class HeyDoodPttHotkey
                     break;
             }
         }
-        return keys.Count == 0 ? null : new ChordSpec { Keys = keys, Label = label.Trim() };
+        return keys.Count == 0 ? null : new ChordSpec(keys, label.Trim());
     }
 }
