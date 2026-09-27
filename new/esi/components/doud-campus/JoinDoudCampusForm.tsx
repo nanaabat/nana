@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { BETA_CAD_SOFTWARES, BETA_VERSIONING_TOOLS } from "@/lib/beta/design-tools";
+import { BetaToolsFields } from "@/components/beta/BetaToolsFields";
 import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
+import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
 import {
   DOUD_CAMPUS_AI_TOOLS,
   DOUD_CAMPUS_DAY_PAIRS,
@@ -12,28 +13,35 @@ import {
   DOUD_CAMPUS_STUDENT_PRICE_USD,
   DOUD_CAMPUS_TERMS,
   DOUD_CAMPUS_TIMES,
+  finishEduEmail,
   type DoudCampusAiToolId,
 } from "@/lib/doud-campus/program";
 import { DOUD_CAMPUS_TOWNS, schoolsInTown } from "@/lib/doud-campus/schools";
-
-type CadId = (typeof BETA_CAD_SOFTWARES)[number]["id"];
-type VersionId = (typeof BETA_VERSIONING_TOOLS)[number]["id"];
+import { isValidPhoneParts } from "@/lib/phone/country-codes";
 
 function toggle<T extends string>(list: T[], id: T): T[] {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 }
 
+/** Keep the typed address. The .edu suffix is shown beside the field. */
+function emailBody(raw: string): string {
+  return raw.replace(/\.edu\s*$/i, "").replace(/\s+$/g, "");
+}
+
 export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string | null }) {
+  const seeded = signedInEmail?.toLowerCase().endsWith(".edu")
+    ? signedInEmail.toLowerCase().replace(/\.edu$/, "")
+    : "";
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(signedInEmail?.endsWith(".edu") ? signedInEmail : "");
+  const [email, setEmail] = useState(seeded);
   const [phoneCountry, setPhoneCountry] = useState("US");
   const [phoneNational, setPhoneNational] = useState("");
   const [level, setLevel] = useState("");
   const [schoolId, setSchoolId] = useState("");
   const [major, setMajor] = useState("");
-  const [cad, setCad] = useState<CadId[]>([]);
+  const [cad, setCad] = useState<BetaCadSoftwareId[]>([]);
   const [ai, setAi] = useState<DoudCampusAiToolId[]>([]);
-  const [versioning, setVersioning] = useState<VersionId[]>([]);
+  const [versioning, setVersioning] = useState<BetaVersioningToolId[]>([]);
   const [toolsOther, setToolsOther] = useState("");
   const [dayPair, setDayPair] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("");
@@ -44,12 +52,20 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const needsOther = cad.includes("other") || versioning.includes("other") || ai.includes("other");
-  const price = useMemo(() => DOUD_CAMPUS_STUDENT_PRICE_USD.toFixed(2), []);
+  const price = DOUD_CAMPUS_STUDENT_PRICE_USD.toFixed(2);
+  const contactReady = name.trim().length > 0 && Boolean(finishEduEmail(email)) && isValidPhoneParts(phoneCountry, phoneNational);
+  const schoolReady = Boolean(level && schoolId && major.trim());
+  const toolsReady = cad.length > 0 && ai.length > 0 && versioning.length > 0;
+  const timeReady = Boolean(dayPair && timeOfDay);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    const finished = finishEduEmail(email);
+    if (!finished) {
+      setError("Enter your school email. We add .edu.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/doud-campus/join", {
@@ -57,7 +73,7 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          email,
+          email: finished,
           phoneCountry,
           phoneNational,
           level,
@@ -93,258 +109,286 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
   }
 
   return (
-    <form className="esi-doud-campus__form" onSubmit={submit}>
-      <p className="esi-doud-campus__lede">
-        Join Beta with your .edu email. Students are eligible only for Student Beta access
-        (${price}/month). After this form, sign up with Google using that same .edu account.
-      </p>
-
-      <label className="esi-careers-field">
-        <span className="esi-careers-field__label">Name</span>
-        <input
-          className="esi-careers-field__input"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          autoComplete="name"
-          required
-        />
-      </label>
-
-      <label className="esi-careers-field">
-        <span className="esi-careers-field__label">School email</span>
-        <input
-          className="esi-careers-field__input"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder="you@school.edu"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-        <span className="esi-doud-campus__hint">Must be a .edu address. Personal email is not eligible.</span>
-      </label>
-
-      <PhoneCountryInput
-        countryCode={phoneCountry}
-        nationalNumber={phoneNational}
-        onCountryChange={setPhoneCountry}
-        onNationalChange={setPhoneNational}
-      />
-
-      <label className="esi-careers-field">
-        <span className="esi-careers-field__label">Level</span>
-        <select
-          className="esi-careers-field__input"
-          value={level}
-          onChange={(event) => setLevel(event.target.value)}
-          required
-        >
-          <option value="">Choose undergraduate or graduate</option>
-          {DOUD_CAMPUS_LEVELS.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="esi-careers-field">
-        <span className="esi-careers-field__label">School</span>
-        <select
-          className="esi-careers-field__input"
-          value={schoolId}
-          onChange={(event) => setSchoolId(event.target.value)}
-          required
-        >
-          <option value="">Choose your school</option>
-          {DOUD_CAMPUS_TOWNS.map((town) => (
-            <optgroup key={town.id} label={town.label}>
-              {schoolsInTown(town.id).map((school) => (
-                <option key={school.id} value={school.id}>
-                  {school.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-
-      <label className="esi-careers-field">
-        <span className="esi-careers-field__label">Major</span>
-        <input
-          className="esi-careers-field__input"
-          value={major}
-          onChange={(event) => setMajor(event.target.value)}
-          required
-        />
-      </label>
-
-      <ChipGroup
-        legend="Design software"
-        items={BETA_CAD_SOFTWARES}
-        selected={cad}
-        onToggle={(id) => setCad(toggle(cad, id))}
-      />
-      <ChipGroup
-        legend="AI tools"
-        items={DOUD_CAMPUS_AI_TOOLS}
-        selected={ai}
-        onToggle={(id) => {
-          if (id === "none") {
-            setAi(ai.includes("none") ? [] : ["none"]);
-            return;
-          }
-          setAi(toggle(ai.filter((item) => item !== "none"), id));
-        }}
-      />
-      <ChipGroup
-        legend="Versioning"
-        items={BETA_VERSIONING_TOOLS}
-        selected={versioning}
-        onToggle={(id) => {
-          if (id === "none") {
-            setVersioning(versioning.includes("none") ? [] : ["none"]);
-            return;
-          }
-          setVersioning(toggle(versioning.filter((item) => item !== "none"), id));
-        }}
-      />
-
-      {needsOther ? (
-        <label className="esi-careers-field">
-          <span className="esi-careers-field__label">Other software</span>
-          <input
-            className="esi-careers-field__input"
-            value={toolsOther}
-            onChange={(event) => setToolsOther(event.target.value)}
-            maxLength={500}
-          />
-        </label>
-      ) : null}
-
-      <fieldset className="esi-doud-campus__fieldset">
-        <legend className="esi-doud-campus__legend">Meeting days</legend>
-        <p className="esi-doud-campus__hint">Two hours. This is a preference. The confirmed time comes later.</p>
-        <div className="esi-doud-campus__choices">
-          {DOUD_CAMPUS_DAY_PAIRS.map((item) => (
-            <label key={item.id} className="esi-doud-campus__choice">
-              <input
-                type="radio"
-                name="dayPair"
-                value={item.id}
-                checked={dayPair === item.id}
-                onChange={() => setDayPair(item.id)}
-                required
-              />
-              <span>{item.label}</span>
-            </label>
-          ))}
+    <div className="esi-beta-program">
+      <div className="esi-careers-hero-grid">
+        <div className="esi-careers-hero-grid__copy">
+          <p className="esi-beta-program__kicker">Join Campus</p>
+          <h1 className="esi-careers-hero-grid__line">Join Beta</h1>
+          <p className="esi-careers-hero-grid__body">
+            Students join Doud Campus with a school email. You type the address. We add .edu.
+            This path is Student Beta access only (${price}/month). Tell us your school, the
+            software you use, and when you can meet, then continue to sign up with Google.
+          </p>
+          <a href="#apply" className="esi-careers-hero-grid__cta">
+            Continue to sign up
+            <span aria-hidden> →</span>
+          </a>
         </div>
-      </fieldset>
+        <div className="esi-careers-hero-grid__visual" aria-hidden>
+          <div className="esi-careers-hero-grid__visual-frame">
+            <p className="esi-careers-hero-grid__visual-caption">Doud Campus · student beta</p>
+          </div>
+        </div>
+      </div>
 
-      <fieldset className="esi-doud-campus__fieldset">
-        <legend className="esi-doud-campus__legend">Time of day</legend>
-        <div className="esi-doud-campus__choices">
-          {DOUD_CAMPUS_TIMES.map((item) => (
-            <label key={item.id} className="esi-doud-campus__choice">
+      <section id="apply" className="esi-beta-program__apply" aria-labelledby="campus-apply-heading">
+        <h2 id="campus-apply-heading" className="esi-careers-roles__title">
+          Application
+        </h2>
+        <form onSubmit={submit} className="esi-beta-program__form">
+          <section className={`esi-beta-program__step${contactReady ? " is-complete" : " is-active"}`}>
+            <div className="esi-beta-program__step-head">
+              <span className="esi-beta-program__step-num" aria-hidden>
+                {contactReady ? "✓" : "1"}
+              </span>
+              <h3 className="esi-beta-program__step-title">Your contact</h3>
+            </div>
+            <div className="esi-beta-program__step-body">
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">Your name</span>
+                <input
+                  className="esi-careers-field__input"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Ada Lovelace"
+                  autoComplete="name"
+                  required
+                />
+              </label>
+              <p className="esi-beta-program__hint">First and last name is fine.</p>
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">Your email</span>
+                <span className="esi-doud-campus__email">
+                  <input
+                    className="esi-careers-field__input"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder="you@school"
+                    value={email}
+                    onChange={(event) => setEmail(emailBody(event.target.value))}
+                    required
+                  />
+                  <span className="esi-doud-campus__edu">.edu</span>
+                </span>
+              </label>
+              <p className="esi-beta-program__hint">Type your school address. We add .edu.</p>
+              <PhoneCountryInput
+                countryCode={phoneCountry}
+                nationalNumber={phoneNational}
+                onCountryChange={setPhoneCountry}
+                onNationalChange={setPhoneNational}
+                label="Mobile number"
+                hint="Pick your country code, then enter the rest of your number."
+              />
+            </div>
+          </section>
+
+          <section
+            className={`esi-beta-program__step${
+              schoolReady ? " is-complete" : contactReady ? " is-active" : " is-pending"
+            }`}
+          >
+            <div className="esi-beta-program__step-head">
+              <span className="esi-beta-program__step-num" aria-hidden>
+                {schoolReady ? "✓" : "2"}
+              </span>
+              <h3 className="esi-beta-program__step-title">Your school</h3>
+            </div>
+            <div className="esi-beta-program__step-body">
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">Level</span>
+                <select
+                  className="esi-careers-field__input"
+                  value={level}
+                  onChange={(event) => setLevel(event.target.value)}
+                  required
+                >
+                  <option value="">Choose undergraduate or graduate</option>
+                  {DOUD_CAMPUS_LEVELS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">School</span>
+                <select
+                  className="esi-careers-field__input"
+                  value={schoolId}
+                  onChange={(event) => setSchoolId(event.target.value)}
+                  required
+                >
+                  <option value="">Choose your school</option>
+                  {DOUD_CAMPUS_TOWNS.map((town) => (
+                    <optgroup key={town.id} label={town.label}>
+                      {schoolsInTown(town.id).map((school) => (
+                        <option key={school.id} value={school.id}>
+                          {school.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">Major</span>
+                <input
+                  className="esi-careers-field__input"
+                  value={major}
+                  onChange={(event) => setMajor(event.target.value)}
+                  required
+                />
+              </label>
+            </div>
+          </section>
+
+          <section
+            className={`esi-beta-program__step${
+              toolsReady ? " is-complete" : schoolReady ? " is-active" : " is-pending"
+            }`}
+          >
+            <div className="esi-beta-program__step-head">
+              <span className="esi-beta-program__step-num" aria-hidden>
+                {toolsReady ? "✓" : "3"}
+              </span>
+              <h3 className="esi-beta-program__step-title">Your design tools</h3>
+            </div>
+            <div className="esi-beta-program__step-body">
+              <BetaToolsFields
+                cadSoftwares={cad}
+                versioningTools={versioning}
+                toolsOther={toolsOther}
+                onCadChange={setCad}
+                onVersioningChange={setVersioning}
+                onToolsOtherChange={setToolsOther}
+                disabled={!schoolReady}
+              />
+              <fieldset className="esi-beta-program__fieldset" disabled={!schoolReady}>
+                <legend className="esi-beta-program__legend">AI tools</legend>
+                <p className="esi-beta-program__hint">Select all that apply, or None.</p>
+                <div className="esi-beta-program__chips" role="group" aria-label="AI tools">
+                  {DOUD_CAMPUS_AI_TOOLS.map((tool) => {
+                    const selected = ai.includes(tool.id);
+                    return (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        className={`esi-beta-program__chip${selected ? " is-selected" : ""}`}
+                        aria-pressed={selected}
+                        onClick={() => {
+                          if (tool.id === "none") {
+                            setAi(ai.includes("none") ? [] : ["none"]);
+                            return;
+                          }
+                          setAi(toggle(ai.filter((item) => item !== "none"), tool.id));
+                        }}
+                      >
+                        {tool.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+          </section>
+
+          <section
+            className={`esi-beta-program__step${
+              timeReady ? " is-complete" : toolsReady ? " is-active" : " is-pending"
+            }`}
+          >
+            <div className="esi-beta-program__step-head">
+              <span className="esi-beta-program__step-num" aria-hidden>
+                {timeReady ? "✓" : "4"}
+              </span>
+              <h3 className="esi-beta-program__step-title">When you can meet</h3>
+            </div>
+            <div className="esi-beta-program__step-body">
+              <p className="esi-beta-program__step-lede">
+                Two hours. Tuesday and Thursday, or Monday and Wednesday. Morning, afternoon, or evening.
+                This is a preference. Your group and the Welcome Douds time show up later.
+              </p>
+              <div className="esi-beta-program__choice-row" role="group" aria-label="Meeting days">
+                {DOUD_CAMPUS_DAY_PAIRS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`esi-beta-program__choice${dayPair === item.id ? " is-selected" : ""}`}
+                    aria-pressed={dayPair === item.id}
+                    onClick={() => setDayPair(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div className="esi-beta-program__choice-row" role="group" aria-label="Time of day">
+                {DOUD_CAMPUS_TIMES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`esi-beta-program__choice${timeOfDay === item.id ? " is-selected" : ""}`}
+                    aria-pressed={timeOfDay === item.id}
+                    onClick={() => setTimeOfDay(item.id)}
+                  >
+                    {item.label} ({item.hours})
+                  </button>
+                ))}
+              </div>
+              <p className="esi-beta-program__hint">
+                Home Block is your city, and Boston is seated first. Open Block mixes cities. New Block
+                comes from what those two months teach. Meetings run through fall break week and Thanksgiving week.
+              </p>
+            </div>
+          </section>
+
+          <section className={`esi-beta-program__step${timeReady ? " is-active" : " is-pending"}`}>
+            <div className="esi-beta-program__step-head">
+              <span className="esi-beta-program__step-num" aria-hidden>
+                5
+              </span>
+              <h3 className="esi-beta-program__step-title">Find you</h3>
+            </div>
+            <div className="esi-beta-program__step-body">
+              <p className="esi-beta-program__hint">Optional.</p>
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">Instagram</span>
+                <input className="esi-careers-field__input" value={instagram} onChange={(event) => setInstagram(event.target.value)} />
+              </label>
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">X</span>
+                <input className="esi-careers-field__input" value={xHandle} onChange={(event) => setXHandle(event.target.value)} />
+              </label>
+              <label className="esi-careers-field">
+                <span className="esi-careers-field__label">TikTok</span>
+                <input className="esi-careers-field__input" value={tiktok} onChange={(event) => setTiktok(event.target.value)} />
+              </label>
+            </div>
+          </section>
+
+          <div className="esi-beta-program__submit-wrap">
+            <label className="esi-doud-campus__terms">
               <input
-                type="radio"
-                name="timeOfDay"
-                value={item.id}
-                checked={timeOfDay === item.id}
-                onChange={() => setTimeOfDay(item.id)}
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(event) => setAcceptedTerms(event.target.checked)}
                 required
               />
               <span>
-                {item.label} ({item.hours})
+                I am 18 or older. I agree to the <Link href="/legal/terms">Terms of Service</Link>,{" "}
+                <Link href="/legal/privacy">Privacy Policy</Link>, and{" "}
+                <Link href={DOUD_CAMPUS_TERMS.href}>Doud Campus Beta Terms</Link>. I am eligible only
+                for Student Beta access at ${price}/month.
               </span>
             </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="esi-doud-campus__socials">
-        <label className="esi-careers-field">
-          <span className="esi-careers-field__label">Instagram</span>
-          <input className="esi-careers-field__input" value={instagram} onChange={(event) => setInstagram(event.target.value)} placeholder="optional" />
-        </label>
-        <label className="esi-careers-field">
-          <span className="esi-careers-field__label">X</span>
-          <input className="esi-careers-field__input" value={xHandle} onChange={(event) => setXHandle(event.target.value)} placeholder="optional" />
-        </label>
-        <label className="esi-careers-field">
-          <span className="esi-careers-field__label">TikTok</span>
-          <input className="esi-careers-field__input" value={tiktok} onChange={(event) => setTiktok(event.target.value)} placeholder="optional" />
-        </label>
-      </div>
-
-      <section className="esi-doud-campus__faq">
-        <h2>How the months work</h2>
-        <p><strong>Home Block.</strong> Month 1 is your city. Boston is seated first.</p>
-        <p><strong>Open Block.</strong> Month 2 mixes cities. You keep the days and time of day you chose.</p>
-        <p><strong>New Block.</strong> Month 3 is shaped from Home Block and Open Block.</p>
-        <p>Meetings run through fall break week and Thanksgiving week. A group is 14 to 20 people. Your group shows up toward the end of the day, not on this form.</p>
-      </section>
-
-      <label className="esi-doud-campus__terms">
-        <input
-          type="checkbox"
-          checked={acceptedTerms}
-          onChange={(event) => setAcceptedTerms(event.target.checked)}
-          required
-        />
-        <span>
-          I am 18 or older. I agree to the <Link href="/legal/terms">Terms of Service</Link>,{" "}
-          <Link href="/legal/privacy">Privacy Policy</Link>, and{" "}
-          <Link href={DOUD_CAMPUS_TERMS.href}>Doud Campus Beta Terms</Link>. I am using my .edu
-          email and I am eligible only for Student Beta access at ${price}/month.
-        </span>
-      </label>
-
-      {error ? (
-        <p className="esi-doud-campus__error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      <button className="esi-doud-campus__submit" type="submit" disabled={busy || !acceptedTerms}>
-        {busy ? "Opening Google..." : "Continue with Google"}
-      </button>
-    </form>
-  );
-}
-
-function ChipGroup<T extends string>({
-  legend,
-  items,
-  selected,
-  onToggle,
-}: {
-  legend: string;
-  items: readonly { id: T; label: string }[];
-  selected: T[];
-  onToggle: (id: T) => void;
-}) {
-  return (
-    <fieldset className="esi-doud-campus__fieldset">
-      <legend className="esi-doud-campus__legend">{legend}</legend>
-      <div className="esi-doud-campus__chips" role="group" aria-label={legend}>
-        {items.map((item) => {
-          const on = selected.includes(item.id);
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`esi-doud-campus__chip${on ? " is-selected" : ""}`}
-              aria-pressed={on}
-              onClick={() => onToggle(item.id)}
-            >
-              {item.label}
+            <button className="esi-careers-submit" type="submit" disabled={busy || !acceptedTerms || !timeReady}>
+              {busy ? "Opening sign up..." : "Continue to sign up"}
             </button>
-          );
-        })}
-      </div>
-    </fieldset>
+            {error ? <p className="esi-careers-apply__error">{error}</p> : null}
+          </div>
+        </form>
+      </section>
+    </div>
   );
 }
