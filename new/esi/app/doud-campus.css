@@ -10,6 +10,34 @@
   max-width: 52rem;
 }
 
+.esi-doud-campus__email {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.esi-doud-campus__email .esi-careers-field__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.esi-doud-campus__edu {
+  color: var(--esi-text);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.esi-beta-program .esi-doud-campus__terms {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  color: var(--esi-text);
+}
+
+.esi-beta-program .esi-doud-campus__terms a {
+  color: var(--esi-accent);
+}
+
 .esi-doud-campus__kicker {
   margin: 0 0 0.35rem;
   color: var(--esi-text-muted);
