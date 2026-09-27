@@ -86,7 +86,7 @@ public sealed class HeyDoodCoachTests
         Assert.Equal("stuck", dood.Id);
         Assert.False(dood.ExecutesGeometry);
         var dude = HeyDoodCoach.Coach("rhino", "hey dude how do I extrude");
-        Assert.Equal("extrude", dude.Id);
+        Assert.Equal("rhino-extrude-crv", dude.Id);
         Assert.False(dude.ExecutesGeometry);
     }
 
@@ -108,11 +108,22 @@ public sealed class HeyDoodCoachTests
     {
         var lesson = HeyDoodCoach.Coach("rhino", "hey dood how do I extrude");
         Assert.True(lesson.Heard);
-        Assert.Equal("extrude", lesson.Id);
+        Assert.Equal("rhino-extrude-crv", lesson.Id);
+        Assert.Equal("corpus", lesson.Reason);
         Assert.False(lesson.ExecutesGeometry);
         Assert.NotNull(lesson.Draw);
         Assert.Equal("arrow", lesson.Draw!.Kind);
         Assert.Contains("ExtrudeCrv", lesson.Speak);
+    }
+
+    [Fact]
+    public void Tool_corpus_matches_golden_sketch_and_host()
+    {
+        Assert.True(HeyDoodToolLessons.CorpusCount() >= 18);
+        Assert.Equal("rhino-line", HeyDoodCoach.Coach("rhino", "hey dude how do I sketch a line").Id);
+        Assert.Equal("ill-pen", HeyDoodCoach.Coach("illustrator", "dood show me the pen tool").Id);
+        Assert.Equal("rhino-interp-crv", HeyDoodToolLessons.Match("rhino", "interpcrv silhouette")!.Id);
+        Assert.Null(HeyDoodToolLessons.Match("rhino", "totally unknown widget"));
     }
 
     [Fact]
@@ -121,7 +132,7 @@ public sealed class HeyDoodCoachTests
         var lesson = HeyDoodCoach.Coach("rhino", "dood do this boolean");
         Assert.True(lesson.Heard);
         Assert.Equal("do", lesson.Reason);
-        Assert.Equal("boolean", lesson.Id);
+        Assert.Equal("rhino-boolean", lesson.Id);
         Assert.False(lesson.ExecutesGeometry);
         Assert.Contains("will not change", lesson.Speak);
     }
@@ -130,7 +141,7 @@ public sealed class HeyDoodCoachTests
     public void Illustrator_pen_points_at_the_toolbar()
     {
         var lesson = HeyDoodCoach.Coach("illustrator", "dood show me how to use the pen");
-        Assert.Equal("pen", lesson.Id);
+        Assert.Equal("ill-pen", lesson.Id);
         Assert.Equal("illustrator", lesson.Host);
         Assert.False(lesson.ExecutesGeometry);
         Assert.Equal("Pen tool", lesson.Draw!.Label);
@@ -140,11 +151,11 @@ public sealed class HeyDoodCoachTests
     public void Sketch_lessons_never_run_geometry()
     {
         var line = HeyDoodCoach.Coach("rhino", "hey dude how do I sketch a line");
-        Assert.Equal("sketch-line", line.Id);
+        Assert.Equal("rhino-line", line.Id);
         Assert.False(line.ExecutesGeometry);
         Assert.Contains("Line", line.Speak);
         var curve = HeyDoodCoach.Coach("illustrator", "dude show me how to draw a curve");
-        Assert.Equal("sketch-curve", curve.Id);
+        Assert.Equal("ill-curve-handles", curve.Id);
         Assert.False(curve.ExecutesGeometry);
     }
 

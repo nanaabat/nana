@@ -427,9 +427,19 @@ public static class HeyDoodCoach
             };
         }
 
-        var lesson = resolved == "illustrator" ? Illustrator(parsed.Topic) : Rhino(parsed.Topic);
+        HeyDoodCoach.Lesson lesson;
+        var corpus = HeyDoodToolLessons.Match(resolved, parsed.Topic);
+        if (corpus is not null)
+        {
+            lesson = corpus;
+            lesson.Reason = parsed.Reason == "do" ? "do" : "corpus";
+        }
+        else
+        {
+            lesson = resolved == "illustrator" ? Illustrator(parsed.Topic) : Rhino(parsed.Topic);
+            lesson.Reason = parsed.Reason;
+        }
         lesson.Heard = true;
-        lesson.Reason = parsed.Reason;
         lesson.ExecutesGeometry = false;
         if (parsed.Reason == "do")
             lesson.Speak = "I will show you. I will not change the drawing. " + lesson.Speak;

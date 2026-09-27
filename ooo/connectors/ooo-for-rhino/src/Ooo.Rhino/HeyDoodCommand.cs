@@ -230,24 +230,27 @@ public class HeyDoodCommand : Command
         lesson.Speak = lessonSpoken;
         HeyDoodOverlay.Show(lesson);
         HeyDoodVoice.Speak(lessonSpoken);
-        var said = utterance ?? "";
-        var sketch = HeyDoodSketch.TakeNote();
-        if (sketch.Length > 0) said = said + " " + sketch;
-        byte[]? jpeg = null;
-        try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
-        catch { jpeg = null; }
-        _ = System.Threading.Tasks.Task.Run(async () =>
+        if (lesson.Id == "stuck")
         {
-            var vision = await HeyDoodVision.AskAsync("rhino", said, jpeg, memory).ConfigureAwait(false);
-            if (vision is null || vision.ExecutesGeometry) return;
-            RhinoApp.InvokeOnUiThread(new Action(() =>
+            var said = utterance ?? "";
+            var sketch = HeyDoodSketch.TakeNote();
+            if (sketch.Length > 0) said = said + " " + sketch;
+            byte[]? jpeg = null;
+            try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
+            catch { jpeg = null; }
+            _ = System.Threading.Tasks.Task.Run(async () =>
             {
-                vision.Speak = HeyDoodCoach.Address(vision.Speak, callName);
-                OooLog.Line("Doud: " + vision.Speak);
-                HeyDoodOverlay.Show(vision);
-                HeyDoodVoice.Speak(vision.Speak);
-            }));
-        });
+                var vision = await HeyDoodVision.AskAsync("rhino", said, jpeg, memory).ConfigureAwait(false);
+                if (vision is null || vision.ExecutesGeometry) return;
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    vision.Speak = HeyDoodCoach.Address(vision.Speak, callName);
+                    OooLog.Line("Doud: " + vision.Speak);
+                    HeyDoodOverlay.Show(vision);
+                    HeyDoodVoice.Speak(vision.Speak);
+                }));
+            });
+        }
     }
 
     static bool UxConsented()

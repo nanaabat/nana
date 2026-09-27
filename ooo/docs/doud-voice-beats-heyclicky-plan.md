@@ -38,6 +38,9 @@ Land trust gates (pilot readiness) are **done**; this plan assumes they stay gre
 
 ### P1 Brain (teacher + routing)
 
+Lesson routing detail: `ooo/docs/doud-lesson-routing.md` (corpus keyword score, regex fallback, vision only on `stuck`).
+
+
 | ID | Acceptance (one line) | Host |
 |----|-------------------------|------|
 | DVP-009 | Local `HeyDoodCoach` handles wake, status, Connect, Seal, Land intent without HTTP | both |

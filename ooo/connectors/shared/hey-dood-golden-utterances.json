@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    { "utterance": "hey dude how do I sketch a line", "host": "rhino", "lesson_id": "rhino-line" },
+    { "utterance": "dood show me polyline", "host": "rhino", "lesson_id": "rhino-polyline" },
+    { "utterance": "hey doud interpcrv for a silhouette", "host": "rhino", "lesson_id": "rhino-interp-crv" },
+    { "utterance": "dude control points on my curve", "host": "rhino", "lesson_id": "rhino-control-point" },
+    { "utterance": "hey dood how do I extrude", "host": "rhino", "lesson_id": "rhino-extrude-crv" },
+    { "utterance": "dood boolean union", "host": "rhino", "lesson_id": "rhino-boolean" },
+    { "utterance": "hey dude gumball move", "host": "rhino", "lesson_id": "rhino-transform" },
+    { "utterance": "dood show me trim", "host": "rhino", "lesson_id": "rhino-trim" },
+    { "utterance": "hey doud how do I seal", "host": "rhino", "lesson_id": "rhino-seal" },
+    { "utterance": "dude land here help", "host": "rhino", "lesson_id": "rhino-land" },
+    { "utterance": "hey dood pencil sketch", "host": "illustrator", "lesson_id": "ill-pencil" },
+    { "utterance": "dude show me the pen tool", "host": "illustrator", "lesson_id": "ill-pen" },
+    { "utterance": "hey doud line segment", "host": "illustrator", "lesson_id": "ill-line" },
+    { "utterance": "dood draw a rectangle", "host": "illustrator", "lesson_id": "ill-rectangle" },
+    { "utterance": "hey dude shaper tool", "host": "illustrator", "lesson_id": "ill-shaper" },
+    { "utterance": "dood pathfinder unite", "host": "illustrator", "lesson_id": "ill-pathfinder-unite" },
+    { "utterance": "hey doud minus front", "host": "illustrator", "lesson_id": "ill-pathfinder-minus" },
+    { "utterance": "dude adjust curve handles", "host": "illustrator", "lesson_id": "ill-curve-handles" },
+    { "utterance": "hey dood add text", "host": "illustrator", "lesson_id": "ill-type" },
+    { "utterance": "dood totally unknown widget", "host": "rhino", "lesson_id": "stuck" }
+  ]
+}

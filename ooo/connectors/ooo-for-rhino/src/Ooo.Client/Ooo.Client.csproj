@@ -11,4 +11,7 @@
     <PackageReference Include="System.Net.Http.Json" Version="7.0.1" />
     <PackageReference Include="System.Text.Json" Version="7.0.4" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\shared\hey-dood-tool-lessons.json" Link="hey-dood-tool-lessons.json" />
+  </ItemGroup>
 </Project>
