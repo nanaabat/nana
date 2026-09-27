@@ -28,6 +28,77 @@
       .trim();
   }
 
+  function padNorm(text) {
+    var n = norm(text);
+    return n ? " " + n + " " : "";
+  }
+
+  function loadToolCorpus() {
+    try {
+      if (typeof require !== "function") return [];
+      var fs = require("fs");
+      var path = require("path");
+      var candidates = [
+        path.join(__dirname, "hey-dood-tool-lessons.json"),
+        path.join(__dirname, "..", "data", "hey-dood-tool-lessons.json"),
+        path.join(__dirname, "..", "..", "..", "shared", "hey-dood-tool-lessons.json"),
+      ];
+      for (var i = 0; i < candidates.length; i++) {
+        if (fs.existsSync(candidates[i])) {
+          var parsed = JSON.parse(fs.readFileSync(candidates[i], "utf8"));
+          return Array.isArray(parsed.lessons) ? parsed.lessons : [];
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  var TOOL_CORPUS = loadToolCorpus();
+
+  function corpusToLesson(entry, host) {
+    var mark = null;
+    if (entry.mark && typeof entry.mark === "object") {
+      mark = {
+        kind: entry.mark.kind === "circle" ? "circle" : "arrow",
+        nx: clamp01(entry.mark.nx),
+        ny: clamp01(entry.mark.ny),
+        label: String(entry.mark.label || "Here").replace(/\s+/g, " ").trim().slice(0, 60),
+      };
+    }
+    return {
+      host: host,
+      id: entry.id,
+      speak: entry.speak,
+      steps: entry.steps || [],
+      mark: mark,
+      executes_geometry: false,
+    };
+  }
+
+  /** Longest keyword win, host filter first. Mirrors HeyDoodToolLessons.cs. */
+  function matchToolLesson(host, topic, corpus) {
+    corpus = corpus || TOOL_CORPUS;
+    var resolved = host === "illustrator" ? "illustrator" : "rhino";
+    var text = padNorm(topic);
+    if (!text.trim()) return null;
+    var best = null;
+    var bestScore = 0;
+    for (var i = 0; i < corpus.length; i++) {
+      var entry = corpus[i];
+      if (entry.host !== resolved && entry.host !== "both") continue;
+      var keys = entry.keywords || [];
+      for (var k = 0; k < keys.length; k++) {
+        var kw = padNorm(keys[k]);
+        if (!kw.trim()) continue;
+        if (text.indexOf(kw) >= 0 && kw.trim().length > bestScore) {
+          bestScore = kw.trim().length;
+          best = entry;
+        }
+      }
+    }
+    return best ? corpusToLesson(best, resolved) : null;
+  }
+
   /**
    * Voice wakes: "hey doud", "doud", "dude", "hey dude". Old spelling "dood" still counts.
    * Stretched "duuuude" and "damn dude" are the same wake.
@@ -671,7 +742,9 @@
         executes_geometry: parsed.action === "land",
       };
     }
-    var lessonOut = resolvedHost === "illustrator" ? illustrator(parsed.topic) : rhino(parsed.topic);
+    var corpusHit = matchToolLesson(resolvedHost, parsed.topic);
+    var lessonOut = corpusHit || (resolvedHost === "illustrator" ? illustrator(parsed.topic) : rhino(parsed.topic));
+    var reason = corpusHit ? (parsed.reason === "do" ? "do" : "corpus") : parsed.reason;
     if (parsed.reason === "do") {
       lessonOut = {
         host: lessonOut.host,
@@ -684,7 +757,7 @@
     }
     return {
       heard: true,
-      reason: parsed.reason,
+      reason: reason,
       action: "",
       host: lessonOut.host,
       id: lessonOut.id,
@@ -785,20 +858,21 @@
     eq(seen && seen.mark && seen.mark.ny, 0, "vision ny");
     eq(applyVisionLesson({}, "rhino"), null, "empty vision");
     var extrude = coach("rhino", "hey dood how do I extrude");
-    eq(extrude.id, "extrude", "extrude id");
+    eq(extrude.id, "rhino-extrude-crv", "extrude id");
+    eq(extrude.reason, "corpus", "extrude corpus");
     eq(extrude.executes_geometry, false, "extrude geometry");
     eq(extrude.mark && extrude.mark.kind, "arrow", "extrude mark");
     var pen = coach("illustrator", "dood show me how to use the pen");
-    eq(pen.id, "pen", "pen id");
+    eq(pen.id, "ill-pen", "pen id");
     eq(pen.executes_geometry, false, "pen geometry");
     var sketchLine = coach("rhino", "hey dude how do I sketch a line");
-    eq(sketchLine.id, "sketch-line", "sketch line id");
+    eq(sketchLine.id, "rhino-line", "sketch line id");
     eq(sketchLine.executes_geometry, false, "sketch line geometry");
     var sketchCurve = coach("illustrator", "dude show me how to draw a curve");
-    eq(sketchCurve.id, "sketch-curve", "illustrator sketch curve");
+    eq(sketchCurve.id, "ill-curve-handles", "illustrator sketch curve");
     var doing = coach("rhino", "dood do this boolean");
     eq(doing.heard, true, "do this heard");
-    eq(doing.id, "boolean", "boolean id");
+    eq(doing.id, "rhino-boolean", "boolean id");
     eq(doing.executes_geometry, false, "do this geometry");
     if (doing.speak.indexOf("will not change") === -1) errors.push("do this promise");
     eq(readUnlock(""), false, "empty unlock");
@@ -844,6 +918,8 @@
     ACTION_SPEAK: ACTION_SPEAK,
     statusSpeak: statusSpeak,
     parseUtterance: parseUtterance,
+    matchToolLesson: matchToolLesson,
+    loadToolCorpus: loadToolCorpus,
     coach: coach,
     applyVisionLesson: applyVisionLesson,
     readUnlock: readUnlock,

@@ -22,22 +22,38 @@
   var sketchNote = "";
 
   function readPttConfig() {
-    var def = { enabled: true, continuousListen: false, chord: "Win+D" };
+    var def = {
+      enabled: true,
+      continuousListen: false,
+      chord: "Win+D",
+      fallbackChords: ["Win+Shift+D", "Ctrl+Shift+D"],
+    };
     try {
       var raw = homeUnlockText();
       if (!raw) return def;
       var parsed = JSON.parse(raw);
       var ptt = parsed && parsed.ptt;
       if (!ptt) return def;
+      var fallbacks = [];
+      if (Array.isArray(ptt.fallback_chords)) {
+        for (var i = 0; i < ptt.fallback_chords.length; i++) {
+          var c = String(ptt.fallback_chords[i] || "").trim();
+          if (c) fallbacks.push(c);
+        }
+      }
+      if (!fallbacks.length) fallbacks = def.fallbackChords.slice();
       return {
         enabled: ptt.enabled !== false,
         continuousListen: ptt.continuous_listen === true,
         chord: ptt.chord || def.chord,
+        fallbackChords: fallbacks,
       };
     } catch (e) {
       return def;
     }
   }
+
+  var disposePttChord = null;
 
   function micOk() {
     return HeyDoodCoach.readMicOk(homeUnlockText());
@@ -539,7 +555,7 @@
     var said = text || "";
     var sketch = takeSketch();
     if (sketch) said = said + " " + sketch;
-    askVision(said, lesson);
+    if (lesson.id === "stuck") askVision(said, lesson);
   }
 
   /* ------------------------------------------------------------ listen */
@@ -925,7 +941,28 @@
     var ptt = readPttConfig();
     var pttNote = document.getElementById("hey-dood-ptt-note");
     if (pttNote && ptt.enabled && !ptt.continuousListen) {
-      pttNote.textContent = "Rhino: hold " + ptt.chord + " while speaking.";
+      pttNote.textContent =
+        "Hold " +
+        ptt.chord +
+        " while the Doud panel or Illustrator is focused. Global Win+D is not available in CEP.";
+    }
+    if (
+      ptt.enabled &&
+      !ptt.continuousListen &&
+      typeof HeyDoodPttChord !== "undefined" &&
+      HeyDoodPttChord.installWindowPtt
+    ) {
+      if (disposePttChord) disposePttChord();
+      var chordSpec = HeyDoodPttChord.pickChord(ptt);
+      disposePttChord = HeyDoodPttChord.installWindowPtt(
+        chordSpec,
+        function () {
+          startPttHold();
+        },
+        function () {
+          stopPttHold();
+        },
+      );
     }
     var listen = document.getElementById("hey-dood-listen");
     if (listen) {
