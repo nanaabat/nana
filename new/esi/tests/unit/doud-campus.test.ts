@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
-import { isEduEmail, planCohorts } from "@/lib/doud-campus/program";
+import { finishEduEmail, isEduEmail, planCohorts } from "@/lib/doud-campus/program";
 import { DOUD_CAMPUS_SCHOOLS } from "@/lib/doud-campus/schools";
 
 const valid = {
@@ -28,9 +28,13 @@ describe("doud campus student eligibility", () => {
     expect(isEduEmail("ada@notedu.com")).toBe(false);
   });
 
-  it("rejects a non-.edu join", () => {
-    const parsed = parseDoudCampusIntake({ ...valid, email: "ada@gmail.com" });
-    expect(parsed.ok).toBe(false);
+  it("adds .edu when they leave it off", () => {
+    expect(finishEduEmail("turks22n@mtholyoke")).toBe("turks22n@mtholyoke.edu");
+    expect(finishEduEmail("turks22n@mtholyoke.edu")).toBe("turks22n@mtholyoke.edu");
+    expect(finishEduEmail("ada@cs.mit")).toBe("ada@cs.mit.edu");
+    const parsed = parseDoudCampusIntake({ ...valid, email: "ada@mit" });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.value.email).toBe("ada@mit.edu");
   });
 
   it("accepts a complete .edu join", () => {
