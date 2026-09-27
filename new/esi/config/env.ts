@@ -188,4 +188,12 @@ export const env = {
   ESI_HEY_DOOD_API_BASE: getEnv("ESI_HEY_DOOD_API_BASE"),
   /** Vision model id. Default gpt-4o-mini. */
   ESI_HEY_DOOD_MODEL: getEnv("ESI_HEY_DOOD_MODEL"),
+  /** Optional deep vision model when the router picks a longer teach (staging). */
+  ESI_HEY_DOOD_DEEP_MODEL: getEnv("ESI_HEY_DOOD_DEEP_MODEL"),
+  /**
+   * "1" allows POST /api/dood/stt/session when doud_cloud_stt ring is off (dev only).
+   */
+  ESI_DOUD_STT: getEnv("ESI_DOUD_STT"),
+  /** Server-only key for future cloud STT proxy. Never ship in Dood. */
+  ESI_DOUD_STT_API_KEY: getEnv("ESI_DOUD_STT_API_KEY"),
 };

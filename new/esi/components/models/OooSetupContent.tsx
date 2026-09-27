@@ -20,6 +20,11 @@ export function OooSetupContent({ session }: { session: OooSessionPayload | null
         <p className="text-sm text-[var(--esi-text-muted)] m-0">
           One install: Rhino, Revit, and Illustrator
         </p>
+        {session?.hey_dood?.teacher_enabled ? (
+          <p className="text-xs text-[var(--esi-text-muted)] m-0">
+            Voice listens on your PC with Whisper. Screenshots for teach moments are not stored on Esi.
+          </p>
+        ) : null}
       </div>
       <CadHostSetupTabs product="ooo" session={session} />
     </div>

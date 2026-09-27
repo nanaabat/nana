@@ -12,9 +12,32 @@
 
   var listening = false;
   var micTesting = false;
+  var pttHolding = false;
+  var pttStream = null;
+  var pttCtx = null;
+  var pttProc = null;
+  var pttChunks = [];
   var recognition = null;
   var voiceBuild = false;
   var sketchNote = "";
+
+  function readPttConfig() {
+    var def = { enabled: true, continuousListen: false, chord: "Win+D" };
+    try {
+      var raw = homeUnlockText();
+      if (!raw) return def;
+      var parsed = JSON.parse(raw);
+      var ptt = parsed && parsed.ptt;
+      if (!ptt) return def;
+      return {
+        enabled: ptt.enabled !== false,
+        continuousListen: ptt.continuous_listen === true,
+        chord: ptt.chord || def.chord,
+      };
+    } catch (e) {
+      return def;
+    }
+  }
 
   function micOk() {
     return HeyDoodCoach.readMicOk(homeUnlockText());
@@ -521,10 +544,111 @@
 
   /* ------------------------------------------------------------ listen */
 
+  function stopPttHold() {
+    if (!pttHolding) return;
+    pttHolding = false;
+    var btn = document.getElementById("hey-dood-listen");
+    if (btn) btn.textContent = "Hold to talk";
+    try {
+      if (pttProc) pttProc.disconnect();
+    } catch (e) {}
+    try {
+      if (pttStream) pttStream.getTracks().forEach(function (t) { t.stop(); });
+    } catch (e) {}
+    try {
+      if (pttCtx) pttCtx.close();
+    } catch (e) {}
+    pttProc = null;
+    pttStream = null;
+    var ctxRate = pttCtx && pttCtx.sampleRate ? pttCtx.sampleRate : 16000;
+    pttCtx = null;
+    var chunks = pttChunks;
+    pttChunks = [];
+    var n = 0;
+    for (var i = 0; i < chunks.length; i++) n += chunks[i].length;
+    if (n < 4000) {
+      say("That clip was quiet. Hold Listen and speak toward the mic.");
+      speak("That clip was quiet. Hold Listen and speak toward the mic.");
+      return;
+    }
+    var w = whisperPaths();
+    if (!w.ok) {
+      say("Doud could not find Whisper on this PC. Tap Mic test first.");
+      return;
+    }
+    var pcm = new Float32Array(n);
+    var offset = 0;
+    for (var j = 0; j < chunks.length; j++) {
+      pcm.set(chunks[j], offset);
+      offset += chunks[j].length;
+    }
+    var path = require("path");
+    var os = require("os");
+    var fs = require("fs");
+    var cp = require("child_process");
+    var file = path.join(os.tmpdir(), "doud-ptt.wav");
+    fs.writeFileSync(file, wavBytes(pcm, ctxRate));
+    cp.execFile(w.exe, whisperCliArgs(w.model, file), { timeout: 20000 }, function (err, stdout, stderr) {
+      var heard = stdout ? String(stdout).trim() : "";
+      if (!heard) {
+        var line = err
+          ? "Doud could not run Whisper. Tap Mic test."
+          : "Doud heard audio but could not make out words. Try again, a bit louder.";
+        say(line);
+        speak(line);
+        return;
+      }
+      ask(heard);
+    });
+  }
+
+  function startPttHold() {
+    if (pttHolding || micTesting) return;
+    if (!micOk()) {
+      runMicTest(function (ok) {
+        if (ok) startPttHold();
+      });
+      return;
+    }
+    var w = whisperPaths();
+    if (!w.ok) {
+      ensureWhisper(function (ready) {
+        if (ready) startPttHold();
+      });
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say("This panel cannot hear you. Type what you need instead.");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      pttHolding = true;
+      pttStream = stream;
+      pttChunks = [];
+      pttCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      var source = pttCtx.createMediaStreamSource(stream);
+      pttProc = pttCtx.createScriptProcessor(4096, 1, 1);
+      pttProc.onaudioprocess = function (e) {
+        if (!pttHolding) return;
+        pttChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+      source.connect(pttProc);
+      pttProc.connect(pttCtx.destination);
+      var btn = document.getElementById("hey-dood-listen");
+      if (btn) btn.textContent = "Listening…";
+    }).catch(function () {
+      say("I could not open your microphone. Allow the mic for this app.");
+    });
+  }
+
   function stopListen() {
+    if (pttHolding) {
+      stopPttHold();
+      return;
+    }
     listening = false;
     var btn = document.getElementById("hey-dood-listen");
-    if (btn) btn.textContent = "Listen";
+    if (btn) btn.textContent = readPttConfig().enabled && !readPttConfig().continuousListen ? "Hold to talk" : "Listen";
     try {
       if (recognition) recognition.stop();
     } catch (e) {}
@@ -780,7 +904,8 @@
     row.innerHTML =
       '<div style="display:flex;gap:6px;align-items:center;">' +
       '<button type="button" id="hey-dood-mic" title="Doud listens once and repeats what it heard">Mic test</button>' +
-      '<button type="button" id="hey-dood-listen" title="Doud listens for hey doud, doud, or dude">Listen</button>' +
+      '<button type="button" id="hey-dood-listen" title="Hold to talk, then release to send">Hold to talk</button>' +
+      '<span id="hey-dood-ptt-note" style="font-size:10px;color:var(--esi-text-muted);"></span>' +
       '<span id="hey-dood-turn" class="hidden" title="Click, then drag once. The ink stays in the panel." style="display:inline-flex;align-items:center;gap:4px;color:var(--esi-accent);font-size:11px;cursor:pointer;">' +
       '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1 L2 13 L5 10 L8 15 L10 14 L7 9 L11 9 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' +
       "Your turn</span>" +
@@ -797,12 +922,26 @@
     if (turn) turn.addEventListener("click", armSketch);
     var micBtn = document.getElementById("hey-dood-mic");
     if (micBtn) micBtn.addEventListener("click", function () { runMicTest(); });
+    var ptt = readPttConfig();
+    var pttNote = document.getElementById("hey-dood-ptt-note");
+    if (pttNote && ptt.enabled && !ptt.continuousListen) {
+      pttNote.textContent = "Rhino: hold " + ptt.chord + " while speaking.";
+    }
     var listen = document.getElementById("hey-dood-listen");
     if (listen) {
-      listen.addEventListener("click", function () {
-        if (listening) stopListen();
-        else startListen();
-      });
+      if (ptt.enabled && !ptt.continuousListen) {
+        listen.addEventListener("mousedown", function (e) {
+          e.preventDefault();
+          startPttHold();
+        });
+        listen.addEventListener("mouseup", function () { stopPttHold(); });
+        listen.addEventListener("mouseleave", function () { stopPttHold(); });
+      } else {
+        listen.addEventListener("click", function () {
+          if (listening) stopListen();
+          else startListen();
+        });
+      }
     }
     var input = document.getElementById("hey-dood-q");
     if (input) {
@@ -816,8 +955,8 @@
     }
     // Voice build: mic check once, then listen. No welcome line. Doud speaks only after a wake.
     if (voiceBuild) {
-      if (micOk()) startListen();
-      else runMicTest(function (ok) { if (ok) startListen(); });
+      if (!micOk()) runMicTest();
+      else if (ptt.continuousListen) startListen();
     }
   }
 

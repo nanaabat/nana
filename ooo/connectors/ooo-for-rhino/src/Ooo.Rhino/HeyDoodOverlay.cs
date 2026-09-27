@@ -1,5 +1,7 @@
 using System;
+using System.Runtime.InteropServices;
 using Eto.Drawing;
+using DrawingRectangle = System.Drawing.Rectangle;
 using Eto.Forms;
 using Ooo.Client;
 using Rhino;
@@ -46,7 +48,7 @@ internal static class HeyDoodOverlay
     /// HeyClicky highlight: the arrow or circle sits on the control, then leaves after 2 seconds.
     /// The lesson card can stay so the steps remain readable.
     /// </summary>
-    private static void ShowMark(Rectangle bounds, HeyDoodCoach.Lesson lesson, int targetX, int targetY)
+    private static void ShowMark(DrawingRectangle bounds, HeyDoodCoach.Lesson lesson, int targetX, int targetY)
     {
         CloseMark();
         const int size = 64;
@@ -101,10 +103,38 @@ internal static class HeyDoodOverlay
         try { mark.Close(); } catch { /* already closed */ }
     }
 
+    [DllImport("user32.dll")]
+    static extern bool GetWindowRect(IntPtr hWnd, out DrawingRectangle lpRect);
+
+    static DrawingRectangle MarkBounds()
+    {
+        try
+        {
+            var view = RhinoDoc.ActiveDoc?.Views.ActiveView;
+            if (view is not null)
+            {
+                var handle = view.Handle;
+                if (handle != IntPtr.Zero && GetWindowRect(handle, out var rect))
+                {
+                    var w = rect.Width;
+                    var h = rect.Height;
+                    if (w > 40 && h > 40)
+                        return rect;
+                }
+            }
+        }
+        catch
+        {
+            /* fall through */
+        }
+        var main = RhinoEtoApp.MainWindow?.Bounds ?? new Rectangle(80, 80, 1200, 800);
+        return new DrawingRectangle(main.X, main.Y, main.Width, main.Height);
+    }
+
     private static void ShowOnUi(HeyDoodCoach.Lesson lesson)
     {
         CloseOnUi();
-        var bounds = RhinoEtoApp.MainWindow?.Bounds ?? new Rectangle(80, 80, 1200, 800);
+        var bounds = MarkBounds();
         var nx = lesson.Draw?.Nx ?? 0.5;
         var ny = lesson.Draw?.Ny ?? 0.92;
         const int cardW = 300;

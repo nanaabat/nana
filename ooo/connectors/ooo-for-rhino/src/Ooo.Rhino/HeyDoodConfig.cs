@@ -1,0 +1,115 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Ooo.Client;
+
+namespace Ooo.Rhino;
+
+/// <summary>Local ~/.esi/hey-dood.json voice settings (never sent to Esi).</summary>
+internal static class HeyDoodConfig
+{
+    internal readonly struct PttSettings
+    {
+        public bool Enabled { get; init; }
+        public bool ContinuousListen { get; init; }
+        public string Chord { get; init; }
+        public string[] FallbackChords { get; init; }
+
+        public static PttSettings Default => new()
+        {
+            Enabled = true,
+            ContinuousListen = false,
+            Chord = "Win+D",
+            FallbackChords = new[] { "Win+Shift+D", "Ctrl+Shift+D" },
+        };
+    }
+
+    static string FilePath()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.Combine(home, ".esi", "hey-dood.json");
+    }
+
+    public static string ReadJsonText()
+    {
+        try
+        {
+            return DurableConfigFile.ReadValidText(FilePath()) ?? "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    public static PttSettings ReadPtt(string? json = null)
+    {
+        json ??= ReadJsonText();
+        if (string.IsNullOrWhiteSpace(json)) return PttSettings.Default;
+        try
+        {
+            var root = JsonNode.Parse(json) as JsonObject;
+            var ptt = root?["ptt"] as JsonObject;
+            if (ptt is null) return PttSettings.Default;
+            var def = PttSettings.Default;
+            var enabled = ptt["enabled"]?.GetValueKind() == JsonValueKind.False ? false : def.Enabled;
+            if (ptt["enabled"]?.GetValueKind() == JsonValueKind.True) enabled = true;
+            var continuous = ptt["continuous_listen"]?.GetValueKind() == JsonValueKind.True;
+            var chord = ptt["chord"]?.GetValue<string>()?.Trim();
+            if (string.IsNullOrWhiteSpace(chord)) chord = def.Chord;
+            var fallbacks = new System.Collections.Generic.List<string>();
+            if (ptt["fallback_chords"] is JsonArray arr)
+            {
+                foreach (var item in arr)
+                {
+                    var s = item?.GetValue<string>()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(s)) fallbacks.Add(s!);
+                }
+            }
+            if (fallbacks.Count == 0) fallbacks.AddRange(def.FallbackChords);
+            return new PttSettings
+            {
+                Enabled = enabled,
+                ContinuousListen = continuous,
+                Chord = chord!,
+                FallbackChords = fallbacks.ToArray(),
+            };
+        }
+        catch
+        {
+            return PttSettings.Default;
+        }
+    }
+
+    public static void WritePtt(PttSettings settings)
+    {
+        try
+        {
+            var path = FilePath();
+            JsonObject root;
+            var existing = ReadJsonText();
+            if (string.IsNullOrWhiteSpace(existing))
+                root = new JsonObject();
+            else
+                root = JsonNode.Parse(existing) as JsonObject ?? new JsonObject();
+            var fallbacks = new JsonArray();
+            foreach (var c in settings.FallbackChords)
+                fallbacks.Add(c);
+            root["ptt"] = new JsonObject
+            {
+                ["enabled"] = settings.Enabled,
+                ["continuous_listen"] = settings.ContinuousListen,
+                ["chord"] = settings.Chord,
+                ["fallback_chords"] = fallbacks,
+            };
+            var dir = Path.GetDirectoryName(path)!;
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), new System.Text.UTF8Encoding(false));
+        }
+        catch
+        {
+            /* local profile only */
+        }
+    }
+}

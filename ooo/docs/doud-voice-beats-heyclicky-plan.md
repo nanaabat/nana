@@ -104,6 +104,8 @@ Land trust gates (pilot readiness) are **done**; this plan assumes they stay gre
 
 Shipped in the Doud 1.8.63 voice slice (see git): DVP-001, DVP-002, DVP-003, DVP-007, DVP-023, DVP-025, DVP-027, DVP-031, DVP-032 (partial catalog), DVP-034.
 
+Shipped in the Doud 1.8.64 HeyClicky slice: **DVP-004** (Rhino Win+D PTT + Illustrator hold Listen; continuous listen gated by `~/.esi/hey-dood.json`), **DVP-006** (quiet vs missing Whisper vs empty transcript copy), **DVP-008** (partial: `doud_cloud_stt` ring + `POST /api/dood/stt/session` 501 skeleton, local default documented on `/dood`), **DVP-012** (partial: vision model router heuristic on `/api/dood/hey`), **DVP-016** (partial: Rhino mark overlay uses active viewport screen bounds).
+
 Remaining backlog items stay ordered P0 to P4 above.
 
 ---
