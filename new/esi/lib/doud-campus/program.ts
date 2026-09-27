@@ -6,6 +6,31 @@ export function isEduEmail(raw: string): boolean {
   return /^[^\s@]+@[^\s@]+\.edu$/.test(email);
 }
 
+const EMAIL_SUFFIXES = new Set(["com", "org", "net", "co", "io", "me", "uk", "ca", "us"]);
+
+/**
+ * They type the school address. We add .edu.
+ * you@mtholyoke and you@mtholyoke.edu both become you@mtholyoke.edu.
+ */
+export function finishEduEmail(raw: string): string | null {
+  const value = raw.trim().toLowerCase().replace(/\s+/g, "");
+  const at = value.indexOf("@");
+  if (at <= 0 || value.indexOf("@", at + 1) !== -1) return null;
+  const local = value.slice(0, at);
+  let domain = value.slice(at + 1).replace(/\.+$/, "");
+  if (!local || !domain) return null;
+  if (!domain.endsWith(".edu")) {
+    const last = domain.includes(".") ? (domain.split(".").pop() ?? "") : "";
+    if (last && EMAIL_SUFFIXES.has(last)) {
+      domain = `${domain.slice(0, -(last.length + 1))}.edu`;
+    } else {
+      domain = `${domain}.edu`;
+    }
+  }
+  const email = `${local}@${domain}`;
+  return isEduEmail(email) ? email : null;
+}
+
 export const DOUD_CAMPUS_STUDENT_PRICE_USD = 11.11;
 export const DOUD_CAMPUS_STUDENT_PRICE_CENTS = 1111;
 
