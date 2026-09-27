@@ -42,7 +42,7 @@ $PreferredVersion = '${preferredVersion}'
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
-Write-Host "  Dood v$EchoSetupVersion" -ForegroundColor Cyan
+Write-Host "  Doud v$EchoSetupVersion (sounds like dude)" -ForegroundColor Cyan
 Write-Host "  Installing..." -ForegroundColor Cyan
 ${buddy === "voice" ? buildDoudMicWindowsHintPsFragment() : ""}
 
@@ -88,12 +88,12 @@ $installed = Install-OooRhinoIfDetected -PreferredVersion $PreferredVersion
 
 Write-Host ""
 if (-not $installed) {
-  Write-Host "  Dood could not be installed automatically." -ForegroundColor Yellow
+  Write-Host "  Doud could not be installed automatically." -ForegroundColor Yellow
   Write-Host "  Close Rhino, then sign in at $AppUrl/dood and re-download." -ForegroundColor Yellow
   exit 1
 }
 
-Write-Host "  Dood ready. Open Rhino and Connect (dc)." -ForegroundColor Green
+Write-Host "  Doud ready. Open Rhino and Connect (dc)." -ForegroundColor Green
 ${buddy === "voice" ? `Write-Host "  Doud is in this build. Say hey doud, doud, or dude once Rhino is open." -ForegroundColor Green
 ${buildDoudMicWindowsHintPsFragment()}` : ""}
 Write-Host "  powered by ooo" -ForegroundColor DarkGray
@@ -123,16 +123,16 @@ export function buildEchoSetupCmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title Dood v${labelVersion}${buddy === "voice" ? " + Doud" : ""}
+title Doud v${labelVersion}${buddy === "voice" ? " + voice buddy" : ""}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Dood v${labelVersion}${buddy === "voice" ? " + Doud (voice buddy)" : ""}
+echo   Doud v${labelVersion}${buddy === "voice" ? " + voice buddy" : ""}
 echo   Installing...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt DoodSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('Dood-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
-  echo   Setup failed. Sign in at ${appUrl}/dood and download Dood again.
+  echo   Setup failed. Sign in at ${appUrl}/dood and download Doud again.
   echo.
   pause
   exit /b 1

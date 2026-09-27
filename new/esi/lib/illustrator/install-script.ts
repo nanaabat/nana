@@ -32,8 +32,8 @@ ${refreshLine}
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
-Write-Host "  Dood Setup Illustrator v$EchoSetupVersion - Esi" -ForegroundColor Cyan
-Write-Host "  Authorize + install the Dood panel (opens with Illustrator)" -ForegroundColor Cyan
+Write-Host "  Doud Setup Illustrator v$EchoSetupVersion - Esi" -ForegroundColor Cyan
+Write-Host "  Authorize + install the Doud panel (opens with Illustrator)" -ForegroundColor Cyan
 ${buddy === "voice" ? buildDoudMicWindowsHintPsFragment() : `Write-Host ""`}
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
@@ -49,7 +49,7 @@ try {
   $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
   if ($session.ooo_endpoint) {
     $config.ooo_endpoint = $session.ooo_endpoint
-    Write-Host "  Dood cloud: $($session.ooo_endpoint)" -ForegroundColor Cyan
+    Write-Host "  Doud cloud: $($session.ooo_endpoint)" -ForegroundColor Cyan
   }
 } catch {
   Write-Host "  Note: could not read ooo_endpoint from session" -ForegroundColor Yellow
@@ -59,7 +59,7 @@ Save-EchoHostProfile $config $AppUrl
 ${ILLUSTRATOR_PLUGIN_INSTALL_PS}
 
 if (-not (Install-EchoIllustratorPlugin)) { exit 1 }
-${buddy === "voice" ? `Write-Host "  Doud is in this build. In the Dood panel say hey doud, doud, or dude." -ForegroundColor Green
+${buddy === "voice" ? `Write-Host "  Voice buddy on. In the Doud panel say hey doud, doud, or dude." -ForegroundColor Green
 ${buildDoudMicWindowsHintPsFragment()}` : `Write-Host ""`}
 `;
 }
@@ -80,7 +80,7 @@ title Dood Setup Illustrator v${ILLUSTRATOR_ECHO_SETUP_VERSION}${buddy === "voic
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
 echo   Dood Setup Illustrator v${ILLUSTRATOR_ECHO_SETUP_VERSION}${buddy === "voice" ? " + Doud (voice buddy)" : ""}
-echo   Authorize + install the Dood panel - please wait...
+echo   Authorize + install the Doud panel - please wait...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); $p = Join-Path $env:TEMP ('EchoSetup-IL-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
@@ -90,7 +90,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Restart Illustrator. Dood opens by itself (or Window - Extensions - Dood).
+echo   Success! Restart Illustrator. Doud opens by itself (or Window - Extensions - Doud).
 pause
 ${payload}
 `;

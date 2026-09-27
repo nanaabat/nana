@@ -32,7 +32,7 @@ internal static class EsiRecordSyncService
         // Law 8: device lease alone is enough after Dood Setup (do not require GoTrue).
         if (!EsiPlatformClient.HasCadAuth)
         {
-            OooLog.Debug("OOO: Esi sync skipped - not signed in (run Dood from /dood)");
+            OooLog.Debug("OOO: Esi sync skipped - not signed in (run Doud from /dood)");
             return;
         }
 

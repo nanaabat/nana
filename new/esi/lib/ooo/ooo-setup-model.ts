@@ -24,7 +24,7 @@ export const OOO_SETUP_VERSION = ECHO_SETUP_VERSION;
 export const OOO_SETUP = {
   id: OOO_SETUP_MODEL_ID,
   product: "OOO",
-  tagline: "Dood - one CAD adapter; entitled models appear inside it",
+  tagline: "Doud - one CAD adapter; entitled models appear inside it",
   env_flags: {
     echo: "OOO_MVP1B",
     mist: "OOO_MIST",
@@ -33,7 +33,7 @@ export const OOO_SETUP = {
   } as const,
   installer_prefix: "DoudSetup",
   config_relative_path: `.esi/${OOO_SETUP_CONFIG_BASENAME}`,
-  scope: "Dood (CAD adapter) + parking permit bootstrap + entitled models",
+  scope: "Doud (CAD adapter) + parking permit bootstrap + entitled models",
 } as const;
 
 export type OooSetupConfig = {

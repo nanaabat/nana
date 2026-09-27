@@ -101,7 +101,7 @@ public static class ConnectService
             {
                 OooLog.Line(
                     "OOO: Core did not answer within 45s. "
-                    + "Check Echo cloud URL in Dood, then retry Connect (dc).");
+                    + "Check Echo cloud URL in Doud, then retry Connect (dc).");
             }
             return Result.Failure;
         }
@@ -267,16 +267,16 @@ public static class ConnectService
                 if (!quiet)
                 {
                     OooLog.Line(
-                        $"Dood: joining vault \"{(string.IsNullOrWhiteSpace(pendingLabel) ? BranchService.ShortVaultId(projectId) : pendingLabel)}\".");
+                        $"Doud: joining vault \"{(string.IsNullOrWhiteSpace(pendingLabel) ? BranchService.ShortVaultId(projectId) : pendingLabel)}\".");
                     if (unsaved)
                     {
                         OooLog.Line(
-                            $"Dood: save this sheet so the vault home can live next to the file ({pendingFolder}).");
+                            $"Doud: save this sheet so the vault home can live next to the file ({pendingFolder}).");
                     }
                     else
                     {
                         OooLog.Line(
-                            "Dood: using this folder as the vault home.");
+                            "Doud: using this folder as the vault home.");
                     }
                 }
             }
@@ -291,7 +291,7 @@ public static class ConnectService
             if (!quiet)
             {
                 OooLog.Line(
-                    "Dood: this file has no vault yet. Creating a new one.");
+                    "Doud: this file has no vault yet. Creating a new one.");
                 OooLog.Line(
                     "OOO: if Rhino crashed on an unsaved file later, use OooRecover.");
             }
@@ -318,7 +318,7 @@ public static class ConnectService
                 PrepareFreshEchoCheckout(doc, session, plugin.Client, projectId, name, quiet);
                 if (!quiet)
                     OooLog.Line(
-                    $"Dood: created vault {BranchService.ShortVaultId(projectId)} \"{name}\"");
+                    $"Doud: created vault {BranchService.ShortVaultId(projectId)} \"{name}\"");
             }
             catch (Exception ex)
             {
@@ -467,7 +467,7 @@ public static class ConnectService
                 {
                     throw new InvalidOperationException(
                         "OOO Core token did not refresh after linking this vault. "
-                        + "Retry Connect (dc) once. If it persists, re-download Dood from /dood.");
+                        + "Retry Connect (dc) once. If it persists, re-download Doud from /dood.");
                 }
             }
 
@@ -651,7 +651,7 @@ public static class ConnectService
                     session.EsiProjectUrl = esiProjectUrl;
                     if (!quiet)
                         OooLog.Info(
-                            $"Dood: on Esi as \"{linkTitle}\" → {esiProjectUrl}");
+                            $"Doud: on Esi as \"{linkTitle}\" → {esiProjectUrl}");
                 }
                 else if (!string.IsNullOrWhiteSpace(projectId))
                 {
@@ -696,7 +696,7 @@ public static class ConnectService
                         session.EsiProjectUrl = esiProjectUrl;
                         if (!quiet && !string.IsNullOrWhiteSpace(esiProjectUrl))
                             OooLog.Info(
-                                $"Dood: on Esi as \"{retryTitle}\" → {esiProjectUrl}");
+                                $"Doud: on Esi as \"{retryTitle}\" → {esiProjectUrl}");
                     }
                 }
 
@@ -785,12 +785,12 @@ public static class ConnectService
                     ?? EsiPlatformClient.AppUrl
                     ?? "Esi";
                 OooLog.Info(
-                    $"Dood: connected \"{title}\" ({BranchService.ShortVaultId(projectId)}) on {host}.");
+                    $"Doud: connected \"{title}\" ({BranchService.ShortVaultId(projectId)}) on {host}.");
                 if (!string.IsNullOrWhiteSpace(session.EsiProjectUrl))
-                    OooLog.Info($"Dood: open on web → {session.EsiProjectUrl}");
+                    OooLog.Info($"Doud: open on web → {session.EsiProjectUrl}");
                 else if (useHostedEsi)
                     OooLog.Info(
-                        "Dood: Seals push to Esi via OOO — refresh Time Machine if the vault chip is missing.");
+                        "Doud: Seals push to Esi via OOO — refresh Time Machine if the vault chip is missing.");
                 OooLog.Debug(
                     $"OOO connected detail: {projectId} head={history.TimelineHead}"
                     + (string.IsNullOrEmpty(session.SyncedRecordId)
@@ -999,7 +999,7 @@ public static class ConnectService
             if (!quiet && result == VaultHome.EnsureResult.Created)
             {
                 OooLog.Line(
-                    $"Dood: local vault home → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
+                    $"Doud: local vault home → {Path.Combine(dir, LocalVaultLayout.TvDirName, LocalVaultLayout.VaultJsonFileName)}");
             }
 
             var gos = GosBind.EnsureForFolder(
@@ -1096,7 +1096,7 @@ public static class ConnectService
         else if (lookup.Unauthorized)
         {
             throw new InvalidOperationException(
-                "OOO Core rejected auth for this vault — refresh tokens via Dood / keep Rhino online, "
+                "OOO Core rejected auth for this vault - refresh tokens via Doud / keep Rhino online, "
                 + "then reconnect. Refusing to create an empty project (that would hide past History).");
         }
         else if (!string.IsNullOrWhiteSpace(lookup.TransportError))
@@ -1330,7 +1330,7 @@ public static class ConnectService
         catch (Exception ex)
         {
             if (!quiet)
-                OooLog.Line($"Dood: could not create library root ({ex.Message}).");
+                OooLog.Line($"Doud: could not create library root ({ex.Message}).");
             return;
         }
 
@@ -1339,7 +1339,7 @@ public static class ConnectService
         catch (Exception ex)
         {
             if (!quiet)
-                OooLog.Line($"Dood: could not create vault folder ({ex.Message}).");
+                OooLog.Line($"Doud: could not create vault folder ({ex.Message}).");
             return;
         }
 
@@ -1359,9 +1359,9 @@ public static class ConnectService
 
         if (!quiet)
         {
-            OooLog.Line($"Dood: vault home ready → {folder}");
+            OooLog.Line($"Doud: vault home ready → {folder}");
             OooLog.Line(
-                $"Dood: Save As into that folder when you want a sheet file — "
+                $"Doud: Save As into that folder when you want a sheet file — "
                 + "Seal and moments already sync without Save.");
         }
     }
@@ -1444,7 +1444,7 @@ public static class ConnectService
             PrepareFreshEchoCheckout(doc, session, client, session.ProjectId!, learned, quiet: true);
             if (syncEsi && EsiPlatformClient.IsConfigured)
                 EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId!, learned);
-            OooLog.Line($"Dood: vault title → \"{learned}\" (new Dood home)");
+            OooLog.Line($"Doud: vault title -> \"{learned}\" (new Doud library folder)");
             return true;
         }
 
@@ -1479,7 +1479,7 @@ public static class ConnectService
         if (syncEsi && EsiPlatformClient.IsConfigured)
             EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId!, learned);
 
-        OooLog.Line($"Dood: vault title → \"{learned}\" (from folder)");
+        OooLog.Line($"Doud: vault title → \"{learned}\" (from folder)");
         return true;
     }
 

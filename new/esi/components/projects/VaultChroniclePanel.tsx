@@ -628,7 +628,7 @@ export function VaultChroniclePanel({
                 quietChrome
                 frames={depthByMode.seals ?? []}
                 emptyTitle={sheetParam || "Seals"}
-                emptyCopy="No Seals yet. Seal in Dood, then Refresh."
+                emptyCopy="No Seals yet. Seal in Doud, then Refresh."
                 loading={
                   (loading || (viewMode === "seals" && depthLoading)) &&
                   !(depthByMode.seals?.length) &&
@@ -654,7 +654,7 @@ export function VaultChroniclePanel({
                 quietChrome
                 frames={depthByMode.moments ?? []}
                 emptyTitle={sealDrill ? sealLabel || "Seal" : "Moments"}
-                emptyCopy="No moments yet. Model in Dood, pause, then Refresh."
+                emptyCopy="No moments yet. Model in Doud, pause, then Refresh."
                 loading={
                   (loading || (viewMode === "moments" && depthLoading)) &&
                   !(depthByMode.moments?.length) &&

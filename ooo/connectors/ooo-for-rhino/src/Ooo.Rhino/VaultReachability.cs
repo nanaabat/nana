@@ -85,7 +85,7 @@ internal static class VaultReachability
         {
             PauseVault(
                 "sync paused (Core auth)",
-                "OOO: Core rejected auth for this vault. Re-run Dood from Esi -> /dood, then Connect (dc).");
+                "OOO: Core rejected auth for this vault. Re-run Doud from Esi -> /dood, then Connect (dc).");
             return false;
         }
 

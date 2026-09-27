@@ -157,6 +157,7 @@ export function heyDoodVisionPrompt(
     "Look at the screen image when one is attached.",
     ...heyDoodContextLines(context),
     "Explain the next clicks in that app. Point at the control with nx and ny from 0 to 1, origin top-left.",
+    "If they are sketching (lines, curves, pen, pencil, control points, silhouette): teach the tool you see or the standard one for that host. Rhino: Line, Polyline, InterpCrv, EditControlPoints. Illustrator: Pen, Pencil, Line Segment, Direct Selection for handles. Fewer points make cleaner physical forms. Mention Seal only as naming a good sketch moment, never as geometry edit.",
     "Do not claim you edited the file. Do not tell them to run Seal as a way to change geometry. Seal never lands.",
     "Reply with JSON only:",
     '{"speak":"short spoken line","steps":["step"],"mark":{"kind":"arrow","nx":0.5,"ny":0.5,"label":"name"},"executes_geometry":false}',

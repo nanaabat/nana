@@ -191,7 +191,7 @@ internal static class OfflineGapGuards
             DocumentSession.PauseAllAccess("access revoked");
             OooLog.Line(
                 "OOO: vault access revoked or forbidden. Capture paused. "
-                + "Re-run Dood / check invite, then Connect (dc).");
+                + "Re-run Doud / check invite, then Connect (dc).");
             EsiPlatformClient.EmitFireAndForget("offline.access_revoked", new Dictionary<string, object>
             {
                 ["vault_id"] = vaultId,
@@ -256,7 +256,7 @@ internal static class OfflineGapGuards
             Interlocked.Exchange(ref _authStuckWarned, 1);
             OooLog.Line(
                 "OOO: queue cannot flush - auth expired. Connect (dc) (or Retry sync), "
-                + "or re-run Dood from Esi -> /dood if that fails.");
+                + "or re-run Doud from Esi -> /dood if that fails.");
         }
         EsiPlatformClient.EmitFireAndForget("offline.auth_stuck", new Dictionary<string, object>
         {

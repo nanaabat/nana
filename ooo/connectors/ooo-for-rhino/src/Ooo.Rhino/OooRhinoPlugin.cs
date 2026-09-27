@@ -78,7 +78,7 @@ public class OooRhinoPlugin : PlugIn
             Panels.RegisterPanel(
                 this,
                 typeof(HistoryPanel),
-                "Dood",
+                "Doud",
                 System.Drawing.SystemIcons.Information,
                 PanelType.PerDoc);
             try
@@ -96,7 +96,7 @@ public class OooRhinoPlugin : PlugIn
                 if (!signedIn)
                 {
                     OooLog.Info(
-                        "Dood: parking permit missing. Install Dood from Esi -> /dood (while signed in).");
+                        "Doud: parking permit missing. Install Doud from Esi -> /dood (while signed in).");
                 }
                 else
                 {
@@ -111,7 +111,7 @@ public class OooRhinoPlugin : PlugIn
             {
                 OooLog.Info(LocalDevOverrideActive
                     ? $"OOO: local Core override active at {Client?.BaseAddress}; hosted Esi sync is paused."
-                    : "Dood: install from Esi -> /dood to sync History.");
+                    : "Doud: install from Esi -> /dood to sync History.");
             }
             // Core capture services are required for both hosted and local development sessions.
             CoreWatchService.Start();
@@ -150,7 +150,7 @@ public class OooRhinoPlugin : PlugIn
                 });
             }
             OooLog.Debug(
-                "Commands: Dood (panel), DoodConnect (dc / Ctrl+Alt+C), DoodSeal (ds / Ctrl+Alt+S).");
+                "Commands: Dood (Doud panel), DoodConnect (dc / Ctrl+Alt+C), DoodSeal (ds / Ctrl+Alt+S).");
             // Doud voice build only: listen after load, no welcome line. Quiet build skips this.
             HeyDoodCommand.AutoStartIfVoiceBuild();
             if (OooRhinoFeature.ForwardEnabled)

@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   ) {
     return jsonError(request, 403, {
       code: "hey_dood_protected",
-      message: "Hey Dood is protected until the teacher is turned on.",
+      message: "Hey Doud is protected until the teacher is turned on.",
     });
   }
 
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   if (!key) {
     return jsonError(request, 503, {
       code: "hey_dood_unconfigured",
-      message: "Hey Dood has no vision model key on this server.",
+      message: "Hey Doud has no vision model key on this server.",
     });
   }
 

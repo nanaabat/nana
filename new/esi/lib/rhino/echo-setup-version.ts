@@ -1,4 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.62: Doud voice sketch lessons (Rhino curves, Illustrator pen/pencil); rhino-beta rebuild. */
+/** 1.8.61: User-facing product name Doud (say dude); boot banner Doud v stamp. */
 /** 1.8.60: Whisper install keeps DLLs beside cli; mic test separates level vs transcribe failures. */
 /** 1.8.59: Boot mic test on STA thread, sync TTS + SAPI fallback, scan mic inputs for level. */
 /** 1.8.58: Fix winmm mic callback so Whisper hears you; en-US natural TTS (Jenny/Aria/Zira). */
@@ -79,13 +81,13 @@ export const ECHO_SETUP_VERSION = "1.8.55";
  * Voice download only. Quiet Download stays on ECHO_SETUP_VERSION.
  * Both installers still check RHINO_PLUGIN_MARKER_VERSION inside the plugin.
  */
-export const DOUD_VOICE_VERSION = "1.8.60";
+export const DOUD_VOICE_VERSION = "1.8.62";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.60";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.62";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 

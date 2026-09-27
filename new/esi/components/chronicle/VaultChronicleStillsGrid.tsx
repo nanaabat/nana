@@ -22,7 +22,7 @@ export function VaultChronicleStillsGrid({
   onSelect,
   onOpen,
   emptyTitle = "No stills yet",
-  emptyCopy = "Pause after a command (or Seal) in Dood so the witness still can sync, then Refresh.",
+  emptyCopy = "Pause after a command (or Seal) in Doud so the witness still can sync, then Refresh.",
 }: Props) {
   if (loading && frames.length === 0) {
     return <p className="esi-vault-chronicle__hint">Loading stills…</p>;

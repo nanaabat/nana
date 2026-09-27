@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { buildOooSessionPayload } from "@/lib/ooo/session";
 import { OooSetupContent } from "@/components/models/OooSetupContent";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { userHasDoodAccess } from "@/lib/ooo/dood-access";
 import { userHasModelsProAccess } from "@/lib/models/access";
 import { extraDoodModelsOnHost } from "@/lib/ooo/dood-host-skus";
@@ -27,7 +28,7 @@ export default async function DoodPage() {
     return (
       <div className="esi-echo-page mx-auto max-w-3xl py-6">
         <section className="esi-echo-card">
-          <h2 className="esi-echo-card__title">Dood</h2>
+          <h2 className="esi-echo-card__title">{DOOD_NAME}</h2>
           <div className="esi-echo-card__actions">
             <Link href="/beta-hub" className="esi-echo-card__cta">
               Beta
@@ -54,7 +55,7 @@ export default async function DoodPage() {
       return (
         <div className="esi-echo-page mx-auto max-w-3xl py-6">
           <section className="esi-echo-card">
-            <h2 className="esi-echo-card__title">Dood</h2>
+            <h2 className="esi-echo-card__title">{DOOD_NAME}</h2>
             <div className="esi-echo-card__actions">
               <Link href="/account/plan" className="esi-echo-card__cta">
                 Plan

@@ -29,9 +29,9 @@ public class HeyDoodCommand : Command
         if (!IsUnlocked())
         {
             OooLog.Line(
-                "Doud is not in this Dood build (Dood "
+                "Doud voice is not in this quiet build (Doud "
                 + HeyDoodCoach.ProtectedDoodVersion
-                + " stays quiet). Install the Doud download from Esi to try it.");
+                + "). Install the voice download from Esi (/dood) to try it.");
             return Result.Success;
         }
 

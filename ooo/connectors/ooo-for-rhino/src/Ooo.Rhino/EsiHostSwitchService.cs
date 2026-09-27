@@ -24,10 +24,10 @@ internal static class EsiHostSwitchService
         if (!EsiPlatformClient.ProfileExists(id))
         {
             var hint = id == "esi-test"
-                ? "Run Dood once from esi-test (or m7k9n2), then switch here."
+                ? "Run Doud once from esi-test (or m7k9n2), then switch here."
                 : id == "tryesi"
-                    ? "Run Dood once from tryesi.com, then switch here."
-                    : $"No saved profile '{id}'. Run Dood on that Esi host first.";
+                    ? "Run Doud once from tryesi.com, then switch here."
+                    : $"No saved profile '{id}'. Run Doud on that Esi host first.";
             if (!quiet) OooLog.Line($"OOO: {hint}");
             return Result.Failure;
         }
@@ -91,14 +91,14 @@ internal static class EsiHostSwitchService
         var saved = EsiPlatformClient.ListSavedProfileIds();
         if (saved.Count == 0)
         {
-            OooLog.Line("  Saved profiles: (none) - run Dood on esi-test and/or tryesi.");
+            OooLog.Line("  Saved profiles: (none) - run Doud on esi-test and/or tryesi.");
             return;
         }
 
         OooLog.Line("  Saved profiles:");
         foreach (var id in EsiPlatformClient.KnownProfileIds)
         {
-            var mark = EsiPlatformClient.ProfileExists(id) ? "ok" : "missing (run Dood)";
+            var mark = EsiPlatformClient.ProfileExists(id) ? "ok" : "missing (run Doud)";
             var star = string.Equals(id, active, StringComparison.OrdinalIgnoreCase) ? "*" : " ";
             OooLog.Line($"   {star} {id} - {mark}");
         }

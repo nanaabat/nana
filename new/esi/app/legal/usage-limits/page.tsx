@@ -42,11 +42,11 @@ export default function UsageLimitsPage() {
         </section>
 
         <section>
-          <h2>Dood for Rhino</h2>
+          <h2>Doud for Rhino</h2>
           <ul>
             <li>Windows: Rhino 7 or 8. macOS: Rhino 8.</li>
             <li>
-              One Dood install per PC you model on. Install from <Link href="/echo">/echo</Link> or{" "}
+              One Doud install per PC you model on. Install from <Link href="/echo">/echo</Link> or{" "}
               <Link href="/models/ooo">/models/ooo</Link> while signed in.
             </li>
             <li>Requires an active Pro subscription and network access to Esi cloud (online-first during beta).</li>
