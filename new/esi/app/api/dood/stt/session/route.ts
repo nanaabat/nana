@@ -39,7 +39,6 @@ export async function POST(request: Request) {
     return jsonError(request, 501, {
       code: "doud_stt_not_implemented",
       message: info.message,
-      ...info,
     });
   }
 
