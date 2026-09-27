@@ -28,6 +28,77 @@
       .trim();
   }
 
+  function padNorm(text) {
+    var n = norm(text);
+    return n ? " " + n + " " : "";
+  }
+
+  function loadToolCorpus() {
+    try {
+      if (typeof require !== "function") return [];
+      var fs = require("fs");
+      var path = require("path");
+      var candidates = [
+        path.join(__dirname, "hey-dood-tool-lessons.json"),
+        path.join(__dirname, "..", "data", "hey-dood-tool-lessons.json"),
+        path.join(__dirname, "..", "..", "..", "shared", "hey-dood-tool-lessons.json"),
+      ];
+      for (var i = 0; i < candidates.length; i++) {
+        if (fs.existsSync(candidates[i])) {
+          var parsed = JSON.parse(fs.readFileSync(candidates[i], "utf8"));
+          return Array.isArray(parsed.lessons) ? parsed.lessons : [];
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  var TOOL_CORPUS = loadToolCorpus();
+
+  function corpusToLesson(entry, host) {
+    var mark = null;
+    if (entry.mark && typeof entry.mark === "object") {
+      mark = {
+        kind: entry.mark.kind === "circle" ? "circle" : "arrow",
+        nx: clamp01(entry.mark.nx),
+        ny: clamp01(entry.mark.ny),
+        label: String(entry.mark.label || "Here").replace(/\s+/g, " ").trim().slice(0, 60),
+      };
+    }
+    return {
+      host: host,
+      id: entry.id,
+      speak: entry.speak,
+      steps: entry.steps || [],
+      mark: mark,
+      executes_geometry: false,
+    };
+  }
+
+  /** Longest keyword win, host filter first. Mirrors HeyDoodToolLessons.cs. */
+  function matchToolLesson(host, topic, corpus) {
+    corpus = corpus || TOOL_CORPUS;
+    var resolved = host === "illustrator" ? "illustrator" : "rhino";
+    var text = padNorm(topic);
+    if (!text.trim()) return null;
+    var best = null;
+    var bestScore = 0;
+    for (var i = 0; i < corpus.length; i++) {
+      var entry = corpus[i];
+      if (entry.host !== resolved && entry.host !== "both") continue;
+      var keys = entry.keywords || [];
+      for (var k = 0; k < keys.length; k++) {
+        var kw = padNorm(keys[k]);
+        if (!kw.trim()) continue;
+        if (text.indexOf(kw) >= 0 && kw.trim().length > bestScore) {
+          bestScore = kw.trim().length;
+          best = entry;
+        }
+      }
+    }
+    return best ? corpusToLesson(best, resolved) : null;
+  }
+
   /**
    * Voice wakes: "hey doud", "doud", "dude", "hey dude". Old spelling "dood" still counts.
    * Stretched "duuuude" and "damn dude" are the same wake.
@@ -232,17 +303,69 @@
         { kind: "arrow", nx: 0.5, ny: 0.92, label: "Command line" },
       );
     }
+    if (/\b(sketch|draw|line|polyline|curve|spline|control\s*points?|controlpoint|interp|freeform|pencil)\b/.test(topic)) {
+      if (/\b(control\s*points?|controlpoint|edit\s*points?|fair)\b/.test(topic)) {
+        return lesson(
+          "rhino",
+          "sketch-cp",
+          "Select your curve, then use EditControlPoints or turn on control points from the status bar. Drag one point to shape the form. I will not move anything.",
+          [
+            "Select the curve you sketched.",
+            "Command line: EditControlPoints, or click Control points on the status bar.",
+            "Drag a control point. Press Enter when the silhouette reads right.",
+          ],
+          { kind: "circle", nx: 0.42, ny: 0.96, label: "Control points" },
+        );
+      }
+      if (/\b(line|straight)\b/.test(topic)) {
+        return lesson(
+          "rhino",
+          "sketch-line",
+          "Type Line for a straight edge. Click start, then end. Hold Ortho on the status bar if you want square corners.",
+          [
+            "Command line: Line.",
+            "Click the first corner of your profile.",
+            "Click the next point. Enter to finish the chain.",
+          ],
+          { kind: "arrow", nx: 0.5, ny: 0.92, label: "Command line" },
+        );
+      }
+      if (/\b(polyline)\b/.test(topic)) {
+        return lesson(
+          "rhino",
+          "sketch-polyline",
+          "Polyline is good for a product outline with straight segments. Type Polyline, click corners, Enter to close.",
+          [
+            "Command line: Polyline.",
+            "Click each corner of your outline.",
+            "Type C and Enter to close, or Enter to stop open.",
+          ],
+          { kind: "arrow", nx: 0.5, ny: 0.92, label: "Command line" },
+        );
+      }
+      return lesson(
+        "rhino",
+        "sketch-curve",
+        "For a smooth physical form, type InterpCrv and click points along your silhouette. Fewer points make a cleaner curve. Seal when the outline reads well.",
+        [
+          "Command line: InterpCrv.",
+          "Click along the profile you want, left to right or bottom to top.",
+          "Enter when done. Say hey doud, seal, when this sketch is the moment you want.",
+        ],
+        { kind: "arrow", nx: 0.5, ny: 0.92, label: "Command line" },
+      );
+    }
     if (/\b(seal)\b/.test(topic)) {
       return lesson(
         "rhino",
         "seal",
-        "Seal is the button in the Dood panel. It names this moment and does not move your geometry.",
+        "Seal is the button in the Doud panel. It names this moment and does not move your geometry.",
         [
-          "Open the Dood panel.",
+          "Open the Doud panel.",
           "Press Seal.",
           "The canvas stays as it is.",
         ],
-        { kind: "circle", nx: 0.9, ny: 0.5, label: "Dood panel" },
+        { kind: "circle", nx: 0.9, ny: 0.5, label: "Doud panel" },
       );
     }
     if (/\b(land)\b/.test(topic)) {
@@ -251,7 +374,7 @@
         "land",
         "Land is the only way to make a past moment your Working geometry. Use the Land button, not Seal.",
         [
-          "Click a Seal or moment in Dood.",
+          "Click a Seal or moment in Doud.",
           "When you are looking at the past, press Land.",
           "Seal never Lands.",
         ],
@@ -263,7 +386,7 @@
       "stuck",
       topic
         ? "I can point you at the command line. Type the Rhino command there. I will not change the model."
-        : "Say what you are stuck on, like extrude, boolean, or seal.",
+        : "Say what you are stuck on, like sketch a line, extrude, boolean, or seal.",
       [
         "Click the command line at the bottom of Rhino.",
         "Type the command name and press Enter.",
@@ -274,14 +397,66 @@
   }
 
   function illustrator(topic) {
+    if (/\b(sketch|draw|line|curve|pencil|anchor|bezier|handle)\b/.test(topic) && !/\bpen\b/.test(topic)) {
+      if (/\b(pencil|sketch)\b/.test(topic)) {
+        return lesson(
+          "illustrator",
+          "sketch-pencil",
+          "The Pencil tool draws freehand paths. On the left toolbar, press and hold the Pen icon to pick Pencil, then sketch lightly on the artboard.",
+          [
+            "Left toolbar: hold Pen, choose Pencil.",
+            "Drag on the artboard to sketch the form.",
+            "Switch to the Direct Selection tool to clean up points if needed.",
+          ],
+          { kind: "arrow", nx: 0.04, ny: 0.28, label: "Pencil tool" },
+        );
+      }
+      if (/\b(line|straight)\b/.test(topic)) {
+        return lesson(
+          "illustrator",
+          "sketch-line",
+          "The Line Segment tool makes straight edges. Hold the Rectangle tool icon to find it, then click start and end on the artboard.",
+          [
+            "Left toolbar: Line Segment tool.",
+            "Click the first point of your edge.",
+            "Click the second point. Shift keeps it horizontal or vertical.",
+          ],
+          { kind: "arrow", nx: 0.04, ny: 0.32, label: "Line tool" },
+        );
+      }
+      if (/\b(curve|bezier|handle|anchor)\b/.test(topic)) {
+        return lesson(
+          "illustrator",
+          "sketch-curve",
+          "Use the Pen tool: click for corners, click and drag for smooth curves. Handles control how the curve leaves each point.",
+          [
+            "Left toolbar: Pen tool.",
+            "Click and drag to set a curved anchor with handles.",
+            "Use the Direct Selection tool to move anchors or handles without redrawing.",
+          ],
+          { kind: "arrow", nx: 0.04, ny: 0.28, label: "Pen tool" },
+        );
+      }
+      return lesson(
+        "illustrator",
+        "sketch-draw",
+        "Start with the Pen or Pencil on the left toolbar. Block in the outer silhouette first, then refine curves. Seal in Doud when the outline reads well.",
+        [
+          "Pick Pen for precise points or Pencil for quick strokes.",
+          "Draw the outer shape before details.",
+          "Say hey doud, seal, when this sketch is the moment you want.",
+        ],
+        { kind: "arrow", nx: 0.04, ny: 0.28, label: "Toolbar" },
+      );
+    }
     if (/\b(pen)\b/.test(topic)) {
       return lesson(
         "illustrator",
         "pen",
-        "The Pen tool is on the left toolbar. Click it, then click the artboard to place points.",
+        "The Pen tool is on the left toolbar. Click for corners, click and drag for curves. Close the path by clicking the first point.",
         [
           "Left toolbar: Pen tool.",
-          "Click to place anchor points.",
+          "Click to place anchor points. Drag on a point for curve handles.",
           "Click the first point again to close the path.",
         ],
         { kind: "arrow", nx: 0.04, ny: 0.28, label: "Pen tool" },
@@ -317,9 +492,9 @@
       return lesson(
         "illustrator",
         "seal",
-        "Seal is in this Dood panel. It records the moment and leaves the artboard alone.",
+        "Seal is in this Doud panel. It records the moment and leaves the artboard alone.",
         [
-          "Stay in the Dood panel.",
+          "Stay in the Doud panel.",
           "Press Seal.",
           "Your paths stay where they are.",
         ],
@@ -331,7 +506,7 @@
       "stuck",
       topic
         ? "Hover the left toolbar. The tool name shows under the cursor. I will not edit the file."
-        : "Say what you are stuck on, like the pen, type, or pathfinder.",
+        : "Say what you are stuck on, like sketch a line, the pen, type, or pathfinder.",
       [
         "Look at the left toolbar.",
         "Hover a tool to read its name.",
@@ -420,7 +595,7 @@
     if (!body) return false;
     var parsed = parseUtterance("hey dood " + body);
     if (parsed.action) return true;
-    return /\b(extrude|boolean|union|difference|scale|gumball|move|rotate|trim|split|seal|land|pen|type|text|pathfinder|unite|minus|stuck)\b/.test(body);
+    return /\b(extrude|boolean|union|difference|scale|gumball|move|rotate|trim|split|seal|land|pen|type|text|pathfinder|unite|minus|stuck|sketch|draw|line|curve|polyline|pencil|anchor|bezier)\b/.test(body);
   }
 
   function introLesson(host, action, id, speak, patch, followUp) {
@@ -567,7 +742,9 @@
         executes_geometry: parsed.action === "land",
       };
     }
-    var lessonOut = resolvedHost === "illustrator" ? illustrator(parsed.topic) : rhino(parsed.topic);
+    var corpusHit = matchToolLesson(resolvedHost, parsed.topic);
+    var lessonOut = corpusHit || (resolvedHost === "illustrator" ? illustrator(parsed.topic) : rhino(parsed.topic));
+    var reason = corpusHit ? (parsed.reason === "do" ? "do" : "corpus") : parsed.reason;
     if (parsed.reason === "do") {
       lessonOut = {
         host: lessonOut.host,
@@ -580,7 +757,7 @@
     }
     return {
       heard: true,
-      reason: parsed.reason,
+      reason: reason,
       action: "",
       host: lessonOut.host,
       id: lessonOut.id,
@@ -681,15 +858,21 @@
     eq(seen && seen.mark && seen.mark.ny, 0, "vision ny");
     eq(applyVisionLesson({}, "rhino"), null, "empty vision");
     var extrude = coach("rhino", "hey dood how do I extrude");
-    eq(extrude.id, "extrude", "extrude id");
+    eq(extrude.id, "rhino-extrude-crv", "extrude id");
+    eq(extrude.reason, "corpus", "extrude corpus");
     eq(extrude.executes_geometry, false, "extrude geometry");
     eq(extrude.mark && extrude.mark.kind, "arrow", "extrude mark");
     var pen = coach("illustrator", "dood show me how to use the pen");
-    eq(pen.id, "pen", "pen id");
+    eq(pen.id, "ill-pen", "pen id");
     eq(pen.executes_geometry, false, "pen geometry");
+    var sketchLine = coach("rhino", "hey dude how do I sketch a line");
+    eq(sketchLine.id, "rhino-line", "sketch line id");
+    eq(sketchLine.executes_geometry, false, "sketch line geometry");
+    var sketchCurve = coach("illustrator", "dude show me how to draw a curve");
+    eq(sketchCurve.id, "ill-curve-handles", "illustrator sketch curve");
     var doing = coach("rhino", "dood do this boolean");
     eq(doing.heard, true, "do this heard");
-    eq(doing.id, "boolean", "boolean id");
+    eq(doing.id, "rhino-boolean", "boolean id");
     eq(doing.executes_geometry, false, "do this geometry");
     if (doing.speak.indexOf("will not change") === -1) errors.push("do this promise");
     eq(readUnlock(""), false, "empty unlock");
@@ -735,6 +918,8 @@
     ACTION_SPEAK: ACTION_SPEAK,
     statusSpeak: statusSpeak,
     parseUtterance: parseUtterance,
+    matchToolLesson: matchToolLesson,
+    loadToolCorpus: loadToolCorpus,
     coach: coach,
     applyVisionLesson: applyVisionLesson,
     readUnlock: readUnlock,

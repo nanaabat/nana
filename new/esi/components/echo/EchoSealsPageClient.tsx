@@ -281,9 +281,9 @@ export function EchoSealsPageClient() {
           <p className="esi-echo-card__body">{error}</p>
         ) : vaults.length === 0 ? (
           <p className="esi-echo-card__body">
-            No linked vaults yet. Install Dood from{" "}
+            No linked vaults yet. Install Doud from{" "}
             <Link href="/dood" className="esi-echo-card__link">
-              Dood
+              /dood
             </Link>
             , connect in Rhino or Illustrator, then capture moments (Seal when you want a named tip).
           </p>
@@ -398,7 +398,7 @@ export function EchoSealsPageClient() {
                 </p>
                 {allMoments.length === 0 ? (
                   <p className="esi-echo-card__body">
-                    No moments synced yet. Draw or model with Dood connected in your host app.
+                    No moments synced yet. Draw or model with Doud connected in your host app.
                   </p>
                 ) : (
                   <ul className="esi-echo-seal__moments">
@@ -428,7 +428,7 @@ export function EchoSealsPageClient() {
                 {visibleSeals.length === 0 ? (
                   <p className="esi-echo-card__body">
                     No Seals on this vault yet. Every capture is still a Moment. Press Seal in the
-                    Dood panel (Rhino History or the Illustrator Dood panel) to name a tip.
+                    Doud panel (Rhino History or the Illustrator Doud panel) to name a tip.
                   </p>
                 ) : (
                   <ul className="esi-echo-seal__list">
@@ -577,7 +577,7 @@ export function EchoSealsPageClient() {
                                 <Link
                                   href={activeVault.esi_project_url}
                                   className="esi-echo-card__link"
-                                  title="Open project; in the Dood panel of your host app select this tip to preview exact geometry"
+                                  title="Open project; in the Doud panel of your host app select this tip to preview exact geometry"
                                 >
                                   Open in project
                                 </Link>

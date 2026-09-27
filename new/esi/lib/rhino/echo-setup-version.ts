@@ -1,4 +1,10 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.65: Tool lesson corpus routing; Illustrator panel PTT chord; vision only on stuck. */
+/** 1.8.63: Doud Whisper base.en + vocab prompt; Rhino recent_moments memory; analytics intro/mark_wrong. */
+/** 1.8.62: Doud voice sketch lessons (Rhino curves, Illustrator pen/pencil); rhino-beta rebuild. */
+/** 1.8.61: User-facing product name Doud (say dude); boot banner Doud v stamp. */
+/** 1.8.60: Whisper install keeps DLLs beside cli; mic test separates level vs transcribe failures. */
+/** 1.8.59: Boot mic test on STA thread, sync TTS + SAPI fallback, scan mic inputs for level. */
 /** 1.8.58: Fix winmm mic callback so Whisper hears you; en-US natural TTS (Jenny/Aria/Zira). */
 /** redeploy: ship 1.8.57 mic check to esi-main after merge #967 push deploy startup_failure. */
 /** 1.8.57: Doud mic check (Whisper, speaks I heard) before voice listen; Rhino MicTest + Illustrator Mic test. */
@@ -77,13 +83,13 @@ export const ECHO_SETUP_VERSION = "1.8.55";
  * Voice download only. Quiet Download stays on ECHO_SETUP_VERSION.
  * Both installers still check RHINO_PLUGIN_MARKER_VERSION inside the plugin.
  */
-export const DOUD_VOICE_VERSION = "1.8.58";
+export const DOUD_VOICE_VERSION = "1.8.65";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.58";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.65";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
@@ -93,7 +99,7 @@ export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
  */
 export type DoodBuddy = "quiet" | "voice";
 
-/** Label on the .cmd and in the install banner. Quiet stays 1.8.55; voice is 1.8.58. */
+/** Label on the .cmd and in the install banner. Quiet stays 1.8.55; voice is 1.8.59. */
 export function doodSetupLabelVersion(buddy: DoodBuddy = "quiet"): string {
   return buddy === "voice" ? DOUD_VOICE_VERSION : ECHO_SETUP_VERSION;
 }

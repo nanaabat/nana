@@ -111,7 +111,7 @@ internal static class DoodUpdateService
                     {
                         SetBubble(
                             result.RemoteVersion,
-                            $"Dood v{result.RemoteVersion} ready · click to update (du)");
+                            $"Doud v{result.RemoteVersion} ready · click to update (du)");
                     }
                     else if (!result.UpdateAvailable)
                     {
@@ -166,8 +166,8 @@ internal static class DoodUpdateService
     {
         var path = SafeAssemblyPath();
         return string.IsNullOrWhiteSpace(path)
-            ? $"Dood v{InstalledVersion}"
-            : $"Dood v{InstalledVersion} · {path}";
+            ? $"Doud v{InstalledVersion}"
+            : $"Doud v{InstalledVersion} · {path}";
     }
 
     public static async Task<UpdateResult> UpdateAsync(CancellationToken ct = default)
@@ -182,7 +182,7 @@ internal static class DoodUpdateService
             {
                 Ok = true,
                 AlreadyCurrent = true,
-                Message = $"Dood is current (v{InstalledVersion}). {remoteHint}",
+                Message = $"Doud is current (v{InstalledVersion}). {remoteHint}",
             };
         }
 
@@ -255,12 +255,12 @@ internal static class DoodUpdateService
 
         if (copiedLive)
         {
-            SetBubble(null, $"Dood v{packageMarker} installed · restart Rhino to load it");
+            SetBubble(null, $"Doud v{packageMarker} installed · restart Rhino to load it");
             return new UpdateResult
             {
                 Ok = true,
                 Message =
-                    $"Dood v{packageMarker} installed. Restart Rhino to load it "
+                    $"Doud v{packageMarker} installed. Restart Rhino to load it "
                     + "(type Exit, then reopen).",
                 NeedsRestart = true,
                 Version = packageMarker,
@@ -271,12 +271,12 @@ internal static class DoodUpdateService
         ScheduleReplaceAfterExit(bundleDir, installDir);
         SetBubble(
             packageMarker,
-            $"Dood v{packageMarker} ready · close Rhino to finish update");
+            $"Doud v{packageMarker} ready · close Rhino to finish update");
         return new UpdateResult
         {
             Ok = true,
             Message =
-                $"Dood v{packageMarker} downloaded. Close Rhino completely to finish "
+                $"Doud v{packageMarker} downloaded. Close Rhino completely to finish "
                 + "(File → Exit). A helper will copy into "
                 + installDir
                 + " after Rhino quits. Or re-download from /dood while Rhino is closed.",

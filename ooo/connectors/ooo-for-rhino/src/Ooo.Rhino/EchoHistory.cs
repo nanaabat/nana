@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Ooo.Client;
@@ -8,13 +8,13 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Hybrid Echo History API: dual-channel isolation (Working vs Echo) plus warm-cache Activate speed.
-/// Capture feeds Echo; Show updates Echo stage only; Land is the sole Echo ΓåÆ Working write.
+/// Capture feeds Echo; Show updates Echo stage only; Land is the sole Echo G�� Working write.
 /// </summary>
 internal static class EchoHistory
 {
     internal enum ShowMode
     {
-        /// <summary>Hover, ↑↓, click = Here: Echo stage only (cache / genesis clone / warm). Never Lands.</summary>
+        /// <summary>Hover, ??, click = Here: Echo stage only (cache / genesis clone / warm). Never Lands.</summary>
         Preview,
         /// <summary>Compare Looking and legacy callers: warm Activate if ready, else cold Land.</summary>
         Commit,
@@ -41,12 +41,12 @@ internal static class EchoHistory
 
     internal const string Rule =
         "EchoHistory: Show(Preview) never Lands and never mutates Working geometry. "
-        + "Warm cache Activate is Echo-only. Land is the sole EchoΓåÆWorking write. "
+        + "Warm cache Activate is Echo-only. Land is the sole EchoG��Working write. "
         + "Seals and Moments share Show(record). "
         + "Click = Here = Show(Preview) too; only the Land button, Return to latest, or the first "
         + "geometry command from a Here overlay rewrites Working (Show(Land) / LazyLandOnEdit). "
         + "Clear exits Echo stage (restore Working, hide cache, rebind identity). "
-        + "Seal must Clear before naming the tip — flags-only resume is not enough.";
+        + "Seal must Clear before naming the tip � flags-only resume is not enough.";
 
     /// <summary>
     /// Present history geometry for a Seal tip or Moment. Preview uses warm Activate only;
@@ -197,7 +197,7 @@ internal static class EchoHistory
 
     /// <summary>
     /// One exit door from Echo preview: restore Working visibility, hide cache, rebind
-    /// node→Working Guids, clear sticky flags. Seal / ← Seals / tip resume must use this —
+    /// node?Working Guids, clear sticky flags. Seal / ? Seals / tip resume must use this �
     /// never flags-only (that left parked Working + visible cache after Seal).
     /// </summary>
     internal static void Clear(RhinoDoc doc, DocumentSession session)

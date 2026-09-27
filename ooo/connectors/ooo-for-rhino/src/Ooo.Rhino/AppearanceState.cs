@@ -487,7 +487,7 @@ public static class AppearanceState
         }
 
         if (causes.Count == 0)
-            causes.Add("unknown — Connect (dc), then inspect this object in Dood");
+            causes.Add("unknown - Connect (dc), then inspect this object in Doud");
 
         return $"expected ~{expected} but document shows {actual} ({obj.Attributes.ColorSource}): {string.Join("; ", causes)}";
     }

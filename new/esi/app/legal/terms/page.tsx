@@ -45,12 +45,12 @@ export default function TermsPage() {
         </section>
 
         <section id="echo">
-          <h2>Dood (CAD adapter)</h2>
+          <h2>Doud (CAD adapter)</h2>
           <ul>
             <li>
-              Dood is the CAD adapter inside Rhino (and later Revit / Illustrator). Echo, ORWD, Mist,
-              Inum, and Trace are models inside Dood, not separate installs. Windows supports Rhino 7
-              and 8; macOS supports Rhino 8. Install Dood once on each computer you use.
+              Doud (say dude) is the CAD adapter inside Rhino, Revit, and Illustrator. Echo, ORWD,
+              Mist, Inum, and Trace are models inside Doud, not separate installs. Windows supports
+              Rhino 7 and 8; macOS supports Rhino 8. Install Doud once on each computer you use.
             </li>
             <li>
               Install from <Link href="/echo">/echo</Link> or{" "}
@@ -59,11 +59,11 @@ export default function TermsPage() {
               link. Manual install: drag <code>Ooo.Rhino.rhp</code> into Rhino.
             </li>
             <li>
-              Dood depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause recording
+              Doud depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause recording
               or sync without liability for lost work in Rhino. Keep your usual .3dm saves.
             </li>
             <li>
-              Dood is not affiliated with McNeel &amp; Associates. Rhinoceros is a trademark of McNeel.
+              Doud is not affiliated with McNeel &amp; Associates. Rhinoceros is a trademark of McNeel.
               You must comply with your Rhino license.
             </li>
           </ul>

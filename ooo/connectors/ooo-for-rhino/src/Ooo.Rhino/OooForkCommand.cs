@@ -17,7 +17,7 @@ public class OooForkCommand : Command
     {
         if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            OooLog.Line("Dood: Fork is off for now — Seal and Moments first.");
+            OooLog.Line("Doud: Fork is off for now — Seal and Moments first.");
             return Result.Nothing;
         }
 

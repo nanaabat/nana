@@ -221,7 +221,7 @@ function ViewportContent({
         <p className="esi-tm-machine__file-ver">{versionLabel}</p>
         {compact ? null : (
           <p className="esi-tm-machine__viewport-hint">
-            No viewport still yet. Pause after a command (or Seal) in Dood so the still can sync,
+            No viewport still yet. Pause after a command (or Seal) in Doud so the still can sync,
             then Refresh.
           </p>
         )}
@@ -512,9 +512,9 @@ export function ChronicleMachineDisplay({
         <p className="esi-tm-machine__empty-title">{emptyTitle ?? title}</p>
         <p className="esi-tm-machine__empty-copy">
           {focusMode === "seals" && (sealsEmptyCopy || effectiveSealCount === 0)
-            ? sealsEmptyCopy ?? "No seals on this sheet yet. Switch to moments, or Seal in Dood."
+            ? sealsEmptyCopy ?? "No seals on this sheet yet. Switch to moments, or Seal in Doud."
             : emptyCopy
-              ?? "Waiting for first History sync. Connect (dc) in Dood binds a sheet to this vault."}
+              ?? "Waiting for first History sync. Connect (dc) in Doud binds a sheet to this vault."}
         </p>
         {!demoMode && !hideEmptyOpenVault ? (
           <Link href={`/projects/${projectId}?tab=chronicle`} className="esi-workspace__cta esi-workspace__cta--primary">
@@ -799,7 +799,7 @@ export function ChronicleMachineDisplay({
                   ) : (
                     <p className="esi-tm-looking-diff__color-empty">
                       Need display meshes or two different viewport stills. Scrub to moments that
-                      have captures, or Seal / pause in Dood so stills sync.
+                      have captures, or Seal / pause in Doud so stills sync.
                     </p>
                   )}
                 </div>
@@ -874,7 +874,7 @@ export function ChronicleMachineDisplay({
                         ? frame.isSealTip
                           ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
                           : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
-                        : "Seal or Save in Dood while connected, then Refresh"
+                        : "Seal or Save in Doud while connected, then Refresh"
                     }
                     onClick={() => void onDownloadExact()}
                   >
@@ -1066,7 +1066,7 @@ export function ChronicleMachineDisplay({
                   ? frame.isSealTip
                     ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
                     : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
-                  : "Seal or Save in Dood while connected, then Refresh"
+                  : "Seal or Save in Doud while connected, then Refresh"
               }
               showLabel
               disabled={!frame.canDownload || downloadBusy}

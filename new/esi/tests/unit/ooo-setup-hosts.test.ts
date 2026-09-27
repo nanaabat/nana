@@ -54,7 +54,7 @@ describe("ooo setup filenames and urls", () => {
     expect(payload.download_urls.rhino).toContain("hosts=rhino");
     expect(payload.download_urls.revit).toContain("hosts=revit");
     expect(payload.enable_products).toEqual(["echo", "mist"]);
-    expect(payload.voice_version).toBe("1.8.58");
+    expect(payload.voice_version).toBe("1.8.65");
     expect(payload.version).toBe("1.8.55");
   });
 
@@ -77,6 +77,7 @@ describe("ooo setup filenames and urls", () => {
       /Contains\("ooo echo"\) -and \$norm\.EndsWith/,
     );
     expect(all).toContain("Install-OooRevitIfDetected");
+    expect(all).toContain("Doud v");
     expect(all).toContain("Dood v");
     expect(all).toContain("dood-setup.json");
     expect(all).toContain("RhinoPluginMarkerVersion");
@@ -104,8 +105,8 @@ describe("ooo setup filenames and urls", () => {
     expect(voice).toContain('"buddy":"voice"');
     expect(voice).toContain("Doud voice on");
     expect(quiet).toContain("$EchoSetupVersion = '1.8.55'");
-    expect(voice).toContain("$EchoSetupVersion = '1.8.58'");
-    expect(voice).toContain("$RhinoPluginMarkerVersion = '1.8.58'");
+    expect(voice).toContain("$EchoSetupVersion = '1.8.65'");
+    expect(voice).toContain("$RhinoPluginMarkerVersion = '1.8.65'");
     expect(oooSetupFilename("all", "voice")).toMatch(/-all-doud\.cmd$/);
     expect(oooSetupDownloadUrl("all", "voice")).toContain("buddy=voice");
   });

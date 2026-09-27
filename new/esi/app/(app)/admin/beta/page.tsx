@@ -1,5 +1,7 @@
 import { AdminConsoleShell } from "@/components/admin/AdminConsoleShell";
 import { AdminBetaHub } from "@/components/admin/AdminBetaHub";
+import { AdminDoudCampusPanel } from "@/components/admin/AdminDoudCampusPanel";
+import "@/app/doud-campus.css";
 import { denyIfMissingCapability, requireAdminPage } from "@/lib/admin/require-admin-page";
 import { getConsole } from "@/lib/admin/consoles";
 
@@ -37,6 +39,7 @@ export default async function AdminBetaPage() {
       }
     >
       <AdminBetaHub adminEmail={gate.adminEmail} />
+      <AdminDoudCampusPanel />
     </AdminConsoleShell>
   );
 }

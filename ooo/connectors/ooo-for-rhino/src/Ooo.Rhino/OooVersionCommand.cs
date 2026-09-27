@@ -18,7 +18,7 @@ public class OooVersionCommand : Command
 
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        OooLog.Line($"Dood v{OooPluginInfo.EchoSetupVersion}");
+        OooLog.Line($"{OooPluginInfo.ProductName} v{OooPluginInfo.EchoSetupVersion}");
 
         if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AppUrl))
             return Result.Success;

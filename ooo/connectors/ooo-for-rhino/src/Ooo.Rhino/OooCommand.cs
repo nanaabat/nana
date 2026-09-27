@@ -59,7 +59,7 @@ internal static class VaultMakeService
         if (mode == RunMode.Interactive)
         {
             var gs = new GetString();
-            gs.SetCommandPrompt("Vault name (Dood folder + cloud)");
+            gs.SetCommandPrompt("Vault name (Doud library folder + cloud)");
             gs.SetDefaultString(name);
             var get = gs.Get();
             if (get == GetResult.Cancel) return Result.Cancel;
@@ -77,7 +77,7 @@ internal static class VaultMakeService
         if (currentDir is not null && !LocalVaultLayout.IsLooseUserFolder(currentDir))
         {
             targetFolder = currentDir;
-            OooLog.Line($"Dood: using this folder as the vault home → {targetFolder}");
+            OooLog.Line($"Doud: using this folder as the vault home → {targetFolder}");
         }
         else
         {
@@ -85,7 +85,7 @@ internal static class VaultMakeService
             try { Directory.CreateDirectory(root); }
             catch (Exception ex)
             {
-                OooLog.Line($"Dood: could not create library root ({ex.Message}).");
+                OooLog.Line($"Doud: could not create library root ({ex.Message}).");
                 return Result.Failure;
             }
 
@@ -96,7 +96,7 @@ internal static class VaultMakeService
             }
             catch (Exception ex)
             {
-                OooLog.Line($"Dood: could not create folder ({ex.Message}).");
+                OooLog.Line($"Doud: could not create folder ({ex.Message}).");
                 return Result.Failure;
             }
         }
@@ -107,7 +107,7 @@ internal static class VaultMakeService
             return Result.Failure;
 
         OooLog.Info(
-            $"Dood: local and cloud vault created → {targetFolder}");
+            $"Doud: local and cloud vault created → {targetFolder}");
         OooLog.Info($"OOO: vault \"{name}\"");
 
         // Remember this vault for Connect (dc) on this sheet (even before Save As).
@@ -126,10 +126,10 @@ internal static class VaultMakeService
                 : Path.GetFileName(doc.Path);
             var suggestedFile = Path.Combine(targetFolder, sheetFile);
             OooLog.Info(
-                "Dood: Save into the vault folder, then Connect:");
+                "Doud: Save into the vault folder, then Connect:");
             OooLog.Info($"     {suggestedFile}");
             OooLog.Info(
-            $"Dood: Connect will join \"{name}\" (will not create another vault).");
+            $"Doud: Connect will join \"{name}\" (will not create another vault).");
             // Surface Microhome (etc.) in the History vault list before Connect.
             try { HistoryPanelHost.RefreshAll(); }
             catch { /* panel may be closed */ }
@@ -180,7 +180,7 @@ internal static class VaultMakeService
         var plugin = OooRhinoPlugin.Instance;
         if (plugin.Client is null)
         {
-            OooLog.Line("OOO client not initialized. Run Dood from Esi -> /dood.");
+            OooLog.Line("OOO client not initialized. Run Doud from Esi -> /dood.");
             return false;
         }
 
@@ -227,7 +227,7 @@ internal static class VaultMakeService
         {
             OooLog.Line(
                 "OOO: Core did not answer within 45s. "
-                + "Check Echo cloud URL in Dood, then retry Ooo.");
+                + "Check Echo cloud URL in Doud, then retry Ooo.");
             return false;
         }
 

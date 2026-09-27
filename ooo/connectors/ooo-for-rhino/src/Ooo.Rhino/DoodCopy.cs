@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 
 namespace Ooo.Rhino;
 
 /// <summary>
-/// User-facing Dood words. Same verbs as the panel and the Rhino command list.
+/// User-facing Doud words. Same verbs as the panel and the Rhino command list.
 /// Do not mention Ooo*, Core, journal, Chronicle, or other process names here.
 /// </summary>
 internal static class DoodCopy
@@ -14,9 +14,9 @@ internal static class DoodCopy
     public const string SealNeedsName = "Seal needs a name.";
     public const string ConnectThisSheet = "Connect this sheet?";
     public const string ConnectThisSheetBody =
-        "Dood can keep Seals and moments for this file.\n\nConnect now?";
+        "Doud can keep Seals and moments for this file.\n\nConnect now?";
     public const string NotConnected = "Not connected.";
-    public const string Connecting = "Connecting…";
+    public const string Connecting = "Connecting�";
     public const string Connected = "Connected.";
     public const string ConnectFailed = "Could not connect. Sign in at /dood, then try again.";
     public const string ConnectPickVault =
@@ -24,14 +24,14 @@ internal static class DoodCopy
     public const string ConnectLinkFailed =
         "Could not register this vault on Esi. Sign in at /dood, then Connect again.";
     public const string ConnectEsiRequired =
-        "Esi link failed — Chronicle will not get Seals until Connect succeeds.";
+        "Esi link failed. Chronicle will not get Seals until Connect succeeds.";
     public const string ConnectCoreDown =
-        "Cloud is waking up slowly. Check the URL in Dood, then Connect again.";
+        "Cloud is waking up slowly. Check the URL in Doud, then Connect again.";
     public const string NotConnectedHint = "Not connected";
     public const string Connect = "Connect";
     public const string TipConnect = "Bind this sheet to a vault.";
     public const string TipConnected = "This sheet is on a vault and linked to Esi. Click to reconnect.";
-    public const string LinePrefix = "Dood:";
+    public const string LinePrefix = "Doud:";
 
     /// <summary>Name used when Seal is clicked with an empty name field.</summary>
     public static string DefaultSealName() => DateTime.Now.ToString("h:mm tt");
@@ -39,7 +39,7 @@ internal static class DoodCopy
     public const string TipSeal = "Name this moment (Save not required).";
     public const string TipName = "Name, then Seal. Moments already push as you work.";
     public const string TipSeals = "Named moments on this sheet.";
-    public const string TipMoments = "Every change — pushed via OOO without waiting for Seal.";
+    public const string TipMoments = "Every change, pushed via OOO without waiting for Seal.";
     public const string TipThisSeal = "The changes that led here.";
     public const string TipOpen = "See the changes that led here.";
     public const string TipBack = "Back to Seals.";
@@ -62,5 +62,5 @@ internal static class DoodCopy
     public const string TipSheet = "This file in the vault.";
     public const string TipHost = "Which Esi you are on.";
     public const string TipTitle = "Seals and moments on this sheet.";
-    public const string TipUpdateBubble = "Install the new Dood version (same as du).";
+    public const string TipUpdateBubble = "Install the new Doud version (same as du).";
 }

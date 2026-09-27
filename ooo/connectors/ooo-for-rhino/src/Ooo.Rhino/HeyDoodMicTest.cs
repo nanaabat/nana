@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Threading;
+using Ooo.Client;
 
 namespace Ooo.Rhino;
 
@@ -30,40 +32,46 @@ internal static class HeyDoodMicTest
         }
 
         const string prompt = "Listening for three seconds. Say hey doud, or anything.";
-        HeyDoodVoice.Speak(prompt);
+        HeyDoodVoice.SpeakBlocking(prompt);
         log?.Invoke("Doud: " + prompt);
+        Thread.Sleep(450);
 
         var wav = Path.Combine(Path.GetTempPath(), "doud-mic-test.wav");
-        if (!HeyDoodWhisper.RecordWav(wav, 3))
+        if (!HeyDoodWhisper.RecordWav(wav, 3, out var peak) || peak < 400)
         {
             const string fail =
-                "I could not open your microphone. In Windows Settings, allow the microphone for desktop apps, then try again.";
-            HeyDoodVoice.Speak(fail);
+                "I could not get enough from the microphone. Windows Sound settings, pick your input and watch the level bar move when you talk.";
+            HeyDoodVoice.SpeakBlocking(fail);
             return new HeyDoodMicTestResult
             {
                 Ok = false,
                 Spoken = fail,
-                LogLine = "Doud: mic test failed. Windows did not open the recorder.",
+                LogLine = peak > 0
+                    ? $"Doud: mic test level too low (peak {peak}). Sound settings, Input."
+                    : "Doud: mic test failed. Windows did not open the recorder.",
             };
         }
 
-        var heard = HeyDoodWhisper.TranscribeWav(wav);
+        var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
+        var heard = transcribe.Text;
         if (string.IsNullOrWhiteSpace(heard))
         {
-            const string empty =
-                "I did not hear anything. Check the mic, then run HeyDood MicTest again.";
-            HeyDoodVoice.Speak(empty);
+            var empty = HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, peak);
+            HeyDoodVoice.SpeakBlocking(empty);
             return new HeyDoodMicTestResult
             {
                 Ok = false,
                 Spoken = empty,
-                LogLine = "Doud: mic test heard silence.",
+                LogLine =
+                    transcribe.ExitCode == -1
+                        ? "Doud: " + HeyDoodSttMessages.MissingWhisper
+                        : $"Doud: mic peak {peak}, Whisper exit {transcribe.ExitCode}.",
             };
         }
 
         heard = heard.Trim();
         var repeat = "I heard: " + heard;
-        HeyDoodVoice.Speak(repeat);
+        HeyDoodVoice.SpeakBlocking(repeat);
         return new HeyDoodMicTestResult
         {
             Ok = true,
@@ -73,3 +81,4 @@ internal static class HeyDoodMicTest
         };
     }
 }
+

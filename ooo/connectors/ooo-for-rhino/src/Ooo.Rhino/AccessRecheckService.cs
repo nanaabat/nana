@@ -52,7 +52,7 @@ public static class AccessRecheckService
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                     {
                         OooLog.Info(
-                            "Dood: parking permit missing. Install Dood from Esi -> /dood while signed in.");
+                            "Doud: parking permit missing. Install Doud from Esi -> /dood while signed in.");
                     }));
                 }
             }
@@ -114,7 +114,7 @@ public static class AccessRecheckService
                 {
                     var line = EsiPlatformClient.HasDeviceLease
                         ? "OOO: sync paused (subscription or Core). Local History still works. Retry Connect (dc)."
-                        : "Dood: sync paused. Sign in at Esi -> /dood once to write this PC's parking permit, then Connect (dc).";
+                        : "Doud: sync paused. Sign in at Esi -> /dood once to write this PC's parking permit, then Connect (dc).";
                     OooLog.Info(line);
                     OooLog.Debug($"OOO: auth detail - {gate.Message}");
                     HistoryPanelHost.RefreshAll();
