@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { DoudCampusMissing, DoudCampusPayButton } from "@/components/doud-campus/DoudCampusHome";
+import { getCurrentUser } from "@/lib/auth/session";
+import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
+import {
+  labelForDayPair,
+  labelForLevel,
+  labelForTime,
+} from "@/lib/doud-campus/program";
+import { schoolById } from "@/lib/doud-campus/schools";
+import {
+  attachDoudCampusUser,
+  getDoudCampusSignupByEmail,
+} from "@/lib/db/doud-campus-signups";
+import "@/app/doud-campus.css";
+
+export const metadata: Metadata = {
+  title: "Welcome to the Doud",
+  robots: { index: false, follow: false },
+};
+
+export default async function DoudCampusPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string }>;
+}) {
+  const user = await getCurrentUser();
+  const email = user?.email?.trim().toLowerCase() ?? "";
+  if (!user || !email) notFound();
+  if (!(await doudCampusSurfaceOpen(email))) notFound();
+
+  const params = await searchParams;
+  const signup = await getDoudCampusSignupByEmail(email);
+  if (!signup) {
+    return <DoudCampusMissing email={email} />;
+  }
+
+  if (!signup.userId) {
+    await attachDoudCampusUser(email, user.id);
+  }
+
+  const school = schoolById(signup.schoolId);
+
+  return (
+    <main className="esi-doud-campus esi-doud-campus--dash">
+      <p className="esi-doud-campus__kicker">Doud Campus</p>
+      <h1 className="esi-doud-campus__title">Welcome to the Doud</h1>
+      <p className="esi-doud-campus__lede">
+        {signup.name}, {school?.name ?? "your school"}, {labelForLevel(signup.level)}.
+      </p>
+      {params.checkout === "success" ? (
+        <p className="esi-doud-campus__note" role="status">
+          Payment received. Student Beta access is active for this period.
+        </p>
+      ) : null}
+      {params.checkout === "canceled" ? (
+        <p className="esi-doud-campus__note" role="status">
+          Payment was not completed. You can choose Doud again when you are ready.
+        </p>
+      ) : null}
+
+      <DoudCampusPayButton />
+
+      <section className="esi-doud-campus__card">
+        <h2>Doud Campus</h2>
+        <p>Your group: Shows up soon.</p>
+        <p className="esi-doud-campus__hint">
+          Preference: {labelForDayPair(signup.dayPair)}, {labelForTime(signup.timeOfDay)}. Groups are placed toward the end of the day.
+        </p>
+        <div className="esi-doud-campus__chat" aria-disabled="true">
+          <h3>Group chat</h3>
+          <p>Shows up soon. The chat line opens when your group is set.</p>
+        </div>
+      </section>
+
+      <section className="esi-doud-campus__card">
+        <h2>Welcome Douds</h2>
+        <p>Date and time will come up soon.</p>
+        <p className="esi-doud-campus__hint">
+          Meetings still happen on fall break week and Thanksgiving week once a time is set.
+        </p>
+      </section>
+    </main>
+  );
+}
