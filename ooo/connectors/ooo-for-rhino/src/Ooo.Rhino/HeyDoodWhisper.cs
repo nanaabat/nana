@@ -274,6 +274,79 @@ internal static class HeyDoodWhisper
             RecordDone?.Set();
     }
 
+    static IntPtr _pttHandle;
+    static IntPtr _pttHeader;
+    static IntPtr _pttBuffer;
+    static ManualResetEventSlim? _pttRelease;
+
+    /// <summary>Record until <paramref name="release"/> is set or <paramref name="maxSeconds"/> elapses.</summary>
+    public static bool RecordWavPtt(string path, ManualResetEventSlim release, int maxSeconds, out int peakSample)
+    {
+        peakSample = 0;
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return false;
+        if (maxSeconds < 1) maxSeconds = 1;
+        if (maxSeconds > 45) maxSeconds = 45;
+        _pttRelease = release;
+        const int rate = 16000;
+        var byteCount = rate * 2 * maxSeconds;
+        _pttBuffer = Marshal.AllocHGlobal(byteCount);
+        var headerSize = Marshal.SizeOf(typeof(WaveHdr));
+        _pttHeader = Marshal.AllocHGlobal(headerSize);
+        _pttHandle = IntPtr.Zero;
+        RecordDone = new ManualResetEvent(false);
+        try
+        {
+            var format = new WaveFormat
+            {
+                FormatTag = 1,
+                Channels = 1,
+                SamplesPerSec = rate,
+                BitsPerSample = 16,
+                BlockAlign = 2,
+                AvgBytesPerSec = rate * 2,
+            };
+            if (waveInOpen(out _pttHandle, WaveMapper, ref format, WaveInProc, IntPtr.Zero, CallbackFunction) != 0)
+                return false;
+            var hdr = new WaveHdr { Data = _pttBuffer, BufferLength = byteCount };
+            Marshal.StructureToPtr(hdr, _pttHeader, false);
+            if (waveInPrepareHeader(_pttHandle, _pttHeader, headerSize) != 0) return false;
+            if (waveInAddBuffer(_pttHandle, _pttHeader, headerSize) != 0) return false;
+            if (waveInStart(_pttHandle) != 0) return false;
+            var deadline = Environment.TickCount + maxSeconds * 1000;
+            while (!release.IsSet && Environment.TickCount < deadline)
+                release.Wait(50);
+            waveInStop(_pttHandle);
+            RecordDone?.WaitOne(1500);
+            waveInReset(_pttHandle);
+            waveInUnprepareHeader(_pttHandle, _pttHeader, headerSize);
+            hdr = (WaveHdr)Marshal.PtrToStructure(_pttHeader, typeof(WaveHdr))!;
+            var recorded = hdr.BytesRecorded > 0 ? hdr.BytesRecorded : 0;
+            if (recorded < rate / 2) return false;
+            var pcm = new byte[recorded];
+            Marshal.Copy(_pttBuffer, pcm, 0, recorded);
+            peakSample = PeakPcm16(pcm);
+            if (peakSample < 200) return false;
+            WriteWav(path, pcm, rate);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            _pttRelease = null;
+            RecordDone?.Dispose();
+            RecordDone = null;
+            if (_pttHandle != IntPtr.Zero) waveInClose(_pttHandle);
+            _pttHandle = IntPtr.Zero;
+            if (_pttBuffer != IntPtr.Zero) Marshal.FreeHGlobal(_pttBuffer);
+            _pttBuffer = IntPtr.Zero;
+            if (_pttHeader != IntPtr.Zero) Marshal.FreeHGlobal(_pttHeader);
+            _pttHeader = IntPtr.Zero;
+        }
+    }
+
     public static bool RecordWav(string path, int seconds) => RecordWav(path, seconds, out _);
 
     public static bool RecordWav(string path, int seconds, out int peakSample)

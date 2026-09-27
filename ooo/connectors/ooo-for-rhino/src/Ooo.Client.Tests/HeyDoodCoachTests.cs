@@ -1,3 +1,4 @@
+using System;
 using Ooo.Client;
 using Xunit;
 
@@ -164,5 +165,15 @@ public sealed class HeyDoodCoachTests
         var merged = HeyDoodCoach.MergeMicOkJson("{\"buddy\":\"voice\"}");
         Assert.Contains("mic_ok", merged);
         Assert.Contains("voice", merged);
+    }
+
+    [Fact]
+    public void Stt_failure_copy_distinguishes_cases()
+    {
+        Assert.Contains("Whisper", HeyDoodSttMessages.MissingWhisper);
+        Assert.Contains("quiet", HeyDoodSttMessages.QuietClip, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HeyDoodSttMessages.MissingWhisper, HeyDoodSttMessages.DescribeFailure(-1, 900));
+        Assert.Equal(HeyDoodSttMessages.QuietClip, HeyDoodSttMessages.DescribeFailure(0, 100));
+        Assert.Contains("words", HeyDoodSttMessages.DescribeFailure(1, 900));
     }
 }

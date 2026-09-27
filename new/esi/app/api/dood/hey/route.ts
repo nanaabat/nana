@@ -13,6 +13,7 @@ import {
   parseHeyDoodVisionLesson,
   parseHeyDoodWorkContext,
 } from "@/lib/ooo/hey-dood-vision";
+import { pickHeyDoudVisionModel } from "@/lib/ooo/hey-dood-stt";
 
 export const runtime = "nodejs";
 
@@ -86,7 +87,9 @@ export async function POST(request: Request) {
   }
   const mediaType = body.image_media_type === "image/png" ? "image/png" : "image/jpeg";
 
-  const model = env.ESI_HEY_DOOD_MODEL.trim() || "gpt-4o-mini";
+  const fastModel = env.ESI_HEY_DOOD_MODEL.trim() || "gpt-4o-mini";
+  const deepModel = env.ESI_HEY_DOOD_DEEP_MODEL.trim() || fastModel;
+  const model = pickHeyDoudVisionModel(utterance, fastModel, deepModel);
   const base = (env.ESI_HEY_DOOD_API_BASE.trim() || "https://api.openai.com/v1").replace(/\/+$/, "");
   const context = parseHeyDoodWorkContext(body.context);
   const content: Array<Record<string, unknown>> = [
