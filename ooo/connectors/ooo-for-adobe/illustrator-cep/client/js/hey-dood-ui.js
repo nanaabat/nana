@@ -12,9 +12,48 @@
 
   var listening = false;
   var micTesting = false;
+  var pttHolding = false;
+  var pttStream = null;
+  var pttCtx = null;
+  var pttProc = null;
+  var pttChunks = [];
   var recognition = null;
   var voiceBuild = false;
   var sketchNote = "";
+
+  function readPttConfig() {
+    var def = {
+      enabled: true,
+      continuousListen: false,
+      chord: "Win+D",
+      fallbackChords: ["Win+Shift+D", "Ctrl+Shift+D"],
+    };
+    try {
+      var raw = homeUnlockText();
+      if (!raw) return def;
+      var parsed = JSON.parse(raw);
+      var ptt = parsed && parsed.ptt;
+      if (!ptt) return def;
+      var fallbacks = [];
+      if (Array.isArray(ptt.fallback_chords)) {
+        for (var i = 0; i < ptt.fallback_chords.length; i++) {
+          var c = String(ptt.fallback_chords[i] || "").trim();
+          if (c) fallbacks.push(c);
+        }
+      }
+      if (!fallbacks.length) fallbacks = def.fallbackChords.slice();
+      return {
+        enabled: ptt.enabled !== false,
+        continuousListen: ptt.continuous_listen === true,
+        chord: ptt.chord || def.chord,
+        fallbackChords: fallbacks,
+      };
+    } catch (e) {
+      return def;
+    }
+  }
+
+  var disposePttChord = null;
 
   function micOk() {
     return HeyDoodCoach.readMicOk(homeUnlockText());
@@ -25,17 +64,140 @@
     writeHeyDoodJson(HeyDoodCoach.mergeMicOkJson(homeUnlockText()));
   }
 
+  var WHISPER_BASE = "ggml-base.en.bin";
+  var WHISPER_TINY = "ggml-tiny.en.bin";
+  var WHISPER_BASE_URL =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin";
+  var WHISPER_TINY_URL =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin";
+  var WHISPER_BIN_URL =
+    "https://github.com/ggml-org/whisper.cpp/releases/download/v1.7.6/whisper-bin-x64.zip";
+  var WHISPER_PROMPT =
+    "Hey Doud, Doud, dude, Connect, Seal, Land, vault, sheet, moment, Extrude, Move, curve, surface, mesh, gumball, History panel, Rhino, Illustrator.";
+
+  function whisperHome() {
+    var path = require("path");
+    var os = require("os");
+    return path.join(os.homedir(), ".esi", "whisper");
+  }
+
+  function pickWhisperModel(home, fs) {
+    var base = require("path").join(home, WHISPER_BASE);
+    if (fs.existsSync(base)) return base;
+    var tiny = require("path").join(home, WHISPER_TINY);
+    return fs.existsSync(tiny) ? tiny : null;
+  }
+
   function whisperPaths() {
     try {
       var path = require("path");
-      var os = require("os");
       var fs = require("fs");
-      var home = path.join(os.homedir(), ".esi", "whisper");
+      var home = whisperHome();
       var exe = path.join(home, "whisper-cli.exe");
-      var model = path.join(home, "ggml-tiny.en.bin");
-      return { exe: exe, model: model, ok: fs.existsSync(exe) && fs.existsSync(model) };
+      var model = pickWhisperModel(home, fs);
+      return { exe: exe, model: model, home: home, ok: fs.existsSync(exe) && !!model };
     } catch (e) {
       return { ok: false };
+    }
+  }
+
+  function whisperCliArgs(model, wavFile) {
+    return ["-m", model, "-f", wavFile, "-nt", "-np", "-l", "en", "--prompt", WHISPER_PROMPT];
+  }
+
+  function downloadFile(url, dest, done) {
+    try {
+      var https = require("https");
+      var fs = require("fs");
+      var file = fs.createWriteStream(dest + ".partial");
+      https
+        .get(url, function (res) {
+          if (res.statusCode === 301 || res.statusCode === 302) {
+            var next = res.headers.location;
+            if (next) return downloadFile(next, dest, done);
+          }
+          res.pipe(file);
+          file.on("finish", function () {
+            file.close(function () {
+              try {
+                if (fs.existsSync(dest)) fs.unlinkSync(dest);
+                fs.renameSync(dest + ".partial", dest);
+                done(null);
+              } catch (e) {
+                done(e);
+              }
+            });
+          });
+        })
+        .on("error", function (err) {
+          done(err);
+        });
+    } catch (e) {
+      done(e);
+    }
+  }
+
+  function ensureWhisper(onDone) {
+    var w = whisperPaths();
+    if (w.ok) {
+      if (onDone) onDone(true);
+      return;
+    }
+    try {
+      var path = require("path");
+      var fs = require("fs");
+      var home = whisperHome();
+      fs.mkdirSync(home, { recursive: true });
+      var pending = 0;
+      var failed = false;
+      function tick(err) {
+        if (err) failed = true;
+        pending -= 1;
+        if (pending > 0) return;
+        var ready = whisperPaths().ok;
+        if (onDone) onDone(ready && !failed);
+      }
+      if (!fs.existsSync(path.join(home, WHISPER_BASE))) {
+        pending += 1;
+        say("Doud is downloading Whisper base.en. This happens once on this PC.");
+        downloadFile(WHISPER_BASE_URL, path.join(home, WHISPER_BASE), tick);
+      }
+      if (!fs.existsSync(path.join(home, WHISPER_TINY))) {
+        pending += 1;
+        downloadFile(WHISPER_TINY_URL, path.join(home, WHISPER_TINY), tick);
+      }
+      if (!fs.existsSync(path.join(home, "whisper-cli.exe"))) {
+        pending += 1;
+        var zipPath = path.join(home, "whisper-bin.zip");
+        downloadFile(WHISPER_BIN_URL, zipPath, function (err) {
+          if (err) {
+            tick(err);
+            return;
+          }
+          try {
+            var cp = require("child_process");
+            var cmd =
+              'powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath \'' +
+              zipPath.replace(/'/g, "''") +
+              "' -DestinationPath '" +
+              home.replace(/'/g, "''") +
+              "'\"";
+            cp.exec(cmd, { timeout: 120000 }, function (execErr) {
+              try {
+                fs.unlinkSync(zipPath);
+              } catch (e2) {}
+              tick(execErr);
+            });
+          } catch (e3) {
+            tick(e3);
+          }
+        });
+      }
+      if (pending === 0) {
+        if (onDone) onDone(whisperPaths().ok);
+      }
+    } catch (e) {
+      if (onDone) onDone(false);
     }
   }
 
@@ -237,7 +399,7 @@
     }
     if (action === "version") {
       var pv = document.getElementById("panel-version");
-      var text = pv ? pv.textContent : "Dood";
+      var text = pv ? pv.textContent : "Doud";
       say(text);
       speak(text);
     }
@@ -393,15 +555,116 @@
     var said = text || "";
     var sketch = takeSketch();
     if (sketch) said = said + " " + sketch;
-    askVision(said, lesson);
+    if (lesson.id === "stuck") askVision(said, lesson);
   }
 
   /* ------------------------------------------------------------ listen */
 
+  function stopPttHold() {
+    if (!pttHolding) return;
+    pttHolding = false;
+    var btn = document.getElementById("hey-dood-listen");
+    if (btn) btn.textContent = "Hold to talk";
+    try {
+      if (pttProc) pttProc.disconnect();
+    } catch (e) {}
+    try {
+      if (pttStream) pttStream.getTracks().forEach(function (t) { t.stop(); });
+    } catch (e) {}
+    try {
+      if (pttCtx) pttCtx.close();
+    } catch (e) {}
+    pttProc = null;
+    pttStream = null;
+    var ctxRate = pttCtx && pttCtx.sampleRate ? pttCtx.sampleRate : 16000;
+    pttCtx = null;
+    var chunks = pttChunks;
+    pttChunks = [];
+    var n = 0;
+    for (var i = 0; i < chunks.length; i++) n += chunks[i].length;
+    if (n < 4000) {
+      say("That clip was quiet. Hold Listen and speak toward the mic.");
+      speak("That clip was quiet. Hold Listen and speak toward the mic.");
+      return;
+    }
+    var w = whisperPaths();
+    if (!w.ok) {
+      say("Doud could not find Whisper on this PC. Tap Mic test first.");
+      return;
+    }
+    var pcm = new Float32Array(n);
+    var offset = 0;
+    for (var j = 0; j < chunks.length; j++) {
+      pcm.set(chunks[j], offset);
+      offset += chunks[j].length;
+    }
+    var path = require("path");
+    var os = require("os");
+    var fs = require("fs");
+    var cp = require("child_process");
+    var file = path.join(os.tmpdir(), "doud-ptt.wav");
+    fs.writeFileSync(file, wavBytes(pcm, ctxRate));
+    cp.execFile(w.exe, whisperCliArgs(w.model, file), { timeout: 20000 }, function (err, stdout, stderr) {
+      var heard = stdout ? String(stdout).trim() : "";
+      if (!heard) {
+        var line = err
+          ? "Doud could not run Whisper. Tap Mic test."
+          : "Doud heard audio but could not make out words. Try again, a bit louder.";
+        say(line);
+        speak(line);
+        return;
+      }
+      ask(heard);
+    });
+  }
+
+  function startPttHold() {
+    if (pttHolding || micTesting) return;
+    if (!micOk()) {
+      runMicTest(function (ok) {
+        if (ok) startPttHold();
+      });
+      return;
+    }
+    var w = whisperPaths();
+    if (!w.ok) {
+      ensureWhisper(function (ready) {
+        if (ready) startPttHold();
+      });
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say("This panel cannot hear you. Type what you need instead.");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      pttHolding = true;
+      pttStream = stream;
+      pttChunks = [];
+      pttCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      var source = pttCtx.createMediaStreamSource(stream);
+      pttProc = pttCtx.createScriptProcessor(4096, 1, 1);
+      pttProc.onaudioprocess = function (e) {
+        if (!pttHolding) return;
+        pttChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+      source.connect(pttProc);
+      pttProc.connect(pttCtx.destination);
+      var btn = document.getElementById("hey-dood-listen");
+      if (btn) btn.textContent = "Listening…";
+    }).catch(function () {
+      say("I could not open your microphone. Allow the mic for this app.");
+    });
+  }
+
   function stopListen() {
+    if (pttHolding) {
+      stopPttHold();
+      return;
+    }
     listening = false;
     var btn = document.getElementById("hey-dood-listen");
-    if (btn) btn.textContent = "Listen";
+    if (btn) btn.textContent = readPttConfig().enabled && !readPttConfig().continuousListen ? "Hold to talk" : "Listen";
     try {
       if (recognition) recognition.stop();
     } catch (e) {}
@@ -438,11 +701,16 @@
     if (listening) stopListen();
     var w = whisperPaths();
     if (!w.ok) {
-      var wait =
-        "Doud is still fetching Whisper. Run HeyDood MicTest in Rhino first, or type here.";
-      say(wait);
-      speak(wait);
-      if (onDone) onDone(false);
+      ensureWhisper(function (ready) {
+        if (ready) runMicTest(onDone);
+        else {
+          var wait =
+            "Doud could not fetch speech tools yet. Tap Mic test again, or type here.";
+          say(wait);
+          speak(wait);
+          if (onDone) onDone(false);
+        }
+      });
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -508,7 +776,7 @@
           fs.writeFileSync(file, wavBytes(pcm, ctx.sampleRate || 16000));
           cp.execFile(
             w.exe,
-            ["-m", w.model, "-f", file, "-nt", "-np", "-l", "en"],
+            whisperCliArgs(w.model, file),
             { timeout: 20000 },
             function (err, stdout) {
               var heard = stdout ? String(stdout).trim() : "";
@@ -546,7 +814,10 @@
     var cp = require("child_process");
     var w = whisperPaths();
     if (!w.ok) {
-      say("Doud is still fetching Whisper. Run HeyDood MicTest in Rhino, or type here.");
+      ensureWhisper(function (ready) {
+        if (ready) startWhisper();
+        else say("Doud could not fetch speech tools yet. Tap Mic test, or type here.");
+      });
       return;
     }
     var exe = w.exe;
@@ -577,7 +848,7 @@
         busy = true;
         var file = path.join(os.tmpdir(), "doud-ai-listen.wav");
         fs.writeFileSync(file, wavBytes(pcm, ctx.sampleRate || 16000));
-        cp.execFile(exe, ["-m", model, "-f", file, "-nt", "-np", "-l", "en"], { timeout: 20000 }, function (err, stdout) {
+        cp.execFile(exe, whisperCliArgs(model, file), { timeout: 20000 }, function (err, stdout) {
           busy = false;
           if (stdout && String(stdout).trim()) ask(String(stdout).trim());
         });
@@ -649,7 +920,8 @@
     row.innerHTML =
       '<div style="display:flex;gap:6px;align-items:center;">' +
       '<button type="button" id="hey-dood-mic" title="Doud listens once and repeats what it heard">Mic test</button>' +
-      '<button type="button" id="hey-dood-listen" title="Doud listens for hey doud, doud, or dude">Listen</button>' +
+      '<button type="button" id="hey-dood-listen" title="Hold to talk, then release to send">Hold to talk</button>' +
+      '<span id="hey-dood-ptt-note" style="font-size:10px;color:var(--esi-text-muted);"></span>' +
       '<span id="hey-dood-turn" class="hidden" title="Click, then drag once. The ink stays in the panel." style="display:inline-flex;align-items:center;gap:4px;color:var(--esi-accent);font-size:11px;cursor:pointer;">' +
       '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1 L2 13 L5 10 L8 15 L10 14 L7 9 L11 9 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' +
       "Your turn</span>" +
@@ -666,12 +938,47 @@
     if (turn) turn.addEventListener("click", armSketch);
     var micBtn = document.getElementById("hey-dood-mic");
     if (micBtn) micBtn.addEventListener("click", function () { runMicTest(); });
+    var ptt = readPttConfig();
+    var pttNote = document.getElementById("hey-dood-ptt-note");
+    if (pttNote && ptt.enabled && !ptt.continuousListen) {
+      pttNote.textContent =
+        "Hold " +
+        ptt.chord +
+        " while the Doud panel or Illustrator is focused. Global Win+D is not available in CEP.";
+    }
+    if (
+      ptt.enabled &&
+      !ptt.continuousListen &&
+      typeof HeyDoodPttChord !== "undefined" &&
+      HeyDoodPttChord.installWindowPtt
+    ) {
+      if (disposePttChord) disposePttChord();
+      var chordSpec = HeyDoodPttChord.pickChord(ptt);
+      disposePttChord = HeyDoodPttChord.installWindowPtt(
+        chordSpec,
+        function () {
+          startPttHold();
+        },
+        function () {
+          stopPttHold();
+        },
+      );
+    }
     var listen = document.getElementById("hey-dood-listen");
     if (listen) {
-      listen.addEventListener("click", function () {
-        if (listening) stopListen();
-        else startListen();
-      });
+      if (ptt.enabled && !ptt.continuousListen) {
+        listen.addEventListener("mousedown", function (e) {
+          e.preventDefault();
+          startPttHold();
+        });
+        listen.addEventListener("mouseup", function () { stopPttHold(); });
+        listen.addEventListener("mouseleave", function () { stopPttHold(); });
+      } else {
+        listen.addEventListener("click", function () {
+          if (listening) stopListen();
+          else startListen();
+        });
+      }
     }
     var input = document.getElementById("hey-dood-q");
     if (input) {
@@ -685,8 +992,8 @@
     }
     // Voice build: mic check once, then listen. No welcome line. Doud speaks only after a wake.
     if (voiceBuild) {
-      if (micOk()) startListen();
-      else runMicTest(function (ok) { if (ok) startListen(); });
+      if (!micOk()) runMicTest();
+      else if (ptt.continuousListen) startListen();
     }
   }
 

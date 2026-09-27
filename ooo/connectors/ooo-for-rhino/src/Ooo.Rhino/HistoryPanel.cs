@@ -81,7 +81,7 @@ public partial class HistoryPanel : Panel, IPanel
     {
         Text = "powered by ooo",
         TextColor = EsiPanelTheme.Muted,
-        ToolTip = "OOO runs under Dood. Type Connect (dc), Seal (ds), or Dood.",
+        ToolTip = "OOO runs under Doud. Type Connect (dc), Seal (ds), or open the Doud panel.",
     };
 
     private readonly DropDown _branch = new() { ToolTip = "Active branch — switch futures or rename with the button beside it." };
@@ -332,7 +332,7 @@ public partial class HistoryPanel : Panel, IPanel
     private readonly DropDown _hostModel = new()
     {
         Visible = false,
-        ToolTip = "Active model inside Dood (Echo, ORWD, Mist, Inum).",
+        ToolTip = "Active model inside Doud (Echo, ORWD, Mist, Inum).",
     };
     private readonly Button _modelChip = new()
     {
@@ -3935,7 +3935,7 @@ public partial class HistoryPanel : Panel, IPanel
 
         if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
         {
-            _status.Text = "Esi sign-in required - open Dood, then try Fork again.";
+            _status.Text = "Esi sign-in required - open Doud, then try Fork again.";
             return;
         }
 
@@ -4342,7 +4342,7 @@ public partial class HistoryPanel : Panel, IPanel
                 }
                 else if (!gate.Ok && gate.AccessDenied)
                 {
-                    _status.Text = "Sign-in expired. Re-run Dood from Esi -> /dood, then Retry sync.";
+                    _status.Text = "Sign-in expired. Re-run Doud from Esi -> /dood, then Retry sync.";
                     OfflineGapGuards.HandleFlushAuthOrRevoke(
                         session.ProjectId ?? "",
                         gate.Message ?? "Esi session expired");
@@ -5712,7 +5712,7 @@ internal static class HistoryPanelHost
             if (Panels.Count == 0)
             {
                 // Panel closed: keep command line quiet; Chronicle ready still reports Seal outcome.
-                OooLog.Debug($"OOO: sealed \"{name}\" (open Dood to see Seals).");
+                OooLog.Debug($"OOO: sealed \"{name}\" (open Doud to see Seals).");
                 return;
             }
 

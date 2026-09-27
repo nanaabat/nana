@@ -28,6 +28,8 @@ describe("hey dood vision", () => {
     expect(parseHeyDoodWorkContext({})).toBeNull();
     expect(parseHeyDoodWorkContext("nope")).toBeNull();
     expect(heyDoodVisionPrompt("rhino", "hi", null)).not.toContain("What they are making");
+    expect(heyDoodVisionPrompt("rhino", "how do I sketch a curve", null)).toContain("InterpCrv");
+    expect(heyDoodVisionPrompt("illustrator", "draw a line", null)).toContain("Pen");
   });
 
   it("stays off unless the ring or the dev switch allows it", () => {

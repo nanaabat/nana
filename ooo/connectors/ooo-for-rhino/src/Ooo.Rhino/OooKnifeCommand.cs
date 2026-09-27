@@ -24,7 +24,7 @@ public class OooKnifeCommand : Command
 
         if (!OooRhinoFeature.EchoBranchEnabled)
         {
-            OooLog.Line("Dood: Knife is off for now — Seal and Moments first.");
+            OooLog.Line("Doud: Knife is off for now — Seal and Moments first.");
             return Result.Nothing;
         }
 

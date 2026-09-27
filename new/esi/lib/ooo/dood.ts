@@ -1,15 +1,20 @@
 /**
- * Dood is the CAD adapter. Not Esi (website), not Desk, not OOO (engine),
- * not Echo / ORWD / Mist / Inum / Trace (models inside Dood).
+ * Doud is the user-facing CAD adapter name (say dude). Internal code paths stay `dood`.
+ * Not Esi (website), not Desk, not OOO (engine),
+ * not Echo / ORWD / Mist / Inum / Trace (models inside Doud).
  * @see ooo/docs/dood.md
  */
 
+/** User-facing CAD adapter name (say it like "dude"). */
 export const DOOD_NAME = "Doud";
+
+/** One-line pronunciation hint for setup pages and installers. */
+export const DOUD_PRONUNCIATION_HINT = "Sounds like dude.";
 
 export const DOOD_SURFACES = {
   esi: "Esi",
   desk: "Desk",
-  dood: "Dood",
+  dood: "Doud",
   engine: "OOO",
 } as const;
 

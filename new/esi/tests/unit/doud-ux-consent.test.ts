@@ -21,6 +21,8 @@ describe("doud ux consent", () => {
 
   it("gates extra Doud and Esi activity, not product events", () => {
     expect(isConsentGatedEvent("doud.wake")).toBe(true);
+    expect(isConsentGatedEvent("doud.intro")).toBe(true);
+    expect(isConsentGatedEvent("doud.mark_wrong")).toBe(true);
     expect(isConsentGatedEvent("esi.page")).toBe(true);
     expect(isConsentGatedEvent("echo.seal")).toBe(false);
     expect(isConsentGatedEvent("connect.succeeded")).toBe(false);

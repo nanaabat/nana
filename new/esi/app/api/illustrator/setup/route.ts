@@ -78,7 +78,7 @@ export async function GET(request: Request) {
     if (buddy === "voice" && !voiceOpen) {
       return jsonError(request, 403, {
         code: "hey_dood_protected",
-        message: "The Doud download is not open for this account yet. Download the normal Dood.",
+        message: "The Doud voice download is not open for this account yet. Download the normal Doud build.",
       });
     }
 

@@ -50,7 +50,7 @@ internal static class CrashRecoveryService
         if (connect != Result.Success)
         {
             OooLog.Line(
-                "OOO: recovery connect failed. Stay signed in (Dood), Connect (dc) or Vaults "
+                "OOO: recovery connect failed. Stay signed in (Doud), Connect (dc) or Vaults "
                 + "to rejoin the Chronicle vault on this PC, or try Recover for other sessions.");
             return;
         }
@@ -74,7 +74,7 @@ internal static class CrashRecoveryService
         if (!land.Ok)
         {
             OooLog.Line($"OOO: connected to recovered vault, but land failed — {land.Error}");
-            OooLog.Line("OOO: open Dood History and pick a row → Land here, or type Land.");
+            OooLog.Line("OOO: open Doud History and pick a row -> Land here, or type Land.");
             return;
         }
 

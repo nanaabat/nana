@@ -6,6 +6,8 @@ Doud remembers what you are making through the OOO memory layer (geometry, state
 
 Front end says **Doud**. Routes, files, env names, and the `.rhp` may stay `dood` / `hey-dood`.
 
+Product and ML roadmap (teacher, OOO data, Doud mouse): `ooo/docs/hey-doud-product-plan.md`. Data corpora and Egyir/Addo: `ooo/docs/egyir-addo-data-strategy.md`.
+
 ## What you say
 
 Wake: `hey doud`, `doud`, `dude`, `hey dude`. `dood` still counts. `duuuude` and `damn dude` are the same wake.
@@ -68,6 +70,8 @@ Staff on `/doud` see both buttons. The first is quiet. The second is Doud voice 
 |---|---|---|
 | `DoodSetup-v1.8.54-rh8.cmd` (default) | `{"buddy":"quiet","unlock":false}` | Normal Doud. Same as 1.8.52 unless you said yes to experience data. |
 | `DoodSetup-v1.8.54-rh8-doud.cmd` (`?buddy=voice`) | `{"buddy":"voice","unlock":true}` | Voice on. Listens after load, no welcome, talks after a wake, points, runs named commands. |
+
+**Windows mic (voice download):** For Doud to hear you, open **Settings → Privacy and security → Microphone**. Turn on access and allow **desktop apps** (Rhino or Illustrator). The voice installer prints this; Rhino runs a mic check on first open (`HeyDood MicTest`).
 
 Illustrator: `EchoSetup-Illustrator-v2.0.4.cmd` and `EchoSetup-Illustrator-v2.0.4-doud.cmd`. The panel is 2.0.4.
 

@@ -19,7 +19,7 @@ export function VaultSheetChronicleGrid({ sheets, loading, onOpenSheet }: Props)
       <div className="esi-vault-chronicle__empty">
         <p className="esi-vault-desk__empty-title">No sheets yet</p>
         <p className="esi-vault-desk__hint">
-          Connect Dood, model on a sheet, then Seal. Sheets appear here as covers.
+          Connect Doud, model on a sheet, then Seal. Sheets appear here as covers.
         </p>
       </div>
     );

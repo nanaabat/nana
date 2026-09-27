@@ -47,15 +47,15 @@ internal static class ConnectPromptService
             state.PromptShown = true;
             var vaultHint = DescribeLikelyVault(doc);
             var message =
-                "Dood is on this PC but this sheet is not connected yet."
+                "Doud is on this PC but this sheet is not connected yet."
                 + vaultHint
                 + "\n\nConnect now?\n"
                 + "Yes connects this sheet. No keeps modeling without History "
-                + "(Connect in Dood, or type dc later).";
+                + "(Connect in the Doud panel, or type dc later).";
 
             var answer = Dialogs.ShowMessage(
                 message,
-                "Dood",
+                "Doud",
                 ShowMessageButton.YesNo,
                 ShowMessageIcon.Question);
 
@@ -63,19 +63,19 @@ internal static class ConnectPromptService
             {
                 state.Declined = true;
                 OooLog.Info(
-                    "Dood: not connected on this sheet. History capture is off until you Connect.");
+                    "Doud: not connected on this sheet. History capture is off until you Connect.");
                 return false;
             }
         }
         else if (triggeringCommand is not null && !IsLowPriorityTrigger(triggeringCommand))
         {
             // Explicit command (OooSeal): retry Connect without another modal.
-            OooLog.Info("Dood: connecting this sheet…");
+            OooLog.Info("Doud: connecting this sheet…");
             var retry = ConnectService.Connect(doc, quiet: false);
             if (retry != Result.Success)
             {
                 OooLog.Info(
-                    "Dood: connect failed. Sign in at /dood, then Connect in Dood or type dc.");
+                    "Doud: connect failed. Sign in at /dood, then Connect in the Doud panel or type dc.");
                 return false;
             }
 
@@ -88,12 +88,12 @@ internal static class ConnectPromptService
             return false;
         }
 
-        OooLog.Info("Dood: connecting this sheet…");
+        OooLog.Info("Doud: connecting this sheet…");
         var connect = ConnectService.Connect(doc, quiet: false);
         if (connect != Result.Success)
         {
             OooLog.Info(
-                "Dood: connect failed. Sign in at /dood, then Connect in Dood or type dc.");
+                "Doud: connect failed. Sign in at /dood, then Connect in the Doud panel or type dc.");
             return false;
         }
 
@@ -106,7 +106,7 @@ internal static class ConnectPromptService
         if (PendingVaultCheckout.TryGet(out _, out var folder, out var label, out _))
         {
             var name = string.IsNullOrWhiteSpace(label) ? "your vault" : $"\"{label.Trim()}\"";
-            return $"\n\nVault from Dood: {name}."
+            return $"\n\nVault from Doud: {name}."
                    + (string.IsNullOrWhiteSpace(folder)
                        ? ""
                        : $"\nSave into {folder} if you have not yet.");

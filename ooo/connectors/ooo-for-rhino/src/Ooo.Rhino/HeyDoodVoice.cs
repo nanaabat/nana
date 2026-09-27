@@ -5,23 +5,25 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Speech.Synthesis;
 using System.Threading;
+using Ooo.Client;
 
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Local wake listener. Whisper transcribes on this PC. Speaking uses Windows SAPI.
+/// Local listen. Whisper transcribes on this PC. Speaking uses Windows SAPI.
+/// Push-to-talk (default Win+D while Rhino is foreground) or optional continuous loop.
 /// Started only by HeyDood On, never during modeling commands.
 /// </summary>
 internal static class HeyDoodVoice
 {
-    private static object? _engine;
     private static SpeechSynthesizer? _synth;
     private static long _lastListenHintTicks;
-    private static EventInfo? _recognized;
-    private static Delegate? _recognizedHandler;
     private static Thread? _thread;
     private static readonly ManualResetEventSlim StopPump = new(false);
     private static int _running;
+    private static ManualResetEventSlim? _pttRelease;
+    private static Thread? _pttRecordThread;
+    private static int _pttPeak;
 
     public static bool IsRunning => Volatile.Read(ref _running) == 1;
 
@@ -31,6 +33,91 @@ internal static class HeyDoodVoice
         var ready = HeyDoodWhisper.Ensure(OooLog.Line);
         if (ready is not null) return ready;
 
+        var ptt = HeyDoodConfig.ReadPtt();
+        if (ptt.Enabled && !ptt.ContinuousListen && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            return StartPtt(onPhrase, ptt);
+
+        return StartContinuous(onPhrase);
+    }
+
+    static string? StartPtt(Action<string> onPhrase, HeyDoodConfig.PttSettings ptt)
+    {
+        PhraseHandler = onPhrase;
+        Volatile.Write(ref _running, 1);
+        var wav = Path.Combine(Path.GetTempPath(), "doud-ptt.wav");
+        var error = HeyDoodPttHotkey.Start(
+            ptt,
+            () => BeginPttCapture(wav),
+            () => FinishPttCapture(wav));
+        if (error is not null)
+        {
+            Volatile.Write(ref _running, 0);
+            PhraseHandler = null;
+            return error;
+        }
+        var label = HeyDoodPttHotkey.ActiveChordLabel;
+        return string.IsNullOrWhiteSpace(label)
+            ? "Doud push-to-talk is on. Hold the chord, speak, release."
+            : "Doud push-to-talk is on. Hold " + label + ", speak, release.";
+    }
+
+    static void BeginPttCapture(string wav)
+    {
+        _pttRelease = new ManualResetEventSlim(false);
+        var release = _pttRelease;
+        _pttRecordThread = new Thread(() =>
+        {
+            try
+            {
+                HeyDoodWhisper.RecordWavPtt(wav, release, 30, out var peak);
+                _pttPeak = peak;
+            }
+            catch
+            {
+                _pttPeak = 0;
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Doud PTT record",
+        };
+        _pttRecordThread.Start();
+    }
+
+    static void FinishPttCapture(string wav)
+    {
+        try { _pttRelease?.Set(); } catch { /* ignore */ }
+        var thread = _pttRecordThread;
+        if (thread is not null && thread.IsAlive)
+            thread.Join(TimeSpan.FromSeconds(3));
+        _pttRecordThread = null;
+        _pttRelease?.Dispose();
+        _pttRelease = null;
+
+        if (!File.Exists(wav))
+        {
+            MaybeListenHint(HeyDoodSttMessages.QuietClip);
+            return;
+        }
+
+        var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
+        var text = transcribe.Text;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            MaybeListenHint(HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, _pttPeak));
+            return;
+        }
+
+        var handler = PhraseHandler;
+        if (handler is null) return;
+        global::Rhino.RhinoApp.InvokeOnUiThread(new Action(() =>
+        {
+            try { handler(text); } catch { /* teacher must not throw into Rhino */ }
+        }));
+    }
+
+    static string? StartContinuous(Action<string> onPhrase)
+    {
         var error = "";
         StopPump.Reset();
         var started = new ManualResetEventSlim(false);
@@ -44,16 +131,17 @@ internal static class HeyDoodVoice
                 var wav = Path.Combine(Path.GetTempPath(), "doud-listen.wav");
                 while (!StopPump.IsSet)
                 {
-                    if (!HeyDoodWhisper.RecordWav(wav, 5))
+                    if (!HeyDoodWhisper.RecordWav(wav, 5, out var peak))
                     {
-                        MaybeListenHint("Doud: could not record from the mic. In Windows Settings, allow the microphone for desktop apps, then HeyDood MicTest.");
+                        MaybeListenHint(HeyDoodSttMessages.MicRecordFailed);
                         Thread.Sleep(500);
                         continue;
                     }
-                    var text = HeyDoodWhisper.TranscribeWav(wav);
+                    var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
+                    var text = transcribe.Text;
                     if (string.IsNullOrWhiteSpace(text) || StopPump.IsSet)
                     {
-                        MaybeListenHint("Doud: that clip was quiet. Speak toward the mic, then say hey doud.");
+                        MaybeListenHint(HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, peak));
                         continue;
                     }
                     var handler = PhraseHandler;
@@ -72,7 +160,6 @@ internal static class HeyDoodVoice
             finally
             {
                 started.Set();
-                DisposeEngine();
             }
         });
         thread.IsBackground = true;
@@ -90,7 +177,13 @@ internal static class HeyDoodVoice
     {
         Volatile.Write(ref _running, 0);
         PhraseHandler = null;
+        HeyDoodPttHotkey.Stop();
+        try { _pttRelease?.Set(); } catch { /* ignore */ }
         StopPump.Set();
+        var pttThread = _pttRecordThread;
+        if (pttThread is not null && pttThread.IsAlive && Thread.CurrentThread != pttThread)
+            pttThread.Join(TimeSpan.FromSeconds(2));
+        _pttRecordThread = null;
         var thread = _thread;
         if (thread is not null && thread.IsAlive && Thread.CurrentThread != thread)
             thread.Join(TimeSpan.FromSeconds(2));
@@ -107,52 +200,6 @@ internal static class HeyDoodVoice
         OooLog.Line(line);
     }
 
-    static void DisposeEngine()
-    {
-        var engine = _engine;
-        _engine = null;
-        if (engine is not null && _recognized is not null && _recognizedHandler is not null)
-        {
-            try { _recognized.RemoveEventHandler(engine, _recognizedHandler); } catch { /* ignore */ }
-        }
-        _recognized = null;
-        _recognizedHandler = null;
-        try { engine?.GetType().GetMethod("RecognizeAsyncCancel")?.Invoke(engine, null); } catch { /* ignore */ }
-        try { (engine as IDisposable)?.Dispose(); } catch { /* ignore */ }
-        Volatile.Write(ref _running, 0);
-    }
-
-    static void PumpMessages()
-    {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
-        while (PeekMessage(out var msg, IntPtr.Zero, 0, 0, 1))
-        {
-            TranslateMessage(ref msg);
-            DispatchMessage(ref msg);
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    struct NativeMsg
-    {
-        public IntPtr Hwnd;
-        public uint Message;
-        public IntPtr WParam;
-        public IntPtr LParam;
-        public uint Time;
-        public int X;
-        public int Y;
-    }
-
-    [DllImport("user32.dll")]
-    static extern bool PeekMessage(out NativeMsg lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax, uint wRemoveMsg);
-
-    [DllImport("user32.dll")]
-    static extern bool TranslateMessage(ref NativeMsg lpMsg);
-
-    [DllImport("user32.dll")]
-    static extern IntPtr DispatchMessage(ref NativeMsg lpMsg);
-
     public static void Speak(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
@@ -164,7 +211,64 @@ internal static class HeyDoodVoice
         }
         catch
         {
+            SpeakBlocking(text);
+        }
+    }
+
+    /// <summary>Mic test and boot prompts: must be audible (sync, STA thread, SAPI fallback).</summary>
+    public static void SpeakBlocking(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
+        {
+            _synth ??= CreateSynth();
+            _synth.SpeakAsyncCancelAll();
+            _synth.SetOutputToDefaultAudioDevice();
+            _synth.Speak(text);
+            return;
+        }
+        catch
+        {
+            /* fall through */
+        }
+
+        try
+        {
+            var synthType = Type.GetTypeFromProgID("SAPI.SpVoice");
+            if (synthType is null) return;
+            var voice = Activator.CreateInstance(synthType);
+            TrySelectSpVoice(voice, synthType);
+            synthType.InvokeMember("Speak", BindingFlags.InvokeMethod, null, voice, new object[] { text, 0 });
+        }
+        catch
+        {
             // Command line already has the lesson.
+        }
+    }
+
+    static void TrySelectSpVoice(object voice, Type synthType)
+    {
+        try
+        {
+            var voices = synthType.InvokeMember("GetVoices", BindingFlags.InvokeMethod, null, voice, new object[] { "Language=409", "" });
+            if (voices is null) return;
+            var count = (int)(voices.GetType().InvokeMember("Count", BindingFlags.GetProperty, null, voices, null) ?? 0);
+            for (var i = 0; i < count; i++)
+            {
+                var item = voices.GetType().InvokeMember("Item", BindingFlags.InvokeMethod, null, voices, new object[] { i });
+                var desc = item?.GetType().InvokeMember("GetDescription", BindingFlags.InvokeMethod, null, item, null) as string ?? "";
+                if (desc.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Jenny", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Zira", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    synthType.InvokeMember("Voice", BindingFlags.SetProperty, null, voice, new object[] { item });
+                    return;
+                }
+            }
+        }
+        catch
+        {
+            /* default voice */
         }
     }
 
@@ -184,11 +288,11 @@ internal static class HeyDoodVoice
                 ?.Name;
 
         var name =
-            Pick(n => n.Contains("Natural", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("Jenny", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("Aria", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("Zira", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("David", StringComparison.OrdinalIgnoreCase))
+            Pick(n => n.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("Jenny", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("Aria", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("Zira", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("David", StringComparison.OrdinalIgnoreCase) >= 0)
             ?? voices.Select(v => v.VoiceInfo)
                 .FirstOrDefault(i => i.Culture.Name.StartsWith("en-US", StringComparison.OrdinalIgnoreCase))
                 ?.Name;
@@ -200,42 +304,4 @@ internal static class HeyDoodVoice
     }
 
     private static Action<string>? PhraseHandler { get; set; }
-
-    private static void OnRecognized(object? sender, EventArgs e)
-    {
-        if (!IsRunning || PhraseHandler is null) return;
-        try
-        {
-            var result = e.GetType().GetProperty("Result")?.GetValue(e);
-            var text = result?.GetType().GetProperty("Text")?.GetValue(result) as string;
-            if (string.IsNullOrWhiteSpace(text)) return;
-            var handler = PhraseHandler;
-            if (handler is null) return;
-            global::Rhino.RhinoApp.InvokeOnUiThread(new Action(() =>
-            {
-                try { handler(text); } catch { /* teacher must not throw into Rhino */ }
-            }));
-        }
-        catch
-        {
-            // Ignore a bad recognition event.
-        }
-    }
-
-    private static Type? SpeechType(string fullName)
-    {
-        var dir = Path.GetDirectoryName(typeof(HeyDoodVoice).Assembly.Location);
-        if (!string.IsNullOrEmpty(dir))
-        {
-            var dll = Path.Combine(dir, "System.Speech.dll");
-            if (File.Exists(dll))
-            {
-                try { Assembly.LoadFrom(dll); } catch { /* fall through to the GAC */ }
-            }
-        }
-        try { Assembly.Load("System.Speech"); } catch { /* net48 GAC or missing */ }
-        return Type.GetType(fullName + ", System.Speech, Version=8.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
-            ?? Type.GetType(fullName + ", System.Speech, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
-            ?? Type.GetType(fullName + ", System.Speech");
-    }
 }

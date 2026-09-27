@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EchoHostSetupTabs } from "@/components/echo/EchoHostSetupTabs";
 import type { OooSessionPayload } from "@/lib/ooo/session";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 
 type EchoStatus = {
   signed_in: boolean;
@@ -121,13 +122,13 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
             Seals
           </Link>
           <Link href="/dood" className="esi-echo-card__link">
-            Dood
+            {DOOD_NAME}
           </Link>
         </div>
       ) : (
         <div className="esi-echo-card__actions">
           <Link href="/dood" className="esi-echo-card__cta">
-            Dood
+            {DOOD_NAME}
           </Link>
           <Link href="/studio" className="esi-echo-card__link">
             Chronicle

@@ -217,7 +217,7 @@ internal static class SoftSealService
                     if (string.IsNullOrWhiteSpace(fail)) return;
                     RhinoApp.InvokeOnUiThread(new Action(() =>
                         OooLog.Info(
-                            $"Dood: Seal stayed local - Esi did not get it ({fail}). "
+                            $"Doud: Seal stayed local - Esi did not get it ({fail}). "
                             + "Confirm host is tryesi in Options, Connect again, then Seal.")));
                 }
                 catch

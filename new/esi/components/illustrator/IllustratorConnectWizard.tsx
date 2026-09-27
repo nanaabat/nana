@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { DOOD_NAME, DOUD_PRONUNCIATION_HINT } from "@/lib/ooo/dood";
+import { DOUD_WINDOWS_MIC_SETUP_NOTE } from "@/lib/echo/doud-mic-windows-hint";
 import { ILLUSTRATOR_ECHO_SETUP_VERSION } from "@/lib/illustrator/echo-setup-version";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
@@ -81,29 +83,35 @@ export function IllustratorConnectWizard({ session }: Props) {
   return (
     <Card className="flex max-w-xl flex-col gap-4 p-6">
       <div>
-        <h2 className="text-lg font-semibold text-[var(--esi-text)]">Install Dood for Illustrator</h2>
+        <h2 className="text-lg font-semibold text-[var(--esi-text)]">
+          Install {DOOD_NAME} for Illustrator
+        </h2>
+        <p className="mt-1 text-xs text-[var(--esi-text-muted)]">{DOUD_PRONUNCIATION_HINT}</p>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          Same Dood install and the same parking permit as Rhino. The Dood panel opens with
-          Illustrator, matches your UI brightness, and shows Seals and Moments for the open file.
+          Same {DOOD_NAME} install and the same parking permit as Rhino. The {DOOD_NAME} panel opens
+          with Illustrator, matches your UI brightness, and shows Seals and Moments for the open
+          file.
         </p>
       </div>
 
       <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
         Setup version:{" "}
-        <code className="text-[var(--esi-text)]">Dood Setup Illustrator v{displayVersion}</code>
+        <code className="text-[var(--esi-text)]">
+          DoodSetup Illustrator v{displayVersion}
+        </code>
       </p>
 
       {endpoint ? (
         <p className="rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-          Dood cloud: <code className="text-[var(--esi-text)]">{endpoint}</code>
+          {DOOD_NAME} cloud: <code className="text-[var(--esi-text)]">{endpoint}</code>
         </p>
       ) : null}
 
       <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--esi-text-muted)]">
         <li>Download and run the setup file on this PC (signed in here first).</li>
-        <li>Quit Illustrator completely, then reopen it. Dood opens by itself.</li>
+        <li>Quit Illustrator completely, then reopen it. {DOOD_NAME} opens by itself.</li>
         <li>
-          If it does not: <strong>Window - Extensions - Dood</strong>
+          If it does not: <strong>Window - Extensions - {DOOD_NAME}</strong>
         </li>
         <li>
           Open any <code className="text-xs">.ai</code> file. Documents you connected before
@@ -123,7 +131,7 @@ export function IllustratorConnectWizard({ session }: Props) {
 
       {done ? (
         <p className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)]">
-          Downloaded <code>{setupFilename}</code>. Run it, restart Illustrator, then open Dood
+          Downloaded <code>{setupFilename}</code>. Run it, restart Illustrator, then open {DOOD_NAME}{" "}
           under Window - Extensions.
         </p>
       ) : (
@@ -135,9 +143,9 @@ export function IllustratorConnectWizard({ session }: Props) {
       {doudOpen && !done ? (
         <div className="rounded-md border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] p-3">
           <p className="text-sm text-[var(--esi-text)]">
-            <strong>Dood + Doud</strong> (test build). Same panel, plus the voice buddy: press
-            Listen or say <em>hey doud</em>, <em>doud</em>, or <em>dude</em>. Doud points at the
-            tool you need, presses Connect or Seal when you name them, and swaps turns with{" "}
+            <strong>{DOOD_NAME} voice buddy</strong> (test build). Same panel, plus spoken help: press
+            Listen or say <em>hey doud</em>, <em>doud</em>, or <em>dude</em>. Doud points at the tool
+            you need, presses Connect or Seal when you name them, and swaps turns with{" "}
             <em>dude, my turn</em> / <em>dude, your turn</em>. It never edits your paths.
           </p>
           <Button
@@ -148,9 +156,7 @@ export function IllustratorConnectWizard({ session }: Props) {
           >
             {loading ? "Preparing download..." : `Download ${doudFilename}`}
           </Button>
-          <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-            Run the plain setup again to turn Doud off.
-          </p>
+          <p className="mt-2 text-xs text-[var(--esi-text-muted)]">{DOUD_WINDOWS_MIC_SETUP_NOTE}</p>
         </div>
       ) : null}
     </Card>

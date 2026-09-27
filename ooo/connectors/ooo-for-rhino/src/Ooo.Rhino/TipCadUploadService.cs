@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -77,7 +77,7 @@ internal static class TipCadUploadService
             doc?.Path,
             session.ConnectedDocumentPath);
 
-        // Dual-laptop: tip .3dm must carry embedded vault_id so Download → Connect (dc) rejoins.
+        // Dual-laptop: tip .3dm must carry embedded vault_id so Download ? Connect (dc) rejoins.
         if (doc is not null)
             StampVaultIdentity(doc, session);
 

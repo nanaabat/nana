@@ -15,6 +15,7 @@ Do not build these until Dood stills are proven. Seal create never Lands. Two ca
 
 ## Parked (come back)
 
+0. Hey Doud teacher + OOO data flywheel + Doud mouse (full plan: `ooo/docs/hey-doud-product-plan.md`; Egyir/Addo corpora: `ooo/docs/egyir-addo-data-strategy.md`). After Seals/Moments stills live on host.
 1. Office Hours = this Seal (session, Line, share URL bound to `seal_id`)
 2. Crit marks on the cover (ink on Looking, no Land). Crit tab (`?tab=crit`) is the Trace home later
 3. Trace pad (Push / Flip / Dim / Carry). Web ink on the still first. Dood pool ghost + Carry second. Study Morpholio Trace, AutoCAD Trace front/back, Bluebeam markups list, Figma comments on a version. Do not use Speckle Viewer as review

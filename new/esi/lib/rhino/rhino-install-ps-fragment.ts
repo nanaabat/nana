@@ -33,7 +33,7 @@ function Stop-EchoRhinoProcesses {
     $_.ProcessName -match '^(Rhino|Rhinoceros)'
   })
   if ($procs.Count -eq 0) { return }
-  Write-Host "  Closing Rhino so Dood can replace the plugin..." -ForegroundColor Yellow
+  Write-Host "  Closing Rhino so Doud can replace the plugin..." -ForegroundColor Yellow
   $procs | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
 }
@@ -76,6 +76,7 @@ function Test-EchoRhpContainsVersion([string]$RhpPath, [string]$Expected) {
     $bytes = [IO.File]::ReadAllBytes($RhpPath)
     foreach ($needleText in @(
       ("[[[OOO_RHP:" + $Expected + "]]]"),
+      ("Doud v" + $Expected),
       ("Dood v" + $Expected),
       $Expected
     )) {
@@ -125,19 +126,21 @@ function Get-EchoRhpMaxVersion([string]$RhpPath) {
       $from = $stamp + 2
     }
 
-    # Dood v1.x.y boot banner
-    $from = 0
-    while ($from -le ($bytes.Length - 14)) {
-      $dv = Find-EchoUtf16Ascii $bytes "Dood v" $from
-      if ($dv -lt 0) { break }
-      $tailLen = [Math]::Min(24, $bytes.Length - $dv)
-      $tail = [Text.Encoding]::Unicode.GetString($bytes, $dv, $tailLen)
-      $m = [regex]::Match($tail, 'Dood v(1\.\d+\.\d+)')
-      if ($m.Success) {
-        $v = $m.Groups[1].Value
-        if ($v -ne '1.0.0' -and (-not $best -or (Compare-EchoSemver $v $best) -gt 0)) { $best = $v }
+    # Doud v1.x.y boot banner (legacy Dood v still accepted)
+    foreach ($bannerPrefix in @('Doud v', 'Dood v')) {
+      $from = 0
+      while ($from -le ($bytes.Length - 14)) {
+        $dv = Find-EchoUtf16Ascii $bytes $bannerPrefix $from
+        if ($dv -lt 0) { break }
+        $tailLen = [Math]::Min(24, $bytes.Length - $dv)
+        $tail = [Text.Encoding]::Unicode.GetString($bytes, $dv, $tailLen)
+        $m = [regex]::Match($tail, ([regex]::Escape($bannerPrefix) + '(1\.\d+\.\d+)'))
+        if ($m.Success) {
+          $v = $m.Groups[1].Value
+          if ($v -ne '1.0.0' -and (-not $best -or (Compare-EchoSemver $v $best) -gt 0)) { $best = $v }
+        }
+        $from = $dv + 2
       }
-      $from = $dv + 2
     }
 
     if ($best) { return $best }
@@ -151,7 +154,7 @@ function Get-EchoRhpMaxVersion([string]$RhpPath) {
       $slice = New-Object byte[] $len
       [Array]::Copy($bytes, $align, $slice, 0, $len)
       $text = [Text.Encoding]::Unicode.GetString($slice)
-      foreach ($pattern in @('Dood v(1\.\d+\.\d+)', '\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]')) {
+      foreach ($pattern in @('Doud v(1\.\d+\.\d+)', 'Dood v(1\.\d+\.\d+)', '\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]')) {
         foreach ($m in [regex]::Matches($text, $pattern)) {
           $v = $m.Groups[1].Value
           if ($v -eq '1.0.0') { continue }
@@ -176,7 +179,7 @@ function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
   foreach ($needle in @($marker, $Expected)) {
     if (Test-EchoRhpContainsVersion $RhpPath $needle) { return $true }
   }
-  Write-Host "  Plugin version mismatch. Re-download Dood from $AppUrl${hub}." -ForegroundColor Red
+  Write-Host "  Plugin version mismatch. Re-download Doud from $AppUrl${hub}." -ForegroundColor Red
   if ($found) {
     Write-Host "  (downloaded plugin v$found, DoodSetup wants v$Expected)" -ForegroundColor DarkYellow
   } else {
@@ -352,7 +355,7 @@ function Install-EchoForRhino {
   }
 
   if (-not (Test-ValidPluginBundle $stageDir)) {
-    Write-Host "  Download incomplete. Re-run Dood." -ForegroundColor Red
+    Write-Host "  Download incomplete. Re-run DoudSetup." -ForegroundColor Red
     Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
     return $false
   }

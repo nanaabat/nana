@@ -52,6 +52,8 @@ export const ALLOWED_ANALYTICS_EVENTS = new Set([
   "doud.action",
   "doud.lesson",
   "doud.status",
+  "doud.intro",
+  "doud.mark_wrong",
   "esi.page",
 ]);
 

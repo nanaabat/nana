@@ -392,12 +392,12 @@
   }
 
   function signInHint() {
-    return "Sign in: download Dood again from " + (appUrl() || "tryesi.com") + "/dood while signed in, run it once, then click Connect.";
+    return "Sign in: download Doud again from " + (appUrl() || "tryesi.com") + "/dood while signed in, run it once, then click Connect.";
   }
 
   function ensureEsiSession() {
     return readConfig().then(function (cfg) {
-      if (!cfg) throw new Error("Dood is not set up on this PC yet. " + signInHint());
+      if (!cfg) throw new Error("Doud is not set up on this PC yet. " + signInHint());
       esiConfig = cfg;
       return ensureDevicePermit(cfg).then(function () {
         return esiRequest("/api/ooo/session").then(function (res) {
@@ -412,7 +412,7 @@
             throw new Error("Esi subscription not active" + why + " - see " + appUrl() + "/billing");
           }
           var endpoint = session.ooo_endpoint || cfg.ooo_endpoint;
-          if (!endpoint) throw new Error("Dood cloud endpoint missing on Esi. Try again in a minute.");
+          if (!endpoint) throw new Error("Doud cloud endpoint missing on Esi. Try again in a minute.");
           if (cfg.ooo_endpoint !== endpoint) {
             cfg.ooo_endpoint = endpoint;
             writeConfig(cfg);
@@ -524,7 +524,7 @@
     var workers = [];
     for (var i = 0; i < Math.min(6, pending.length); i++) workers.push(worker());
     return Promise.all(workers).then(function () {
-      if (errors && errors === pending.length) throw new Error("Could not resolve objects with Dood cloud.");
+      if (errors && errors === pending.length) throw new Error("Could not resolve objects with Doud cloud.");
     });
   }
 
@@ -1245,10 +1245,10 @@
           // starts a fresh vault. This is what stops "connected from scratch again".
           var canRecreateSameId = identity === "pick" || (identity === "anchor" && Boolean(state.esiProjectId));
           if (canRecreateSameId) {
-            setStatus("Vault shell missing on Dood cloud. Rejoining the same vault…");
+            setStatus("Vault shell missing on Doud cloud. Rejoining the same vault…");
             return oooClient.createProject(state.vaultTitle || "illustrator-session", projectId).then(function (created) {
               if (created && created.project_id && created.project_id !== projectId) {
-                throw new Error("Dood cloud returned a different vault id. Stopping so History identity stays intact.");
+                throw new Error("Doud cloud returned a different vault id. Stopping so History identity stays intact.");
               }
               return { entries: [], timeline_head: null };
             });
@@ -1993,7 +1993,7 @@
         if (isStaleVaultError(err)) {
           clearLocalAnchor(state.connectedDocumentKey);
           resetConnection();
-          setStatus("This vault no longer exists on Dood cloud. Click Connect to start fresh.", "warn");
+          setStatus("This vault no longer exists on Doud cloud. Click Connect to start fresh.", "warn");
           return;
         }
         setStatus(err && err.message ? err.message : String(err), "warn");
@@ -2647,11 +2647,11 @@
     wire();
     renderAll();
     setDot("off");
-    setStatus("Starting Dood…");
+    setStatus("Starting Doud…");
     readConfig()
       .then(function (cfg) {
         if (!cfg) {
-          setStatus("Dood is not set up on this PC yet. " + signInHint(), "warn");
+          setStatus("Doud is not set up on this PC yet. " + signInHint(), "warn");
           return;
         }
         esiConfig = cfg;

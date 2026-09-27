@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Ooo.Client;
 using Rhino;
 using Rhino.Commands;
@@ -28,9 +29,9 @@ public class HeyDoodCommand : Command
         if (!IsUnlocked())
         {
             OooLog.Line(
-                "Doud is not in this Dood build (Dood "
+                "Doud voice is not in this quiet build (Doud "
                 + HeyDoodCoach.ProtectedDoodVersion
-                + " stays quiet). Install the Doud download from Esi to try it.");
+                + "). Install the voice download from Esi (/dood) to try it.");
             return Result.Success;
         }
 
@@ -92,7 +93,7 @@ public class HeyDoodCommand : Command
     internal static void AutoStartIfVoiceBuild()
     {
         if (!IsUnlocked()) return;
-        _ = System.Threading.Tasks.Task.Run(() =>
+        var boot = new Thread(() =>
         {
             if (!ReadMicOk())
             {
@@ -109,7 +110,13 @@ public class HeyDoodCommand : Command
             var error = HeyDoodVoice.Start(Teach);
             if (error is not null) OooLog.Line("Doud: " + error);
             else OooLog.Line("Doud is listening. Say hey doud, then what you need.");
-        });
+        })
+        {
+            IsBackground = true,
+            Name = "Doud boot voice",
+        };
+        boot.SetApartmentState(ApartmentState.STA);
+        boot.Start();
     }
 
     static HeyDoodMicTestResult RunMicTest(bool setMicOk)
@@ -126,8 +133,8 @@ public class HeyDoodCommand : Command
         {
             var json = ReadHeyDoodJson();
             if (string.IsNullOrWhiteSpace(json)) return false;
-            return json.Contains("\"mic_ok\":true", StringComparison.Ordinal)
-                || json.Contains("\"mic_ok\": true", StringComparison.Ordinal);
+            return json.IndexOf("\"mic_ok\":true", StringComparison.Ordinal) >= 0
+                || json.IndexOf("\"mic_ok\": true", StringComparison.Ordinal) >= 0;
         }
         catch
         {
@@ -185,6 +192,18 @@ public class HeyDoodCommand : Command
         {
             // Answered from the OOO memory layer. No model, no Core round trip.
             var status = HeyDoodCoach.Address(HeyDoodCoach.StatusSpeak(memory), callName);
+            var active = RhinoDoc.ActiveDoc;
+            if (active is not null)
+            {
+                var session = DocumentSession.ForDocument(active.RuntimeSerialNumber);
+                if (session.AccessPaused)
+                {
+                    var why = string.IsNullOrWhiteSpace(session.AccessPausedReason)
+                        ? "Land and vault sync are paused."
+                        : "Land and vault sync are paused: " + session.AccessPausedReason.Trim() + ".";
+                    status += " " + why + " Seals and local history still work on this sheet.";
+                }
+            }
             OooLog.Line("Doud: " + status);
             HeyDoodVoice.Speak(status);
             return;
@@ -211,24 +230,27 @@ public class HeyDoodCommand : Command
         lesson.Speak = lessonSpoken;
         HeyDoodOverlay.Show(lesson);
         HeyDoodVoice.Speak(lessonSpoken);
-        var said = utterance ?? "";
-        var sketch = HeyDoodSketch.TakeNote();
-        if (sketch.Length > 0) said = said + " " + sketch;
-        byte[]? jpeg = null;
-        try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
-        catch { jpeg = null; }
-        _ = System.Threading.Tasks.Task.Run(async () =>
+        if (lesson.Id == "stuck")
         {
-            var vision = await HeyDoodVision.AskAsync("rhino", said, jpeg, memory).ConfigureAwait(false);
-            if (vision is null || vision.ExecutesGeometry) return;
-            RhinoApp.InvokeOnUiThread(new Action(() =>
+            var said = utterance ?? "";
+            var sketch = HeyDoodSketch.TakeNote();
+            if (sketch.Length > 0) said = said + " " + sketch;
+            byte[]? jpeg = null;
+            try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
+            catch { jpeg = null; }
+            _ = System.Threading.Tasks.Task.Run(async () =>
             {
-                vision.Speak = HeyDoodCoach.Address(vision.Speak, callName);
-                OooLog.Line("Doud: " + vision.Speak);
-                HeyDoodOverlay.Show(vision);
-                HeyDoodVoice.Speak(vision.Speak);
-            }));
-        });
+                var vision = await HeyDoodVision.AskAsync("rhino", said, jpeg, memory).ConfigureAwait(false);
+                if (vision is null || vision.ExecutesGeometry) return;
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    vision.Speak = HeyDoodCoach.Address(vision.Speak, callName);
+                    OooLog.Line("Doud: " + vision.Speak);
+                    HeyDoodOverlay.Show(vision);
+                    HeyDoodVoice.Speak(vision.Speak);
+                }));
+            });
+        }
     }
 
     static bool UxConsented()

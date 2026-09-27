@@ -25,11 +25,11 @@ public class OooSelectHostModelCommand : Command
         if (models.Count == 0)
         {
             OooLog.Line(
-                "Dood: no models yet. Connect (dc) so Esi can load entitlements.");
+                "Doud: no models yet. Connect (dc) so Esi can load entitlements.");
             return Result.Nothing;
         }
 
-        OooLog.Line($"Dood active model: {HostModelSelection.ActiveModelId}");
+        OooLog.Line($"Doud active model: {HostModelSelection.ActiveModelId}");
         foreach (var m in models)
         {
             var mark = m.Entitled ? (m.Id == HostModelSelection.ActiveModelId ? "*" : " ") : "!";
@@ -47,7 +47,7 @@ public class OooSelectHostModelCommand : Command
             return Result.Success;
 
         var gs = new GetString();
-        gs.SetCommandPrompt("Dood model id (echo | orwd | mist | inum | echo_orwd | all | ...)");
+        gs.SetCommandPrompt("Doud model id (echo | orwd | mist | inum | echo_orwd | all | ...)");
         gs.AcceptNothing(true);
         gs.SetDefaultString(HostModelSelection.ActiveModelId);
         var get = gs.Get();
@@ -62,11 +62,11 @@ public class OooSelectHostModelCommand : Command
 
         if (!HostModelSelection.TrySelect(id, out var message))
         {
-            OooLog.Line($"Dood: {message}");
+            OooLog.Line($"Doud: {message}");
             return Result.Failure;
         }
 
-        OooLog.Line($"Dood: {message}");
+        OooLog.Line($"Doud: {message}");
         if (HostModelSelection.UsageLimit?.Note is { Length: > 0 } note)
             OooLog.Line($"OOO usage: {note}");
 

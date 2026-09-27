@@ -209,7 +209,7 @@ function Ensure-EchoDeviceLease {
     $script:AuthHeaders['x-echo-device-lease'] = [string]$issued.lease_token
     return $true
   } catch {
-    Write-Host '  [WARN] Could not finish device setup. Re-download Dood while signed in.' -ForegroundColor Yellow
+    Write-Host '  [WARN] Could not finish device setup. Re-download Doud while signed in.' -ForegroundColor Yellow
     return $false
   }
 }
@@ -291,7 +291,7 @@ function Ensure-EchoHostSession {
       return $true
     }
     if (-not $RefreshToken) {
-      Write-Host ('  Session expired. Sign in at ' + $AppUrl + '/dood and download Dood.') -ForegroundColor Red
+      Write-Host ('  Session expired. Sign in at ' + $AppUrl + '/dood and download Doud.') -ForegroundColor Red
       return $false
     }
     Write-Host '  Refreshing session...' -ForegroundColor Yellow
@@ -314,7 +314,7 @@ function Ensure-EchoHostSession {
       Write-Host '  [OK] Signed in' -ForegroundColor Green
       return $true
     }
-    Write-Host ('  Could not refresh session. Sign in at ' + $AppUrl + '/dood and download Dood.') -ForegroundColor Red
+    Write-Host ('  Could not refresh session. Sign in at ' + $AppUrl + '/dood and download Doud.') -ForegroundColor Red
     return $false
   } finally {
     Exit-EchoRefreshLock

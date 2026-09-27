@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "rhino-line",
+      "host": "rhino",
+      "keywords": ["straight line", "sketch a line", "draw a line", " line ", "line tool"],
+      "speak": "Type Line for a straight edge. Click start, then end. Hold Ortho on the status bar if you want square corners.",
+      "steps": [
+        "Command line: Line.",
+        "Click the first corner of your profile.",
+        "Click the next point. Enter to finish the chain."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.5, "ny": 0.92, "label": "Command line" },
+      "sketch_related": true,
+      "command_name": "Line"
+    },
+    {
+      "id": "rhino-polyline",
+      "host": "rhino",
+      "keywords": ["polyline", "poly line", "outline segments"],
+      "speak": "Polyline is good for a product outline with straight segments. Type Polyline, click corners, Enter to close.",
+      "steps": [
+        "Command line: Polyline.",
+        "Click each corner of your outline.",
+        "Type C and Enter to close, or Enter to stop open."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.5, "ny": 0.92, "label": "Command line" },
+      "sketch_related": true,
+      "command_name": "Polyline"
+    },
+    {
+      "id": "rhino-interp-crv",
+      "host": "rhino",
+      "keywords": ["interpcrv", "interp crv", "smooth curve", "sketch curve", "silhouette", "freeform curve"],
+      "speak": "For a smooth physical form, type InterpCrv and click points along your silhouette. Fewer points make a cleaner curve. Seal when the outline reads well.",
+      "steps": [
+        "Command line: InterpCrv.",
+        "Click along the profile you want, left to right or bottom to top.",
+        "Enter when done. Say hey doud, seal, when this sketch is the moment you want."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.5, "ny": 0.92, "label": "Command line" },
+      "sketch_related": true,
+      "command_name": "InterpCrv"
+    },
+    {
+      "id": "rhino-control-point",
+      "host": "rhino",
+      "keywords": ["control point", "controlpoint", "edit control", "control points", "fair curve", "edit points"],
+      "speak": "Select your curve, then use EditControlPoints or turn on control points from the status bar. Drag one point to shape the form. I will not move anything.",
+      "steps": [
+        "Select the curve you sketched.",
+        "Command line: EditControlPoints, or click Control points on the status bar.",
+        "Drag a control point. Press Enter when the silhouette reads right."
+      ],
+      "mark": { "kind": "circle", "nx": 0.42, "ny": 0.96, "label": "Control points" },
+      "sketch_related": true,
+      "command_name": "EditControlPoints"
+    },
+    {
+      "id": "rhino-extrude-crv",
+      "host": "rhino",
+      "keywords": ["extrude", "extrudecrv", "extrude crv", "pull curve"],
+      "speak": "Type ExtrudeCrv in the command line, select the curve, then set the distance. I will not run it for you.",
+      "steps": [
+        "Click the command line at the bottom.",
+        "Type ExtrudeCrv and press Enter.",
+        "Select the curve, set BothSides or a distance, and press Enter."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.5, "ny": 0.92, "label": "Command line" },
+      "sketch_related": false,
+      "command_name": "ExtrudeCrv"
+    },
+    {
+      "id": "rhino-boolean",
+      "host": "rhino",
+      "keywords": ["boolean", "booleanunion", "booleandifference", " union ", " difference "],
+      "speak": "BooleanUnion or BooleanDifference starts from the command line. Your solids stay put until you run it.",
+      "steps": [
+        "Click the command line.",
+        "Type BooleanUnion or BooleanDifference.",
+        "Select the solids Rhino asks for, then Enter."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.5, "ny": 0.92, "label": "Command line" },
+      "sketch_related": false,
+      "command_name": "BooleanUnion"
+    },
+    {
+      "id": "rhino-transform",
+      "host": "rhino",
+      "keywords": ["gumball", " move ", " rotate ", " scale ", "transform"],
+      "speak": "Turn on Gumball, or type Move, Rotate, or Scale. I only point. The model does not change.",
+      "steps": [
+        "Look at the status bar for Gumball.",
+        "Or type Move, Rotate, or Scale in the command line.",
+        "Pick objects, then the base point."
+      ],
+      "mark": { "kind": "circle", "nx": 0.42, "ny": 0.96, "label": "Gumball" },
+      "sketch_related": false
+    },
+    {
+      "id": "rhino-trim",
+      "host": "rhino",
+      "keywords": [" trim ", " split ", "trim curve", "split curve"],
+      "speak": "Type Trim, select the cutting object, then the part to remove.",
+      "steps": [
+        "Command line: Trim.",
+        "Select the cutter and press Enter.",
+        "Click the piece you want gone."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.5, "ny": 0.92, "label": "Command line" },
+      "sketch_related": false,
+      "command_name": "Trim"
+    },
+    {
+      "id": "rhino-seal",
+      "host": "rhino",
+      "keywords": [" seal ", "seal moment", "name this moment"],
+      "speak": "Seal is the button in the Doud panel. It names this moment and does not move your geometry.",
+      "steps": [
+        "Open the Doud panel.",
+        "Press Seal.",
+        "The canvas stays as it is."
+      ],
+      "mark": { "kind": "circle", "nx": 0.9, "ny": 0.5, "label": "Doud panel" },
+      "sketch_related": false
+    },
+    {
+      "id": "rhino-land",
+      "host": "rhino",
+      "keywords": [" land ", "land here", "land moment"],
+      "speak": "Land is the only way to make a past moment your Working geometry. Use the Land button, not Seal.",
+      "steps": [
+        "Click a Seal or moment in Doud.",
+        "When you are looking at the past, press Land.",
+        "Seal never Lands."
+      ],
+      "mark": { "kind": "circle", "nx": 0.9, "ny": 0.55, "label": "Land" },
+      "sketch_related": false
+    },
+    {
+      "id": "ill-pencil",
+      "host": "illustrator",
+      "keywords": [" pencil ", "sketch freehand", "freehand draw"],
+      "speak": "The Pencil tool draws freehand paths. On the left toolbar, press and hold the Pen icon to pick Pencil, then sketch lightly on the artboard.",
+      "steps": [
+        "Left toolbar: hold Pen, choose Pencil.",
+        "Drag on the artboard to sketch the form.",
+        "Switch to the Direct Selection tool to clean up points if needed."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.04, "ny": 0.28, "label": "Pencil tool" },
+      "sketch_related": true
+    },
+    {
+      "id": "ill-pen",
+      "host": "illustrator",
+      "keywords": [" pen tool", " pen ", "bezier", "anchor point", "path tool"],
+      "speak": "The Pen tool is on the left toolbar. Click for corners, click and drag for curves. Close the path by clicking the first point.",
+      "steps": [
+        "Left toolbar: Pen tool.",
+        "Click to place anchor points. Drag on a point for curve handles.",
+        "Click the first point again to close the path."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.04, "ny": 0.28, "label": "Pen tool" },
+      "sketch_related": true
+    },
+    {
+      "id": "ill-line",
+      "host": "illustrator",
+      "keywords": ["line segment", "straight line", "draw a line", " line tool"],
+      "speak": "The Line Segment tool makes straight edges. Hold the Rectangle tool icon to find it, then click start and end on the artboard.",
+      "steps": [
+        "Left toolbar: Line Segment tool.",
+        "Click the first point of your edge.",
+        "Click the second point. Shift keeps it horizontal or vertical."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.04, "ny": 0.32, "label": "Line tool" },
+      "sketch_related": true
+    },
+    {
+      "id": "ill-rectangle",
+      "host": "illustrator",
+      "keywords": [" rectangle ", "box shape", "draw a box"],
+      "speak": "The Rectangle tool is on the left toolbar. Click and drag on the artboard. Hold Shift for a square.",
+      "steps": [
+        "Left toolbar: Rectangle tool.",
+        "Click and drag on the artboard.",
+        "Release when the size reads right. Shift locks proportions."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.04, "ny": 0.32, "label": "Rectangle tool" },
+      "sketch_related": true
+    },
+    {
+      "id": "ill-shaper",
+      "host": "illustrator",
+      "keywords": [" shaper ", "shape builder", "merge shapes sketch"],
+      "speak": "The Shaper tool lets you scribble to merge or cut overlapping shapes. It lives on the left toolbar near the Pencil.",
+      "steps": [
+        "Left toolbar: Shaper tool.",
+        "Scribble across the shapes you want to combine or cut.",
+        "Switch back to Selection when the silhouette is clean."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.04, "ny": 0.28, "label": "Shaper tool" },
+      "sketch_related": true
+    },
+    {
+      "id": "ill-pathfinder-unite",
+      "host": "illustrator",
+      "keywords": ["pathfinder", " unite ", "combine shapes", "merge shapes"],
+      "speak": "Open Window, then Pathfinder. Select two shapes, then Unite.",
+      "steps": [
+        "Window menu, Pathfinder.",
+        "Select the shapes.",
+        "Click Unite. I will not click it."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.2, "ny": 0.04, "label": "Window menu" },
+      "sketch_related": false
+    },
+    {
+      "id": "ill-pathfinder-minus",
+      "host": "illustrator",
+      "keywords": [" minus front", " minus ", "subtract shape", "cut hole"],
+      "speak": "Open Window, then Pathfinder. Stack the front shape, select both, then Minus Front.",
+      "steps": [
+        "Window menu, Pathfinder.",
+        "Select the shapes with the front one on top.",
+        "Click Minus Front. I will not click it."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.2, "ny": 0.04, "label": "Window menu" },
+      "sketch_related": false
+    },
+    {
+      "id": "ill-curve-handles",
+      "host": "illustrator",
+      "keywords": [" curve ", " handles ", "smooth curve", "adjust curve"],
+      "speak": "Use the Pen tool: click for corners, click and drag for smooth curves. Handles control how the curve leaves each point.",
+      "steps": [
+        "Left toolbar: Pen tool.",
+        "Click and drag to set a curved anchor with handles.",
+        "Use the Direct Selection tool to move anchors or handles without redrawing."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.04, "ny": 0.28, "label": "Pen tool" },
+      "sketch_related": true
+    },
+    {
+      "id": "ill-type",
+      "host": "illustrator",
+      "keywords": [" type ", " text ", "typography", "add text"],
+      "speak": "The Type tool is on the left toolbar. Click it, then click the artboard and type.",
+      "steps": [
+        "Left toolbar: Type tool.",
+        "Click the artboard.",
+        "Type, then select the tool again when you are done."
+      ],
+      "mark": { "kind": "arrow", "nx": 0.04, "ny": 0.36, "label": "Type tool" },
+      "sketch_related": false
+    },
+    {
+      "id": "ill-seal",
+      "host": "illustrator",
+      "keywords": [" seal ", "seal moment"],
+      "speak": "Seal is in this Doud panel. It records the moment and leaves the artboard alone.",
+      "steps": [
+        "Stay in the Doud panel.",
+        "Press Seal.",
+        "Your paths stay where they are."
+      ],
+      "mark": { "kind": "circle", "nx": 0.5, "ny": 0.92, "label": "Seal" },
+      "sketch_related": false
+    }
+  ]
+}

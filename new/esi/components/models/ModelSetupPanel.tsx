@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 
 export type ModelSlug = "orwrd" | "mist" | "inum";
 
@@ -27,14 +28,14 @@ export function ModelSetupPanel({ slug, hasPro, setupContent }: ModelSetupPanelP
               Plan
             </Link>
             <Link href="/dood" className="esi-echo-card__link">
-              Dood
+              {DOOD_NAME}
             </Link>
           </div>
         ) : (
           <>
             <div className="esi-echo-card__actions">
               <Link href="/dood" className="esi-echo-card__cta">
-                Dood
+                {DOOD_NAME}
               </Link>
             </div>
             {setupContent ? <div className="esi-echo-card__setup">{setupContent}</div> : null}

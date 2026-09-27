@@ -12,6 +12,7 @@ export function compareSemver(a: string, b: string): number {
 }
 
 const SEMVER_PATTERNS = [
+  /Doud v(1\.\d+\.\d+)/g,
   /Dood v(1\.\d+\.\d+)/g,
   /\[\[\[OOO_RHP:(1\.\d+\.\d+)\]\]\]/g,
   /(?<![0-9])(1\.\d+\.\d+)(?![0-9])/g,
