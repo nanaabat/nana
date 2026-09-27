@@ -25,17 +25,140 @@
     writeHeyDoodJson(HeyDoodCoach.mergeMicOkJson(homeUnlockText()));
   }
 
+  var WHISPER_BASE = "ggml-base.en.bin";
+  var WHISPER_TINY = "ggml-tiny.en.bin";
+  var WHISPER_BASE_URL =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin";
+  var WHISPER_TINY_URL =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin";
+  var WHISPER_BIN_URL =
+    "https://github.com/ggml-org/whisper.cpp/releases/download/v1.7.6/whisper-bin-x64.zip";
+  var WHISPER_PROMPT =
+    "Hey Doud, Doud, dude, Connect, Seal, Land, vault, sheet, moment, Extrude, Move, curve, surface, mesh, gumball, History panel, Rhino, Illustrator.";
+
+  function whisperHome() {
+    var path = require("path");
+    var os = require("os");
+    return path.join(os.homedir(), ".esi", "whisper");
+  }
+
+  function pickWhisperModel(home, fs) {
+    var base = require("path").join(home, WHISPER_BASE);
+    if (fs.existsSync(base)) return base;
+    var tiny = require("path").join(home, WHISPER_TINY);
+    return fs.existsSync(tiny) ? tiny : null;
+  }
+
   function whisperPaths() {
     try {
       var path = require("path");
-      var os = require("os");
       var fs = require("fs");
-      var home = path.join(os.homedir(), ".esi", "whisper");
+      var home = whisperHome();
       var exe = path.join(home, "whisper-cli.exe");
-      var model = path.join(home, "ggml-tiny.en.bin");
-      return { exe: exe, model: model, ok: fs.existsSync(exe) && fs.existsSync(model) };
+      var model = pickWhisperModel(home, fs);
+      return { exe: exe, model: model, home: home, ok: fs.existsSync(exe) && !!model };
     } catch (e) {
       return { ok: false };
+    }
+  }
+
+  function whisperCliArgs(model, wavFile) {
+    return ["-m", model, "-f", wavFile, "-nt", "-np", "-l", "en", "--prompt", WHISPER_PROMPT];
+  }
+
+  function downloadFile(url, dest, done) {
+    try {
+      var https = require("https");
+      var fs = require("fs");
+      var file = fs.createWriteStream(dest + ".partial");
+      https
+        .get(url, function (res) {
+          if (res.statusCode === 301 || res.statusCode === 302) {
+            var next = res.headers.location;
+            if (next) return downloadFile(next, dest, done);
+          }
+          res.pipe(file);
+          file.on("finish", function () {
+            file.close(function () {
+              try {
+                if (fs.existsSync(dest)) fs.unlinkSync(dest);
+                fs.renameSync(dest + ".partial", dest);
+                done(null);
+              } catch (e) {
+                done(e);
+              }
+            });
+          });
+        })
+        .on("error", function (err) {
+          done(err);
+        });
+    } catch (e) {
+      done(e);
+    }
+  }
+
+  function ensureWhisper(onDone) {
+    var w = whisperPaths();
+    if (w.ok) {
+      if (onDone) onDone(true);
+      return;
+    }
+    try {
+      var path = require("path");
+      var fs = require("fs");
+      var home = whisperHome();
+      fs.mkdirSync(home, { recursive: true });
+      var pending = 0;
+      var failed = false;
+      function tick(err) {
+        if (err) failed = true;
+        pending -= 1;
+        if (pending > 0) return;
+        var ready = whisperPaths().ok;
+        if (onDone) onDone(ready && !failed);
+      }
+      if (!fs.existsSync(path.join(home, WHISPER_BASE))) {
+        pending += 1;
+        say("Doud is downloading Whisper base.en. This happens once on this PC.");
+        downloadFile(WHISPER_BASE_URL, path.join(home, WHISPER_BASE), tick);
+      }
+      if (!fs.existsSync(path.join(home, WHISPER_TINY))) {
+        pending += 1;
+        downloadFile(WHISPER_TINY_URL, path.join(home, WHISPER_TINY), tick);
+      }
+      if (!fs.existsSync(path.join(home, "whisper-cli.exe"))) {
+        pending += 1;
+        var zipPath = path.join(home, "whisper-bin.zip");
+        downloadFile(WHISPER_BIN_URL, zipPath, function (err) {
+          if (err) {
+            tick(err);
+            return;
+          }
+          try {
+            var cp = require("child_process");
+            var cmd =
+              'powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath \'' +
+              zipPath.replace(/'/g, "''") +
+              "' -DestinationPath '" +
+              home.replace(/'/g, "''") +
+              "'\"";
+            cp.exec(cmd, { timeout: 120000 }, function (execErr) {
+              try {
+                fs.unlinkSync(zipPath);
+              } catch (e2) {}
+              tick(execErr);
+            });
+          } catch (e3) {
+            tick(e3);
+          }
+        });
+      }
+      if (pending === 0) {
+        if (onDone) onDone(whisperPaths().ok);
+      }
+    } catch (e) {
+      if (onDone) onDone(false);
     }
   }
 
@@ -438,11 +561,16 @@
     if (listening) stopListen();
     var w = whisperPaths();
     if (!w.ok) {
-      var wait =
-        "Doud is still fetching Whisper. Run HeyDood MicTest in Rhino first, or type here.";
-      say(wait);
-      speak(wait);
-      if (onDone) onDone(false);
+      ensureWhisper(function (ready) {
+        if (ready) runMicTest(onDone);
+        else {
+          var wait =
+            "Doud could not fetch speech tools yet. Tap Mic test again, or type here.";
+          say(wait);
+          speak(wait);
+          if (onDone) onDone(false);
+        }
+      });
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -508,7 +636,7 @@
           fs.writeFileSync(file, wavBytes(pcm, ctx.sampleRate || 16000));
           cp.execFile(
             w.exe,
-            ["-m", w.model, "-f", file, "-nt", "-np", "-l", "en"],
+            whisperCliArgs(w.model, file),
             { timeout: 20000 },
             function (err, stdout) {
               var heard = stdout ? String(stdout).trim() : "";
@@ -546,7 +674,10 @@
     var cp = require("child_process");
     var w = whisperPaths();
     if (!w.ok) {
-      say("Doud is still fetching Whisper. Run HeyDood MicTest in Rhino, or type here.");
+      ensureWhisper(function (ready) {
+        if (ready) startWhisper();
+        else say("Doud could not fetch speech tools yet. Tap Mic test, or type here.");
+      });
       return;
     }
     var exe = w.exe;
@@ -577,7 +708,7 @@
         busy = true;
         var file = path.join(os.tmpdir(), "doud-ai-listen.wav");
         fs.writeFileSync(file, wavBytes(pcm, ctx.sampleRate || 16000));
-        cp.execFile(exe, ["-m", model, "-f", file, "-nt", "-np", "-l", "en"], { timeout: 20000 }, function (err, stdout) {
+        cp.execFile(exe, whisperCliArgs(model, file), { timeout: 20000 }, function (err, stdout) {
           busy = false;
           if (stdout && String(stdout).trim()) ask(String(stdout).trim());
         });

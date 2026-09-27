@@ -192,6 +192,18 @@ public class HeyDoodCommand : Command
         {
             // Answered from the OOO memory layer. No model, no Core round trip.
             var status = HeyDoodCoach.Address(HeyDoodCoach.StatusSpeak(memory), callName);
+            var active = RhinoDoc.ActiveDoc;
+            if (active is not null)
+            {
+                var session = DocumentSession.ForDocument(active.RuntimeSerialNumber);
+                if (session.AccessPaused)
+                {
+                    var why = string.IsNullOrWhiteSpace(session.AccessPausedReason)
+                        ? "Land and vault sync are paused."
+                        : "Land and vault sync are paused: " + session.AccessPausedReason.Trim() + ".";
+                    status += " " + why + " Seals and local history still work on this sheet.";
+                }
+            }
             OooLog.Line("Doud: " + status);
             HeyDoodVoice.Speak(status);
             return;

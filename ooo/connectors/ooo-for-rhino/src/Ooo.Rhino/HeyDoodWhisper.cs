@@ -16,8 +16,15 @@ namespace Ooo.Rhino;
 /// </summary>
 internal static class HeyDoodWhisper
 {
-    const string ModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin";
+    const string BaseModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin";
+    const string TinyModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin";
     const string BinUrl = "https://github.com/ggml-org/whisper.cpp/releases/download/v1.7.6/whisper-bin-x64.zip";
+    const string BaseModelFile = "ggml-base.en.bin";
+    const string TinyModelFile = "ggml-tiny.en.bin";
+
+    /// <summary>Whisper initial_prompt: wake words and CAD vocabulary (shared with Illustrator).</summary>
+    internal const string InitialPrompt =
+        "Hey Doud, Doud, dude, Connect, Seal, Land, vault, sheet, moment, Extrude, Move, curve, surface, mesh, gumball, History panel, Rhino, Illustrator.";
 
     internal readonly struct TranscribeResult
     {
@@ -39,12 +46,18 @@ internal static class HeyDoodWhisper
         try
         {
             Directory.CreateDirectory(Home);
-            var model = Path.Combine(Home, "ggml-tiny.en.bin");
+            var baseModel = Path.Combine(Home, BaseModelFile);
+            var tinyModel = Path.Combine(Home, TinyModelFile);
             var exe = Path.Combine(Home, "whisper-cli.exe");
-            if (!File.Exists(model))
+            if (!File.Exists(baseModel))
             {
-                log?.Invoke("Doud is downloading Whisper. This happens once.");
-                Download(ModelUrl, model);
+                log?.Invoke("Doud is downloading Whisper base.en. This happens once.");
+                Download(BaseModelUrl, baseModel);
+            }
+            if (!File.Exists(tinyModel))
+            {
+                log?.Invoke("Doud is downloading Whisper tiny fallback. This happens once.");
+                Download(TinyModelUrl, tinyModel);
             }
             if (!File.Exists(exe) || !CliHasNativeDlls(Path.GetDirectoryName(exe)!))
             {
@@ -69,7 +82,7 @@ internal static class HeyDoodWhisper
                 }
                 FlattenWhisperBinaries(log);
             }
-            if (!File.Exists(model) || ResolveCliExe() is null)
+            if (ResolveModelPath() is null || ResolveCliExe() is null)
                 return "Doud could not install Whisper. Use HeyDood Ask.";
             return null;
         }
@@ -149,19 +162,45 @@ internal static class HeyDoodWhisper
 
     public static string? TranscribeWav(string wavPath) => TranscribeWavDetailed(wavPath).Text;
 
+    static string? ResolveModelPath()
+    {
+        var baseModel = Path.Combine(Home, BaseModelFile);
+        if (File.Exists(baseModel)) return baseModel;
+        var tiny = Path.Combine(Home, TinyModelFile);
+        return File.Exists(tiny) ? tiny : null;
+    }
+
     public static TranscribeResult TranscribeWavDetailed(string wavPath)
     {
         var exe = ResolveCliExe();
-        var model = Path.Combine(Home, "ggml-tiny.en.bin");
-        if (exe is null || !File.Exists(model) || !File.Exists(wavPath))
+        if (exe is null || !File.Exists(wavPath))
             return new TranscribeResult { ExitCode = -1 };
 
+        var primary = ResolveModelPath();
+        if (primary is null)
+            return new TranscribeResult { ExitCode = -1 };
+
+        var result = RunTranscribe(exe, primary, wavPath);
+        if (!string.IsNullOrWhiteSpace(result.Text) || result.ExitCode == 0)
+            return result;
+
+        var tiny = Path.Combine(Home, TinyModelFile);
+        if (string.Equals(primary, tiny, StringComparison.OrdinalIgnoreCase) || !File.Exists(tiny))
+            return result;
+
+        return RunTranscribe(exe, tiny, wavPath);
+    }
+
+    static TranscribeResult RunTranscribe(string exe, string model, string wavPath)
+    {
         var workDir = Path.GetDirectoryName(exe)!;
+        var prompt = InitialPrompt.Replace("\"", "'", StringComparison.Ordinal);
         var psi = new ProcessStartInfo
         {
             FileName = exe,
             WorkingDirectory = workDir,
-            Arguments = "-m \"" + model + "\" -f \"" + wavPath + "\" -nt -np -l en",
+            Arguments =
+                "-m \"" + model + "\" -f \"" + wavPath + "\" -nt -np -l en --prompt \"" + prompt + "\"",
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
