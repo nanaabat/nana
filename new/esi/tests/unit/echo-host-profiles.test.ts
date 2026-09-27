@@ -30,7 +30,7 @@ describe("echo host profiles", () => {
     expect(ps).toContain("/dood");
     expect(ps).not.toContain("/models/ooo");
     expect(ps).not.toContain("Parking permit");
-    expect(ps).toContain("download Dood");
+    expect(ps).toContain("download Doud");
     expect(ps).toContain("Ensure-EchoDeviceLease");
     expect(ps).toContain("/api/echo/device-lease");
     expect(ps).toContain("x-echo-device-lease");
