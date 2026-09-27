@@ -133,8 +133,8 @@ public class HeyDoodCommand : Command
         {
             var json = ReadHeyDoodJson();
             if (string.IsNullOrWhiteSpace(json)) return false;
-            return json.Contains("\"mic_ok\":true", StringComparison.Ordinal)
-                || json.Contains("\"mic_ok\": true", StringComparison.Ordinal);
+            return json.IndexOf("\"mic_ok\":true", StringComparison.Ordinal) >= 0
+                || json.IndexOf("\"mic_ok\": true", StringComparison.Ordinal) >= 0;
         }
         catch
         {

@@ -268,8 +268,10 @@ internal static class HeyDoodPttHotkey
     {
         if (string.IsNullOrWhiteSpace(label)) return null;
         var keys = new HashSet<int>();
-        foreach (var part in label.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var raw in label.Split('+'))
         {
+            var part = raw.Trim();
+            if (part.Length == 0) continue;
             var p = part.ToUpperInvariant();
             switch (p)
             {
