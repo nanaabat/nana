@@ -1,0 +1,82 @@
+import { NextResponse } from "next/server";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
+import { getCurrentUser } from "@/lib/auth/session";
+import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
+import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
+import { DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
+import { saveDoudCampusSignup } from "@/lib/db/doud-campus-signups";
+import {
+  clientIpFromRequest,
+  clientUserAgentFromRequest,
+  recordLegalAcceptance,
+} from "@/lib/db/legal-acceptances";
+import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal/legal-docs";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(request: Request) {
+  if (!(await doudCampusSurfaceOpen())) {
+    return NextResponse.json({ error: "Doud Campus is not open yet." }, { status: 404 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const parsed = parseDoudCampusIntake(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      email: parsed.value.email,
+      kind: "doud-campus-join",
+      ipMaxPerMinute: 8,
+      emailMaxPerMinute: 4,
+    })
+  ) {
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
+  }
+
+  const saved = await saveDoudCampusSignup(parsed.value);
+  if (!saved.ok) {
+    return NextResponse.json({ error: saved.error }, { status: saved.status });
+  }
+
+  const ip = clientIpFromRequest(request);
+  const userAgent = clientUserAgentFromRequest(request);
+  const docs = [
+    { slug: TERMS_OF_SERVICE.slug, version: TERMS_OF_SERVICE.version },
+    { slug: PRIVACY_POLICY.slug, version: PRIVACY_POLICY.version },
+    { slug: DOUD_CAMPUS_TERMS.slug, version: DOUD_CAMPUS_TERMS.version },
+  ];
+  await Promise.all(
+    docs.map((doc) =>
+      recordLegalAcceptance({
+        email: parsed.value.email,
+        docSlug: doc.slug,
+        docVersion: doc.version,
+        source: "signup",
+        ip,
+        userAgent,
+        metadata: { program: "doud_campus", schoolId: parsed.value.schoolId },
+      }),
+    ),
+  );
+
+  const user = await getCurrentUser();
+  const sameAccount =
+    user?.email?.trim().toLowerCase() === parsed.value.email &&
+    parsed.value.email.endsWith(".edu");
+
+  return NextResponse.json({
+    ok: true,
+    email: parsed.value.email,
+    continueWithGoogle: !sameAccount,
+  });
+}

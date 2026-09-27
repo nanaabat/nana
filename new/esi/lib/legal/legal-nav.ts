@@ -10,5 +10,6 @@ export const LEGAL_NAV: LegalNavItem[] = [
   { href: "/legal/terms", label: "Terms" },
   { href: "/legal/usage-limits", label: "Usage limits" },
   { href: "/legal/privacy", label: "Privacy" },
+  { href: "/legal/doud-campus-beta", label: "Doud Campus Beta" },
   { href: "/echo", label: "Echo" },
 ];

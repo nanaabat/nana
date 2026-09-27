@@ -6,7 +6,7 @@ export type EsiTheme = "light" | "dark";
 export function isMarketingLightRoute(pathname: string): boolean {
   return (
     pathname === "/" ||
-    /^\/(join|join-beta|careers|changelog|time-travel|legal|beta|beta-leads|lead|contact-sales|enterprise|docs|product)(\/|$)/.test(
+    /^\/(join|joindoudcampus|join-beta|careers|changelog|time-travel|legal|beta|beta-leads|lead|contact-sales|enterprise|docs|product)(\/|$)/.test(
       pathname,
     )
   );
