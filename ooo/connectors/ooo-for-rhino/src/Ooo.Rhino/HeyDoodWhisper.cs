@@ -194,7 +194,7 @@ internal static class HeyDoodWhisper
     static TranscribeResult RunTranscribe(string exe, string model, string wavPath)
     {
         var workDir = Path.GetDirectoryName(exe)!;
-        var prompt = InitialPrompt.Replace("\"", "'", StringComparison.Ordinal);
+        var prompt = InitialPrompt.Replace("\"", "'");
         var psi = new ProcessStartInfo
         {
             FileName = exe,

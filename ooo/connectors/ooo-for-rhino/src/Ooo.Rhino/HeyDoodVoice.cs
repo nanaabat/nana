@@ -257,9 +257,9 @@ internal static class HeyDoodVoice
             {
                 var item = voices.GetType().InvokeMember("Item", BindingFlags.InvokeMethod, null, voices, new object[] { i });
                 var desc = item?.GetType().InvokeMember("GetDescription", BindingFlags.InvokeMethod, null, item, null) as string ?? "";
-                if (desc.Contains("Natural", StringComparison.OrdinalIgnoreCase)
-                    || desc.Contains("Jenny", StringComparison.OrdinalIgnoreCase)
-                    || desc.Contains("Zira", StringComparison.OrdinalIgnoreCase))
+                if (desc.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Jenny", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Zira", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     synthType.InvokeMember("Voice", BindingFlags.SetProperty, null, voice, new object[] { item });
                     return;
@@ -288,11 +288,11 @@ internal static class HeyDoodVoice
                 ?.Name;
 
         var name =
-            Pick(n => n.Contains("Natural", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("Jenny", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("Aria", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("Zira", StringComparison.OrdinalIgnoreCase))
-            ?? Pick(n => n.Contains("David", StringComparison.OrdinalIgnoreCase))
+            Pick(n => n.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("Jenny", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("Aria", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("Zira", StringComparison.OrdinalIgnoreCase) >= 0)
+            ?? Pick(n => n.IndexOf("David", StringComparison.OrdinalIgnoreCase) >= 0)
             ?? voices.Select(v => v.VoiceInfo)
                 .FirstOrDefault(i => i.Culture.Name.StartsWith("en-US", StringComparison.OrdinalIgnoreCase))
                 ?.Name;

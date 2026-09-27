@@ -43,6 +43,12 @@ internal static class HeyDoodConfig
         }
     }
 
+    static bool? ReadBool(JsonNode? node)
+    {
+        if (node is not JsonValue value) return null;
+        return value.TryGetValue<bool>(out var parsed) ? parsed : null;
+    }
+
     public static PttSettings ReadPtt(string? json = null)
     {
         json ??= ReadJsonText();
@@ -53,9 +59,9 @@ internal static class HeyDoodConfig
             var ptt = root?["ptt"] as JsonObject;
             if (ptt is null) return PttSettings.Default;
             var def = PttSettings.Default;
-            var enabled = ptt["enabled"]?.GetValueKind() == JsonValueKind.False ? false : def.Enabled;
-            if (ptt["enabled"]?.GetValueKind() == JsonValueKind.True) enabled = true;
-            var continuous = ptt["continuous_listen"]?.GetValueKind() == JsonValueKind.True;
+            var enabledFlag = ReadBool(ptt["enabled"]);
+            var enabled = enabledFlag ?? def.Enabled;
+            var continuous = ReadBool(ptt["continuous_listen"]) == true;
             var chord = ptt["chord"]?.GetValue<string>()?.Trim();
             if (string.IsNullOrWhiteSpace(chord)) chord = def.Chord;
             var fallbacks = new System.Collections.Generic.List<string>();
