@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ProductSetupDownloadCard } from "@/components/cad/ProductSetupDownloadCard";
 
 export function DoudCampusPayButton({ paid = false }: { paid?: boolean }) {
   const [error, setError] = useState<string | null>(null);
@@ -27,9 +28,7 @@ export function DoudCampusPayButton({ paid = false }: { paid?: boolean }) {
   if (paid) {
     return (
       <div className="esi-doud-campus__pay">
-        <Link className="esi-doud-campus__doud" href="/doud">
-          Doud
-        </Link>
+        <ProductSetupDownloadCard product="ooo" hosts="all" quietOnly />
       </div>
     );
   }

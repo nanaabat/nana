@@ -8,13 +8,14 @@ import {
 } from "@/lib/ooo/product-cad-setup";
 import { DOUD_WINDOWS_MIC_SETUP_NOTE } from "@/lib/echo/doud-mic-windows-hint";
 import { doodFallbackFilename } from "@/lib/ooo/dood";
+import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type Props = {
   product: CadSetupProduct;
   hosts?: "all" | string;
   session?: OooSessionPayload | null;
-  /** Paid Campus. One quiet Download, no version on the label. */
+  /** Paid Campus. One quiet Download Doud, labeled with that version. */
   quietOnly?: boolean;
 };
 
@@ -142,11 +143,12 @@ export function ProductSetupDownloadCard({
 
   if (!available) return null;
 
+  const quietVersion = version || ECHO_SETUP_VERSION;
   const quietLabel =
     active === "quiet"
       ? "Preparing..."
       : quietOnly
-        ? "Download"
+        ? `Download Doud v${quietVersion}`
         : version
           ? `Download v${version}`
           : "Download";
