@@ -26,12 +26,10 @@ import {
 import { DOUD_CAMPUS_SCHOOLS } from "@/lib/doud-campus/schools";
 import {
   DOUD_CAMPUS_TAB_TITLE,
-  DOUD_CAMPUS_WELCOME_BREAKS,
-  DOUD_CAMPUS_WELCOME_CHAIN,
-  DOUD_CAMPUS_WELCOME_DEFINE,
-  DOUD_CAMPUS_WELCOME_START,
-  DOUD_CAMPUS_WELCOME_SUNDAY,
+  DOUD_CAMPUS_WELCOME_HEADLINE,
+  DOUD_CAMPUS_WELCOME_MOMENTS,
 } from "@/lib/doud-campus/welcome-copy";
+import * as workspaceNav from "@/lib/workspace/nav";
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) =>
@@ -132,16 +130,39 @@ describe("doud campus student eligibility", () => {
     })).toBeNull();
     const welcome = [
       DOUD_CAMPUS_TAB_TITLE,
-      DOUD_CAMPUS_WELCOME_DEFINE,
-      DOUD_CAMPUS_WELCOME_SUNDAY,
-      DOUD_CAMPUS_WELCOME_CHAIN,
-      ...DOUD_CAMPUS_WELCOME_BREAKS,
-      DOUD_CAMPUS_WELCOME_START,
+      DOUD_CAMPUS_WELCOME_HEADLINE,
+      ...DOUD_CAMPUS_WELCOME_MOMENTS.flatMap((moment) =>
+        [moment.when, moment.title, moment.detail, moment.dateLabel].filter(Boolean),
+      ),
     ].join("\n");
     expect(DOUD_CAMPUS_TAB_TITLE).toBe("Hey, doud");
+    expect(DOUD_CAMPUS_WELCOME_HEADLINE).toBe("Hey, doud.");
+    expect(DOUD_CAMPUS_WELCOME_MOMENTS.map((moment) => moment.when)).toEqual([
+      "NOW",
+      "OCT 12",
+      "NOV 23",
+      "DEC 7",
+      "THEN",
+    ]);
+    expect(DOUD_CAMPUS_WELCOME_MOMENTS[1]?.dateLabel).toContain("October 12, 2026");
+    expect(DOUD_CAMPUS_WELCOME_MOMENTS[2]?.dateLabel).toContain("November 23, 2026");
+    expect(DOUD_CAMPUS_WELCOME_MOMENTS[3]?.dateLabel).toContain("December 7, 2026");
     expect(welcome).not.toMatch(/edu Google/i);
     expect(welcome).not.toContain("Welcome to the Doud");
+    expect(welcome).not.toContain("Check Sunday");
     expect(welcome).not.toContain("\u2014");
+  });
+
+  it("opens Doud Campus as a tab inside Doud", () => {
+    expect(workspaceNav.isDoudCampusPath("/doudcampus")).toBe(true);
+    expect(workspaceNav.isDoudCampusPath("/dood")).toBe(false);
+    expect(workspaceNav.isDoodFolderPath("/doudcampus")).toBe(true);
+    expect(workspaceNav.isDoodFolderPath("/dood")).toBe(true);
+    expect(workspaceNav.metaForWorkspacePath("/doudcampus")).toEqual({
+      title: "Doud Campus",
+      chromeMode: "dood",
+    });
+    expect(workspaceNav.metaForWorkspacePath("/dood").title).toBe("Doud");
   });
 
   it("maps student prices to checkout mode and leaves individual prices closed", () => {
