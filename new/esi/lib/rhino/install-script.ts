@@ -9,7 +9,7 @@ import { buildDoudUxConsentPsFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildEchoProfilePersistPsFragment } from "@/lib/echo/echo-host-profiles";
 import {
   doodSetupLabelVersion,
-  RHINO_PLUGIN_MARKER_VERSION,
+  rhinoPluginMarkerForBuddy,
   type DoodBuddy,
 } from "@/lib/rhino/echo-setup-version";
 import { buildRhinoInstallPsFragment } from "@/lib/rhino/rhino-install-ps-fragment";
@@ -33,7 +33,9 @@ export function buildFullInstallScript(
   return `# Dood - Esi (auto-install for Rhino)
 $ErrorActionPreference = "Stop"
 $EchoSetupVersion = '${labelVersion}'
-$RhinoPluginMarkerVersion = '${RHINO_PLUGIN_MARKER_VERSION}'
+$RhinoPluginMarkerVersion = '${rhinoPluginMarkerForBuddy(buddy)}'
+$RhinoPluginChannel = '${buddy}'
+$RhinoPluginMarkerCeiling = '${buddy === "voice" ? "" : rhinoPluginMarkerForBuddy("quiet")}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
 $Token = '${safeToken}'

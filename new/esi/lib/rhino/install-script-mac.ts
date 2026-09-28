@@ -4,8 +4,8 @@ import { buildDoudBuddyStampShFragment } from "@/lib/echo/doud-buddy-stamp";
 import { buildDoudUxConsentShFragment } from "@/lib/echo/doud-ux-consent-stamp";
 import { buildEchoProfilePersistBashFragment } from "@/lib/echo/echo-host-profiles";
 import {
-  ECHO_SETUP_VERSION,
-  RHINO_PLUGIN_MARKER_VERSION,
+  doodSetupLabelVersion,
+  rhinoPluginMarkerForBuddy,
   type DoodBuddy,
 } from "@/lib/rhino/echo-setup-version";
 
@@ -35,8 +35,8 @@ export function buildEchoSetupCommand(
   const script = `#!/bin/bash
 # Dood - Esi (auto-install for Rhino 8 on macOS)
 set -euo pipefail
-EchoSetupVersion='${ECHO_SETUP_VERSION}'
-RhinoPluginMarkerVersion='${RHINO_PLUGIN_MARKER_VERSION}'
+EchoSetupVersion='${doodSetupLabelVersion(buddy)}'
+RhinoPluginMarkerVersion='${rhinoPluginMarkerForBuddy(buddy)}'
 APP_URL='${safeUrl}'
 TOKEN='${safeToken}'
 REFRESH_TOKEN='${safeRefresh}'
@@ -199,7 +199,7 @@ HTTP_CODE=$(curl -sS -o "\$ZIP_PATH" -w "%{http_code}" \\
   -H "x-echo-device-lease: \${DEVICE_LEASE_TOKEN}" \\
   -H "Accept: application/zip" \\
   --connect-timeout 30 --max-time 180 \\
-  "\${APP_URL}/api/rhino/download?version=8&format=zip&platform=mac" || true)
+  "\${APP_URL}/api/rhino/download?version=8&format=zip&platform=mac&channel=${buddy}" || true)
 
 if [ "\$HTTP_CODE" != "200" ]; then
   echo "  Failed to download plugin bundle (HTTP \$HTTP_CODE)."

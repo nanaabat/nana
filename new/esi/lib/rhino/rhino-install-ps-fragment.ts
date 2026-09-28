@@ -172,6 +172,11 @@ function Assert-EchoRhpVersion([string]$RhpPath, [string]$Expected) {
   if ([string]::IsNullOrWhiteSpace($marker)) { $marker = $Expected }
   # Read stamp first (raw scan), then exact needles.
   $found = Get-EchoRhpMaxVersion $RhpPath
+  if ($found -and $RhinoPluginMarkerCeiling -and ((Compare-EchoSemver $found $RhinoPluginMarkerCeiling) -gt 0)) {
+    Write-Host "  Plugin version mismatch. Re-download Doud from $AppUrl${hub}." -ForegroundColor Red
+    Write-Host "  (downloaded plugin v$found, this download wants v$RhinoPluginMarkerCeiling)" -ForegroundColor DarkYellow
+    return $false
+  }
   if ($found) {
     if ((Compare-EchoSemver $found $marker) -ge 0) { return $true }
     if ((Compare-EchoSemver $found $Expected) -ge 0) { return $true }
@@ -339,7 +344,8 @@ function Install-EchoForRhino {
 
   $zipPath = Join-Path $env:TEMP ("dood-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
   $stageDir = Join-Path $env:TEMP ("dood-stage-" + [guid]::NewGuid().ToString("n"))
-  $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip&_v=$EchoSetupVersion"
+  if (-not $RhinoPluginChannel) { $RhinoPluginChannel = 'quiet' }
+  $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip&channel=$RhinoPluginChannel&_v=$EchoSetupVersion"
 
   try {
     Write-Host "  Downloading..." -ForegroundColor Cyan
