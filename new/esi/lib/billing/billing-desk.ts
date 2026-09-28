@@ -65,12 +65,14 @@ export type BillingDesk = {
   usageRows: UsageTableRow[];
   onDemand: OnDemandUsage | null;
   invoices: BillingInvoiceView[];
-  payment: { brand: string; last4: string } | null;
+  payment: { brand: string; last4: string; link: boolean } | null;
   billingName: string;
   billingEmail: string;
   billingLines: string[];
   estimateLines: BillingEstimateLine[];
   estimateTotalLabel: string | null;
+  /** Upcoming invoice window, e.g. "OCT 3-NOV 3, 2026". Empty when Stripe has no preview. */
+  estimatePeriodLabel: string | null;
   nextBillingLabel: string | null;
 };
 
@@ -112,6 +114,89 @@ export function formatInvoiceAmount(cents: number): string {
 
 export function formatBillingRange(startUnix: number, endUnix: number): string {
   return `${formatBillingDate(startUnix)} - ${formatBillingDate(endUnix)}`;
+}
+
+/** Upcoming-invoice window on the cancel screen: "OCT 3-NOV 3, 2026". */
+export function formatEstimatePeriod(startUnix: number, endUnix: number): string {
+  const part = (unix: number) => {
+    const date = new Date(unix * 1000);
+    const month = date
+      .toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })
+      .replace(".", "")
+      .toUpperCase();
+    return { month, day: date.getUTCDate(), year: date.getUTCFullYear() };
+  };
+  const start = part(startUnix);
+  const end = part(endUnix);
+  if (start.year === end.year) {
+    return `${start.month} ${start.day}-${end.month} ${end.day}, ${end.year}`;
+  }
+  return `${start.month} ${start.day}, ${start.year}-${end.month} ${end.day}, ${end.year}`;
+}
+
+export function discountLineLabel(input: {
+  name?: string | null;
+  percentOff?: number | null;
+  amountOff?: number | null;
+}): string {
+  const name = input.name?.trim() || "";
+  let off = "";
+  if (typeof input.percentOff === "number" && input.percentOff > 0) {
+    const pct = Number.isInteger(input.percentOff) ? String(input.percentOff) : String(input.percentOff);
+    off = `${pct}% off`;
+  } else if (typeof input.amountOff === "number" && input.amountOff > 0) {
+    off = `${formatUsdFromCents(input.amountOff)} off`;
+  }
+  if (name && off) return `${name} (${off})`;
+  if (name) return name;
+  if (off) return off;
+  return "Discount";
+}
+
+export function estimateBreakdown(source: {
+  planLabel: string;
+  lines: { description?: string | null; amount: number }[];
+  subtotal: number | null;
+  discounts: { label: string; amount: number }[];
+  tax: number | null;
+  total: number | null;
+}): { lines: BillingEstimateLine[]; totalLabel: string | null } {
+  const lines: BillingEstimateLine[] = [];
+  const items = source.lines.filter((line) => line.amount > 0);
+  const zeros = source.lines.filter((line) => line.amount === 0);
+  const negatives = source.lines.filter((line) => line.amount < 0);
+  for (const line of items.length > 0 ? items : zeros) {
+    lines.push({
+      label: line.description?.trim() || source.planLabel,
+      amountLabel: formatUsdFromCents(line.amount),
+    });
+  }
+  if (typeof source.subtotal === "number") {
+    lines.push({ label: "Subtotal", amountLabel: formatUsdFromCents(source.subtotal) });
+  }
+  const named = source.discounts.filter((row) => row.amount);
+  if (named.length > 0) {
+    for (const row of named) {
+      lines.push({
+        label: row.label.trim() || "Discount",
+        amountLabel: formatUsdFromCents(-Math.abs(row.amount)),
+      });
+    }
+  } else {
+    for (const line of negatives) {
+      lines.push({
+        label: line.description?.trim() || "Discount",
+        amountLabel: formatUsdFromCents(line.amount),
+      });
+    }
+  }
+  if (typeof source.tax === "number" && source.tax !== 0) {
+    lines.push({ label: "Tax", amountLabel: formatUsdFromCents(source.tax) });
+  }
+  return {
+    lines,
+    totalLabel: typeof source.total === "number" ? formatUsdFromCents(source.total) : null,
+  };
 }
 
 const CARD_BRANDS: Record<string, string> = {
