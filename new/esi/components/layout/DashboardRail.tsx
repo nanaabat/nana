@@ -37,8 +37,8 @@ const GROUPS: FolderNavGroup[] = [
       },
       {
         href: "/account/plan",
-        label: "Billing",
-        hint: "Plan and invoices",
+        label: "Billing & Invoices",
+        hint: "Plan, payment, and invoices",
         isActive: (p) => dashboardNavActive(p, "plan") || dashboardNavActive(p, "billing"),
       },
     ],
