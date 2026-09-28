@@ -6,7 +6,7 @@
 
 export type HeyDoodSessionInfo = {
   teacher_enabled: boolean;
-  /** True only after a Yes at Doud install (or settings). */
+  /** True after a Yes at install, or when Doud Campus terms already cover usage. */
   ux_opted_in: boolean;
 };
 

@@ -6,6 +6,7 @@ export const DOUD_UX_CONSENT_SOURCES = [
   "install_mac",
   "settings",
   "reinstall",
+  "doud_campus_terms",
 ] as const;
 
 export type DoudUxConsentSource = (typeof DOUD_UX_CONSENT_SOURCES)[number];
