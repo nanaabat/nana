@@ -16,6 +16,7 @@ export type AdminConsoleId =
   | "legal"
   | "rd"
   | "ai"
+  | "doud_campus"
   | "studio"
   | "performance";
 
@@ -194,6 +195,16 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     accent: "#67e8f9",
   },
   {
+    id: "doud_campus",
+    path: "/admin/doud-campus",
+    label: "Doud Campus",
+    blurb: "How campus students use Doud and Esi. No names. Geometry index for later training.",
+    capability: "app_analytics",
+    status: "live",
+    category: "product",
+    accent: "#a3e635",
+  },
+  {
     id: "access",
     path: "/admin/access",
     label: "Access",
@@ -247,6 +258,7 @@ export function redirectPathForLegacyTab(
   if (tab === "legal") return "/admin/legal";
   if (tab === "rd" || tab === "research") return "/admin/rd";
   if (tab === "ai" || tab === "doud_ai") return "/admin/ai";
+  if (tab === "doud_campus" || tab === "douds") return "/admin/doud-campus";
   if (tab === "studio") return "/admin/studio";
   if (tab === "performance" || tab === "perf") return "/admin/performance";
   if (tab === "beta_program" || tab === "lead_pay" || tab === "beta" || tab === "host_calendar") {

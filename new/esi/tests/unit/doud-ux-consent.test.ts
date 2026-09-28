@@ -16,6 +16,7 @@ describe("doud ux consent", () => {
     expect(readUxConsent('{"opted_in":false}')).toBe(false);
     expect(readUxConsent('{"opted_in":true}')).toBe(true);
     expect(parseDoudUxConsentSource("install_illustrator")).toBe("install_illustrator");
+    expect(parseDoudUxConsentSource("doud_campus_terms")).toBe("doud_campus_terms");
     expect(parseDoudUxConsentSource("nope")).toBe("install_rhino");
   });
 
@@ -33,6 +34,8 @@ describe("doud ux consent", () => {
     expect(ps).toMatch(ASCII_ONLY);
     expect(ps).toContain("Collect experience data?");
     expect(ps).toContain("/api/doud/ux-consent");
+    expect(ps).toContain("campus_terms");
+    expect(ps).toContain("Covered by Doud Campus terms.");
     expect(ps).toContain("DOUD_UX_CONSENT");
   });
 

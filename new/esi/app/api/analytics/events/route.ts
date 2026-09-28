@@ -3,6 +3,9 @@ import { ALLOWED_ANALYTICS_EVENTS, normalizeCommandName } from "@/lib/analytics/
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertAnalyticsEvent } from "@/lib/db/analytics";
 import { isConsentGatedEvent } from "@/lib/doud/ux-consent";
+import { geometryIndexFromEvent, isCampusGeometryEvent } from "@/lib/doud-campus/geometry-index";
+import { campusTermsCoverUser } from "@/lib/db/doud-campus-cover";
+import { recordCampusGeometryBuild } from "@/lib/db/doud-campus-geometry";
 import { getDoudUxConsent } from "@/lib/db/doud-ux-consent";
 import { recordMnemBurnFromAnalyticsEvent } from "@/lib/db/mnem-burns";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
@@ -26,9 +29,10 @@ export async function POST(request: Request) {
     return jsonError(request, 400, { code: "invalid_event", message: "Event not allowed" });
   }
 
+  const campusCover = await campusTermsCoverUser({ id: user.id, email: user.email });
   if (isConsentGatedEvent(event)) {
     const consent = await getDoudUxConsent(user.id);
-    if (consent?.opted_in !== true) {
+    if (consent?.opted_in !== true && !campusCover) {
       return jsonOk(request, { ok: true, skipped: "no_ux_consent" });
     }
   }
@@ -80,6 +84,15 @@ export async function POST(request: Request) {
   }).catch((err) => {
     console.error("[analytics/events] mnem burn", err);
   });
+
+  if (campusCover && isCampusGeometryEvent(event)) {
+    const draft = geometryIndexFromEvent({ event, connector, props });
+    if (draft) {
+      await recordCampusGeometryBuild({ userId: user.id, draft }).catch((err) => {
+        console.error("[analytics/events] campus geometry", err);
+      });
+    }
+  }
 
   return jsonOk(request, { ok: true });
 }

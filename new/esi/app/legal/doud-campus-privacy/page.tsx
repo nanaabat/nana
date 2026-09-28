@@ -170,13 +170,15 @@ export function DoudCampusPrivacyArticle() {
         </Section>
 
         <Section title="11. AI and model training">
-          <p>We do not use your private uploads to train general-purpose models for unrelated products.</p>
-          <p>We do not use your private voice for that.</p>
-          <p>We do not use your private version history for that.</p>
-          <p>Aggregated de-identified signals may be used to improve Doud Campus.</p>
-          <p>Aggregated means grouped. De-identified means not labeled as you.</p>
-          <p>If that changes, we will update this policy.</p>
-          <p>Where the law requires a choice, the Terms say we will offer an opt-out.</p>
+          <p>Signing the Terms and this policy is the yes.</p>
+          <p>Doud Setup does not ask again.</p>
+          <p>We store how you use Doud and Esi: Chronicle, vaults, and the other product experiences.</p>
+          <p>We store an index of geometry you build: hashes, counts, commands, and vault refs.</p>
+          <p>We may use that to train models that improve Doud.</p>
+          <p>Mesh bytes stay out of analytics events. The geometry itself stays in your vault.</p>
+          <p>We do not sell this.</p>
+          <p>We do not use your private voice or stored screenshots for that training.</p>
+          <p>We do not use this to train general-purpose models for unrelated products.</p>
         </Section>
 
         <Section title="12. Legal bases">
@@ -300,7 +302,7 @@ export function DoudCampusPrivacyArticle() {
           <p>School endorsement: none.</p>
           <p>Card numbers: Stripe holds them. We do not store the full number.</p>
           <p>Sale for money: no.</p>
-          <p>Private files for unrelated model training: no.</p>
+          <p>Unrelated products: no. Models that improve Doud, from how you use the product and a geometry index: yes, because you signed.</p>
           <p>This recap is still a draft for counsel, not a legal opinion.</p>
         </Section>
 
