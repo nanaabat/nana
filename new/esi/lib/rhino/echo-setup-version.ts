@@ -79,19 +79,25 @@
 /** 1.7.5: Remint Core bearer on journal flush / Retry sync; reload disk JWT when cache is stale. */
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
-export const ECHO_SETUP_VERSION = "1.8.55";
+/**
+ * Quiet Download and Doud Campus. Last Rhino plugin before voice (voice starts at 1.8.53).
+ * The same install still ships Illustrator 2.0.5, which records sheets on the vault.
+ */
+export const ECHO_SETUP_VERSION = "1.8.52";
 
 /**
  * Voice download only. Quiet Download stays on ECHO_SETUP_VERSION.
- * Both installers still check RHINO_PLUGIN_MARKER_VERSION inside the plugin.
  */
 export const DOUD_VOICE_VERSION = "1.8.67";
 
 /**
- * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
- * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
+ * UTF-16 stamp inside the voice Ooo.Rhino.rhp. Quiet Download uses
+ * RHINO_QUIET_PLUGIN_MARKER_VERSION and data/rhino-beta-quiet.
  */
 export const RHINO_PLUGIN_MARKER_VERSION = "1.8.67";
+
+/** Pre-voice Rhino plugin shipped by the upper (quiet) Download. */
+export const RHINO_QUIET_PLUGIN_MARKER_VERSION = "1.8.52";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
@@ -101,7 +107,11 @@ export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
  */
 export type DoodBuddy = "quiet" | "voice";
 
-/** Label on the .cmd and in the install banner. Quiet stays 1.8.55; voice is 1.8.59. */
+export function rhinoPluginMarkerForBuddy(buddy: DoodBuddy = "quiet"): string {
+  return buddy === "voice" ? RHINO_PLUGIN_MARKER_VERSION : RHINO_QUIET_PLUGIN_MARKER_VERSION;
+}
+
+/** Label on the .cmd and in the install banner. Quiet is 1.8.52; voice is 1.8.67. */
 export function doodSetupLabelVersion(buddy: DoodBuddy = "quiet"): string {
   return buddy === "voice" ? DOUD_VOICE_VERSION : ECHO_SETUP_VERSION;
 }
@@ -126,7 +136,9 @@ export function echoSetupVersionPayload() {
   return {
     version: ECHO_SETUP_VERSION,
     voice_version: DOUD_VOICE_VERSION,
-    plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
+    // du on the campus plugin reads this. Keep it on 1.8.52 so quiet installs do not jump to voice.
+    plugin_marker_version: RHINO_QUIET_PLUGIN_MARKER_VERSION,
+    voice_plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     install_method: ECHO_SETUP_INSTALL_METHOD,
     filenames: {
       rhino8: echoSetupFilename("8"),

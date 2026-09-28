@@ -3,7 +3,10 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { env } from "@/config/env";
-import { RHINO_PLUGIN_MARKER_VERSION } from "@/lib/rhino/echo-setup-version";
+import {
+  RHINO_PLUGIN_MARKER_VERSION,
+  RHINO_QUIET_PLUGIN_MARKER_VERSION,
+} from "@/lib/rhino/echo-setup-version";
 import {
   compareSemver,
   readMaxSemverFromRhpBytes,
@@ -14,6 +17,14 @@ export type SupportedRhinoVersion = (typeof SUPPORTED_RHINO_VERSIONS)[number];
 export type RhinoPluginPlatform = "windows" | "mac";
 
 const DATA_DIR = join(process.cwd(), "data", "rhino-beta");
+const QUIET_DATA_DIR = join(process.cwd(), "data", "rhino-beta-quiet");
+
+export type RhinoPluginChannel = "quiet" | "voice";
+
+/** Missing channel stays on the voice zip so older voice setup scripts keep working. */
+export function parseRhinoPluginChannel(raw: string | null | undefined): RhinoPluginChannel {
+  return raw?.trim().toLowerCase() === "quiet" ? "quiet" : "voice";
+}
 
 export function getRhinoPluginReleaseBaseUrl(): string | null {
   const base = env.ESI_RHINO_PLUGIN_RELEASE_BASE_URL?.trim();
@@ -46,8 +57,10 @@ function bundledRhpPath(version: SupportedRhinoVersion): string {
 function bundledZipPath(
   version: SupportedRhinoVersion,
   platform: RhinoPluginPlatform = "windows",
+  channel: RhinoPluginChannel = "voice",
 ): string {
-  return join(DATA_DIR, rhinoPluginZipName(version, platform));
+  const dir = channel === "quiet" ? QUIET_DATA_DIR : DATA_DIR;
+  return join(dir, rhinoPluginZipName(version, platform));
 }
 
 export function rhinoPluginDownloadUrl(
@@ -129,11 +142,31 @@ function zipResponse(body: Buffer, source: string, rhpVersion: string | null): R
   return new Response(new Uint8Array(body), { status: 200, headers });
 }
 
-/** Pick the newest rhino zip that satisfies the published DoodSetup marker. */
+/** Campus / quiet Download. Exact 1.8.52 zip, never the newer voice bundle. */
+async function fetchQuietRhinoPluginZip(
+  version: SupportedRhinoVersion,
+  platform: RhinoPluginPlatform,
+): Promise<Response | null> {
+  const required = RHINO_QUIET_PLUGIN_MARKER_VERSION.trim();
+  let body: Buffer;
+  try {
+    body = await readFile(bundledZipPath(version, platform, "quiet"));
+  } catch {
+    return null;
+  }
+  const rhp = extractRhpFromZip(body);
+  const rhpVersion = rhp ? readMaxSemverFromRhpBytes(rhp) : null;
+  if (!rhpVersion || compareSemver(rhpVersion, required) !== 0) return null;
+  return zipResponse(body, "esi-bundle-quiet", rhpVersion);
+}
+
+/** Pick the newest voice rhino zip that satisfies the voice marker, or the pinned quiet zip. */
 export async function fetchRhinoPluginZip(
   version: SupportedRhinoVersion,
   platform: RhinoPluginPlatform = "windows",
+  channel: RhinoPluginChannel = "voice",
 ): Promise<Response | null> {
+  if (channel === "quiet") return fetchQuietRhinoPluginZip(version, platform);
   const required = RHINO_PLUGIN_MARKER_VERSION.trim();
   const candidates: { body: Buffer; source: string; rhpVersion: string | null }[] = [];
 

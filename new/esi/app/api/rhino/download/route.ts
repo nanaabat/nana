@@ -6,6 +6,7 @@ import {
   fetchRhinoPluginZip,
   isUnsupportedRhinoVersion,
   parseRhinoPlatformParam,
+  parseRhinoPluginChannel,
   parseRhinoVersionParam,
   readRhinoPluginRhp,
   rhinoPluginRhpName,
@@ -50,6 +51,7 @@ export async function GET(request: Request) {
     }
 
     const version = parseRhinoVersionParam(versionParam);
+    const channel = parseRhinoPluginChannel(searchParams.get("channel"));
     if (!version) {
       return jsonError(request, 400, {
         code: "invalid_version",
@@ -89,7 +91,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const upstream = await fetchRhinoPluginZip(version, platform);
+    const upstream = await fetchRhinoPluginZip(version, platform, channel);
     if (!upstream) {
       return jsonError(request, 503, {
         code: "plugin_not_published",
