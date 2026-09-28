@@ -37,17 +37,6 @@ export function AbaLanding() {
               <div className="esi-landing__hero-machine mt-5">
                 <LandingTimeMachine />
               </div>
-
-              <p className="esi-landing__hero-hint mt-3 font-mono text-[10px] uppercase tracking-[0.32em] text-[var(--esi-text-muted)]">
-                {landing.hero.scrollHint}
-                <span className="ml-1 inline-block translate-y-px" aria-hidden>
-                  ↓
-                </span>
-              </p>
-
-              <p className="esi-landing__time-machine-hint esi-landing__doud-remembers">
-                {landing.hero.remembers}
-              </p>
             </div>
           </section>
 

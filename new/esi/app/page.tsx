@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { EsiWordmark } from "@/components/brand/EsiWordmark";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { LandingHeader } from "@/components/landing/LandingHeader";
@@ -50,8 +51,10 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   const h = await headers();
   const host = (h.get("host") ?? "").split(":")[0];
 
-  /* esi-test + esi-main + previews: ABA storyline for light and dark (CSS via data-esi-theme). */
+  /* esi-test + esi-main + tryesi: ABA storyline. A session on / goes to the workspace. */
   if (hostFollowsOs(host)) {
+    const sessionUser = await getCurrentUser();
+    if (sessionUser) redirect("/workspace");
     return (
       <>
         <AbaLanding />
@@ -133,9 +136,8 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
               <LandingTimeMachine />
             </div>
 
-            <p className="esi-landing__hero-hint mt-3 font-mono text-[10px] uppercase tracking-[0.32em] text-[var(--esi-text-muted)]">
-              {landing.hero.scrollHint}
-              <span className="ml-1 inline-block translate-y-px">↓</span>
+            <p className="esi-landing__time-machine-hint esi-landing__doud-remembers mt-3">
+              {landing.hero.remembers}
             </p>
           </div>
         </section>
