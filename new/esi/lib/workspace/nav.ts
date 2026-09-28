@@ -108,8 +108,12 @@ export function isPortfolioFolderPath(pathname: string): boolean {
   );
 }
 
+export function isDoudCampusPath(pathname: string): boolean {
+  return pathname === "/doudcampus" || pathname.startsWith("/doudcampus/");
+}
+
 export function isDoodFolderPath(pathname: string): boolean {
-  return pathname === "/dood" || pathname.startsWith("/dood/");
+  return pathname === "/dood" || pathname.startsWith("/dood/") || isDoudCampusPath(pathname);
 }
 
 export function isDeskFolderPath(pathname: string): boolean {
@@ -297,6 +301,7 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     return { title: "Feed", chromeMode: "portfolio" };
   }
   if (isDoodFolderPath(pathname)) {
+    if (isDoudCampusPath(pathname)) return { title: "Doud Campus", chromeMode: "dood" };
     return { title: "Doud", chromeMode: "dood" };
   }
   if (isDeskFolderPath(pathname)) {
