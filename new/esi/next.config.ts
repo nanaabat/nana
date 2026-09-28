@@ -9,8 +9,8 @@ const nextConfig: NextConfig = {
   },
   /** Bundle Echo plugin files for /api/rhino/download on Vercel serverless. */
   outputFileTracingIncludes: {
-    "/api/rhino/download": ["./data/rhino-beta/**/*"],
-    "/api/rhino/download/route": ["./data/rhino-beta/**/*"],
+    "/api/rhino/download": ["./data/rhino-beta/**/*", "./data/rhino-beta-quiet/**/*"],
+    "/api/rhino/download/route": ["./data/rhino-beta/**/*", "./data/rhino-beta-quiet/**/*"],
     "/api/rhino/setup": ["./data/rhino-beta/**/*"],
     "/api/rhino/setup/route": ["./data/rhino-beta/**/*"],
     "/api/revit/download": ["./data/revit-beta/**/*"],
