@@ -8430,3 +8430,168 @@ button.esi-vaurs-pulse__cell:focus-visible {
     justify-content: flex-start;
   }
 }
+
+/* Billing & Invoices (Cursor-shaped desk) */
+.esi-bill {
+  max-width: 52rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.esi-bill__notice,
+.esi-bill__banner,
+.esi-bill__card {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  border-radius: 0.85rem;
+  padding: 1rem 1.1rem;
+}
+
+.esi-bill__notice {
+  margin: 0;
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-accent) 14%, var(--esi-surface));
+}
+
+.esi-bill__banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: color-mix(in srgb, var(--esi-accent) 16%, var(--esi-surface));
+}
+
+.esi-bill__banner p,
+.esi-bill__muted,
+.esi-bill__error {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-bill__banner p {
+  margin: 0;
+  color: var(--esi-text);
+}
+
+.esi-bill__error {
+  color: var(--esi-text);
+}
+
+.esi-bill__split,
+.esi-bill__section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.esi-bill__plan-title,
+.esi-bill__section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--esi-text);
+}
+
+.esi-bill__plan-price {
+  font-weight: 550;
+}
+
+.esi-bill__section-head {
+  margin-bottom: 0.65rem;
+}
+
+.esi-bill__section-head .esi-bill__muted {
+  margin: 0.2rem 0 0;
+}
+
+.esi-bill__table-wrap {
+  overflow-x: auto;
+}
+
+.esi-bill__table th,
+.esi-bill__table td {
+  white-space: nowrap;
+}
+
+.esi-bill__table--invoices td:nth-child(2) {
+  white-space: normal;
+  min-width: 12rem;
+}
+
+.esi-bill__table th:nth-child(n + 2),
+.esi-bill__table td:nth-child(n + 2) {
+  text-align: right;
+}
+
+.esi-bill__table.esi-bill__table--invoices th,
+.esi-bill__table.esi-bill__table--invoices td {
+  text-align: left;
+}
+
+.esi-bill__table.esi-bill__table--invoices th:nth-child(4),
+.esi-bill__table.esi-bill__table--invoices td:nth-child(4),
+.esi-bill__table.esi-bill__table--invoices th:nth-child(5),
+.esi-bill__table.esi-bill__table--invoices td:nth-child(5) {
+  text-align: right;
+}
+
+.esi-bill__row--parent th {
+  font-weight: 650;
+}
+
+.esi-bill__row--child th {
+  padding-left: 1.15rem;
+  font-weight: 500;
+  color: var(--esi-text-muted);
+}
+
+.esi-bill__status {
+  display: inline-flex;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
+  color: var(--esi-text);
+}
+
+.esi-bill__status--paid {
+  background: color-mix(in srgb, #146c36 18%, var(--esi-surface));
+}
+
+.esi-bill__status--due {
+  background: color-mix(in srgb, #9f1239 16%, var(--esi-surface));
+}
+
+.esi-bill__table a,
+.esi-bill__footlinks a {
+  color: var(--esi-text);
+  font-weight: 600;
+}
+
+.esi-bill__footlinks {
+  display: flex;
+  gap: 1rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+}
+
+.esi-bill__adjust {
+  scroll-margin-top: 1rem;
+}
+
+.esi-bill__card--cancel {
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .esi-bill__split,
+  .esi-bill__banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
