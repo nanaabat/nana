@@ -183,8 +183,42 @@ public sealed class HeyDoodCoachTests
     {
         Assert.Contains("Whisper", HeyDoodSttMessages.MissingWhisper);
         Assert.Contains("quiet", HeyDoodSttMessages.QuietClip, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Win+D", HeyDoodSttMessages.QuietClip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("push-to-talk", HeyDoodSttMessages.QuietClip, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HeyDoodSttMessages.MissingWhisper, HeyDoodSttMessages.DescribeFailure(-1, 900));
         Assert.Equal(HeyDoodSttMessages.QuietClip, HeyDoodSttMessages.DescribeFailure(0, 100));
         Assert.Contains("words", HeyDoodSttMessages.DescribeFailure(1, 900));
+    }
+
+    [Fact]
+    public void Ptt_chord_parses_ctrl_shift_space_and_migrates_show_desktop()
+    {
+        Assert.Equal("Ctrl+Shift+Space", HeyDoodPttChord.DefaultChord);
+        Assert.Equal("Ctrl+Alt+Space", HeyDoodPttChord.DefaultFallbacks[0]);
+        Assert.Equal("Ctrl+Shift+D", HeyDoodPttChord.DefaultFallbacks[1]);
+        Assert.DoesNotContain("Win+D", HeyDoodPttChord.DefaultFallbacks);
+
+        Assert.True(HeyDoodPttChord.TryParse("Ctrl+Shift+Space", out var space));
+        Assert.Contains(HeyDoodPttChord.VkControl, space);
+        Assert.Contains(HeyDoodPttChord.VkShift, space);
+        Assert.Contains(HeyDoodPttChord.VkSpace, space);
+        Assert.DoesNotContain(HeyDoodPttChord.VkLwin, space);
+
+        Assert.True(HeyDoodPttChord.TryParse("Ctrl+Alt+Space", out var altSpace));
+        Assert.Contains(HeyDoodPttChord.VkMenu, altSpace);
+        Assert.Contains(HeyDoodPttChord.VkSpace, altSpace);
+
+        Assert.True(HeyDoodPttChord.TryParse("Ctrl+Shift+D", out var shiftD));
+        Assert.Contains((int)'D', shiftD);
+        Assert.False(HeyDoodPttChord.TryParse("not a chord", out _));
+
+        Assert.True(HeyDoodPttChord.IsRetiredShowDesktop("Win+D"));
+        Assert.True(HeyDoodPttChord.IsRetiredShowDesktop("Windows+D"));
+        Assert.True(HeyDoodPttChord.IsRetiredShowDesktop("show desktop"));
+        Assert.False(HeyDoodPttChord.IsRetiredShowDesktop("Ctrl+Shift+Space"));
+        Assert.Equal("Ctrl+Shift+Space", HeyDoodPttChord.MigrateStoredChord("Win+D"));
+        Assert.Equal("Ctrl+Alt+H", HeyDoodPttChord.MigrateStoredChord("Ctrl+Alt+H"));
+        Assert.True(HeyDoodPttChord.ShouldResetFallbacks(new[] { "Win+Shift+D", "Ctrl+Shift+D" }));
+        Assert.False(HeyDoodPttChord.ShouldResetFallbacks(new[] { "Ctrl+Alt+H" }));
     }
 }

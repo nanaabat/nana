@@ -11,7 +11,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Local listen. Whisper transcribes on this PC. Speaking uses Windows SAPI.
-/// Push-to-talk (default Win+D while Rhino is foreground) or optional continuous loop.
+/// Push-to-talk (default Ctrl+Shift+Space while Rhino is foreground) or optional continuous loop.
 /// Started only by HeyDood On, never during modeling commands.
 /// </summary>
 internal static class HeyDoodVoice
