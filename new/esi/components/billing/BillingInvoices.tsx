@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useState } from "react";
 import Link from "next/link";
 import type { BillingDesk, BillingInvoiceStatus } from "@/lib/billing/billing-desk";
@@ -8,8 +7,6 @@ import type { BillingDesk, BillingInvoiceStatus } from "@/lib/billing/billing-de
 type Props = {
   desk: BillingDesk;
   checkoutSuccess?: boolean;
-  adjusting?: boolean;
-  plans?: ReactNode;
 };
 
 function statusClass(status: BillingInvoiceStatus): string {
@@ -18,9 +15,13 @@ function statusClass(status: BillingInvoiceStatus): string {
   return "esi-bill__status";
 }
 
-export function BillingInvoices({ desk, checkoutSuccess = false, adjusting = false, plans }: Props) {
+export function BillingInvoices({ desk, checkoutSuccess = false }: Props) {
   const [portalError, setPortalError] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
+  const unpaid = desk.invoices.some(
+    (invoice) =>
+      invoice.status === "open" || invoice.status === "past_due" || invoice.status === "uncollectible"
+  );
 
   async function openPortal() {
     setPortalError(null);
@@ -40,17 +41,10 @@ export function BillingInvoices({ desk, checkoutSuccess = false, adjusting = fal
     }
   }
 
-  const adjustHref = !desk.active
-    ? "#adjust-plan"
-    : adjusting
-      ? "/account/plan"
-      : "/account/plan?adjust=1#adjust-plan";
-
   return (
     <div className="esi-dash esi-bill">
       <header className="esi-dash__head">
         <h1 className="esi-dash__title">Billing &amp; Invoices</h1>
-        <p className="esi-dash__lede">Plan, payment, included usage, and invoices for this account.</p>
       </header>
 
       {checkoutSuccess ? (
@@ -59,46 +53,20 @@ export function BillingInvoices({ desk, checkoutSuccess = false, adjusting = fal
         </p>
       ) : null}
 
-      {desk.showYearlyOffer ? (
-        <div className="esi-bill__banner">
-          <p>Switch to yearly billing and get 2 months free.</p>
-          <Link href="/account/plan?adjust=1#adjust-plan" className="esi-dash__btn">
-            Switch to yearly
-          </Link>
-        </div>
-      ) : null}
-
       <section className="esi-bill__card">
-        <div className="esi-bill__split">
-          <div>
-            <h2 className="esi-bill__plan-title">
-              {desk.planLabel}{" "}
-              <span className="esi-bill__plan-price">{desk.priceLabel}</span>
-            </h2>
-            <p className="esi-bill__muted">{desk.planDescription}</p>
-            <p className="esi-bill__muted">{desk.renewSentence}</p>
-          </div>
-          <Link href={adjustHref} className="esi-dash__btn">
-            {adjusting ? "Close" : "Adjust plan"}
-          </Link>
-        </div>
+        <h2 className="esi-bill__plan-title">
+          {desk.planLabel}
+          {desk.priceLabel ? <span className="esi-bill__plan-price"> {desk.priceLabel}</span> : null}
+        </h2>
+        <p className="esi-bill__muted">{desk.planDescription}</p>
+        <p className="esi-bill__muted">{desk.renewSentence}</p>
       </section>
-
-      {plans ? (
-        <div id="adjust-plan" className="esi-bill__adjust">
-          {plans}
-        </div>
-      ) : null}
 
       <section className="esi-bill__card">
         <div className="esi-bill__split">
           <div>
             <h2 className="esi-bill__section-title">Payment</h2>
-            <p className="esi-bill__muted">
-              {desk.payment
-                ? `${desk.payment.brand} ···· ${desk.payment.last4}`
-                : "Update your payment details"}
-            </p>
+            <p className="esi-bill__muted">Update your payment details</p>
             {portalError ? (
               <p className="esi-bill__error" role="alert">
                 {portalError}
@@ -109,17 +77,13 @@ export function BillingInvoices({ desk, checkoutSuccess = false, adjusting = fal
             <button type="button" className="esi-dash__btn" onClick={openPortal} disabled={portalLoading}>
               {portalLoading ? "Opening..." : "Manage in Stripe"}
             </button>
-          ) : (
-            <Link href="/account/plan?adjust=1#adjust-plan" className="esi-dash__btn">
-              Choose a plan
-            </Link>
-          )}
+          ) : null}
         </div>
       </section>
 
       <section className="esi-bill__card">
         <div className="esi-bill__section-head">
-          <h2 className="esi-bill__section-title">Included usage</h2>
+          <h2 className="esi-bill__section-title">Included Usage</h2>
           {desk.periodLabel ? <p className="esi-bill__muted">{desk.periodLabel}</p> : null}
         </div>
         <div className="esi-bill__table-wrap">
@@ -142,11 +106,40 @@ export function BillingInvoices({ desk, checkoutSuccess = false, adjusting = fal
             </tbody>
           </table>
         </div>
-        <p className="esi-bill__footlinks">
-          <Link href="/account/usage">Usage</Link>
-          <Link href="/account/spending">Spending</Link>
-        </p>
       </section>
+
+      {desk.onDemand ? (
+        <section className="esi-bill__card">
+          <div className="esi-bill__section-head">
+            <h2 className="esi-bill__section-title">On-Demand Usage</h2>
+            {desk.onDemand.periodLabel ? <p className="esi-bill__muted">{desk.onDemand.periodLabel}</p> : null}
+          </div>
+          <div className="esi-bill__table-wrap">
+            <table className="esi-dash__table esi-bill__table">
+              <thead>
+                <tr>
+                  <th scope="col">Type</th>
+                  <th scope="col">Mnems</th>
+                </tr>
+              </thead>
+              <tbody>
+                {desk.onDemand.rows.map((row) => (
+                  <tr key={row.type}>
+                    <th scope="row">{row.type}</th>
+                    <td>{row.mnems}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      {unpaid ? (
+        <p className="esi-bill__unpaid" role="status">
+          You may have an unpaid invoice. Please check your billing settings.
+        </p>
+      ) : null}
 
       <section className="esi-bill__card">
         <div className="esi-bill__section-head">
@@ -192,7 +185,7 @@ export function BillingInvoices({ desk, checkoutSuccess = false, adjusting = fal
         )}
       </section>
 
-      {desk.canCancel || desk.cancelScheduled || desk.ended ? (
+      {desk.active || desk.canCancel || desk.cancelScheduled || desk.ended ? (
         <section className="esi-bill__card esi-bill__card--cancel">
           <div className="esi-bill__split">
             <div>
@@ -206,7 +199,7 @@ export function BillingInvoices({ desk, checkoutSuccess = false, adjusting = fal
               </p>
             </div>
             {desk.canCancel ? (
-              <Link href="/account/plan/cancel" className="esi-dash__btn">
+              <Link href="/account/plan/cancel" className="esi-dash__btn esi-bill__cancel">
                 Cancel
               </Link>
             ) : null}
