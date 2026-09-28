@@ -44,8 +44,8 @@ export async function listTakenMeetStarts(fromIso: string): Promise<string[]> {
     .eq("status", "confirmed")
     .gte("starts_at", fromIso);
   if (error) {
-    if (/doud_meet_bookings/i.test(error.message)) return [];
-    throw new Error(error.message);
+    console.error("[doud-meet] list taken failed", error.code, error.message);
+    return [];
   }
   return (data ?? []).map((row) => String(row.starts_at));
 }
@@ -73,8 +73,8 @@ export async function createDoudMeetBooking(input: {
     .single();
   if (error) {
     if (error.code === "23505") return { ok: false, reason: "taken" };
-    if (/doud_meet_bookings/i.test(error.message)) return { ok: false, reason: "unavailable" };
-    throw new Error(error.message);
+    console.error("[doud-meet] insert failed", error.code, error.message);
+    return { ok: false, reason: "unavailable" };
   }
   return { ok: true, id: String(data.id) };
 }
@@ -89,8 +89,8 @@ export async function listRecentDoudMeetBookings(limit = 20): Promise<DoudMeetBo
     .order("starts_at", { ascending: true })
     .limit(limit);
   if (error) {
-    if (/doud_meet_bookings/i.test(error.message)) return [];
-    throw new Error(error.message);
+    console.error("[doud-meet] list recent failed", error.code, error.message);
+    return [];
   }
   return ((data ?? []) as Row[]).map(mapRow);
 }

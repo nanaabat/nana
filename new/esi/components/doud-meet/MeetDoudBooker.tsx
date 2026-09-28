@@ -75,6 +75,7 @@ export function MeetDoudBooker() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [booked, setBooked] = useState<string | null>(null);
+  const [notified, setNotified] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,6 +155,7 @@ export function MeetDoudBooker() {
         setError(typeof data.error === "string" ? data.error : "Could not book that time.");
         return;
       }
+      setNotified(Boolean(data.notified));
       setBooked(picked.startsAt);
     } catch {
       setError("Could not book that time.");
@@ -168,21 +170,13 @@ export function MeetDoudBooker() {
         <p className="esi-meet-doud__kicker">Meet Doud</p>
         <h1>You are on the calendar.</h1>
         <p>{longWhen(booked)} Eastern.</p>
-        <p>We sent this time to the Esi admins.</p>
+        {notified ? <p>We sent this time to the Esi admins.</p> : null}
       </section>
     );
   }
 
   return (
-    <section className="esi-meet-doud__card" aria-label="Meet Doud">
-      <div className="esi-meet-doud__about">
-        <p className="esi-meet-doud__kicker">Esi</p>
-        <h1>Meet Doud</h1>
-        <p>A 30 minute look at how Doud keeps the memory of your work.</p>
-        <p className="esi-meet-doud__meta">30 min</p>
-        <p className="esi-meet-doud__meta">Eastern Time</p>
-      </div>
-
+    <section className="esi-meet-doud__card" aria-label="Pick a time">
       <div className="esi-meet-doud__cal">
         <div className="esi-meet-doud__month">
           <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month">
