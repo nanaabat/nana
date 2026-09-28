@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth/session";
 import {
   isOooDisplayMesh,
   sha256Hex,
   uniqueMeshHashes,
 } from "@/lib/chronicle/display-mesh-cas";
 import { ensureDisplayMesh, missingDisplayMeshes } from "@/lib/db/display-mesh-store";
-import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
+import { requireCadProjectWrite } from "@/lib/ooo/cad-vault-actor";
 
 export const runtime = "nodejs";
 
@@ -30,21 +29,10 @@ function parseMeshBytes(raw: unknown): Uint8Array | null {
  * `{ blobs }` stores only hashes that are not here yet.
  */
 export async function POST(request: Request, context: RouteContext) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id: projectId } = await context.params;
-  let role;
-  try {
-    role = await getProjectRole(projectId, user.id);
-  } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Could not resolve vault access" },
-      { status: 500 },
-    );
-  }
-  if (!canOpenPr(role)) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  const gate = await requireCadProjectWrite(projectId);
+  if (!gate.ok) {
+    return NextResponse.json({ error: gate.message }, { status: gate.status });
   }
 
   let body: Record<string, unknown> = {};

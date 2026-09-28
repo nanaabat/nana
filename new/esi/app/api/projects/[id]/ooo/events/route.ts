@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth/session";
-import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
 import { ingestRhinoHistoryBatch } from "@/lib/db/ooo-chronicle-bridge";
+import { requireCadProjectWrite } from "@/lib/ooo/cad-vault-actor";
 import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
 import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
@@ -10,14 +9,12 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 /** Batch ingest Rhino OOO History rows idempotent via client_event_id per vault.id. */
 export async function POST(request: Request, context: RouteContext) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id: projectId } = await context.params;
-  const role = await getProjectRole(projectId, user.id);
-  if (!canOpenPr(role)) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  const gate = await requireCadProjectWrite(projectId);
+  if (!gate.ok) {
+    return NextResponse.json({ error: gate.message }, { status: gate.status });
   }
+  const user = gate.user;
 
   let body: {
     events?: OooHistoryIngestRow[];
