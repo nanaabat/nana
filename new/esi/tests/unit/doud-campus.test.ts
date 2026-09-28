@@ -1,7 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
-import { cleanHandle, finishEduEmail, isEduEmail, planCohorts } from "@/lib/doud-campus/program";
+import { findStoredCampusAccount, storeCampusAccount } from "@/lib/doud-campus/google-link";
+import {
+  DOUD_CAMPUS_INDIVIDUAL_SHOWS,
+  DOUD_CAMPUS_PRICING_PATH,
+  DOUD_CAMPUS_STUDENT_CHECKOUTS,
+  cleanHandle,
+  doudCampusCheckoutForCents,
+  doudCampusCheckoutPlan,
+  finishEduEmail,
+  isEduEmail,
+  planCohorts,
+} from "@/lib/doud-campus/program";
 import { DOUD_CAMPUS_SCHOOLS } from "@/lib/doud-campus/schools";
+import {
+  DOUD_CAMPUS_TAB_TITLE,
+  DOUD_CAMPUS_WELCOME_BREAKS,
+  DOUD_CAMPUS_WELCOME_CHAIN,
+  DOUD_CAMPUS_WELCOME_DEFINE,
+  DOUD_CAMPUS_WELCOME_START,
+  DOUD_CAMPUS_WELCOME_SUNDAY,
+} from "@/lib/doud-campus/welcome-copy";
 
 const valid = {
   name: "Ada Student",
@@ -30,8 +49,8 @@ describe("doud campus student eligibility", () => {
   });
 
   it("adds .edu when they leave it off", () => {
-    expect(finishEduEmail("turks22n@mtholyoke")).toBe("turks22n@mtholyoke.edu");
-    expect(finishEduEmail("turks22n@mtholyoke.edu")).toBe("turks22n@mtholyoke.edu");
+    expect(finishEduEmail("you@school")).toBe("you@school.edu");
+    expect(finishEduEmail("you@school.edu")).toBe("you@school.edu");
     expect(finishEduEmail("ada@cs.mit")).toBe("ada@cs.mit.edu");
     const parsed = parseDoudCampusIntake({ ...valid, email: "ada@mit" });
     expect(parsed.ok).toBe(true);
@@ -65,6 +84,88 @@ describe("doud campus student eligibility", () => {
     expect(DOUD_CAMPUS_SCHOOLS.some((school) => school.id === "hampshire")).toBe(false);
     expect(DOUD_CAMPUS_SCHOOLS.reduce((sum, school) => sum + school.cap, 0)).toBe(1440);
     expect(DOUD_CAMPUS_SCHOOLS.some((school) => school.id === "other")).toBe(true);
+  });
+
+  it("stores the school email and links a different Google account", () => {
+    const schoolEmail = finishEduEmail("you@school");
+    expect(schoolEmail).toBe("you@school.edu");
+    const stored = storeCampusAccount({
+      schoolEmail: schoolEmail ?? "",
+      userId: "student-google-user",
+      googleEmail: "studio.maker@gmail.com",
+    });
+    expect(stored).toEqual({
+      schoolEmail: "you@school.edu",
+      userId: "student-google-user",
+      googleEmail: "studio.maker@gmail.com",
+    });
+    expect(stored?.googleEmail).not.toBe(stored?.schoolEmail);
+    expect(findStoredCampusAccount(stored ? [stored] : [], "student-google-user")?.schoolEmail).toBe(
+      "you@school.edu",
+    );
+    expect(findStoredCampusAccount(stored ? [stored] : [], "other-google-user")).toBeNull();
+    expect(storeCampusAccount({
+      schoolEmail: "studio.maker@gmail.com",
+      userId: "student-google-user",
+      googleEmail: "studio.maker@gmail.com",
+    })).toBeNull();
+    const welcome = [
+      DOUD_CAMPUS_TAB_TITLE,
+      DOUD_CAMPUS_WELCOME_DEFINE,
+      DOUD_CAMPUS_WELCOME_SUNDAY,
+      DOUD_CAMPUS_WELCOME_CHAIN,
+      ...DOUD_CAMPUS_WELCOME_BREAKS,
+      DOUD_CAMPUS_WELCOME_START,
+    ].join("\n");
+    expect(DOUD_CAMPUS_TAB_TITLE).toBe("Hey, doud");
+    expect(welcome).not.toMatch(/edu Google/i);
+    expect(welcome).not.toContain("Welcome to the Doud");
+    expect(welcome).not.toContain("\u2014");
+  });
+
+  it("maps student prices to checkout mode and leaves individual prices closed", () => {
+    expect(DOUD_CAMPUS_PRICING_PATH).toBe("/joindoudcampus/pricing");
+    const month = doudCampusCheckoutForCents(1111);
+    const term = doudCampusCheckoutForCents(3000);
+    const year = doudCampusCheckoutForCents(12000);
+    expect(month).toMatchObject({
+      id: "month",
+      mode: "subscription",
+      interval: "month",
+      intervalCount: 1,
+      highlighted: true,
+      cents: 1111,
+    });
+    expect(term).toMatchObject({
+      id: "term",
+      mode: "subscription",
+      interval: "month",
+      intervalCount: 3,
+      cents: 3000,
+    });
+    expect(year).toMatchObject({
+      id: "year",
+      mode: "subscription",
+      interval: "year",
+      intervalCount: 1,
+      cents: 12000,
+    });
+    expect(doudCampusCheckoutPlan("month")?.cents).toBe(1111);
+    expect(doudCampusCheckoutForCents(2299)).toBeNull();
+    expect(doudCampusCheckoutForCents(3399)).toBeNull();
+    expect(doudCampusCheckoutPlan("pro")).toBeNull();
+    expect(doudCampusCheckoutPlan("pro-beta")).toBeNull();
+    expect(doudCampusCheckoutPlan("pro-plus")).toBeNull();
+    expect(doudCampusCheckoutPlan("ultra")).toBeNull();
+    for (const show of DOUD_CAMPUS_INDIVIDUAL_SHOWS) {
+      expect(doudCampusCheckoutForCents(show.cents)).toBeNull();
+      expect(doudCampusCheckoutPlan(show.id)).toBeNull();
+    }
+    for (const plan of DOUD_CAMPUS_STUDENT_CHECKOUTS) {
+      expect(plan.stripeNote).not.toMatch(/@/);
+      expect(plan.stripeNote).not.toMatch(/22\.99|33\.99|Esi Pro/);
+      expect(plan.stripeNote).toContain("Aba, Inc dba Esi");
+    }
   });
 
   it("opens cohorts only inside 14 to 20", () => {

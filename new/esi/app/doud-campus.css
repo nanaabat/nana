@@ -51,11 +51,17 @@ html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__footer 
 }
 
 .esi-doud-campus__define,
+.esi-doud-campus__line,
+.esi-doud-campus__lines,
 .esi-doud-campus__price-note,
 .esi-doud-campus__agree,
 .esi-doud-campus__footer {
   margin: 0.75rem 0 0;
   line-height: 1.5;
+}
+
+.esi-doud-campus__lines {
+  padding-left: 1.1rem;
 }
 
 .esi-doud-campus__footer a,
@@ -286,6 +292,7 @@ html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus_
 .esi-doud-campus__submit,
 .esi-doud-campus__doud {
   appearance: none;
+  display: inline-block;
   border: 0;
   border-radius: 8px;
   padding: 0.75rem 1rem;
@@ -293,6 +300,8 @@ html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus_
   color: var(--esi-on-accent);
   font-weight: 600;
   cursor: pointer;
+  text-align: center;
+  text-decoration: none;
 }
 
 .esi-doud-campus__submit:disabled,
@@ -496,4 +505,163 @@ html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__me
   color: var(--esi-on-accent);
   font-weight: 600;
   cursor: pointer;
+}
+
+.esi-doud-campus-pricing {
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+
+.esi-doud-campus-pricing__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.esi-doud-campus-pricing__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 1.25rem;
+  background: var(--esi-surface);
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-pricing__card.is-working {
+  border-color: var(--campus-accent, var(--esi-accent));
+  box-shadow: 0 0 0 1px var(--campus-accent, var(--esi-accent));
+}
+
+.esi-doud-campus-pricing__card h2 {
+  margin: 0;
+  color: var(--esi-text);
+  font-size: 1.35rem;
+}
+
+.esi-doud-campus-pricing__beta {
+  margin: 0;
+  color: var(--esi-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.esi-doud-campus-pricing__switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.esi-doud-campus-pricing__choice,
+.esi-doud-campus-pricing__quiet {
+  appearance: none;
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.esi-doud-campus-pricing__choice {
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-pricing__choice.is-on {
+  border-color: var(--esi-accent);
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-doud-campus-pricing__quiet {
+  border: 1px solid var(--esi-border-subtle);
+  background: transparent;
+  color: var(--esi-text-muted);
+}
+
+.esi-doud-campus-pricing__quiet.is-shown {
+  border-color: var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-pricing__amount {
+  margin: 0;
+  color: var(--esi-text);
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.esi-doud-campus-pricing__amount.is-highlight {
+  color: var(--campus-accent, var(--esi-accent));
+}
+
+.esi-doud-campus-pricing__amount.is-quiet {
+  color: var(--esi-text);
+  font-weight: 600;
+}
+
+.esi-doud-campus-pricing__amount span {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--esi-text-muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.esi-doud-campus-pricing__compare,
+.esi-doud-campus-pricing__renew,
+.esi-doud-campus-pricing__back {
+  margin: 0;
+  color: var(--esi-text-muted);
+  line-height: 1.45;
+}
+
+.esi-doud-campus-pricing__card ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-pricing__card li + li {
+  margin-top: 0.35rem;
+}
+
+.esi-doud-campus-pricing__renew a,
+.esi-doud-campus-pricing__back a {
+  color: var(--campus-accent, var(--esi-accent));
+}
+
+.esi-doud-campus-pricing__closed {
+  margin-top: auto;
+  appearance: none;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 999px;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font: inherit;
+  cursor: not-allowed;
+}
+
+.esi-doud-campus-pricing .esi-doud-campus__doud {
+  margin-top: auto;
+}
+
+html[data-esi-theme="dark"] .esi-beta-program--campus {
+  --campus-ink: var(--esi-text);
+  --campus-muted: var(--esi-text-muted);
+}
+
+@media (max-width: 800px) {
+  .esi-doud-campus-pricing__grid {
+    grid-template-columns: 1fr;
+  }
 }

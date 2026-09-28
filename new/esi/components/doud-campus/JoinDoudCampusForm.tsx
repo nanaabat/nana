@@ -9,6 +9,7 @@ import {
   DOUD_CAMPUS_AI_TOOLS,
   DOUD_CAMPUS_DAY_PAIRS,
   DOUD_CAMPUS_LEVELS,
+  DOUD_CAMPUS_PRICING_PATH,
   DOUD_CAMPUS_PRIVACY,
   DOUD_CAMPUS_TERMS,
   DOUD_CAMPUS_TIMES,
@@ -176,10 +177,10 @@ export function JoinDoudCampusForm({
         return;
       }
       if (data.continueWithGoogle) {
-        window.location.assign(googleAuthStartPath("signup", "/doudcampus"));
+        window.location.assign(googleAuthStartPath("signup", DOUD_CAMPUS_PRICING_PATH));
         return;
       }
-      window.location.assign("/doudcampus");
+      window.location.assign(DOUD_CAMPUS_PRICING_PATH);
     } catch {
       setError("Could not save your form.");
       setBusy(false);

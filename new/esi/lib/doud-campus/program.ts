@@ -10,7 +10,7 @@ const EMAIL_SUFFIXES = new Set(["com", "org", "net", "co", "io", "me", "uk", "ca
 
 /**
  * They type the school address. We add .edu.
- * you@mtholyoke and you@mtholyoke.edu both become you@mtholyoke.edu.
+ * you@school and you@school.edu both become you@school.edu.
  */
 export function finishEduEmail(raw: string): string | null {
   const value = raw.trim().toLowerCase().replace(/\s+/g, "");
@@ -106,6 +106,104 @@ export const DOUD_CAMPUS_PRIVACY = {
 } as const;
 
 export const DOUD_CAMPUS_SUPPORT_EMAIL = "admin@tryesi.com";
+
+/** After Google sign-in, before payment. */
+export const DOUD_CAMPUS_PRICING_PATH = "/joindoudcampus/pricing";
+
+export function isDoudCampusPostAuthPath(path: string | null | undefined): boolean {
+  if (!path) return false;
+  return (
+    path === "/doudcampus" ||
+    path.startsWith("/doudcampus?") ||
+    path === DOUD_CAMPUS_PRICING_PATH ||
+    path.startsWith("/joindoudcampus")
+  );
+}
+
+/** 3 x $11.11. Shown as the comparison, not charged. */
+export const DOUD_CAMPUS_TERM_COMPARE_CENTS = 3333;
+export const DOUD_CAMPUS_TERM_COMPARE_USD = 33.33;
+/** 3 months paid in one charge. */
+export const DOUD_CAMPUS_TERM_CENTS = 3000;
+export const DOUD_CAMPUS_TERM_USD = 30;
+/** 12 x $11.11. Shown as the comparison, not charged. */
+export const DOUD_CAMPUS_YEAR_COMPARE_CENTS = 13332;
+export const DOUD_CAMPUS_YEAR_COMPARE_USD = 133.32;
+export const DOUD_CAMPUS_YEAR_CENTS = 12000;
+export const DOUD_CAMPUS_YEAR_USD = 120;
+export const DOUD_CAMPUS_YEAR_SAVE_USD = 13.32;
+export const DOUD_CAMPUS_STRIPE_PRODUCT = "doud_campus_student";
+
+const CAMPUS_CANCEL =
+  "Cancel in the Stripe Customer Portal, or use Email me on Doud Campus. Canceling stops the next renewal.";
+
+export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
+  {
+    id: "month",
+    label: "Monthly",
+    cents: DOUD_CAMPUS_STUDENT_PRICE_CENTS,
+    usd: DOUD_CAMPUS_STUDENT_PRICE_USD,
+    mode: "subscription",
+    interval: "month",
+    intervalCount: 1,
+    highlighted: true,
+    period: "per month",
+    renewal: "Renews each month until you cancel.",
+    stripeNote: `Aba, Inc dba Esi. $11.11 per month. Renews each month until you cancel. ${CAMPUS_CANCEL}`,
+  },
+  {
+    id: "term",
+    label: "3 months",
+    cents: DOUD_CAMPUS_TERM_CENTS,
+    usd: DOUD_CAMPUS_TERM_USD,
+    mode: "subscription",
+    interval: "month",
+    intervalCount: 3,
+    highlighted: false,
+    period: "for 3 months, paid in full",
+    renewal: "Renews every 3 months until you cancel.",
+    compareUsd: DOUD_CAMPUS_TERM_COMPARE_USD,
+    stripeNote: `Aba, Inc dba Esi. $30 paid in full for 3 months. Renews every 3 months until you cancel. 3 months at $11.11 would be $33.33. ${CAMPUS_CANCEL}`,
+  },
+  {
+    id: "year",
+    label: "Yearly",
+    cents: DOUD_CAMPUS_YEAR_CENTS,
+    usd: DOUD_CAMPUS_YEAR_USD,
+    mode: "subscription",
+    interval: "year",
+    intervalCount: 1,
+    highlighted: false,
+    period: "billed yearly",
+    renewal: "Renews each year until you cancel.",
+    compareUsd: DOUD_CAMPUS_YEAR_COMPARE_USD,
+    saveUsd: DOUD_CAMPUS_YEAR_SAVE_USD,
+    stripeNote: `Aba, Inc dba Esi. $120 billed yearly. Renews each year until you cancel. 12 months at $11.11 would be $133.32. ${CAMPUS_CANCEL}`,
+  },
+] as const;
+
+export type DoudCampusCheckoutId = (typeof DOUD_CAMPUS_STUDENT_CHECKOUTS)[number]["id"];
+
+/** Visible prices only. These ids must not open Stripe. */
+export const DOUD_CAMPUS_INDIVIDUAL_SHOWS = [
+  { id: "pro-beta", label: "Pro Beta", usd: 33.99, cents: 3399 },
+  { id: "pro-plus", label: "Pro+ Beta", usd: 66.99, cents: 6699 },
+  { id: "ultra", label: "Ultra Beta", usd: 222.99, cents: 22299, starting: true },
+] as const;
+
+export type DoudCampusCheckoutPlan = (typeof DOUD_CAMPUS_STUDENT_CHECKOUTS)[number];
+
+export function doudCampusCheckoutPlan(id: string | null | undefined): DoudCampusCheckoutPlan | null {
+  return DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.id === id) ?? null;
+}
+
+export function doudCampusCheckoutForCents(cents: number): DoudCampusCheckoutPlan | null {
+  return DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.cents === cents) ?? null;
+}
+
+export function isDoudCampusStudentProduct(product: string | null | undefined): boolean {
+  return (product ?? "").trim() === DOUD_CAMPUS_STRIPE_PRODUCT;
+}
 
 export const DOUD_CAMPUS_COHORT_MIN = 14;
 export const DOUD_CAMPUS_COHORT_MAX = 20;
