@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { DoudCampusIntake } from "@/lib/doud-campus/intake";
+import { isDoudCampusSlot } from "@/lib/doud-campus/program";
 import { schoolById } from "@/lib/doud-campus/schools";
 
 export type DoudCampusSignupRow = {
@@ -10,6 +11,7 @@ export type DoudCampusSignupRow = {
   level: "undergraduate" | "graduate";
   schoolId: string;
   major: string;
+  timeRanks: string[];
   dayPair: "mon_wed" | "tue_thu";
   timeOfDay: "morning" | "afternoon" | "evening";
   cadSoftwares: string[];
@@ -31,6 +33,7 @@ type DbRow = {
   level: string;
   school_id: string;
   major: string;
+  time_ranks: unknown;
   day_pair: string;
   time_of_day: string;
   cad_softwares: unknown;
@@ -57,6 +60,7 @@ function mapRow(row: DbRow): DoudCampusSignupRow {
     level: row.level === "graduate" ? "graduate" : "undergraduate",
     schoolId: row.school_id,
     major: row.major,
+    timeRanks: asStringList(row.time_ranks).filter((id) => isDoudCampusSlot(id)),
     dayPair: row.day_pair === "mon_wed" ? "mon_wed" : "tue_thu",
     timeOfDay:
       row.time_of_day === "afternoon" || row.time_of_day === "evening"
@@ -143,6 +147,7 @@ export async function saveDoudCampusSignup(
     level: intake.level,
     school_id: intake.schoolId,
     major: intake.major,
+    time_ranks: intake.timeRanks,
     day_pair: intake.dayPair,
     time_of_day: intake.timeOfDay,
     cad_softwares: intake.cadSoftwares,
