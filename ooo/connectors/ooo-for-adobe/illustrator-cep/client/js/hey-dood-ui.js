@@ -25,29 +25,17 @@
     var def = {
       enabled: true,
       continuousListen: false,
-      chord: "Win+D",
-      fallbackChords: ["Win+Shift+D", "Ctrl+Shift+D"],
+      chord: "Ctrl+Shift+Space",
+      fallbackChords: ["Ctrl+Alt+Space", "Ctrl+Shift+D"],
     };
     try {
       var raw = homeUnlockText();
-      if (!raw) return def;
-      var parsed = JSON.parse(raw);
-      var ptt = parsed && parsed.ptt;
-      if (!ptt) return def;
-      var fallbacks = [];
-      if (Array.isArray(ptt.fallback_chords)) {
-        for (var i = 0; i < ptt.fallback_chords.length; i++) {
-          var c = String(ptt.fallback_chords[i] || "").trim();
-          if (c) fallbacks.push(c);
-        }
+      if (typeof HeyDoodPttChord !== "undefined" && HeyDoodPttChord.readSettings) {
+        var read = HeyDoodPttChord.readSettings(raw);
+        if (read.migrated && read.json) writeHeyDoodJson(read.json);
+        return read;
       }
-      if (!fallbacks.length) fallbacks = def.fallbackChords.slice();
-      return {
-        enabled: ptt.enabled !== false,
-        continuousListen: ptt.continuous_listen === true,
-        chord: ptt.chord || def.chord,
-        fallbackChords: fallbacks,
-      };
+      return def;
     } catch (e) {
       return def;
     }
@@ -944,7 +932,7 @@
       pttNote.textContent =
         "Hold " +
         ptt.chord +
-        " while the Doud panel or Illustrator is focused. Global Win+D is not available in CEP.";
+        " while Illustrator or the Doud panel is focused.";
     }
     if (
       ptt.enabled &&
@@ -954,6 +942,14 @@
     ) {
       if (disposePttChord) disposePttChord();
       var chordSpec = HeyDoodPttChord.pickChord(ptt);
+      try {
+        if (typeof CSInterface === "function" && HeyDoodPttChord.cepInterestJson) {
+          var pttCs = new CSInterface();
+          if (pttCs.registerKeyEventsInterest) {
+            pttCs.registerKeyEventsInterest(HeyDoodPttChord.cepInterestJson(chordSpec));
+          }
+        }
+      } catch (e) {}
       disposePttChord = HeyDoodPttChord.installWindowPtt(
         chordSpec,
         function () {

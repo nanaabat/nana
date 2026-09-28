@@ -20,8 +20,8 @@ internal static class HeyDoodConfig
         {
             Enabled = true,
             ContinuousListen = false,
-            Chord = "Win+D",
-            FallbackChords = new[] { "Win+Shift+D", "Ctrl+Shift+D" },
+            Chord = HeyDoodPttChord.DefaultChord,
+            FallbackChords = HeyDoodPttChord.DefaultFallbacks,
         };
     }
 
@@ -51,6 +51,7 @@ internal static class HeyDoodConfig
 
     public static PttSettings ReadPtt(string? json = null)
     {
+        var fromDisk = json is null;
         json ??= ReadJsonText();
         if (string.IsNullOrWhiteSpace(json)) return PttSettings.Default;
         try
@@ -73,14 +74,33 @@ internal static class HeyDoodConfig
                     if (!string.IsNullOrWhiteSpace(s)) fallbacks.Add(s!);
                 }
             }
+            var migrated = false;
+            if (HeyDoodPttChord.IsRetiredShowDesktop(chord))
+            {
+                chord = HeyDoodPttChord.DefaultChord;
+                migrated = true;
+                if (HeyDoodPttChord.ShouldResetFallbacks(fallbacks))
+                {
+                    fallbacks.Clear();
+                    fallbacks.AddRange(def.FallbackChords);
+                }
+                else
+                {
+                    fallbacks.RemoveAll(HeyDoodPttChord.IsRetiredShowDesktop);
+                    if (fallbacks.Count == 0) fallbacks.AddRange(def.FallbackChords);
+                }
+            }
             if (fallbacks.Count == 0) fallbacks.AddRange(def.FallbackChords);
-            return new PttSettings
+            var settings = new PttSettings
             {
                 Enabled = enabled,
                 ContinuousListen = continuous,
                 Chord = chord!,
                 FallbackChords = fallbacks.ToArray(),
             };
+            // Testers who already saved Win+D (Show Desktop) are rewritten to Ctrl+Shift+Space.
+            if (migrated && fromDisk) WritePtt(settings);
+            return settings;
         }
         catch
         {

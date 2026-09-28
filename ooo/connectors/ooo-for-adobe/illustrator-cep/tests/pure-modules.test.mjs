@@ -9,6 +9,21 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const js = (name) => require(join(here, "..", "client", "js", name));
 
+test("hey dood ptt chord parse and show-desktop migration", () => {
+  const shared = require(join(here, "..", "..", "..", "shared", "hey-dood-ptt-chord.js"));
+  const cep = js("hey-dood-ptt-chord.js");
+  const sharedRun = shared.selfTest();
+  const local = cep.selfTest();
+  assert.deepEqual(sharedRun.errors, []);
+  assert.deepEqual(local.errors, []);
+  assert.equal(shared.DEFAULT_CHORD, "Ctrl+Shift+Space");
+  assert.deepEqual(shared.DEFAULT_FALLBACKS, ["Ctrl+Alt+Space", "Ctrl+Shift+D"]);
+  const space = shared.parseChord("Ctrl+Shift+Space");
+  assert.equal(space.keys[0], "Space");
+  assert.equal(space.mods.meta, false);
+  assert.equal(shared.pickChord({ chord: "Win+D" }).label, "Ctrl+Shift+Space");
+});
+
 test("hey dood coach self test", () => {
   const coach = require(join(here, "..", "..", "..", "shared", "hey-dood-coach.js"));
   const cep = js("hey-dood-coach.js");

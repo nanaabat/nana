@@ -107,8 +107,9 @@ public class HeyDoodCommand : Command
                     return;
                 }
             }
-            var error = HeyDoodVoice.Start(Teach);
-            if (error is not null) OooLog.Line("Doud: " + error);
+            var status = HeyDoodVoice.Start(Teach);
+            if (status is not null)
+                OooLog.Line(status.StartsWith("Doud", StringComparison.Ordinal) ? status : "Doud: " + status);
             else OooLog.Line("Doud is listening. Say hey doud, then what you need.");
         })
         {
