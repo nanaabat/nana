@@ -1,0 +1,354 @@
+/* Cancel subscription: checkout split locked to a dark help pane and a light subscription pane. */
+
+html:has(.esi-cancel-page),
+html[data-esi-theme="light"]:has(.esi-cancel-page):not(:has(.esi-welcome-page)),
+html[data-esi-theme="dark"]:has(.esi-cancel-page) {
+  --co-page-bg: #0c0c0e;
+  --co-sum-bg: #0c0c0e;
+  --co-sum-fg: #f5f5f7;
+  --co-sum-muted: rgba(245, 245, 247, 0.52);
+  --co-sum-soft: rgba(245, 245, 247, 0.72);
+  --co-sum-faint: rgba(245, 245, 247, 0.48);
+  --co-sum-dim: rgba(245, 245, 247, 0.45);
+  --co-sum-dimmer: rgba(245, 245, 247, 0.42);
+  --co-sum-dimmest: rgba(245, 245, 247, 0.35);
+  --co-sum-border: rgba(245, 245, 247, 0.1);
+  --co-sum-border-light: rgba(245, 245, 247, 0.08);
+  --co-sum-surface: #161618;
+  --co-sum-input-bg: #0a0a0a;
+  --co-sum-toggle-track: rgba(245, 245, 247, 0.06);
+  --co-sum-toggle-knob: #f5f5f7;
+  --co-pay-bg: #ffffff;
+  --co-pay-fg: #141414;
+}
+
+.esi-cancel-page {
+  min-height: 100svh;
+}
+
+.esi-cancel__summary {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 22rem;
+  min-height: calc(100svh - 4rem);
+  margin-left: auto;
+}
+
+.esi-cancel__help-block {
+  margin-top: clamp(3rem, 16vh, 8rem);
+}
+
+.esi-cancel__help {
+  margin: 0;
+  max-width: 16rem;
+  font-size: clamp(1.65rem, 3vw, 2.05rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  color: var(--co-sum-fg);
+}
+
+.esi-cancel__help a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.esi-cancel__return {
+  display: inline-flex;
+  margin-top: 1.75rem;
+  color: var(--co-sum-soft);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.esi-cancel__return:hover {
+  color: var(--co-sum-fg);
+}
+
+.esi-cancel__payment {
+  width: 100%;
+  max-width: 36rem;
+  margin-right: auto;
+  color: var(--co-pay-fg);
+}
+
+.esi-cancel__subhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.esi-cancel__kicker {
+  margin: 0 0 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--co-pay-fg) 55%, transparent);
+}
+
+.esi-cancel__plan {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.esi-cancel__price {
+  margin: 0.35rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.esi-cancel__meta,
+.esi-cancel__error {
+  margin: 0.55rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--co-pay-fg) 72%, transparent);
+}
+
+.esi-cancel__error {
+  color: #9f1239;
+}
+
+.esi-cancel__details-toggle {
+  display: block;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--co-pay-fg);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-cancel__details-toggle span {
+  display: inline-block;
+  margin-left: 0.35rem;
+  color: color-mix(in srgb, var(--co-pay-fg) 55%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.esi-cancel__outline {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--co-pay-fg) 18%, transparent);
+  background: var(--co-pay-bg);
+  color: var(--co-pay-fg);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.esi-cancel__outline:hover {
+  background: color-mix(in srgb, var(--co-pay-fg) 5%, var(--co-pay-bg));
+}
+
+.esi-cancel__outline:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.esi-cancel__estimate {
+  margin-top: 1rem;
+  padding: 0.95rem 1rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--co-pay-fg) 4%, var(--co-pay-bg));
+}
+
+.esi-cancel__estimate-period {
+  margin: 0 0 0.65rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--co-pay-fg) 55%, transparent);
+}
+
+.esi-cancel__estimate dl {
+  margin: 0;
+}
+
+.esi-cancel__estimate dl > div,
+.esi-cancel__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.28rem 0;
+  font-size: 0.92rem;
+}
+
+.esi-cancel__estimate dt,
+.esi-cancel__facts dt {
+  color: color-mix(in srgb, var(--co-pay-fg) 72%, transparent);
+}
+
+.esi-cancel__estimate dd,
+.esi-cancel__facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+.esi-cancel__estimate-total {
+  margin-top: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid color-mix(in srgb, var(--co-pay-fg) 10%, transparent);
+  font-weight: 650;
+}
+
+.esi-cancel__estimate-total dt,
+.esi-cancel__estimate-total dd {
+  color: var(--co-pay-fg);
+}
+
+.esi-cancel__block {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--co-pay-fg) 10%, transparent);
+}
+
+.esi-cancel__block h2 {
+  margin: 0 0 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--co-pay-fg) 55%, transparent);
+}
+
+.esi-cancel__method {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.esi-cancel__pill {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--co-pay-fg) 16%, transparent);
+  font-size: 0.72rem;
+  color: color-mix(in srgb, var(--co-pay-fg) 70%, transparent);
+}
+
+.esi-cancel__facts > div {
+  align-items: flex-start;
+}
+
+.esi-cancel__facts dt {
+  min-width: 8.5rem;
+}
+
+.esi-cancel__facts dd span {
+  display: block;
+}
+
+.esi-cancel__portal {
+  margin: 0.75rem 0 0;
+}
+
+.esi-cancel__portal button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--co-pay-fg);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+  cursor: pointer;
+}
+
+.esi-cancel__portal span {
+  display: block;
+  margin-top: 0.35rem;
+  color: #9f1239;
+  font-size: 0.85rem;
+}
+
+.esi-cancel__invoices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-cancel__invoices li {
+  display: grid;
+  grid-template-columns: 6.5rem 5.5rem auto 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--co-pay-fg) 8%, transparent);
+  font-size: 0.88rem;
+}
+
+.esi-cancel__invoice-desc {
+  color: color-mix(in srgb, var(--co-pay-fg) 72%, transparent);
+}
+
+.esi-cancel__invoices a {
+  color: var(--co-pay-fg);
+  font-weight: 600;
+}
+
+.esi-cancel__badge {
+  display: inline-flex;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  background: color-mix(in srgb, var(--co-pay-fg) 8%, var(--co-pay-bg));
+  color: var(--co-pay-fg);
+}
+
+.esi-cancel__badge--paid {
+  background: #e5f6eb;
+  color: #146c36;
+}
+
+.esi-cancel__badge--due {
+  background: #fde8ee;
+  color: #9f1239;
+}
+
+@media (max-width: 899px) {
+  .esi-cancel-page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .esi-cancel-page .esi-checkout-split__payment {
+    order: -1;
+  }
+
+  .esi-cancel__summary {
+    min-height: 0;
+    margin-left: 0;
+  }
+
+  .esi-cancel__help-block {
+    margin-top: 1.5rem;
+  }
+
+  .esi-cancel__subhead {
+    flex-direction: column;
+  }
+
+  .esi-cancel__invoices li {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .esi-cancel__invoice-desc {
+    grid-column: 1 / -1;
+  }
+}

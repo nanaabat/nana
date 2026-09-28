@@ -36,7 +36,7 @@ export const WORK_TABS = [
 
 export const ACCOUNT_TABS = [
   { href: "/account/profile", label: "Profile" },
-  { href: "/account/plan", label: "Plan" },
+  { href: "/account/plan", label: "Billing & Invoices" },
   { href: "/account/desktop", label: "Desktop" },
 ] as const;
 
@@ -346,11 +346,11 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   if (pathname === "/account/members" || pathname.startsWith("/account/members/")) {
     return { title: "Members", chromeMode: "dashboard" };
   }
-  if (pathname === "/account/plan") {
-    return { title: "Billing", chromeMode: "dashboard" };
+  if (pathname === "/account/plan" || pathname.startsWith("/account/plan/")) {
+    return { title: "Billing & Invoices", chromeMode: "dashboard" };
   }
   if (pathname === "/billing") {
-    return { title: "Billing", chromeMode: "dashboard" };
+    return { title: "Billing & Invoices", chromeMode: "dashboard" };
   }
   if (pathname === "/account/desktop") {
     return { title: "Desk", chromeMode: "dashboard" };
