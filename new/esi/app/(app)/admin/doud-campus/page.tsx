@@ -20,7 +20,7 @@ export default async function AdminDoudCampusPage() {
 
   return (
     <AdminConsoleShell console={consoleDef} adminEmail={gate.adminEmail}>
-      <AdminDoudCampusUsage data={data} />
+      <AdminDoudCampusUsage data={data} showExperienceLink />
     </AdminConsoleShell>
   );
 }
