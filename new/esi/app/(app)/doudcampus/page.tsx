@@ -77,7 +77,8 @@ export default async function DoudCampusPage({
         <h2>Welcome Douds</h2>
         <p>Date and time will come up soon.</p>
         <p className="esi-doud-campus__hint">
-          Meetings still happen on fall break week and Thanksgiving week once a time is set.
+          We will not meet through Fall break (week of October 12, 2026) and Thanksgiving break (week of
+          November 23, 2026).
         </p>
       </section>
     </main>
