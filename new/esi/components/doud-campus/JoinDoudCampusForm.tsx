@@ -411,7 +411,10 @@ export function JoinDoudCampusForm({
                 <li>First month: your cohort is a mix of people from the same city.</li>
                 <li>Second month: your cohort mixes people from different cities.</li>
                 <li>Third month: the mix follows what the first two months teach.</li>
-                <li>We still meet through Fall break and Thanksgiving break.</li>
+                <li>
+                  We will not meet through Fall break (week of October 12, 2026) and Thanksgiving break
+                  (week of November 23, 2026).
+                </li>
               </ul>
             </div>
           </section>
