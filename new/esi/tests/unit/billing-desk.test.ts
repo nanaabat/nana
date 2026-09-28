@@ -13,6 +13,7 @@ import {
   priceCompact,
   priceWords,
 } from "@/lib/billing/billing-desk";
+import { mnemAllowanceForPlan } from "@/lib/billing/mnem-allowance";
 
 describe("billing desk formatters", () => {
   it("formats signed dollar amounts from cents", () => {
@@ -132,8 +133,76 @@ describe("billing desk formatters", () => {
       orwdIncluded: 200,
       unlimited: false,
     });
-    expect(rows[0]).toMatchObject({ item: "Esi models", depth: 0, usage: "95.5%" });
-    expect(rows[1]).toMatchObject({ item: "Echo", usage: "100.0%" });
-    expect(rows[2]).toMatchObject({ item: "Orwrd", depth: 1 });
+    expect(rows[0]).toMatchObject({
+      item: "Esi models",
+      depth: 0,
+      mnems: "2,100 Mnems",
+      usage: "95.5%",
+    });
+    expect(rows[1]).toMatchObject({ item: "Echo", mnems: "2,000", usage: "90.9%" });
+    expect(rows[2]).toMatchObject({ item: "Orwrd", depth: 1, mnems: "100", usage: "4.5%" });
+  });
+
+  it("uses that plan's allowance, not Ultra, for a capped plan", () => {
+    const rows = includedUsageRows({
+      echoUsed: 900,
+      orwdUsed: 0,
+      echoIncluded: 8_000,
+      orwdIncluded: 1_000,
+      unlimited: false,
+    });
+    expect(rows.map((row) => row.usage)).toEqual(["10.0%", "10.0%", "0.0%"]);
+  });
+
+  it("counts staff against the Ultra included pool and caps the percent at 100.0", () => {
+    const ultra = mnemAllowanceForPlan("pro_plus");
+    expect(ultra.unlimited).toBe(false);
+    expect(ultra.echoIncluded).toBe(25_000);
+    expect(ultra.orwdIncluded).toBe(5_000);
+
+    const rows = includedUsageRows({
+      echoUsed: 184,
+      orwdUsed: 0,
+      echoIncluded: null,
+      orwdIncluded: null,
+      unlimited: true,
+    });
+    expect(rows.map((row) => row.usage)).toEqual(["0.6%", "0.6%", "0.0%"]);
+    expect(rows[0].mnems).toBe("184 Mnems");
+    expect(rows.map((row) => `${row.mnems} ${row.usage}`).join(" ")).not.toMatch(/recorded/i);
+
+    const over = includedUsageRows({
+      echoUsed: 40_000,
+      orwdUsed: 0,
+      echoIncluded: null,
+      orwdIncluded: null,
+      unlimited: true,
+    });
+    expect(over[0].usage).toBe("100.0%");
+    expect(over[1].usage).toBe("100.0%");
+    expect(over[2].usage).toBe("0.0%");
+  });
+
+  it("falls back to the Ultra pool when a plan has no numeric cap", () => {
+    const rows = includedUsageRows({
+      echoUsed: 15_000,
+      orwdUsed: 0,
+      echoIncluded: null,
+      orwdIncluded: null,
+      unlimited: false,
+    });
+    expect(rows[0].usage).toBe("50.0%");
+    expect(rows[1].usage).toBe("50.0%");
+  });
+
+  it("shows 0.0% when nothing was used on a capped plan", () => {
+    const rows = includedUsageRows({
+      echoUsed: 0,
+      orwdUsed: 0,
+      echoIncluded: 2_000,
+      orwdIncluded: 200,
+      unlimited: false,
+    });
+    expect(rows.map((row) => row.usage)).toEqual(["0.0%", "0.0%", "0.0%"]);
   });
 });
