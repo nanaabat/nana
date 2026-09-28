@@ -73,7 +73,7 @@ export function AccountDesktopPanel() {
       <p className="esi-account-settings__legal">
         <Link href="/legal/terms">Terms &amp; cancellation</Link>
         {" · "}
-        <Link href="/account/plan">Billing</Link>
+        <Link href="/account/plan">Billing &amp; Invoices</Link>
       </p>
     </div>
   );
