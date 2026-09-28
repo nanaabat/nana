@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { LandingDoudCampusStrip } from "@/components/landing-aba/LandingDoudCampusStrip";
 import { LandingSectionPlaceholder } from "@/components/landing-aba/LandingSectionPlaceholder";
 import { SCROLL_STORY_TOTAL_VH } from "@/lib/landing/hero-handoff";
 
@@ -61,7 +62,7 @@ const LandingNeoFeature = dynamic(
 );
 
 /**
- * One storyline: scroll film → chapters → neo feature → closer look.
+ * One storyline: scroll film → campus stills → chapters → neo feature → closer look.
  * Highlights / pillars / how-it-works removed (they repeated this arc).
  */
 export function LandingDeferredStory() {
@@ -69,6 +70,7 @@ export function LandingDeferredStory() {
     <>
       <LandingScrollStory />
       <LandingFilm />
+      <LandingDoudCampusStrip />
       <LandingFeatureStories />
       <LandingNeoFeature />
       <LandingCloserLook />
