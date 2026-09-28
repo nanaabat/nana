@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 
-export function DoudCampusPayButton() {
+export function DoudCampusPayButton({ paid = false }: { paid?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function pay() {
@@ -22,6 +22,16 @@ export function DoudCampusPayButton() {
       setError("Could not start payment.");
       setBusy(false);
     }
+  }
+
+  if (paid) {
+    return (
+      <div className="esi-doud-campus__pay">
+        <Link className="esi-doud-campus__doud" href="/doud">
+          Doud
+        </Link>
+      </div>
+    );
   }
 
   return (
