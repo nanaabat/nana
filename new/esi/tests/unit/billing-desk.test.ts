@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   canCancelPlan,
   formatBillingDate,
+  formatInvoiceAmount,
+  formatInvoiceDate,
   formatUsdFromCents,
   includedUsageRows,
   invoiceStatusView,
@@ -17,6 +19,9 @@ describe("billing desk formatters", () => {
 
   it("formats invoice dates in UTC", () => {
     expect(formatBillingDate(Date.UTC(2026, 8, 3) / 1000, "long")).toBe("September 3, 2026");
+    expect(formatInvoiceDate(Date.UTC(2026, 8, 3) / 1000)).toBe("Sep 03, 2026");
+    expect(formatInvoiceAmount(2125)).toBe("21.25 USD");
+    expect(formatInvoiceAmount(0)).toBe("0.00 USD");
   });
 
   it("marks an open invoice past its due date as past due", () => {
