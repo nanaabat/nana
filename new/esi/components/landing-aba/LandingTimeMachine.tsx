@@ -127,13 +127,6 @@ export function LandingTimeMachine() {
   const momentRot = -activeIdx * DEG_PER_VERSION;
   const activePhase = phaseForIndex(activeIdx);
   const stamp = versionStamp(activeIdx, isLive, scrubbing);
-  const hint = scrubbing
-    ? "Scrubbing the Chronicle…"
-    : activeIdx === 0 && isLive
-      ? "Twelve saves orbit the dial. Drag or scroll to jump back"
-      : isLive
-        ? `Checkpoint ${stamp}. Touring the Chronicle`
-        : `Checkpoint ${stamp}. Pauses, then returns to live`;
   const ticks = Array.from({ length: 72 }, (_, i) => i);
 
   const stageStyle = {
@@ -414,7 +407,7 @@ export function LandingTimeMachine() {
         <h2 id="esi-hero-tm-title" className="esi-landing__time-machine-title">
           <EsiTagline />
         </h2>
-        <p className="esi-landing__time-machine-hint">{hint}</p>
+        <p className="esi-landing__time-machine-hint esi-landing__doud-remembers">{landing.hero.remembers}</p>
       </div>
     </div>
   );
