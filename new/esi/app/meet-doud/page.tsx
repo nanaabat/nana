@@ -21,7 +21,7 @@ export default function MeetDoudPage() {
             <h1 className="esi-careers-hero-grid__line">
               Pick a <span className="esi-doud-campus__mark">time</span>.
             </h1>
-            <p className="esi-doud-campus__define">30 minutes. Eastern Time.</p>
+            <p className="esi-meet-doud__duration">30 minutes. Eastern Time.</p>
             <p className="esi-careers-hero-grid__body">
               A short look at how Doud keeps the memory of your work.
             </p>
