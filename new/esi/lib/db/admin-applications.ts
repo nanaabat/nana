@@ -25,7 +25,8 @@ export type AdminApplicationKind =
   | "head_lead"
   | "warm_join"
   | "sales"
-  | "careers";
+  | "careers"
+  | "doud_demo";
 
 export type AdminApplicationEmail = {
   id: string;
@@ -97,13 +98,77 @@ function formatWhen(iso: string | null | undefined): string {
   });
 }
 
+/** Inbox row for a person who submitted the Meet Doud form. */
+export function doudDemoInterestEmail(row: {
+  id: string;
+  name: string;
+  email: string;
+  company?: string | null;
+  location?: string | null;
+  team_size?: string | null;
+  making?: string | null;
+  found_us?: string | null;
+  notes?: string | null;
+  starts_at: string;
+  created_at: string;
+}): AdminApplicationEmail {
+  const email = String(row.email ?? "");
+  const name = String(row.name ?? "").trim() || email;
+  const company = row.company?.trim() || "(none)";
+  const location = row.location?.trim() || "(none)";
+  const teamSize = row.team_size?.trim() || "(none)";
+  const making = row.making?.trim() || "(none)";
+  const foundUs = row.found_us?.trim() || "(none)";
+  const notes = row.notes?.trim() || "";
+  const when = formatWhen(row.starts_at);
+  const createdAt = String(row.created_at);
+  const subject = `Doud DEMO Interest · ${name}`;
+  const bodyText = `Doud DEMO Interest
+
+Name: ${name}
+Email: ${email}
+Company or school: ${company}
+Where: ${location}
+Team size: ${teamSize}
+Making: ${making}
+Found us: ${foundUs}
+Demo: ${when} Eastern
+${notes ? `Notes: ${notes}\n` : ""}
+Submitted: ${formatWhen(createdAt)}
+`;
+  return {
+    id: String(row.id),
+    kind: "doud_demo",
+    key: `doud_demo:${row.id}`,
+    fromEmail: email,
+    fromName: name,
+    subject,
+    preview: `${company} · Demo ${when} Eastern`,
+    bodyText,
+    bodyHtml: `<p><strong>Doud DEMO Interest</strong></p>
+<p><strong>Name:</strong> ${esc(name)}</p>
+<p><strong>Email:</strong> <a href="mailto:${esc(email)}">${esc(email)}</a></p>
+<p><strong>Company or school:</strong> ${esc(company)}</p>
+<p><strong>Where:</strong> ${esc(location)}</p>
+<p><strong>Team size:</strong> ${esc(teamSize)}</p>
+<p><strong>Making:</strong> ${esc(making)}</p>
+<p><strong>Found us:</strong> ${esc(foundUs)}</p>
+<p><strong>Demo:</strong> ${esc(when)} Eastern</p>
+${notes ? `<p><strong>Notes:</strong> ${esc(notes)}</p>` : ""}
+<p style="margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
+    status: "confirmed",
+    createdAt,
+    kickoffStartsAt: row.starts_at,
+  };
+}
+
 export async function listAdminApplicationEmails(
   limit = 150,
 ): Promise<AdminApplicationEmail[] | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  const [betaRes, headRes, warmRes, salesRes] = await Promise.all([
+  const [betaRes, headRes, warmRes, salesRes, doudDemoRes] = await Promise.all([
     admin
       .from("beta_code_requests")
       .select("*")
@@ -124,6 +189,14 @@ export async function listAdminApplicationEmails(
       .select("*")
       .order("created_at", { ascending: false })
       .limit(limit),
+    admin
+      .from("doud_meet_bookings")
+      .select(
+        "id, name, email, company, location, team_size, making, found_us, notes, starts_at, created_at",
+      )
+      .eq("status", "confirmed")
+      .order("created_at", { ascending: false })
+      .limit(limit),
   ]);
 
   if (betaRes.error) {
@@ -137,6 +210,12 @@ export async function listAdminApplicationEmails(
   }
   if (salesRes.error && !/sales_inquiries|relation|does not exist/i.test(salesRes.error.message)) {
     console.error("[admin-applications] sales_inquiries", salesRes.error.message);
+  }
+  if (
+    doudDemoRes.error &&
+    !/doud_meet_bookings|relation|does not exist/i.test(doudDemoRes.error.message)
+  ) {
+    console.error("[admin-applications] doud_meet_bookings", doudDemoRes.error.message);
   }
 
   const out: AdminApplicationEmail[] = [];
@@ -632,6 +711,24 @@ ${roundsHtml}
     console.error(
       "[admin-applications] careers",
       e instanceof Error ? e.message : e,
+    );
+  }
+
+  for (const row of doudDemoRes.error ? [] : (doudDemoRes.data ?? [])) {
+    out.push(
+      doudDemoInterestEmail({
+        id: String(row.id),
+        name: String(row.name ?? ""),
+        email: String(row.email ?? ""),
+        company: (row.company as string | null) ?? null,
+        location: (row.location as string | null) ?? null,
+        team_size: (row.team_size as string | null) ?? null,
+        making: (row.making as string | null) ?? null,
+        found_us: (row.found_us as string | null) ?? null,
+        notes: (row.notes as string | null) ?? null,
+        starts_at: String(row.starts_at ?? ""),
+        created_at: String(row.created_at ?? ""),
+      }),
     );
   }
 

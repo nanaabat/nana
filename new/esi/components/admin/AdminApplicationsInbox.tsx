@@ -22,6 +22,7 @@ type Filter =
   | "head_lead"
   | "sales"
   | "careers"
+  | "doud_demo"
   | "rhino"
   | "illustrator"
   | "revit"
@@ -52,6 +53,7 @@ function filterFromLaneParam(raw: string | null): Filter | null {
   if (lane === "other" || lane === "other_tools") return "other_tools";
   if (lane === "sales") return "sales";
   if (lane === "careers") return "careers";
+  if (lane === "doud_demo" || lane === "doud-demo" || lane === "demo") return "doud_demo";
   return null;
 }
 
@@ -123,6 +125,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
       if (filter === "head_lead") return item.kind === "head_lead" || item.kind === "warm_join";
       if (filter === "sales") return item.kind === "sales";
       if (filter === "careers") return item.kind === "careers";
+      if (filter === "doud_demo") return item.kind === "doud_demo";
       if (filter === "rhino") return item.cadLane === "rhino";
       if (filter === "illustrator") return item.cadLane === "illustrator";
       if (filter === "revit") return item.cadLane === "revit";
@@ -782,7 +785,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
             <p className="esi-admin__eyebrow">Inbox · Applications</p>
             <h1 className="esi-admin__title">Applications</h1>
             <p className="esi-admin__lede">
-              Beta code requests, Head Lead applications, Sales inquiries, and Careers hiring.
+              Beta code requests, Head Lead applications, Sales inquiries, Careers hiring, and Doud DEMO Interest.
               Beta: Send agreement → they sign → Approve & email beta code. Head Leads: screen →
               Send agreement → they sign → Accept · provision. Careers is grouped by role.
             </p>
@@ -805,6 +808,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
               ["all", "All"],
               ["careers", "Careers"],
               ["sales", "Sales"],
+              ["doud_demo", "Doud DEMO Interest"],
               ["rhino", "Rhino"],
               ["illustrator", "Illustrator"],
               ["revit", "Revit"],
@@ -855,7 +859,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                         item.status === "slots_sent" ||
                         item.status === "interview_booked" ||
                         item.status === "interview_completed" ||
-                        item.status === "offer"
+                        item.status === "offer" ||
+                        item.status === "confirmed"
                           ? " is-unread"
                           : ""
                       }`}
@@ -889,6 +894,12 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                         <>
                           {" · "}
                           <span className="esi-admin-mail__status">1 month free</span>
+                        </>
+                      ) : null}
+                      {selected.kind === "doud_demo" ? (
+                        <>
+                          {" · "}
+                          <span className="esi-admin-mail__status">Doud DEMO Interest</span>
                         </>
                       ) : null}
                       {selected.cadLane ? (
