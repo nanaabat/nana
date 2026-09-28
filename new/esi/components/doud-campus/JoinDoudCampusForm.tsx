@@ -7,6 +7,7 @@ import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
 import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
 import {
+  DOUD_CAMPUS_ACCOUNT_PATH,
   DOUD_CAMPUS_AI_TOOLS,
   DOUD_CAMPUS_LEVELS,
   DOUD_CAMPUS_PRIVACY,
@@ -98,10 +99,10 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
         return;
       }
       if (data.continueWithGoogle) {
-        window.location.assign(googleAuthStartPath("signup", "/doudcampus"));
+        window.location.assign(googleAuthStartPath("signup", DOUD_CAMPUS_ACCOUNT_PATH));
         return;
       }
-      window.location.assign("/doudcampus");
+      window.location.assign(DOUD_CAMPUS_ACCOUNT_PATH);
     } catch {
       setError("Could not save your form.");
       setBusy(false);
@@ -110,28 +111,26 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
 
   return (
     <div className="esi-beta-program esi-beta-program--campus">
-      <div className="esi-careers-hero-grid">
-        <div className="esi-careers-hero-grid__copy">
-          <p className="esi-beta-program__kicker">Doud Campus</p>
-          <h1 className="esi-careers-hero-grid__line">
-            Whatcha <span className="esi-doud-campus__mark">douding</span>?
-          </h1>
-          <p className="esi-doud-campus__define">/duːd/ · noun · someone who makes something possible.</p>
-          <p className="esi-careers-hero-grid__body">
-            For people who make things possible. Students mid-make. Cross-school crews, live twice a
-            week.
-          </p>
-          <a href="#apply" className="esi-careers-hero-grid__cta">
-            Continue with Google
-            <span aria-hidden> →</span>
-          </a>
+      <section className="esi-doud-campus-hero" aria-labelledby="campus-hero-title">
+        <h1 id="campus-hero-title" className="esi-doud-campus-hero__title">
+          <span className="esi-doud-campus-hero__strong">Doud Campus</span>
+          <span className="esi-doud-campus-hero__soft">Whatcha douding?</span>
+        </h1>
+        <p className="esi-doud-campus__define">/duːd/ · noun · someone who makes something possible.</p>
+        <p className="esi-doud-campus-hero__lede">
+          For people who make things possible. Students mid-make. Cross-school crews, live twice a
+          week.
+        </p>
+        <div className="esi-doud-campus-hero__actions">
+          <Link href="/doud" className="esi-doud-campus-hero__download">
+            Download
+          </Link>
+          <Link href="/contact-sales" className="esi-doud-campus-hero__demo">
+            Book a demo
+          </Link>
         </div>
-        <div className="esi-careers-hero-grid__visual" aria-hidden>
-          <div className="esi-careers-hero-grid__visual-frame">
-            <p className="esi-careers-hero-grid__visual-caption">Doud Campus · student beta</p>
-          </div>
-        </div>
-      </div>
+        <p className="esi-doud-campus-hero__platforms">Windows · Apple coming soon</p>
+      </section>
 
       <section id="apply" className="esi-beta-program__apply" aria-labelledby="campus-apply-heading">
         <h2 id="campus-apply-heading" className="esi-careers-roles__title">

@@ -1,43 +1,15 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
+import { DOUD_CAMPUS_PRICING_PATH } from "@/lib/doud-campus/program";
 
 export function DoudCampusPayButton() {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function pay() {
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await fetch("/api/doud-campus/checkout", { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || typeof data.url !== "string") {
-        setError(typeof data.error === "string" ? data.error : "Could not start payment.");
-        setBusy(false);
-        return;
-      }
-      window.location.assign(data.url);
-    } catch {
-      setError("Could not start payment.");
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="esi-doud-campus__pay">
-      <button type="button" className="esi-doud-campus__doud" onClick={() => void pay()} disabled={busy}>
-        {busy ? "Opening payment..." : "Doud"}
-      </button>
+      <Link className="esi-doud-campus__doud" href={DOUD_CAMPUS_PRICING_PATH}>
+        Doud
+      </Link>
       <p className="esi-doud-campus__hint">
-        Paid student plan. The payment screen shows the monthly price, that it renews until you cancel,
-        and how to cancel.
+        $11.11 a month, $33.33 for 3 months, or $30 paid in full. Stripe is next.
       </p>
-      {error ? (
-        <p className="esi-doud-campus__error" role="alert">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -33,6 +33,74 @@ export function finishEduEmail(raw: string): string | null {
 
 export const DOUD_CAMPUS_STUDENT_PRICE_USD = 11.11;
 export const DOUD_CAMPUS_STUDENT_PRICE_CENTS = 1111;
+/** 3 x $11.11. The 3-month campus charge before the pay-in-full price. */
+export const DOUD_CAMPUS_TERM_USD = 33.33;
+export const DOUD_CAMPUS_TERM_CENTS = 3333;
+/** 3 months paid in one charge. */
+export const DOUD_CAMPUS_TERM_FULL_USD = 30;
+export const DOUD_CAMPUS_TERM_FULL_CENTS = 3000;
+/**
+ * Year continuation: the $30 campus block plus 9 months at $10.
+ * 12 x $11.11 would be $133.32.
+ */
+export const DOUD_CAMPUS_YEAR_USD = 120;
+export const DOUD_CAMPUS_YEAR_CENTS = 12000;
+export const DOUD_CAMPUS_STRIPE_PRODUCT = "doud_campus_student";
+
+export const DOUD_CAMPUS_PLANS = [
+  {
+    id: "month",
+    title: "$11.11 / month",
+    body: "Student payment. Renews each month until you cancel.",
+    cents: DOUD_CAMPUS_STUDENT_PRICE_CENTS,
+    usd: DOUD_CAMPUS_STUDENT_PRICE_USD,
+    mode: "subscription",
+    interval: "month",
+    intervalCount: 1,
+  },
+  {
+    id: "term",
+    title: "$33.33 for 3 months",
+    body: "Doud Campus. One charge every 3 months until you cancel.",
+    cents: DOUD_CAMPUS_TERM_CENTS,
+    usd: DOUD_CAMPUS_TERM_USD,
+    mode: "subscription",
+    interval: "month",
+    intervalCount: 3,
+  },
+  {
+    id: "term_full",
+    title: "$30 for 3 months",
+    body: "Same 3 months, paid in full. $30 instead of $33.33. Renews every 3 months until you cancel.",
+    cents: DOUD_CAMPUS_TERM_FULL_CENTS,
+    usd: DOUD_CAMPUS_TERM_FULL_USD,
+    mode: "subscription",
+    interval: "month",
+    intervalCount: 3,
+  },
+  {
+    id: "year",
+    title: "$120 for a year",
+    body: "Continue after Doud Campus: the $30 campus block plus 9 months at $10.",
+    cents: DOUD_CAMPUS_YEAR_CENTS,
+    usd: DOUD_CAMPUS_YEAR_USD,
+    mode: "subscription",
+    interval: "year",
+    intervalCount: 1,
+  },
+] as const;
+
+export type DoudCampusPlanId = (typeof DOUD_CAMPUS_PLANS)[number]["id"];
+
+export function doudCampusPlan(id: string | null | undefined) {
+  return DOUD_CAMPUS_PLANS.find((plan) => plan.id === id) ?? null;
+}
+
+/** After Google: pick a username, then continue. */
+export const DOUD_CAMPUS_ACCOUNT_PATH = "/joindoudcampus/account";
+/** Student plan price, then Stripe. */
+export const DOUD_CAMPUS_PRICING_PATH = "/joindoudcampus/pricing";
+export const DOUD_CAMPUS_CHECKOUT_PATH = "/joindoudcampus/checkout";
 
 export const DOUD_CAMPUS_LEVELS = [
   { id: "undergraduate", label: "Undergraduate" },

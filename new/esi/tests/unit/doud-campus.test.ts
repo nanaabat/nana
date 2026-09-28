@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
-import { finishEduEmail, isEduEmail, planCohorts } from "@/lib/doud-campus/program";
+import {
+  DOUD_CAMPUS_ACCOUNT_PATH,
+  DOUD_CAMPUS_CHECKOUT_PATH,
+  DOUD_CAMPUS_PLANS,
+  DOUD_CAMPUS_PRICING_PATH,
+  DOUD_CAMPUS_STUDENT_PRICE_CENTS,
+  DOUD_CAMPUS_STUDENT_PRICE_USD,
+  DOUD_CAMPUS_TERM_CENTS,
+  DOUD_CAMPUS_TERM_FULL_CENTS,
+  DOUD_CAMPUS_YEAR_CENTS,
+  doudCampusPlan,
+  finishEduEmail,
+  isEduEmail,
+  planCohorts,
+} from "@/lib/doud-campus/program";
 import { DOUD_CAMPUS_SCHOOLS } from "@/lib/doud-campus/schools";
 
 const valid = {
@@ -20,6 +34,21 @@ const valid = {
 };
 
 describe("doud campus student eligibility", () => {
+  it("charges 11.11 dollars on the campus stripe plan", () => {
+    expect(DOUD_CAMPUS_STUDENT_PRICE_USD).toBe(11.11);
+    expect(DOUD_CAMPUS_STUDENT_PRICE_CENTS).toBe(1111);
+    expect(DOUD_CAMPUS_ACCOUNT_PATH).toBe("/joindoudcampus/account");
+    expect(DOUD_CAMPUS_PRICING_PATH).toBe("/joindoudcampus/pricing");
+    expect(DOUD_CAMPUS_CHECKOUT_PATH).toBe("/joindoudcampus/checkout");
+    expect(DOUD_CAMPUS_TERM_CENTS).toBe(3333);
+    expect(DOUD_CAMPUS_TERM_FULL_CENTS).toBe(3000);
+    expect(DOUD_CAMPUS_YEAR_CENTS).toBe(12000);
+    expect(DOUD_CAMPUS_YEAR_CENTS).toBe(DOUD_CAMPUS_TERM_FULL_CENTS + 9 * 1000);
+    expect(doudCampusPlan("term_full")?.usd).toBe(30);
+    expect(doudCampusPlan("year")?.interval).toBe("year");
+    expect(DOUD_CAMPUS_PLANS.map((plan) => plan.cents)).toEqual([1111, 3333, 3000, 12000]);
+  });
+
   it("accepts a .edu address and rejects personal mail", () => {
     expect(isEduEmail("ada@mit.edu")).toBe(true);
     expect(isEduEmail("ada@college.edu")).toBe(true);

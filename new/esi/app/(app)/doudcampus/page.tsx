@@ -27,6 +27,14 @@ export default async function DoudCampusPage({
   if (!(await doudCampusSurfaceOpen(email))) notFound();
 
   const params = await searchParams;
+  if (params.checkout === "success") {
+    try {
+      const { fulfillUserPaidSubscription } = await import("@/lib/billing/stripe");
+      await fulfillUserPaidSubscription({ userId: user.id, email });
+    } catch {
+      // The Stripe webhook can still record the payment.
+    }
+  }
   const signup = await getDoudCampusSignupByEmail(email);
   if (!signup) {
     return <DoudCampusMissing email={email} />;

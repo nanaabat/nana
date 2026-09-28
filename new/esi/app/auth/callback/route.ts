@@ -240,6 +240,20 @@ async function GETImpl(request: Request) {
             // Must finish before redirect so /login can find this account.
             await ensureProfileForUser(user).catch(() => undefined);
 
+            if (typeof next === "string" && next.startsWith("/joindoudcampus")) {
+              const profile = await getProfileByUserId(user.id).catch(() => null);
+              if (!profile?.onboarding_complete) {
+                const applied = await applyPendingIi1Handle(user.id).catch(() => null);
+                if (applied) {
+                  const { updateProfileForUser } = await import("@/lib/db/profiles");
+                  await updateProfileForUser(user.id, {
+                    onboarding_complete: true,
+                    signup_provider: "google",
+                  }).catch(() => null);
+                }
+              }
+            }
+
             const termsCookie = cookieStore.get(TERMS_ACCEPT_COOKIE)?.value;
             if (termsCookie) {
               try {

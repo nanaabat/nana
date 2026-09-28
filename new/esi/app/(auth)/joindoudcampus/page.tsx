@@ -18,7 +18,7 @@ export default async function JoinDoudCampusPage() {
   if (!(await doudCampusSurfaceOpen(user?.email))) notFound();
 
   return (
-    <CareersShell>
+    <CareersShell variant="campus">
       <JoinDoudCampusForm signedInEmail={user?.email?.toLowerCase()} />
     </CareersShell>
   );

@@ -301,6 +301,11 @@ html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus_
   cursor: not-allowed;
 }
 
+a.esi-doud-campus__doud {
+  display: inline-flex;
+  text-decoration: none;
+}
+
 .esi-doud-campus__error {
   color: var(--esi-text);
   background: var(--esi-surface);
@@ -330,4 +335,392 @@ html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus_
 .esi-admin .esi-doud-campus__hint,
 .esi-admin .esi-doud-campus p {
   color: var(--admin-muted);
+}
+
+/* Join Campus hero, in the quiet centered style. Windows now, Apple later. */
+html[data-esi-theme="light"] .esi-careers-page--campus,
+html[data-esi-theme="dark"] .esi-careers-page--campus {
+  --esi-border-subtle: color-mix(in srgb, var(--esi-text) 12%, transparent);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-careers-page--campus .esi-careers-page__header,
+html[data-esi-theme="dark"] .esi-careers-page--campus .esi-careers-page__header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--esi-bg) 88%, transparent);
+  border-bottom-color: transparent;
+}
+
+.esi-careers-page--campus .esi-careers-page__main--index {
+  padding-top: 0;
+}
+
+.esi-careers-page--campus .esi-beta-program__apply {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.esi-careers-page--campus .esi-careers-page__header-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.esi-doud-campus-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.esi-doud-campus-header__actions .esi-doud-campus-hero__download,
+.esi-doud-campus-header__actions .esi-doud-campus-hero__demo {
+  padding: 0.48rem 0.95rem;
+  font-size: 0.875rem;
+}
+
+.esi-doud-campus-menu {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.esi-doud-campus-menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  padding: 0.45rem 0.95rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.esi-doud-campus-menu summary::before {
+  content: "";
+  width: 0.85rem;
+  height: 0.55rem;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 100% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 50% / 100% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat;
+}
+
+.esi-doud-campus-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.esi-doud-campus-menu__panel {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  min-width: 11rem;
+  padding: 0.35rem;
+  border-radius: 12px;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-doud-campus-menu__panel a {
+  color: var(--esi-text);
+  text-decoration: none;
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.esi-doud-campus-menu__panel a:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-doud-campus-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100svh - 4.5rem);
+  text-align: center;
+  padding: 1.5rem 0.5rem 2.5rem;
+  margin-bottom: 1rem;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-hero::before,
+.esi-doud-campus-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(42rem, 72vw);
+  height: 14rem;
+  background-image: radial-gradient(circle, var(--grain, var(--esi-text-muted)) 0.8px, transparent 0.95px);
+  background-size: 4px 4px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 8%, transparent 70%);
+  mask-image: radial-gradient(ellipse at center, #000 8%, transparent 70%);
+}
+
+.esi-doud-campus-hero::before {
+  --grain: #8ea0c0;
+  left: -6%;
+  bottom: 4%;
+  transform: rotate(-8deg);
+}
+
+.esi-doud-campus-hero::after {
+  --grain: #c4a484;
+  right: -8%;
+  top: 0;
+  transform: rotate(7deg);
+}
+
+.esi-doud-campus-hero__title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: clamp(3rem, 7.2vw, 5.25rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.esi-doud-campus-hero__strong {
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-hero__soft {
+  color: var(--esi-text-muted);
+  font-weight: 500;
+}
+
+html[data-esi-theme="light"] .esi-doud-campus-hero .esi-doud-campus__define,
+html[data-esi-theme="dark"] .esi-doud-campus-hero .esi-doud-campus__define {
+  margin-top: 1.1rem;
+}
+
+html[data-esi-theme="light"] .esi-doud-campus-hero .esi-doud-campus__define {
+  color: var(--esi-text-muted);
+}
+
+/* Dark mode keeps campus copy on theme ink. The brown campus ink is for light mode. */
+html[data-esi-theme="dark"] .esi-beta-program--campus {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="dark"] .esi-beta-program--campus .esi-careers-roles__title {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="dark"] .esi-doud-campus-hero .esi-doud-campus__define,
+html[data-esi-theme="dark"] .esi-beta-program--campus .esi-doud-campus__price-note,
+html[data-esi-theme="dark"] .esi-beta-program--campus .esi-doud-campus__agree,
+html[data-esi-theme="dark"] .esi-beta-program--campus .esi-doud-campus__footer,
+html[data-esi-theme="dark"] .esi-beta-program--campus .esi-beta-program__hint,
+html[data-esi-theme="dark"] .esi-beta-program--campus .esi-beta-program__step-lede {
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+}
+
+.esi-doud-campus-hero__lede {
+  max-width: 28rem;
+  margin: 0.85rem auto 0;
+  color: var(--esi-text-muted);
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
+
+.esi-doud-campus-hero__actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+}
+
+.esi-doud-campus-hero__download,
+.esi-doud-campus-hero__demo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0.72rem 1.2rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.esi-doud-campus-hero__download {
+  background: var(--esi-text);
+  color: var(--esi-bg);
+}
+
+.esi-doud-campus-hero__demo {
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  border: 1px solid var(--esi-border-subtle);
+}
+
+.esi-doud-campus-hero__download:hover,
+.esi-doud-campus-hero__demo:hover {
+  filter: brightness(0.96);
+}
+
+.esi-doud-campus-hero__platforms {
+  margin: 0.9rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: 0.8rem;
+}
+
+.esi-doud-campus-step {
+  max-width: 32rem;
+  margin: 2.5rem auto 4rem;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step--plans {
+  max-width: 40rem;
+}
+
+.esi-doud-campus-step__continue {
+  margin: 1.75rem 0 0.4rem;
+  font-size: 1.15rem;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-plans {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.esi-doud-campus-plans a {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  text-decoration: none;
+}
+
+.esi-doud-campus-plans a:hover {
+  border-color: var(--esi-accent);
+}
+
+.esi-doud-campus-plans strong {
+  font-size: 1.15rem;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-plans span {
+  color: var(--esi-text-muted);
+}
+
+.esi-doud-campus-step__title {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step__lede,
+.esi-doud-campus-step__hint {
+  margin: 0 0 1rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-doud-campus-step__hint.is-ok,
+.esi-doud-campus-step__hint.is-bad {
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step__price {
+  margin: 0 0 1rem;
+  font-size: 2.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step__price span {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--esi-text-muted);
+}
+
+.esi-doud-campus-step__list {
+  margin: 0 0 1.25rem;
+  padding-left: 1.1rem;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step__list li + li {
+  margin-top: 0.35rem;
+}
+
+.esi-doud-campus-step__handle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step .esi-careers-field__label {
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step .esi-careers-field__input {
+  width: 100%;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-step__handle .esi-careers-field__input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.esi-doud-campus-step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.esi-doud-campus-step__actions a {
+  color: var(--esi-accent);
+}
+
+@media (max-width: 720px) {
+  .esi-doud-campus-menu {
+    position: static;
+    transform: none;
+  }
+
+  .esi-careers-page--campus .esi-careers-page__header-inner {
+    flex-wrap: wrap;
+    row-gap: 0.65rem;
+  }
+
+  .esi-doud-campus-header__actions {
+    margin-left: auto;
+  }
 }
