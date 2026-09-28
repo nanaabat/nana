@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.67: Neural speak (Doud said as dude), vision for questions outside the lesson corpus, junk call names rejected. */
 /** 1.8.66: Push-to-talk default is Ctrl+Shift+Space. Stored Win+D (Show Desktop) migrates on load. */
 /** 1.8.65: Tool lesson corpus routing; Illustrator panel PTT chord; vision only on stuck. */
 /** 1.8.63: Doud Whisper base.en + vocab prompt; Rhino recent_moments memory; analytics intro/mark_wrong. */
@@ -84,13 +85,13 @@ export const ECHO_SETUP_VERSION = "1.8.55";
  * Voice download only. Quiet Download stays on ECHO_SETUP_VERSION.
  * Both installers still check RHINO_PLUGIN_MARKER_VERSION inside the plugin.
  */
-export const DOUD_VOICE_VERSION = "1.8.66";
+export const DOUD_VOICE_VERSION = "1.8.67";
 
 /**
  * UTF-16 string compiled into Ooo.Rhino.rhp (`OooPluginInfo.EchoSetupVersion` /
  * `PluginBinaryMarker`). Keep in sync with the published rhino-beta zip.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.66";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.67";
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 

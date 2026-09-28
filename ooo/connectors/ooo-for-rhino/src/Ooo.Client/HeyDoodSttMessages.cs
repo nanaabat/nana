@@ -3,6 +3,9 @@ namespace Ooo.Client;
 /// <summary>User-facing STT failure lines (Rhino, Illustrator, tests).</summary>
 public static class HeyDoodSttMessages
 {
+    /// <summary>Written listen prompt. Audio pronounces Doud like dude. Do not change this spelling.</summary>
+    public const string ListenPrompt = "Listening for three seconds. Say hey doud, or anything.";
+
     public const string QuietClip =
         "Doud: that clip was quiet. Hold push-to-talk and speak toward the mic.";
 
@@ -26,5 +29,22 @@ public static class HeyDoodSttMessages
         if (whisperExitCode == -1) return MissingWhisper;
         if (peakSample < 200) return QuietClip;
         return EmptyTranscript(whisperExitCode);
+    }
+
+    /// <summary>Low level means the clip is quiet even if Whisper invented a word.</summary>
+    public static bool IsQuietPeak(int peakSample) => peakSample < 200;
+
+    /// <summary>Quiet or empty clips stay a mic message. They must not start the name question.</summary>
+    public static bool ShouldDispatchTranscript(int peakSample, string? text) =>
+        !IsQuietPeak(peakSample) && !string.IsNullOrWhiteSpace(text);
+
+    public static bool IsMicFailureLine(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        var lower = text.Trim().ToLowerInvariant();
+        return lower.Contains("clip was quiet")
+            || lower.Contains("could not get enough from the microphone")
+            || lower.Contains("could not make out words")
+            || lower.Contains("could not record from the mic");
     }
 }

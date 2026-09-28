@@ -24,6 +24,7 @@ internal static class HeyDoodVoice
     private static ManualResetEventSlim? _pttRelease;
     private static Thread? _pttRecordThread;
     private static int _pttPeak;
+    private static int _speakGen;
 
     public static bool IsRunning => Volatile.Read(ref _running) == 1;
 
@@ -102,7 +103,7 @@ internal static class HeyDoodVoice
 
         var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
         var text = transcribe.Text;
-        if (string.IsNullOrWhiteSpace(text))
+        if (!HeyDoodSttMessages.ShouldDispatchTranscript(_pttPeak, text))
         {
             MaybeListenHint(HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, _pttPeak));
             return;
@@ -139,7 +140,7 @@ internal static class HeyDoodVoice
                     }
                     var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
                     var text = transcribe.Text;
-                    if (string.IsNullOrWhiteSpace(text) || StopPump.IsSet)
+                    if (!HeyDoodSttMessages.ShouldDispatchTranscript(peak, text) || StopPump.IsSet)
                     {
                         MaybeListenHint(HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, peak));
                         continue;
@@ -203,33 +204,50 @@ internal static class HeyDoodVoice
     public static void Speak(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        try
+        var gen = Interlocked.Increment(ref _speakGen);
+        var display = text;
+        _ = System.Threading.Tasks.Task.Run(async () =>
         {
-            _synth ??= CreateSynth();
-            _synth.SpeakAsyncCancelAll();
-            _synth.SpeakAsync(text);
-        }
-        catch
-        {
-            SpeakBlocking(text);
-        }
+            byte[]? wav = null;
+            try { wav = await HeyDoodSpeech.TryWavAsync(display).ConfigureAwait(false); }
+            catch { wav = null; }
+            if (gen != Volatile.Read(ref _speakGen)) return;
+            if (wav is not null && PlayWavWindows(wav)) return;
+            if (gen != Volatile.Read(ref _speakGen)) return;
+            SpeakSapi(display, blocking: false);
+        });
     }
 
-    /// <summary>Mic test and boot prompts: must be audible (sync, STA thread, SAPI fallback).</summary>
+    /// <summary>Mic test and boot prompts: must be audible (sync, STA thread). Neural first, SAPI if that fails.</summary>
     public static void SpeakBlocking(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
+        var gen = Interlocked.Increment(ref _speakGen);
+        byte[]? wav = null;
+        try { wav = HeyDoodSpeech.TryWavAsync(text).GetAwaiter().GetResult(); }
+        catch { wav = null; }
+        if (gen != Volatile.Read(ref _speakGen)) return;
+        if (wav is not null && PlayWavWindows(wav)) return;
+        SpeakSapi(text, blocking: true);
+    }
+
+    /// <summary>Fallback voice. The string spoken here is the pronounce rewrite, not the command-line spelling.</summary>
+    static void SpeakSapi(string displayText, bool blocking)
+    {
+        var spoken = HeyDoodCoach.PronounceForSpeech(displayText);
+        if (spoken.Length == 0) return;
         try
         {
             _synth ??= CreateSynth();
             _synth.SpeakAsyncCancelAll();
             _synth.SetOutputToDefaultAudioDevice();
-            _synth.Speak(text);
+            if (blocking) _synth.Speak(spoken);
+            else _synth.SpeakAsync(spoken);
             return;
         }
         catch
         {
-            /* fall through */
+            if (!blocking) return;
         }
 
         try
@@ -238,11 +256,33 @@ internal static class HeyDoodVoice
             if (synthType is null) return;
             var voice = Activator.CreateInstance(synthType);
             TrySelectSpVoice(voice, synthType);
-            synthType.InvokeMember("Speak", BindingFlags.InvokeMethod, null, voice, new object[] { text, 0 });
+            synthType.InvokeMember("Speak", BindingFlags.InvokeMethod, null, voice, new object[] { spoken, 0 });
         }
         catch
         {
             // Command line already has the lesson.
+        }
+    }
+
+    [DllImport("winmm.dll", EntryPoint = "PlaySound", SetLastError = true)]
+    static extern bool PlaySound(IntPtr pszSound, IntPtr hmod, uint fdwSound);
+
+    static bool PlayWavWindows(byte[] wav)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return false;
+        if (wav.Length < 44 || wav[0] != (byte)'R' || wav[1] != (byte)'I') return false;
+        var pin = GCHandle.Alloc(wav, GCHandleType.Pinned);
+        try
+        {
+            return PlaySound(pin.AddrOfPinnedObject(), IntPtr.Zero, 0x0004 | 0x0000 | 0x0002);
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            pin.Free();
         }
     }
 

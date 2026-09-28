@@ -159,6 +159,8 @@ public class HeyDoodCommand : Command
 
     internal static void Teach(string? utterance)
     {
+        if (string.IsNullOrWhiteSpace(utterance) || HeyDoodSttMessages.IsMicFailureLine(utterance))
+            return;
         var json = ReadHeyDoodJson();
         var profile = HeyDoodCoach.ReadCallNameProfile(json);
         var intro = HeyDoodCoach.TryCallNameIntro(profile, utterance, "rhino");
@@ -225,13 +227,7 @@ public class HeyDoodCommand : Command
             return;
         }
         var lessonSpoken = HeyDoodCoach.Address(lesson.Speak, callName);
-        OooLog.Line("Doud: " + lessonSpoken);
-        foreach (var step in lesson.Steps)
-            OooLog.Line("  " + step);
-        lesson.Speak = lessonSpoken;
-        HeyDoodOverlay.Show(lesson);
-        HeyDoodVoice.Speak(lessonSpoken);
-        if (lesson.Id == "stuck")
+        if (HeyDoodCoach.WantsVision(lesson))
         {
             var said = utterance ?? "";
             var sketch = HeyDoodSketch.TakeNote();
@@ -239,19 +235,39 @@ public class HeyDoodCommand : Command
             byte[]? jpeg = null;
             try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
             catch { jpeg = null; }
+            var local = lesson;
+            local.Speak = lessonSpoken;
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
                 var vision = await HeyDoodVision.AskAsync("rhino", said, jpeg, memory).ConfigureAwait(false);
-                if (vision is null || vision.ExecutesGeometry) return;
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
+                    if (vision is null || vision.ExecutesGeometry || string.IsNullOrWhiteSpace(vision.Speak))
+                    {
+                        var fallback = HeyDoodCoach.Address(HeyDoodCoach.WithVisionFallback(local.Speak), callName);
+                        OooLog.Line("Doud: " + fallback);
+                        foreach (var step in local.Steps)
+                            OooLog.Line("  " + step);
+                        local.Speak = fallback;
+                        HeyDoodOverlay.Show(local);
+                        HeyDoodVoice.Speak(fallback);
+                        return;
+                    }
                     vision.Speak = HeyDoodCoach.Address(vision.Speak, callName);
                     OooLog.Line("Doud: " + vision.Speak);
                     HeyDoodOverlay.Show(vision);
                     HeyDoodVoice.Speak(vision.Speak);
                 }));
             });
+            return;
         }
+
+        OooLog.Line("Doud: " + lessonSpoken);
+        foreach (var step in lesson.Steps)
+            OooLog.Line("  " + step);
+        lesson.Speak = lessonSpoken;
+        HeyDoodOverlay.Show(lesson);
+        HeyDoodVoice.Speak(lessonSpoken);
     }
 
     static bool UxConsented()

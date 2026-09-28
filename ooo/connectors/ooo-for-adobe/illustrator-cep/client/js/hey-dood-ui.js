@@ -244,11 +244,14 @@
     return null;
   }
 
-  function speak(text) {
+  var neuralAudio = null;
+
+  function speakBrowser(text) {
     try {
-      if (!window.speechSynthesis || !text) return;
+      var spoken = HeyDoodCoach.pronounceForSpeech ? HeyDoodCoach.pronounceForSpeech(text) : text;
+      if (!window.speechSynthesis || !spoken) return;
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
+      var u = new SpeechSynthesisUtterance(spoken);
       u.lang = "en-US";
       u.rate = 0.92;
       u.pitch = 1;
@@ -256,6 +259,49 @@
       if (voice) u.voice = voice;
       window.speechSynthesis.speak(u);
     } catch (e) {}
+  }
+
+  function speakNeural(text) {
+    var cfg = readEsiConfig();
+    if (!cfg || !cfg.appUrl || !text) return Promise.resolve(false);
+    var headers = { "Content-Type": "application/json" };
+    if (cfg.accessToken) headers.Authorization = "Bearer " + String(cfg.accessToken).trim();
+    if (cfg.deviceLeaseToken) headers["x-echo-device-lease"] = String(cfg.deviceLeaseToken).trim();
+    var url = String(cfg.appUrl).replace(/\/+$/, "") + "/api/dood/speak";
+    return fetch(url, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({ text: text }),
+    })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.arrayBuffer();
+      })
+      .then(function (buf) {
+        if (!buf || buf.byteLength < 48) return false;
+        var blob = new Blob([buf], { type: "audio/wav" });
+        var objectUrl = URL.createObjectURL(blob);
+        var audio = new Audio(objectUrl);
+        neuralAudio = audio;
+        audio.onended = function () {
+          URL.revokeObjectURL(objectUrl);
+          if (neuralAudio === audio) neuralAudio = null;
+        };
+        return audio.play().then(function () { return true; }).catch(function () {
+          URL.revokeObjectURL(objectUrl);
+          return false;
+        });
+      })
+      .catch(function () { return false; });
+  }
+
+  function speak(text) {
+    if (!text) return;
+    try { if (neuralAudio) { neuralAudio.pause(); neuralAudio = null; } } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    speakNeural(text).then(function (ok) {
+      if (!ok) speakBrowser(text);
+    });
   }
 
   function say(text) {
@@ -467,14 +513,29 @@
       })
       .then(function (raw) {
         var lesson = HeyDoodCoach.applyVisionLesson(raw, "illustrator");
-        if (!lesson || lesson.executes_geometry) return;
+        if (!lesson || lesson.executes_geometry || !lesson.speak) {
+          showVisionFallback(localLesson);
+          return;
+        }
         var profile = HeyDoodCoach.readCallNameProfile(homeUnlockText());
         lesson.speak = HeyDoodCoach.address(lesson.speak, profile.call_name);
         showLesson(lesson);
       })
       .catch(function () {
-        if (localLesson) showLesson(localLesson);
+        showVisionFallback(localLesson);
       });
+  }
+
+  function showVisionFallback(localLesson) {
+    if (!localLesson) return;
+    var profile = HeyDoodCoach.readCallNameProfile(homeUnlockText());
+    var spoken = HeyDoodCoach.withVisionFallback(localLesson.speak);
+    showLesson({
+      speak: HeyDoodCoach.address(spoken, profile.call_name),
+      steps: localLesson.steps,
+      mark: localLesson.mark,
+      id: localLesson.id,
+    });
   }
 
   function homeUxConsent() {
@@ -509,6 +570,8 @@
   }
 
   function ask(text) {
+    if (!text || !String(text).trim()) return;
+    if (HeyDoodCoach.isMicFailureLine && HeyDoodCoach.isMicFailureLine(text)) return;
     var raw = homeUnlockText();
     var profile = HeyDoodCoach.readCallNameProfile(raw);
     var intro = HeyDoodCoach.handleCallNameIntro(profile, text, "illustrator");
@@ -539,14 +602,26 @@
     }
     if (lesson.executes_geometry) return;
     lesson.speak = HeyDoodCoach.address(lesson.speak, name);
+    if (HeyDoodCoach.wantsVision(lesson)) {
+      var said = text || "";
+      var sketch = takeSketch();
+      if (sketch) said = said + " " + sketch;
+      askVision(said, lesson);
+      return;
+    }
     showLesson(lesson);
-    var said = text || "";
-    var sketch = takeSketch();
-    if (sketch) said = said + " " + sketch;
-    if (lesson.id === "stuck") askVision(said, lesson);
   }
 
   /* ------------------------------------------------------------ listen */
+
+  function floatPeak(pcm) {
+    var peak = 0;
+    for (var i = 0; i < pcm.length; i++) {
+      var a = pcm[i] < 0 ? -pcm[i] : pcm[i];
+      if (a > peak) peak = a;
+    }
+    return peak;
+  }
 
   function stopPttHold() {
     if (!pttHolding) return;
@@ -585,6 +660,12 @@
     for (var j = 0; j < chunks.length; j++) {
       pcm.set(chunks[j], offset);
       offset += chunks[j].length;
+    }
+    if (floatPeak(pcm) < 200 / 32768) {
+      var quietLevel = "That clip was quiet. Hold Listen and speak toward the mic.";
+      say(quietLevel);
+      speak(quietLevel);
+      return;
     }
     var path = require("path");
     var os = require("os");
@@ -709,7 +790,7 @@
       return;
     }
     micTesting = true;
-    var prompt = "Listening for three seconds. Say hey doud, or anything.";
+    var prompt = HeyDoodCoach.LISTEN_PROMPT || "Listening for three seconds. Say hey doud, or anything.";
     speak(prompt);
     say(prompt);
     var path = require("path");
@@ -838,6 +919,7 @@
         fs.writeFileSync(file, wavBytes(pcm, ctx.sampleRate || 16000));
         cp.execFile(exe, whisperCliArgs(model, file), { timeout: 20000 }, function (err, stdout) {
           busy = false;
+          if (floatPeak(pcm) < 200 / 32768) return;
           if (stdout && String(stdout).trim()) ask(String(stdout).trim());
         });
       };

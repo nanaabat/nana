@@ -191,6 +191,20 @@ export const env = {
   /** Optional deep vision model when the router picks a longer teach (staging). */
   ESI_HEY_DOOD_DEEP_MODEL: getEnv("ESI_HEY_DOOD_DEEP_MODEL"),
   /**
+   * Neural voice for Doud replies. openai (default when a key exists), elevenlabs, or off.
+   * Empty uses OpenAI with ESI_HEY_DOOD_TTS_API_KEY or ESI_HEY_DOOD_API_KEY.
+   * off forces the host back to local speech.
+   */
+  ESI_HEY_DOOD_TTS: getEnv("ESI_HEY_DOOD_TTS"),
+  /** ElevenLabs key, or an OpenAI key when it should not share the vision key. */
+  ESI_HEY_DOOD_TTS_API_KEY: getEnv("ESI_HEY_DOOD_TTS_API_KEY"),
+  /** OpenAI voice id (default coral) or an ElevenLabs voice id. */
+  ESI_HEY_DOOD_TTS_VOICE: getEnv("ESI_HEY_DOOD_TTS_VOICE"),
+  /** gpt-4o-mini-tts, or an ElevenLabs model id. */
+  ESI_HEY_DOOD_TTS_MODEL: getEnv("ESI_HEY_DOUD_TTS_MODEL"),
+  /** OpenAI-compatible or ElevenLabs base URL. */
+  ESI_HEY_DOOD_TTS_BASE: getEnv("ESI_HEY_DOOD_TTS_BASE"),
+  /**
    * "1" allows POST /api/dood/stt/session when doud_cloud_stt ring is off (dev only).
    */
   ESI_DOUD_STT: getEnv("ESI_DOUD_STT"),

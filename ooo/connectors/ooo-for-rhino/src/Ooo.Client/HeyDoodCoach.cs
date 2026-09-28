@@ -249,14 +249,19 @@ public static class HeyDoodCoach
         s = Regex.Replace(s, @"\b(my name is|call me|i am|im|i m|this is|it is|its)\b", " ");
         s = Regex.Replace(s, @"\s+", " ").Trim();
         if (s.Length > 40) s = s.Substring(0, 40);
-        if (s.Length == 0 || !Regex.IsMatch(s, @"^[a-z][a-z '\-]{0,39}$", RegexOptions.IgnoreCase)) return "";
+        if (s.Length < 2 || !Regex.IsMatch(s, @"^[a-z][a-z '\-]{1,39}$", RegexOptions.IgnoreCase)) return "";
+        if (Regex.IsMatch(s, @"\bi did not\b")) return "";
         var words = s.Split(' ').Where(w => w.Length > 0).Take(3).ToArray();
-        if (words.Any(w => NameWord.IsMatch(w))) return "";
+        if (words.Any(w => w.Length < 2 || NameWord.IsMatch(w) || JunkNameWord.IsMatch(w))) return "";
         return string.Join(" ", words.Select(w => char.ToUpper(w[0]) + w.Substring(1)));
     }
 
     static readonly Regex NameWord = new(
         @"^(connect|reconnect|disconnect|seal|land|extrude|boolean|panel|version|pen|type|text|pathfinder|gumball|move|rotate|scale|trim|split|union|difference|dood|doud|dude|hey|please|stuck|help|unite|minus|open)$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    static readonly Regex JunkNameWord = new(
+        @"^(i|a|an|the|hey|hi|hello|yo|yes|no|ok|okay|uh|um|ah|er|hmm|what|may|call|you|your|did|not|dont|do|please|and|or|it|its|me|my|name|is|am|this|that|catch|quiet|silence|nothing|sorry|again|huh|nah|yep|nope)$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     static bool LooksLikeRequest(string body)
@@ -297,6 +302,39 @@ public static class HeyDoodCoach
         Patch = new CallNameProfilePatch { CallName = name, AwaitingCallName = false, PendingUtterance = "" },
         FollowUp = followUp ?? "",
     };
+
+    /// <summary>
+    /// Audio only. Command-line and panel text stay spelled Doud.
+    /// SAPI and the neural voice both receive this string, so they say dude.
+    /// </summary>
+    public static string PronounceForSpeech(string? displayText)
+    {
+        if (string.IsNullOrWhiteSpace(displayText)) return "";
+        return Regex.Replace(displayText, @"\b[Dd]oud\b", "dude");
+    }
+
+    /// <summary>One short line when the vision teacher is off or does not answer.</summary>
+    public const string VisionFallbackLine = "I cannot see the screen right now.";
+
+    public static string WithVisionFallback(string? localSpeak)
+    {
+        var line = Regex.Replace(localSpeak ?? "", @"\s+", " ").Trim();
+        if (line.Length == 0) return VisionFallbackLine;
+        if (line.IndexOf(VisionFallbackLine, StringComparison.OrdinalIgnoreCase) >= 0) return line;
+        return line + " " + VisionFallbackLine;
+    }
+
+    /// <summary>
+    /// Hard commands and a corpus keyword hit stay local.
+    /// Anything else goes to the vision teacher (one screenshot, then this lesson if that fails).
+    /// </summary>
+    public static bool WantsVision(Lesson lesson)
+    {
+        if (!lesson.Heard) return false;
+        if (!string.IsNullOrEmpty(lesson.Action)) return false;
+        if (lesson.Reason == "corpus" || lesson.Reason == "do") return false;
+        return true;
+    }
 
     /// <summary>Prefix a spoken line with the saved name.</summary>
     public static string Address(string? speak, string? callName)
