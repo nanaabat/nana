@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DoudCampusMissing, DoudCampusPayButton } from "@/components/doud-campus/DoudCampusHome";
 import { getCurrentUser } from "@/lib/auth/session";
-import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
+import { doudCampusSurfaceOpen, userPaidDoudCampus } from "@/lib/doud-campus/access";
 import { labelForLevel, labelForSlot, labelForTime, labelForDayPair } from "@/lib/doud-campus/program";
 import { schoolById } from "@/lib/doud-campus/schools";
 import {
@@ -27,6 +27,14 @@ export default async function DoudCampusPage({
   if (!(await doudCampusSurfaceOpen(email))) notFound();
 
   const params = await searchParams;
+  if (params.checkout === "success") {
+    try {
+      const { fulfillUserPaidSubscription } = await import("@/lib/billing/stripe");
+      await fulfillUserPaidSubscription({ userId: user.id, email });
+    } catch {
+      // The Stripe webhook can still record the payment.
+    }
+  }
   const signup = await getDoudCampusSignupByEmail(email);
   if (!signup) {
     return <DoudCampusMissing email={email} />;
@@ -56,7 +64,7 @@ export default async function DoudCampusPage({
         </p>
       ) : null}
 
-      <DoudCampusPayButton />
+      <DoudCampusPayButton paid={await userPaidDoudCampus(user.id)} />
 
       <section className="esi-doud-campus__card">
         <h2>Doud Campus</h2>

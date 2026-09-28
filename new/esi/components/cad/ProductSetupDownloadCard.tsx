@@ -14,6 +14,8 @@ type Props = {
   product: CadSetupProduct;
   hosts?: "all" | string;
   session?: OooSessionPayload | null;
+  /** Paid Campus. One quiet Download, no version on the label. */
+  quietOnly?: boolean;
 };
 
 type DownloadBuddy = "quiet" | "voice";
@@ -53,6 +55,7 @@ export function ProductSetupDownloadCard({
   product,
   hosts = "all",
   session = null,
+  quietOnly = false,
 }: Props) {
   const route = PRODUCT_CAD_SETUP[product];
   const [active, setActive] = useState<DownloadBuddy | null>(null);
@@ -86,7 +89,8 @@ export function ProductSetupDownloadCard({
       : version;
 
   const staffVoice =
-    session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
+    !quietOnly &&
+    (session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true);
   const showWindowsMicNote =
     staffVoice &&
     typeof navigator !== "undefined" &&
@@ -139,7 +143,13 @@ export function ProductSetupDownloadCard({
   if (!available) return null;
 
   const quietLabel =
-    active === "quiet" ? "Preparing..." : version ? `Download v${version}` : "Download";
+    active === "quiet"
+      ? "Preparing..."
+      : quietOnly
+        ? "Download"
+        : version
+          ? `Download v${version}`
+          : "Download";
   const voiceLabel =
     active === "voice"
       ? "Preparing..."
