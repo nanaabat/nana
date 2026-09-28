@@ -15,6 +15,7 @@ import { isIi1AuthNext } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { isIi1ProductHost, isVaultProductHost } from "@/lib/config/public-hosts";
+import { isDoudCampusPostAuthPath } from "@/lib/doud-campus/program";
 import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { headers } from "next/headers";
@@ -51,6 +52,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   }
 
   if (user) {
+    if (isDoudCampusPostAuthPath(next)) {
+      redirect(next);
+    }
     try {
       await withSupabaseTimeout("signup.ensureProfile", ensureProfileForUser(user));
       const needsWelcome = await withSupabaseTimeout(

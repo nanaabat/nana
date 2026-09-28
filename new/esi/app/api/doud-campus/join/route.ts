@@ -3,8 +3,12 @@ import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit"
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
+import {
+  DOUD_CAMPUS_LINK_COOKIE,
+  doudCampusLinkCookieOptions,
+} from "@/lib/doud-campus/link-cookie";
 import { DOUD_CAMPUS_PRIVACY, DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
-import { saveDoudCampusSignup } from "@/lib/db/doud-campus-signups";
+import { linkDoudCampusGoogle, saveDoudCampusSignup } from "@/lib/db/doud-campus-signups";
 import {
   clientIpFromRequest,
   clientUserAgentFromRequest,
@@ -71,13 +75,33 @@ export async function POST(request: Request) {
   );
 
   const user = await getCurrentUser();
-  const sameAccount =
-    user?.email?.trim().toLowerCase() === parsed.value.email &&
-    parsed.value.email.endsWith(".edu");
+  const googleEmail = user?.email?.trim().toLowerCase() ?? "";
+  if (user?.id && googleEmail) {
+    const linked = await linkDoudCampusGoogle({
+      signupId: saved.row.id,
+      userId: user.id,
+      googleEmail,
+    });
+    if (!linked) {
+      return NextResponse.json(
+        { error: "Could not link your Google account. Try again." },
+        { status: 500 },
+      );
+    }
+    const response = NextResponse.json({
+      ok: true,
+      email: parsed.value.email,
+      continueWithGoogle: false,
+    });
+    response.cookies.set(DOUD_CAMPUS_LINK_COOKIE, "", doudCampusLinkCookieOptions(0));
+    return response;
+  }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     ok: true,
     email: parsed.value.email,
-    continueWithGoogle: !sameAccount,
+    continueWithGoogle: true,
   });
+  response.cookies.set(DOUD_CAMPUS_LINK_COOKIE, saved.row.id, doudCampusLinkCookieOptions());
+  return response;
 }

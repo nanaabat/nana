@@ -13,12 +13,8 @@ export const landing = {
   },
 
   /**
-   * Hero two lines, two textures.
-   * - `brandLine`: structured caps wordmark + roman version (e.g. "ESI II.I").
-   * - `helloLine`: italic-serif greeting + roman version aligned with brand (e.g. "hello II.I.").
-   * The contrast (geometric caps vs script italic) makes hierarchy obvious:
-   * ESI is the wordmark, hello is the dominant greeting.
-   * Greeting version matches the brand line (II.I).
+   * Homepage hero is permanent: brand "DOUD", greeting "hey doud".
+   * brandLine / helloLead stay for other surfaces. The homepage must not render them.
    */
   hero: {
     brandLine: "ESI II.I",
@@ -27,9 +23,8 @@ export const landing = {
     helloVersion: "II.I",
     cta: "Begin",
     ctaSignedIn: "Open",
-    scrollHint: "Want to know more",
-    /** Front door for visitors who are not signed in. */
-    guestBrandLine: "ESI DOUD",
+    /** Homepage brand. Same mono caps class as the old wordmark, without ESI. */
+    guestBrandLine: "DOUD",
     guestHello: "hey doud",
     remembers:
       "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
