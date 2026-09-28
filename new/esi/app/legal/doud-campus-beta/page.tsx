@@ -103,8 +103,9 @@ export function DoudCampusTermsArticle() {
             Tuesday and Thursday, or Monday and Wednesday, at 9-10, 10-11, 1-2, 2-3, 6-7, or 7-8 ET, are
             preferences only. We place crews and email the
             meeting time. First month, a cohort mixes people from the same city. Second month, a cohort
-            mixes people from different cities. Third month follows what those two months teach. Sessions
-            continue through Fall break and Thanksgiving break. We do not guarantee a specific crew mix,
+            mixes people from different cities. Third month follows what those two months teach. We will
+            not meet through Fall break (week of October 12, 2026) and Thanksgiving break (week of
+            November 23, 2026). We do not guarantee a specific crew mix,
             size, or school balance.
           </p>
         </section>
