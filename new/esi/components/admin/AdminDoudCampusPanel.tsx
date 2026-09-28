@@ -110,6 +110,7 @@ export async function AdminDoudCampusPanel() {
               })}
               {" · "}
               {meeting.name} · {meeting.email}
+              {meeting.company ? ` · ${meeting.company}` : ""}
             </li>
           ))}
         </ul>

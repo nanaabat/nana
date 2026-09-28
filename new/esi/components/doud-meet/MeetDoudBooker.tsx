@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { MEET_DOUD_FOUND_US, MEET_DOUD_TEAM_SIZES } from "@/lib/doud-meet/intake";
 import { MEET_DOUD_TIME_ZONE } from "@/lib/doud-meet/slots";
 
 type Slot = { startsAt: string; endsAt: string };
@@ -72,6 +73,12 @@ export function MeetDoudBooker() {
   const [picked, setPicked] = useState<Slot | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
+  const [location, setLocation] = useState("");
+  const [teamSize, setTeamSize] = useState("");
+  const [making, setMaking] = useState("");
+  const [foundUs, setFoundUs] = useState("");
+  const [notes, setNotes] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [booked, setBooked] = useState<string | null>(null);
@@ -148,7 +155,17 @@ export function MeetDoudBooker() {
       const res = await fetch("/api/doud/meet", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, startsAt: picked.startsAt }),
+        body: JSON.stringify({
+          name,
+          email,
+          company,
+          location,
+          teamSize,
+          making,
+          foundUs,
+          notes,
+          startsAt: picked.startsAt,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -236,17 +253,85 @@ export function MeetDoudBooker() {
               <span>{timeLabel(picked.startsAt)}</span>
             </p>
             <label>
-              Name
-              <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} />
+              Your name *
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                maxLength={80}
+                autoComplete="name"
+              />
             </label>
             <label>
-              Email
+              Email *
               <input
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
+                maxLength={120}
                 autoComplete="email"
+              />
+            </label>
+            <label>
+              Company or school *
+              <input
+                value={company}
+                onChange={(event) => setCompany(event.target.value)}
+                required
+                maxLength={120}
+                autoComplete="organization"
+              />
+            </label>
+            <label>
+              Where are you? *
+              <input
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
+                required
+                maxLength={120}
+                placeholder="City, country"
+                autoComplete="address-level2"
+              />
+            </label>
+            <label>
+              Team size *
+              <select value={teamSize} onChange={(event) => setTeamSize(event.target.value)} required>
+                <option value="">Select</option>
+                {MEET_DOUD_TEAM_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              What are you making? *
+              <input
+                value={making}
+                onChange={(event) => setMaking(event.target.value)}
+                required
+                maxLength={200}
+              />
+            </label>
+            <label>
+              How did you find us? *
+              <select value={foundUs} onChange={(event) => setFoundUs(event.target.value)} required>
+                <option value="">Select</option>
+                {MEET_DOUD_FOUND_US.map((source) => (
+                  <option key={source} value={source}>
+                    {source}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Additional notes
+              <textarea
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                maxLength={800}
+                rows={3}
               />
             </label>
             {error ? <p className="esi-meet-doud__error">{error}</p> : null}
