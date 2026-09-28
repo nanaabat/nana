@@ -18,13 +18,26 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DoudCampusPage() {
+export default async function DoudCampusPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string }>;
+}) {
   const user = await getCurrentUser();
   const email = user?.email?.trim().toLowerCase() ?? "";
   if (!user || !email) notFound();
   if (!(await doudCampusSurfaceOpen(email))) notFound();
 
+  const params = await searchParams;
   await resolveDoudCampusSignupForUser({ id: user.id, email });
+  if (params.checkout === "success") {
+    try {
+      const { fulfillUserPaidSubscription } = await import("@/lib/billing/stripe");
+      await fulfillUserPaidSubscription({ userId: user.id, email });
+    } catch {
+      // The Stripe webhook can still record the payment.
+    }
+  }
 
   return (
     <main className="esi-doud-campus esi-doud-campus--dash">

@@ -33,6 +33,11 @@ export function finishEduEmail(raw: string): string | null {
 
 export const DOUD_CAMPUS_STUDENT_PRICE_USD = 11.11;
 export const DOUD_CAMPUS_STUDENT_PRICE_CENTS = 1111;
+export const DOUD_CAMPUS_STRIPE_PRODUCT = "doud_campus_student";
+
+export function isDoudCampusStudentProduct(product: string | null | undefined): boolean {
+  return (product ?? "").trim() === DOUD_CAMPUS_STRIPE_PRODUCT;
+}
 
 export const DOUD_CAMPUS_LEVELS = [
   { id: "undergraduate", label: "Undergraduate" },
@@ -132,7 +137,6 @@ export const DOUD_CAMPUS_YEAR_COMPARE_USD = 133.32;
 export const DOUD_CAMPUS_YEAR_CENTS = 12000;
 export const DOUD_CAMPUS_YEAR_USD = 120;
 export const DOUD_CAMPUS_YEAR_SAVE_USD = 13.32;
-export const DOUD_CAMPUS_STRIPE_PRODUCT = "doud_campus_student";
 
 const CAMPUS_CANCEL =
   "Cancel in the Stripe Customer Portal, or use Email me on Doud Campus. Canceling stops the next renewal.";
@@ -199,10 +203,6 @@ export function doudCampusCheckoutPlan(id: string | null | undefined): DoudCampu
 
 export function doudCampusCheckoutForCents(cents: number): DoudCampusCheckoutPlan | null {
   return DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.cents === cents) ?? null;
-}
-
-export function isDoudCampusStudentProduct(product: string | null | undefined): boolean {
-  return (product ?? "").trim() === DOUD_CAMPUS_STRIPE_PRODUCT;
 }
 
 export const DOUD_CAMPUS_COHORT_MIN = 14;

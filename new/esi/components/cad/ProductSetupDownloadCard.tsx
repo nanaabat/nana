@@ -8,12 +8,15 @@ import {
 } from "@/lib/ooo/product-cad-setup";
 import { DOUD_WINDOWS_MIC_SETUP_NOTE } from "@/lib/echo/doud-mic-windows-hint";
 import { doodFallbackFilename } from "@/lib/ooo/dood";
+import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type Props = {
   product: CadSetupProduct;
   hosts?: "all" | string;
   session?: OooSessionPayload | null;
+  /** Paid Campus. One quiet Download Doud, labeled with that version. */
+  quietOnly?: boolean;
 };
 
 type DownloadBuddy = "quiet" | "voice";
@@ -53,6 +56,7 @@ export function ProductSetupDownloadCard({
   product,
   hosts = "all",
   session = null,
+  quietOnly = false,
 }: Props) {
   const route = PRODUCT_CAD_SETUP[product];
   const [active, setActive] = useState<DownloadBuddy | null>(null);
@@ -86,7 +90,8 @@ export function ProductSetupDownloadCard({
       : version;
 
   const staffVoice =
-    session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true;
+    !quietOnly &&
+    (session?.hey_dood?.teacher_enabled === true || versionPayload?.doud_voice === true);
   const showWindowsMicNote =
     staffVoice &&
     typeof navigator !== "undefined" &&
@@ -138,8 +143,15 @@ export function ProductSetupDownloadCard({
 
   if (!available) return null;
 
+  const quietVersion = version || ECHO_SETUP_VERSION;
   const quietLabel =
-    active === "quiet" ? "Preparing..." : version ? `Download v${version}` : "Download";
+    active === "quiet"
+      ? "Preparing..."
+      : quietOnly
+        ? `Download Doud v${quietVersion}`
+        : version
+          ? `Download v${version}`
+          : "Download";
   const voiceLabel =
     active === "voice"
       ? "Preparing..."
