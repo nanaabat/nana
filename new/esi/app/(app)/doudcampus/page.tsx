@@ -3,11 +3,7 @@ import { notFound } from "next/navigation";
 import { DoudCampusMissing, DoudCampusPayButton } from "@/components/doud-campus/DoudCampusHome";
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
-import {
-  labelForDayPair,
-  labelForLevel,
-  labelForTime,
-} from "@/lib/doud-campus/program";
+import { labelForLevel, labelForSlot, labelForTime, labelForDayPair } from "@/lib/doud-campus/program";
 import { schoolById } from "@/lib/doud-campus/schools";
 import {
   attachDoudCampusUser,
@@ -66,7 +62,10 @@ export default async function DoudCampusPage({
         <h2>Doud Campus</h2>
         <p>Your group: Shows up soon.</p>
         <p className="esi-doud-campus__hint">
-          Preference: {labelForDayPair(signup.dayPair)}, {labelForTime(signup.timeOfDay)}. Groups are placed toward the end of the day.
+          {signup.timeRanks.length
+            ? `Ranked hours: ${signup.timeRanks.map((id, index) => `${index + 1}. ${labelForSlot(id)}`).join("; ")}`
+            : `Preference: ${labelForDayPair(signup.dayPair)}, ${labelForTime(signup.timeOfDay)}.`}{" "}
+          Groups are placed toward the end of the day.
         </p>
         <div className="esi-doud-campus__chat" aria-disabled="true">
           <h3>Group chat</h3>

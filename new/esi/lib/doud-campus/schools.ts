@@ -1,4 +1,4 @@
-export type DoudCampusTownId = "boston" | "new_york" | "pioneer_valley";
+export type DoudCampusTownId = "boston" | "new_york" | "pioneer_valley" | "other";
 
 export type DoudCampusSchool = {
   id: string;
@@ -11,6 +11,7 @@ export const DOUD_CAMPUS_TOWNS: { id: DoudCampusTownId; label: string }[] = [
   { id: "boston", label: "Boston" },
   { id: "new_york", label: "New York" },
   { id: "pioneer_valley", label: "Pioneer Valley" },
+  { id: "other", label: "Other" },
 ];
 
 /** Soft signup caps. Not shown on the public form. Hampshire is omitted. Columbia is GSAPP only. */
@@ -34,6 +35,7 @@ export const DOUD_CAMPUS_SCHOOLS: DoudCampusSchool[] = [
   { id: "mount_holyoke", name: "Mount Holyoke", town: "pioneer_valley", cap: 25 },
   { id: "smith", name: "Smith", town: "pioneer_valley", cap: 20 },
   { id: "amherst", name: "Amherst", town: "pioneer_valley", cap: 15 },
+  { id: "other", name: "Other", town: "other", cap: 80 },
 ];
 
 const SCHOOL_BY_ID = new Map(DOUD_CAMPUS_SCHOOLS.map((school) => [school.id, school]));
