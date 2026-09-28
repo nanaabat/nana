@@ -9,6 +9,7 @@ import {
   doudCampusCheckoutForCents,
   doudCampusCheckoutPlan,
   finishEduEmail,
+  isDoudCampusStudentProduct,
   isEduEmail,
   planCohorts,
 } from "@/lib/doud-campus/program";
@@ -40,6 +41,11 @@ const valid = {
 };
 
 describe("doud campus student eligibility", () => {
+  it("recognizes the campus stripe product", () => {
+    expect(isDoudCampusStudentProduct("doud_campus_student")).toBe(true);
+    expect(isDoudCampusStudentProduct("pro")).toBe(false);
+  });
+
   it("accepts a .edu address and rejects personal mail", () => {
     expect(isEduEmail("ada@mit.edu")).toBe(true);
     expect(isEduEmail("ada@college.edu")).toBe(true);
