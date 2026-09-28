@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Ooo.Client;
 
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Push-to-talk chord while Rhino is foreground. Win+D is tried first; falls back when the hook cannot arm.
-/// Does not run on EndCommand. Low-level hook lives on a background STA thread with a message pump.
+/// Push-to-talk while Rhino is the foreground window (modeling, not only a panel text box).
+/// Default chord is Ctrl+Shift+Space. Hold starts the mic, release transcribes once.
+/// Win+D is Windows Show Desktop and is not used. Low-level hook lives on a background
+/// STA thread with a message pump. Does not run on EndCommand.
 /// </summary>
 internal static class HeyDoodPttHotkey
 {
@@ -113,13 +116,11 @@ internal static class HeyDoodPttHotkey
         ChordSpec? picked = null;
         foreach (var label in candidates)
         {
-            var spec = ParseChord(label);
-            if (spec is not null)
-            {
-                picked = spec;
-                _activeLabel = label;
-                break;
-            }
+            if (HeyDoodPttChord.IsRetiredShowDesktop(label)) continue;
+            if (!HeyDoodPttChord.TryParse(label, out var virtualKeys)) continue;
+            picked = new ChordSpec(new HashSet<int>(virtualKeys), label);
+            _activeLabel = label.Trim();
+            break;
         }
         if (picked is null) return "Doud could not parse the push-to-talk chord.";
         _activeChord = picked;
@@ -134,7 +135,7 @@ internal static class HeyDoodPttHotkey
                 _hook = SetWindowsHookEx(WhKeyboardLl, _proc, module, 0);
                 if (_hook == IntPtr.Zero)
                 {
-                    error = "Doud could not register push-to-talk. Try Ctrl+Shift+D in ~/.esi/hey-dood.json.";
+                    error = "Doud could not register push-to-talk. Set ptt.chord in ~/.esi/hey-dood.json (default Ctrl+Shift+Space).";
                     return;
                 }
                 started.Set();
@@ -213,19 +214,25 @@ internal static class HeyDoodPttHotkey
                 if (down) _down.Add(vk);
                 else _down.Remove(vk);
 
+                var swallow = false;
                 if (RhinoForeground())
                 {
+                    var wasHeld = _chordHeld;
                     var matched = ChordMatched(_activeChord);
                     if (matched && !_chordHeld)
                     {
                         _chordHeld = true;
                         try { _onPress?.Invoke(); } catch { /* ignore */ }
                     }
-                    else if (_chordHeld && (!matched || up && _activeChord.Keys.Contains(vk)))
+                    else if (_chordHeld && !matched)
                     {
                         _chordHeld = false;
                         try { _onRelease?.Invoke(); } catch { /* ignore */ }
                     }
+
+                    // Eat the trigger key (Space) so Rhino does not repeat the last command.
+                    if (IsTriggerKey(_activeChord, vk) && (matched || wasHeld))
+                        swallow = true;
                 }
                 else if (_chordHeld)
                 {
@@ -233,9 +240,17 @@ internal static class HeyDoodPttHotkey
                     _down.Clear();
                     try { _onRelease?.Invoke(); } catch { /* ignore */ }
                 }
+
+                if (swallow) return (IntPtr)1;
             }
         }
         return CallNextHookEx(_hook, nCode, wParam, lParam);
+    }
+
+    static bool IsTriggerKey(ChordSpec chord, int vk)
+    {
+        if (!chord.Keys.Contains(vk)) return false;
+        return vk is not VkControl and not VkShift and not VkMenu and not VkLwin and not VkRwin;
     }
 
     static bool ChordMatched(ChordSpec chord)
@@ -262,42 +277,5 @@ internal static class HeyDoodPttHotkey
         if (vk is 0xA0 or 0xA1) return VkShift;
         if (vk is 0xA4 or 0xA5) return VkMenu;
         return vk;
-    }
-
-    static ChordSpec? ParseChord(string? label)
-    {
-        if (string.IsNullOrWhiteSpace(label)) return null;
-        var keys = new HashSet<int>();
-        foreach (var raw in label.Split('+'))
-        {
-            var part = raw.Trim();
-            if (part.Length == 0) continue;
-            var p = part.ToUpperInvariant();
-            switch (p)
-            {
-                case "WIN":
-                case "WINDOWS":
-                    keys.Add(VkLwin);
-                    break;
-                case "CTRL":
-                case "CONTROL":
-                    keys.Add(VkControl);
-                    break;
-                case "SHIFT":
-                    keys.Add(VkShift);
-                    break;
-                case "ALT":
-                case "MENU":
-                    keys.Add(VkMenu);
-                    break;
-                default:
-                    if (p.Length == 1)
-                        keys.Add(char.ToUpperInvariant(p[0]));
-                    else
-                        return null;
-                    break;
-            }
-        }
-        return keys.Count == 0 ? null : new ChordSpec(keys, label.Trim());
     }
 }
