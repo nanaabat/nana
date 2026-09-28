@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { cohortFunnel, cohortGaps, readDoud } from "@/lib/doud-campus/usage-reading";
 import type { CountRow, DoudCampusDoudUsage, DoudCampusUsageSummary } from "@/lib/doud-campus/usage-view";
+import "@/app/admin-analytics.css";
 
 function Counts({ rows }: { rows: CountRow[] }) {
   if (!rows.length) return <span className="esi-admin-campus__empty">None yet</span>;
@@ -85,13 +87,26 @@ function PersonCard({ doud }: { doud: DoudCampusDoudUsage }) {
   );
 }
 
-export function AdminDoudCampusUsage({ data }: { data: DoudCampusUsageSummary }) {
+export function AdminDoudCampusUsage({
+  data,
+  showExperienceLink = false,
+}: {
+  data: DoudCampusUsageSummary;
+  showExperienceLink?: boolean;
+}) {
   const funnel = cohortFunnel(data);
   const gaps = cohortGaps(data);
   return (
     <div className="esi-admin-campus">
       <section className="esi-admin__panel esi-admin-campus__intro">
         <p className="esi-admin__panel-title">Usage only</p>
+        {showExperienceLink ? (
+          <p className="esi-admin__lede">
+            <Link href="/doudcampus" className="esi-admin-campus__experience">
+              Campus experience
+            </Link>
+          </p>
+        ) : null}
         <p className="esi-admin__lede">
           {data.linked} linked accounts, {data.unlinked} signed up with no session yet. Events and Esi
           pages are the last {data.windowDays} days. Chronicle, Vaults, II.I, and geometry are everything
@@ -229,7 +244,10 @@ export function AdminDoudCampusUsage({ data }: { data: DoudCampusUsageSummary })
         )}
       </section>
 
-      <section className="esi-admin-campus__people">
+      <section className="esi-admin-campus__people" aria-labelledby="campus-douds">
+        <h2 id="campus-douds" className="esi-admin__panel-title">
+          Douds
+        </h2>
         {data.douds.length ? (
           data.douds.map((doud) => <PersonCard key={doud.label} doud={doud} />)
         ) : (
