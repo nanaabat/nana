@@ -3,17 +3,19 @@ import {
   canCancelPlan,
   cardBrandLabel,
   describePlanProduct,
+  discountLineLabel,
+  estimateBreakdown,
   formatBillingDate,
   formatBillingRange,
+  formatEstimatePeriod,
   formatInvoiceAmount,
-  formatInvoiceDate,
   formatUsdFromCents,
+  formatInvoiceDate,
   includedUsageRows,
   invoiceStatusView,
   priceCompact,
   priceWords,
   type BillingDesk,
-  type BillingEstimateLine,
   type BillingInvoiceView,
 } from "@/lib/billing/billing-desk";
 import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
@@ -38,9 +40,13 @@ function periodUnix(sub: Stripe.Subscription, field: "start" | "end"): number | 
 
 function cardFromPaymentMethod(
   pm: Stripe.PaymentMethod | string | null | undefined
-): { brand: string; last4: string } | null {
-  if (!pm || typeof pm === "string" || pm.type !== "card" || !pm.card?.last4) return null;
-  return { brand: cardBrandLabel(pm.card.brand), last4: pm.card.last4 };
+): { brand: string; last4: string; link: boolean } | null {
+  if (!pm || typeof pm === "string") return null;
+  const type = pm.type as string;
+  if (type === "link") return { brand: "Link", last4: "", link: true };
+  if (type !== "card" || !pm.card?.last4) return null;
+  const wallet = (pm.card as { wallet?: { type?: string } | null }).wallet?.type;
+  return { brand: cardBrandLabel(pm.card.brand), last4: pm.card.last4, link: wallet === "link" };
 }
 
 function addressLines(address: Stripe.Address | null | undefined): string[] {
@@ -62,15 +68,37 @@ async function upcomingInvoice(
   subscription: string
 ): Promise<Stripe.Invoice | null> {
   const invoices = stripe.invoices as unknown as {
-    retrieveUpcoming?: (params: { customer: string; subscription: string }) => Promise<Stripe.Invoice>;
-    createPreview?: (params: { customer: string; subscription: string }) => Promise<Stripe.Invoice>;
+    retrieveUpcoming?: (params: {
+      customer: string;
+      subscription: string;
+      expand?: string[];
+    }) => Promise<Stripe.Invoice>;
+    createPreview?: (params: {
+      customer: string;
+      subscription: string;
+      expand?: string[];
+    }) => Promise<Stripe.Invoice>;
   };
+  const params = {
+    customer,
+    subscription,
+    expand: ["total_discount_amounts.discount"],
+  };
+  const plain = { customer, subscription };
   try {
     if (typeof invoices.createPreview === "function") {
-      return await invoices.createPreview({ customer, subscription });
+      try {
+        return await invoices.createPreview(params);
+      } catch {
+        return await invoices.createPreview(plain);
+      }
     }
     if (typeof invoices.retrieveUpcoming === "function") {
-      return await invoices.retrieveUpcoming({ customer, subscription });
+      try {
+        return await invoices.retrieveUpcoming(params);
+      } catch {
+        return await invoices.retrieveUpcoming(plain);
+      }
     }
   } catch {
     return null;
@@ -78,30 +106,33 @@ async function upcomingInvoice(
   return null;
 }
 
-function estimateFromInvoice(invoice: Stripe.Invoice, planLabel: string): {
-  lines: BillingEstimateLine[];
-  totalLabel: string | null;
-} {
-  const lines: BillingEstimateLine[] = [];
-  for (const line of invoice.lines?.data ?? []) {
-    const label = line.description?.trim() || planLabel;
-    lines.push({ label, amountLabel: formatUsdFromCents(line.amount ?? 0) });
-  }
-  const discounts = invoice.total_discount_amounts ?? [];
-  for (const discount of discounts) {
-    if (!discount.amount) continue;
-    lines.push({
-      label: "Discount",
-      amountLabel: formatUsdFromCents(-discount.amount),
-    });
-  }
-  const tax = typeof invoice.tax === "number" ? invoice.tax : 0;
-  if (tax) lines.push({ label: "Tax", amountLabel: formatUsdFromCents(tax) });
-  const total = typeof invoice.total === "number" ? invoice.total : null;
-  return {
-    lines,
-    totalLabel: total == null ? null : formatUsdFromCents(total),
-  };
+function discountLabel(discount: Stripe.Discount | Stripe.DeletedDiscount | string): string {
+  if (typeof discount === "string" || discount.deleted) return "Discount";
+  const coupon = discount.coupon as {
+    name?: string | null;
+    percent_off?: number | null;
+    amount_off?: number | null;
+  } | null;
+  if (!coupon) return "Discount";
+  return discountLineLabel({
+    name: coupon.name,
+    percentOff: coupon.percent_off,
+    amountOff: coupon.amount_off,
+  });
+}
+
+function invoiceTaxCents(invoice: Stripe.Invoice): number | null {
+  if (typeof invoice.tax === "number") return invoice.tax;
+  if (!invoice.total_tax_amounts?.length) return null;
+  return invoice.total_tax_amounts.reduce((sum, row) => sum + row.amount, 0);
+}
+
+function estimatePeriodUnix(invoice: Stripe.Invoice): { start: number; end: number } | null {
+  const line = invoice.lines?.data?.[0];
+  const start = line?.period?.start ?? invoice.period_start;
+  const end = line?.period?.end ?? invoice.period_end;
+  if (typeof start === "number" && typeof end === "number" && end > start) return { start, end };
+  return null;
 }
 
 function mapInvoice(invoice: Stripe.Invoice, planLabel: string, nowMs: number): BillingInvoiceView {
@@ -179,11 +210,12 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
     onDemand,
     invoices: [],
     payment: null,
-    billingName: input.displayName.trim() || "Account",
-    billingEmail: input.email,
+    billingName: input.displayName.trim(),
+    billingEmail: input.email.trim(),
     billingLines: [],
     estimateLines: [],
     estimateTotalLabel: null,
+    estimatePeriodLabel: null,
     nextBillingLabel: null,
   };
 
@@ -210,12 +242,6 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
     !isStripeConfigured() ||
     !row?.stripe_customer_id
   ) {
-    if (presented.listMonthlyUsd && presented.listMonthlyUsd > 0 && active && !complimentary && !ended) {
-      desk.estimateLines = [
-        { label: presented.label, amountLabel: formatUsdFromCents(Math.round(presented.listMonthlyUsd * 100)) },
-      ];
-      desk.estimateTotalLabel = formatUsdFromCents(Math.round(presented.listMonthlyUsd * 100));
-    }
     desk.showYearlyOffer =
       active &&
       !ended &&
@@ -286,12 +312,26 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
       );
       if (subCard) desk.payment = subCard;
 
-      if (subscriptionResult.status !== "canceled" && subscriptionId) {
+      if (subscriptionResult.status !== "canceled" && subscriptionId && !desk.cancelScheduled) {
         const upcoming = await upcomingInvoice(stripe, customerId, subscriptionId);
-        if (upcoming) {
-          const estimate = estimateFromInvoice(upcoming, desk.planLabel);
+        if (upcoming && typeof upcoming.total === "number") {
+          const estimate = estimateBreakdown({
+            planLabel: desk.planLabel,
+            lines: (upcoming.lines?.data ?? []).map((line) => ({
+              description: line.description,
+              amount: line.amount ?? 0,
+            })),
+            subtotal: typeof upcoming.subtotal === "number" ? upcoming.subtotal : null,
+            discounts: (upcoming.total_discount_amounts ?? [])
+              .filter((row) => row.amount)
+              .map((row) => ({ label: discountLabel(row.discount), amount: row.amount })),
+            tax: invoiceTaxCents(upcoming),
+            total: upcoming.total,
+          });
           desk.estimateLines = estimate.lines;
           desk.estimateTotalLabel = estimate.totalLabel;
+          const period = estimatePeriodUnix(upcoming);
+          if (period) desk.estimatePeriodLabel = formatEstimatePeriod(period.start, period.end);
         }
       }
     }
@@ -323,10 +363,12 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
     desk.renewSentence = `Your subscription will auto renew on ${desk.nextBillingLabel}.`;
   }
 
-  if (desk.estimateLines.length === 0 && desk.estimateTotalLabel == null && desk.priceLabel.startsWith("$")) {
-    const amount = desk.priceWords.match(/\$[\d,]+\.\d{2}/)?.[0] ?? desk.priceLabel;
-    desk.estimateLines = [{ label: desk.planLabel, amountLabel: amount }];
-    desk.estimateTotalLabel = amount.startsWith("$") ? amount : null;
+  if (complimentary) {
+    desk.priceWords = "Included";
+    desk.priceLabel = "";
+    desk.estimateLines = [];
+    desk.estimateTotalLabel = null;
+    desk.estimatePeriodLabel = null;
   }
 
   return desk;

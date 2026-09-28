@@ -69,7 +69,7 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
 
 .esi-cancel__payment {
   width: 100%;
-  max-width: 36rem;
+  max-width: 40rem;
   margin-right: auto;
   color: var(--co-pay-fg);
 }
@@ -130,15 +130,31 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
 }
 
 .esi-cancel__details-toggle span {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   margin-left: 0.35rem;
   color: color-mix(in srgb, var(--co-pay-fg) 55%, transparent);
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
+.esi-cancel__caret {
+  display: inline-block;
+  width: 0.38rem;
+  height: 0.38rem;
+  margin-left: 0.35rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-0.12rem);
+}
+
+.esi-cancel__caret.is-open {
+  transform: rotate(-135deg) translateY(-0.05rem);
+}
+
 .esi-cancel__outline {
   flex: 0 0 auto;
+  white-space: nowrap;
   padding: 0.5rem 0.85rem;
   border-radius: 0.45rem;
   border: 1px solid color-mix(in srgb, var(--co-pay-fg) 18%, transparent);
@@ -178,12 +194,20 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
   margin: 0;
 }
 
-.esi-cancel__estimate dl > div,
-.esi-cancel__facts > div {
+.esi-cancel__estimate dl > div {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.28rem 0;
+  font-size: 0.92rem;
+}
+
+.esi-cancel__facts > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.32rem 0;
   font-size: 0.92rem;
 }
 
@@ -192,10 +216,14 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
   color: color-mix(in srgb, var(--co-pay-fg) 72%, transparent);
 }
 
-.esi-cancel__estimate dd,
-.esi-cancel__facts dd {
+.esi-cancel__estimate dd {
   margin: 0;
   text-align: right;
+}
+
+.esi-cancel__facts dd {
+  margin: 0;
+  text-align: left;
 }
 
 .esi-cancel__estimate-total {
@@ -227,10 +255,26 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
 
 .esi-cancel__method {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.esi-cancel__method-name {
   margin: 0;
   font-size: 0.95rem;
+}
+
+.esi-cancel__linkmark {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--co-pay-fg) 55%, transparent);
+}
+
+.esi-cancel__method-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .esi-cancel__pill {
@@ -241,35 +285,55 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
   color: color-mix(in srgb, var(--co-pay-fg) 70%, transparent);
 }
 
-.esi-cancel__facts > div {
-  align-items: flex-start;
-}
-
 .esi-cancel__facts dt {
-  min-width: 8.5rem;
+  min-width: 0;
 }
 
 .esi-cancel__facts dd span {
   display: block;
 }
 
-.esi-cancel__portal {
-  margin: 0.75rem 0 0;
+.esi-cancel__portal,
+.esi-cancel__add,
+.esi-cancel__manage {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.esi-cancel__portal button {
+.esi-cancel__portal {
+  margin: 0.85rem 0 0;
+}
+
+.esi-cancel__add {
+  margin-top: 0.9rem;
+}
+
+.esi-cancel__portal button,
+.esi-cancel__add button,
+.esi-cancel__manage button {
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--co-pay-fg);
   font: inherit;
-  font-size: 0.9rem;
-  text-decoration: underline;
-  text-underline-offset: 0.14em;
   cursor: pointer;
 }
 
-.esi-cancel__portal span {
+.esi-cancel__portal button,
+.esi-cancel__manage button {
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.esi-cancel__add button {
+  font-size: 0.95rem;
+}
+
+.esi-cancel__portal [role="alert"],
+.esi-cancel__add [role="alert"],
+.esi-cancel__manage [role="alert"] {
   display: block;
   margin-top: 0.35rem;
   color: #9f1239;
@@ -284,25 +348,27 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
 
 .esi-cancel__invoices li {
   display: grid;
-  grid-template-columns: 6.5rem 5.5rem auto 1fr auto;
-  gap: 0.65rem;
-  align-items: center;
-  padding: 0.55rem 0;
+  grid-template-columns: 6.6rem 5.2rem auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.7rem 0;
   border-top: 1px solid color-mix(in srgb, var(--co-pay-fg) 8%, transparent);
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
 .esi-cancel__invoice-desc {
   color: color-mix(in srgb, var(--co-pay-fg) 72%, transparent);
+  font-weight: 450;
+  text-decoration: none;
 }
 
-.esi-cancel__invoices a {
-  color: var(--co-pay-fg);
-  font-weight: 600;
+a.esi-cancel__invoice-desc:hover {
+  text-decoration: underline;
 }
 
 .esi-cancel__badge {
   display: inline-flex;
+  white-space: nowrap;
   padding: 0.08rem 0.4rem;
   border-radius: 999px;
   font-size: 0.72rem;
@@ -344,8 +410,13 @@ html[data-esi-theme="dark"]:has(.esi-cancel-page) {
     flex-direction: column;
   }
 
+  .esi-cancel__facts > div,
   .esi-cancel__invoices li {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .esi-cancel__method {
+    flex-direction: column;
   }
 
   .esi-cancel__invoice-desc {

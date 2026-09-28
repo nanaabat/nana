@@ -21,15 +21,27 @@ function statusClass(status: BillingInvoiceStatus): string {
   return "esi-cancel__badge";
 }
 
+function portalDate(label: string): string {
+  return label.replace(/ 0(\d),/, " $1,");
+}
+
+function portalMoney(label: string): string {
+  const match = /^(-?)(\d[\d,]*\.\d{2}) USD$/.exec(label.trim());
+  if (!match) return label;
+  return `${match[1] ? "-" : ""}$${match[2]}`;
+}
+
 export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>(initialPhase(desk));
+  const [busy, setBusy] = useState<"cancel" | "resume" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [until, setUntil] = useState<string | null>(desk.accessUntilLabel);
   const [detailsOpen, setDetailsOpen] = useState(true);
 
   async function submit(action: "cancel" | "resume") {
     setError(null);
+    setBusy(action);
     setPhase("working");
     try {
       const res = await fetch("/api/billing/cancel", {
@@ -40,6 +52,7 @@ export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
       const data = (await res.json()) as { state?: string; error?: string; accessUntil?: string | null };
       if (!res.ok) {
         setPhase(initialPhase(desk));
+        setBusy(null);
         setError(data.error ?? "Could not update this plan.");
         return;
       }
@@ -53,18 +66,33 @@ export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
           })
         );
       }
+      setBusy(null);
       if (data.state === "ended") setPhase("ended");
       else if (data.state === "resumed") setPhase("resumed");
       else setPhase("scheduled");
       router.refresh();
     } catch {
       setPhase(initialPhase(desk));
+      setBusy(null);
       setError("Network error. Try again.");
     }
   }
 
-  const showCancel = phase === "ready" && desk.canCancel;
-  const showKeep = phase === "scheduled" || (phase === "ready" && desk.canResume);
+  const working = phase === "working";
+  const showCancel =
+    desk.canCancel && (phase === "ready" || phase === "resumed" || (working && busy === "cancel"));
+  const showKeep =
+    phase === "scheduled" || (phase === "ready" && desk.canResume) || (working && busy === "resume");
+  const showEstimate = phase !== "ended" && phase !== "scheduled" && Boolean(desk.estimateTotalLabel);
+  const showPayment = Boolean(desk.payment) || desk.hasPortal;
+  const showBilling = Boolean(desk.billingName || desk.billingEmail || desk.billingLines.length || desk.hasPortal);
+
+  const accessDate = until || desk.accessUntilLabel;
+  const cancelConsequence = desk.complimentary
+    ? "Canceling ends this complimentary seat now."
+    : accessDate
+      ? `Canceling stops the next charge. You keep access until ${accessDate}.`
+      : "Canceling stops renewal on this plan.";
 
   return (
     <div className="esi-checkout-page esi-cancel-page">
@@ -94,7 +122,7 @@ export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
             <div>
               <p className="esi-cancel__kicker">Current subscription</p>
               <h1 className="esi-cancel__plan">{desk.planLabel}</h1>
-              <p className="esi-cancel__price">{desk.priceWords}</p>
+              {desk.priceWords ? <p className="esi-cancel__price">{desk.priceWords}</p> : null}
               {phase === "ended" ? (
                 <p className="esi-cancel__meta">This plan is canceled. It will not renew.</p>
               ) : phase === "resumed" ? (
@@ -107,25 +135,21 @@ export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
                     ? `Canceled. You keep access until ${until}, then it ends.`
                     : "Canceled. This plan will not renew."}
                 </p>
+              ) : desk.complimentary ? (
+                <p className="esi-cancel__meta">
+                  {desk.accessUntilLabel
+                    ? `This complimentary seat runs through ${desk.accessUntilLabel}.`
+                    : "This complimentary seat is not billed."}
+                </p>
               ) : (
-                <>
-                  <p className="esi-cancel__meta">
-                    {desk.nextBillingLabel
-                      ? `Your next billing date is ${desk.nextBillingLabel}.`
-                      : desk.renewSentence}
-                  </p>
-                  {desk.canCancel ? (
-                    <p className="esi-cancel__meta">
-                      {desk.complimentary
-                        ? "Canceling ends this complimentary seat now."
-                        : desk.accessUntilLabel
-                          ? `Canceling stops the next charge. You keep access until ${desk.accessUntilLabel}.`
-                          : "Canceling stops renewal on this plan."}
-                    </p>
-                  ) : null}
-                </>
+                <p className="esi-cancel__meta">
+                  {desk.nextBillingLabel
+                    ? `Your next billing date is ${desk.nextBillingLabel}.`
+                    : desk.renewSentence}
+                </p>
               )}
-              {desk.estimateTotalLabel && phase !== "ended" && phase !== "scheduled" ? (
+              {showCancel ? <p className="esi-cancel__meta">{cancelConsequence}</p> : null}
+              {showEstimate && desk.estimateLines.length > 0 ? (
                 <button
                   type="button"
                   className="esi-cancel__details-toggle"
@@ -133,36 +157,53 @@ export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
                   onClick={() => setDetailsOpen((open) => !open)}
                 >
                   Your next estimated payment will be {desk.estimateTotalLabel}{" "}
-                  <span>{detailsOpen ? "Hide details" : "Show details"}</span>
+                  <span>
+                    {detailsOpen ? "Hide details" : "Show details"}
+                    <i
+                      className={detailsOpen ? "esi-cancel__caret is-open" : "esi-cancel__caret"}
+                      aria-hidden="true"
+                    />
+                  </span>
                 </button>
+              ) : showEstimate ? (
+                <p className="esi-cancel__meta">
+                  Your next estimated payment will be {desk.estimateTotalLabel}.
+                </p>
               ) : null}
             </div>
             {showCancel ? (
               <button
                 type="button"
                 className="esi-cancel__outline"
+                disabled={working}
                 onClick={() => submit("cancel")}
               >
-                Cancel subscription
+                {working ? "Canceling..." : "Cancel subscription"}
               </button>
             ) : null}
             {showKeep ? (
-              <button type="button" className="esi-cancel__outline" onClick={() => submit("resume")}>
-                Keep plan
+              <button
+                type="button"
+                className="esi-cancel__outline"
+                disabled={working}
+                onClick={() => submit("resume")}
+              >
+                {working ? "Updating..." : "Keep plan"}
               </button>
             ) : null}
           </div>
 
-          {phase === "working" ? <p className="esi-cancel__meta">Updating your plan...</p> : null}
           {error ? (
             <p className="esi-cancel__error" role="alert">
               {error}
             </p>
           ) : null}
 
-          {detailsOpen && desk.estimateLines.length > 0 && phase !== "ended" && phase !== "scheduled" ? (
+          {showEstimate && detailsOpen && desk.estimateLines.length > 0 ? (
             <div className="esi-cancel__estimate">
-              {desk.periodLabel ? <p className="esi-cancel__estimate-period">{desk.periodLabel}</p> : null}
+              {desk.estimatePeriodLabel ? (
+                <p className="esi-cancel__estimate-period">{desk.estimatePeriodLabel}</p>
+              ) : null}
               <dl>
                 {desk.estimateLines.map((line, index) => (
                   <div key={`${line.label}-${index}`}>
@@ -180,75 +221,94 @@ export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
             </div>
           ) : null}
 
-          <section className="esi-cancel__block">
-            <h2>Payment method</h2>
-            {desk.payment ? (
-              <p className="esi-cancel__method">
-                <span>
-                  {desk.payment.brand} ···· {desk.payment.last4}
-                </span>
-                <span className="esi-cancel__pill">Default</span>
-              </p>
-            ) : (
-              <p className="esi-cancel__meta">No card on file.</p>
-            )}
-            {desk.hasPortal ? <PortalLink label="Update payment method" /> : null}
-          </section>
+          {showPayment ? (
+            <section className="esi-cancel__block">
+              <h2>Payment method</h2>
+              {desk.payment ? (
+                <div className="esi-cancel__method">
+                  <div>
+                    <p className="esi-cancel__method-name">
+                      {desk.payment.brand}
+                      {desk.payment.last4 ? ` ···· ${desk.payment.last4}` : ""}
+                    </p>
+                    {desk.payment.link ? <p className="esi-cancel__linkmark">Link</p> : null}
+                  </div>
+                  <div className="esi-cancel__method-actions">
+                    <span className="esi-cancel__pill">Default</span>
+                    {desk.hasPortal ? <PortalButton label="Manage" className="esi-cancel__manage" /> : null}
+                  </div>
+                </div>
+              ) : null}
+              {desk.hasPortal ? (
+                <PortalButton label="+ Add payment method" className="esi-cancel__add" />
+              ) : null}
+            </section>
+          ) : null}
 
-          <section className="esi-cancel__block">
-            <h2>Billing information</h2>
-            <dl className="esi-cancel__facts">
-              <div>
-                <dt>Name</dt>
-                <dd>{desk.billingName}</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd>{desk.billingEmail}</dd>
-              </div>
-              <div>
-                <dt>Billing address</dt>
-                <dd>
-                  {desk.billingLines.length > 0
-                    ? desk.billingLines.map((line) => <span key={line}>{line}</span>)
-                    : "No billing address yet."}
-                </dd>
-              </div>
-            </dl>
-            {desk.hasPortal ? <PortalLink label="Update information" /> : null}
-          </section>
+          {showBilling ? (
+            <section className="esi-cancel__block">
+              <h2>Billing information</h2>
+              <dl className="esi-cancel__facts">
+                {desk.billingName ? (
+                  <div>
+                    <dt>Name</dt>
+                    <dd>{desk.billingName}</dd>
+                  </div>
+                ) : null}
+                {desk.billingEmail ? (
+                  <div>
+                    <dt>Email</dt>
+                    <dd>{desk.billingEmail}</dd>
+                  </div>
+                ) : null}
+                {desk.billingLines.length > 0 ? (
+                  <div>
+                    <dt>Billing address</dt>
+                    <dd>
+                      {desk.billingLines.map((line) => (
+                        <span key={line}>{line}</span>
+                      ))}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+              {desk.hasPortal ? <PortalButton label="Update information" className="esi-cancel__portal" /> : null}
+            </section>
+          ) : null}
 
-          <section className="esi-cancel__block">
-            <h2>Invoice history</h2>
-            {desk.invoices.length === 0 ? (
-              <p className="esi-cancel__meta">No invoices yet.</p>
-            ) : (
+          {desk.invoices.length > 0 ? (
+            <section className="esi-cancel__block">
+              <h2>Invoice history</h2>
               <ul className="esi-cancel__invoices">
                 {desk.invoices.map((invoice) => (
                   <li key={invoice.id}>
-                    <span>{invoice.dateLabel}</span>
-                    <span>{invoice.amountLabel}</span>
+                    <span>{portalDate(invoice.dateLabel)}</span>
+                    <span>{portalMoney(invoice.amountLabel)}</span>
                     <span className={statusClass(invoice.status)}>{invoice.statusLabel}</span>
-                    <span className="esi-cancel__invoice-desc">{invoice.description}</span>
                     {invoice.href ? (
-                      <a href={invoice.href} target="_blank" rel="noreferrer">
-                        View
+                      <a
+                        className="esi-cancel__invoice-desc"
+                        href={invoice.href}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {invoice.description}
                       </a>
                     ) : (
-                      <span />
+                      <span className="esi-cancel__invoice-desc">{invoice.description}</span>
                     )}
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
+            </section>
+          ) : null}
         </div>
       </section>
     </div>
   );
 }
 
-function PortalLink({ label }: { label: string }) {
+function PortalButton({ label, className }: { label: string; className: string }) {
   const [error, setError] = useState<string | null>(null);
 
   async function openPortal() {
@@ -267,11 +327,11 @@ function PortalLink({ label }: { label: string }) {
   }
 
   return (
-    <p className="esi-cancel__portal">
+    <span className={className}>
       <button type="button" onClick={openPortal}>
         {label}
       </button>
       {error ? <span role="alert">{error}</span> : null}
-    </p>
+    </span>
   );
 }

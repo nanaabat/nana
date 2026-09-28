@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   canCancelPlan,
+  discountLineLabel,
+  estimateBreakdown,
   formatBillingDate,
+  formatEstimatePeriod,
   formatInvoiceAmount,
   formatInvoiceDate,
   formatUsdFromCents,
   includedUsageRows,
   invoiceStatusView,
   priceCompact,
+  priceWords,
 } from "@/lib/billing/billing-desk";
 
 describe("billing desk formatters", () => {
@@ -33,6 +37,55 @@ describe("billing desk formatters", () => {
     });
     expect(invoiceStatusView("paid", due, now).statusLabel).toBe("Paid");
     expect(invoiceStatusView("uncollectible", null, now).statusLabel).toBe("Uncollectible");
+  });
+
+  it("formats the upcoming invoice window without an em dash", () => {
+    const start = Date.UTC(2026, 9, 3) / 1000;
+    const end = Date.UTC(2026, 10, 3) / 1000;
+    expect(formatEstimatePeriod(start, end)).toBe("OCT 3-NOV 3, 2026");
+    expect(formatEstimatePeriod(start, end)).not.toContain("\u2014");
+  });
+
+  it("names a real coupon and falls back when Stripe sends no name", () => {
+    expect(discountLineLabel({ name: "Loyalty discount 50%", percentOff: 50 })).toBe(
+      "Loyalty discount 50% (50% off)"
+    );
+    expect(discountLineLabel({ name: null, percentOff: null, amountOff: null })).toBe("Discount");
+  });
+
+  it("builds an upcoming estimate from Stripe lines and omits missing tax", () => {
+    const withTax = estimateBreakdown({
+      planLabel: "Pro",
+      lines: [{ description: "Pro", amount: 2000 }],
+      subtotal: 2000,
+      discounts: [{ label: "Loyalty discount 50% (50% off)", amount: 1000 }],
+      tax: 63,
+      total: 1063,
+    });
+    expect(withTax.totalLabel).toBe("$10.63");
+    expect(withTax.lines.map((line) => `${line.label} ${line.amountLabel}`)).toEqual([
+      "Pro $20.00",
+      "Subtotal $20.00",
+      "Loyalty discount 50% (50% off) -$10.00",
+      "Tax $0.63",
+    ]);
+
+    const plain = estimateBreakdown({
+      planLabel: "Pro",
+      lines: [{ description: null, amount: 2125 }],
+      subtotal: 2125,
+      discounts: [],
+      tax: null,
+      total: 2125,
+    });
+    expect(plain.lines.map((line) => line.label)).toEqual(["Pro", "Subtotal"]);
+    expect(plain.totalLabel).toBe("$21.25");
+  });
+
+  it("words a subscription price from cents and interval", () => {
+    expect(priceWords(2125, "month")).toBe("$21.25 per month");
+    expect(priceWords(24000, "year")).toBe("$240.00 per year");
+    expect(priceWords(null, null)).toBe("Included");
   });
 
   it("compacts a monthly price and leaves staff blank", () => {
