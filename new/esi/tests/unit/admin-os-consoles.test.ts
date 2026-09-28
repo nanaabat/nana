@@ -24,6 +24,7 @@ describe("Admin OS consoles registry", () => {
       "products",
       "rd",
       "ai",
+      "doud_campus",
       "access",
       "studio",
     ]);
@@ -36,6 +37,8 @@ describe("Admin OS consoles registry", () => {
     expect(getConsole("rd").path).toBe("/admin/rd");
     expect(getConsole("ai").path).toBe("/admin/ai");
     expect(getConsole("ai").capability).toBe("app_analytics");
+    expect(getConsole("doud_campus").path).toBe("/admin/doud-campus");
+    expect(getConsole("doud_campus").capability).toBe("app_analytics");
     expect(getConsole("studio").path).toBe("/admin/studio");
     expect(getConsole("hr").status).toBe("shell");
     expect(getConsole("products").status).toBe("live");
@@ -71,6 +74,8 @@ describe("Admin OS consoles registry", () => {
     expect(redirectPathForLegacyTab("legal")).toBe("/admin/legal");
     expect(redirectPathForLegacyTab("rd")).toBe("/admin/rd");
     expect(redirectPathForLegacyTab("performance")).toBe("/admin/performance");
+    expect(redirectPathForLegacyTab("doud_campus")).toBe("/admin/doud-campus");
+    expect(redirectPathForLegacyTab("douds")).toBe("/admin/doud-campus");
     expect(redirectPathForLegacyTab("beta_program", "legal")).toBe("/admin/legal");
     expect(redirectPathForLegacyTab(undefined)).toBeNull();
   });

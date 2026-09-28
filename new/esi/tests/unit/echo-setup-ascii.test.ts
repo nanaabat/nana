@@ -48,6 +48,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("channel=$RhinoPluginChannel");
     expect(ps1).toContain("$RhinoPluginMarkerCeiling = '1.8.52'");
     expect(ps1).toContain("Collect experience data?");
+    expect(ps1).toContain("campus_terms");
     expect(ps1).toContain("/api/doud/ux-consent");
     expect(ps1).toContain("if (-not (Ensure-EchoHostSession)) { return $false }");
     expect(ps1).not.toContain("Ensure-EchoAccessToken");
@@ -91,6 +92,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(sh).toContain("Gatekeeper");
     expect(sh).toContain("xattr");
     expect(sh).toContain("Collect experience data?");
+    expect(sh).toContain("campus_terms");
     expect(sh).toContain("/api/doud/ux-consent");
     expect(sh).toContain("Connect (dc)");
     expect(sh).toContain("powered by ooo");
