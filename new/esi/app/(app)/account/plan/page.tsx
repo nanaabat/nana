@@ -31,7 +31,7 @@ export default async function AccountPlanPage({ searchParams }: AccountPlanPageP
     buildDashboardUsageSnapshot({
       userId: user.id,
       email: user.email,
-      extraModels: extraDoudModelsOnHost(host),
+      extraModels: extraDoodModelsOnHost(host),
     }),
   ]);
   const displayName =
