@@ -2,11 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { individualPlans } from "@/lib/pricing/individual-plans";
 import {
+  DOUD_CAMPUS_CANCEL_ANYTIME,
+  DOUD_CAMPUS_CANCEL_STOPS,
+  DOUD_CAMPUS_INCLUDES_LABEL,
   DOUD_CAMPUS_INDIVIDUAL_SHOWS,
+  DOUD_CAMPUS_INVITE_ONLY,
+  DOUD_CAMPUS_PRO_PLUS_FEATURES,
+  DOUD_CAMPUS_STUDENT_ACCESS,
   DOUD_CAMPUS_STUDENT_CHECKOUTS,
-  DOUD_CAMPUS_SUPPORT_EMAIL,
+  DOUD_CAMPUS_STUDENT_SUBTITLE,
+  DOUD_CAMPUS_STUDENT_VERIFICATION,
+  DOUD_CAMPUS_ULTRA_FEATURES,
+  coreDoudFeatures,
+  doudCampusIncludes,
   type DoudCampusCheckoutId,
 } from "@/lib/doud-campus/program";
 
@@ -15,23 +24,16 @@ function money(amount: number): string {
   return cents % 100 === 0 ? `$${amount}` : `$${amount.toFixed(2)}`;
 }
 
-function storageLabel(bytes: number): string {
-  const tb = bytes / 1024 ** 4;
-  if (tb >= 1) return `${tb} TB storage`;
-  const gb = bytes / 1024 ** 3;
-  return `${gb} GB storage`;
-}
-
-const STUDENT_FEATURES = [
-  "Doud, a voice sketch buddy and versioning layer",
-  "Rhino and Illustrator first",
-  "Cross-school crews, live twice a week",
-];
-
-export function DoudCampusPricing() {
-  const [studentId, setStudentId] = useState<DoudCampusCheckoutId>("month");
+export function DoudCampusPricing({
+  initialStudentId = "month",
+  initialIndividualId = "pro-beta",
+}: {
+  initialStudentId?: DoudCampusCheckoutId;
+  initialIndividualId?: (typeof DOUD_CAMPUS_INDIVIDUAL_SHOWS)[number]["id"];
+} = {}) {
+  const [studentId, setStudentId] = useState<DoudCampusCheckoutId>(initialStudentId);
   const [individualId, setIndividualId] = useState<(typeof DOUD_CAMPUS_INDIVIDUAL_SHOWS)[number]["id"]>(
-    "pro-beta",
+    initialIndividualId,
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,8 +41,6 @@ export function DoudCampusPricing() {
   const student = DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.id === studentId) ?? DOUD_CAMPUS_STUDENT_CHECKOUTS[0];
   const individual =
     DOUD_CAMPUS_INDIVIDUAL_SHOWS.find((plan) => plan.id === individualId) ?? DOUD_CAMPUS_INDIVIDUAL_SHOWS[0];
-  const proBeta = individualPlans["pro-beta"];
-  const proPlus = individualPlans["pro-plus"];
 
   async function continueStudent() {
     setError(null);
@@ -79,6 +79,7 @@ export function DoudCampusPricing() {
         <article className="esi-doud-campus-pricing__card is-working" aria-labelledby="campus-student-plan">
           <p className="esi-doud-campus-pricing__beta">Beta</p>
           <h2 id="campus-student-plan">Student</h2>
+          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_STUDENT_SUBTITLE}</p>
           <div className="esi-doud-campus-pricing__switch" role="group" aria-label="Student price">
             {DOUD_CAMPUS_STUDENT_CHECKOUTS.map((plan) => (
               <button
@@ -92,38 +93,38 @@ export function DoudCampusPricing() {
               </button>
             ))}
           </div>
+          <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_ACCESS}</p>
           <p className={`esi-doud-campus-pricing__amount${student.id === "month" ? " is-highlight" : ""}`}>
             {money(student.usd)}
             <span>{student.period}</span>
           </p>
-          {student.id === "term" && "compareUsd" in student ? (
-            <p className="esi-doud-campus-pricing__compare">
-              3 months at $11.11 is {money(student.compareUsd)}. This price is {money(student.usd)} paid in full.
-            </p>
-          ) : null}
-          {student.id === "year" && "saveUsd" in student && "compareUsd" in student ? (
-            <p className="esi-doud-campus-pricing__compare">
-              {money(student.usd)} billed yearly. Save {money(student.saveUsd)} compared with {money(student.compareUsd)}.
-            </p>
-          ) : null}
+          <p className="esi-doud-campus-pricing__renew">{student.chargedToday}</p>
+          {"equivalent" in student ? <p className="esi-doud-campus-pricing__renew">{student.equivalent}</p> : null}
+          <p className="esi-doud-campus-pricing__renew">{student.renewal}</p>
+          {"saveLine" in student ? <p className="esi-doud-campus-pricing__compare">{student.saveLine}</p> : null}
           <ul>
-            {STUDENT_FEATURES.map((line) => (
+            {coreDoudFeatures.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <p className="esi-doud-campus-pricing__renew">{student.renewal}</p>
-          <p className="esi-doud-campus-pricing__renew">
-            Cancel in the Stripe Customer Portal, or{" "}
-            <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>Email me</a>. Canceling stops the next renewal.
-          </p>
+          <p className="esi-doud-campus-pricing__note esi-doud-campus-pricing__note--label">{DOUD_CAMPUS_INCLUDES_LABEL}</p>
+          <ul>
+            {doudCampusIncludes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_VERIFICATION}</p>
+          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_ANYTIME}</p>
+          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_STOPS}</p>
           <button type="button" className="esi-doud-campus__doud" disabled={busy} onClick={() => void continueStudent()}>
-            {busy ? "Opening checkout..." : "Continue"}
+            {busy ? "Opening checkout..." : student.cta}
           </button>
         </article>
 
         <article className="esi-doud-campus-pricing__card" aria-labelledby="campus-individual-plan">
           <p className="esi-doud-campus-pricing__beta">Beta</p>
-          <h2 id="campus-individual-plan">Individual</h2>
+          <h2 id="campus-individual-plan">{individual.label}</h2>
+          <p className="esi-doud-campus-pricing__renew">{individual.subtitle}</p>
           <div className="esi-doud-campus-pricing__switch" role="group" aria-label="Individual price">
             {DOUD_CAMPUS_INDIVIDUAL_SHOWS.map((plan) => (
               <button
@@ -137,42 +138,46 @@ export function DoudCampusPricing() {
               </button>
             ))}
           </div>
+          {"startingLabel" in individual ? (
+            <p className="esi-doud-campus-pricing__renew">{individual.startingLabel}</p>
+          ) : null}
           <p className="esi-doud-campus-pricing__amount is-quiet">
             {money(individual.usd)}
-            <span>{"starting" in individual && individual.starting ? "starting price" : "per month"}</span>
+            <span>{individual.period}</span>
           </p>
+          {"chargedToday" in individual ? (
+            <p className="esi-doud-campus-pricing__renew">{individual.chargedToday}</p>
+          ) : null}
+          {"renewal" in individual ? <p className="esi-doud-campus-pricing__renew">{individual.renewal}</p> : null}
+          {"startingNote" in individual ? (
+            <p className="esi-doud-campus-pricing__renew">{individual.startingNote}</p>
+          ) : null}
           {individual.id === "pro-beta" ? (
             <ul>
-              <li>All models (Echo, ORWD, Mist, Inum, Trace)</li>
-              <li>
-                {proBeta.usageCaps?.monthly_suggest_calls} suggests / {proBeta.usageCaps?.monthly_land_count} lands a
-                month
-              </li>
-              <li>Up to {proBeta.vaults} vaults</li>
-              <li>{storageLabel(proBeta.storageBytes)}</li>
-              <li>Invite code required</li>
+              {coreDoudFeatures.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
             </ul>
           ) : null}
-          {individual.id === "pro-plus" ? (
-            <ul>
-              <li>All models (Echo, ORWD, Mist, Inum, Trace)</li>
-              <li>
-                {proPlus.usageCaps?.monthly_suggest_calls} suggests / {proPlus.usageCaps?.monthly_land_count} lands a
-                month
-              </li>
-              <li>Up to {proPlus.vaults} vaults</li>
-              <li>{storageLabel(proPlus.storageBytes)}</li>
-              <li>Invite code required</li>
-            </ul>
+          {individual.id !== "pro-beta" && "includesLabel" in individual ? (
+            <>
+              <p className="esi-doud-campus-pricing__note esi-doud-campus-pricing__note--label">
+                {individual.includesLabel}
+              </p>
+              <ul>
+                {(individual.id === "pro-plus" ? DOUD_CAMPUS_PRO_PLUS_FEATURES : DOUD_CAMPUS_ULTRA_FEATURES).map(
+                  (line) => (
+                    <li key={line}>{line}</li>
+                  ),
+                )}
+              </ul>
+            </>
           ) : null}
-          {individual.id === "ultra" ? (
-            <ul>
-              <li>Starting price for Ultra Beta.</li>
-              <li>This column does not open checkout.</li>
-            </ul>
-          ) : null}
+          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_ANYTIME}</p>
+          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_STOPS}</p>
+          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_INVITE_ONLY}</p>
           <button type="button" className="esi-doud-campus-pricing__closed" disabled>
-            Not open
+            {DOUD_CAMPUS_INVITE_ONLY}
           </button>
         </article>
       </div>
