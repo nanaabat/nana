@@ -624,6 +624,16 @@ html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__me
   line-height: 1.45;
 }
 
+.esi-doud-campus-pricing__note {
+  margin: 0;
+  color: var(--esi-text);
+  line-height: 1.45;
+}
+
+.esi-doud-campus-pricing__note--label {
+  font-weight: 600;
+}
+
 .esi-doud-campus-pricing__card ul {
   margin: 0;
   padding-left: 1.1rem;
