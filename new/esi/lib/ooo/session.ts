@@ -47,6 +47,7 @@ import {
   heyDoodTeacherAllowed,
   type HeyDoodSessionInfo,
 } from "@/lib/ooo/hey-dood-session";
+import { campusTermsCoverUser } from "@/lib/db/doud-campus-cover";
 import { getDoudUxConsent } from "@/lib/db/doud-ux-consent";
 import {
   isSubscriptionRowActive,
@@ -268,7 +269,12 @@ export async function buildOooSessionPayload(
     userId || email
       ? await isFeatureEnabled("hey_dood", { userId, email })
       : { allowed: false as const };
-  const uxOptedIn = userId ? (await getDoudUxConsent(userId))?.opted_in === true : false;
+  const campusCover =
+    userId != null && userId !== ""
+      ? await campusTermsCoverUser({ id: userId, email })
+      : false;
+  const uxOptedIn =
+    campusCover || (userId ? (await getDoudUxConsent(userId))?.opted_in === true : false);
   const hey_dood = buildHeyDoodSessionInfo(
     heyDoodTeacherAllowed({
       ringAllowed: heyRing.allowed,

@@ -1994,3 +1994,102 @@
     width: 100%;
   }
 }
+
+.esi-admin-campus {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 1.25rem 2rem;
+}
+
+.esi-admin-campus__intro .esi-admin__lede + .esi-admin__lede {
+  margin-top: 0.5rem;
+}
+
+.esi-admin-campus__grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  margin-top: 0.75rem;
+}
+
+.esi-admin-campus__kicker {
+  margin: 0 0 0.35rem;
+  color: var(--admin-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.esi-admin-campus__counts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esi-admin-campus__counts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid var(--admin-border);
+  color: var(--admin-text);
+  font-size: 13px;
+}
+
+.esi-admin-campus__empty {
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+
+.esi-admin-campus__stats {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  margin: 0.75rem 0;
+}
+
+.esi-admin-campus__stat {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+}
+
+.esi-admin-campus__stat-value {
+  margin: 0;
+  color: var(--admin-text);
+  font-size: 1.15rem;
+}
+
+.esi-admin-campus__stat-label {
+  margin: 0.15rem 0 0;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.esi-admin-campus__scroll {
+  overflow-x: auto;
+}
+
+.esi-admin-campus__table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--admin-text);
+  font-size: 13px;
+}
+
+.esi-admin-campus__table th {
+  padding: 6px 8px;
+  color: var(--admin-muted);
+  font-weight: 500;
+  text-align: left;
+}
+
+.esi-admin-campus__table td {
+  padding: 8px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.esi-admin-campus__people {
+  display: grid;
+  gap: 0.75rem;
+}
