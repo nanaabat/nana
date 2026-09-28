@@ -1,11 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
 import { findStoredCampusAccount, storeCampusAccount } from "@/lib/doud-campus/google-link";
+import { DoudCampusPricing } from "@/components/doud-campus/DoudCampusPricing";
 import {
+  DOUD_CAMPUS_CANCEL_ANYTIME,
+  DOUD_CAMPUS_CANCEL_STOPS,
   DOUD_CAMPUS_INDIVIDUAL_SHOWS,
+  DOUD_CAMPUS_INVITE_ONLY,
   DOUD_CAMPUS_PRICING_PATH,
+  DOUD_CAMPUS_PRO_PLUS_FEATURES,
+  DOUD_CAMPUS_STUDENT_ACCESS,
   DOUD_CAMPUS_STUDENT_CHECKOUTS,
+  DOUD_CAMPUS_ULTRA_FEATURES,
   cleanHandle,
+  coreDoudFeatures,
   doudCampusCheckoutForCents,
   doudCampusCheckoutPlan,
   finishEduEmail,
@@ -22,6 +32,11 @@ import {
   DOUD_CAMPUS_WELCOME_START,
   DOUD_CAMPUS_WELCOME_SUNDAY,
 } from "@/lib/doud-campus/welcome-copy";
+
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children: ReactNode }) =>
+    createElement("a", { href }, children),
+}));
 
 const valid = {
   name: "Ada Student",
@@ -172,6 +187,158 @@ describe("doud campus student eligibility", () => {
       expect(plan.stripeNote).not.toMatch(/22\.99|33\.99|Esi Pro/);
       expect(plan.stripeNote).toContain("Aba, Inc dba Esi");
     }
+  });
+
+  it("shows the same Doud access on Student and Pro, with invite plans closed", () => {
+    expect([...coreDoudFeatures]).toEqual([
+      "Version and restore your work",
+      "See your project's history in Chronicle",
+      "Compare changes",
+      "Work across Vaults",
+      "Invite people to your Vaults",
+      "Standard Doud usage",
+      "Standard project memory",
+    ]);
+    expect([...DOUD_CAMPUS_PRO_PLUS_FEATURES]).toEqual([
+      "Up to 5x Pro usage",
+      "4x Pro project memory",
+      "Higher Vault limits",
+      "Higher collaboration limits",
+    ]);
+    expect([...DOUD_CAMPUS_ULTRA_FEATURES]).toEqual([
+      "Up to 20x Pro usage",
+      "20x Pro project memory",
+      "Highest Vault limits",
+      "Highest collaboration limits",
+      "Built for large and long-running projects",
+    ]);
+    expect(DOUD_CAMPUS_CANCEL_ANYTIME).toBe("Cancel anytime in Dashboard → Billing.");
+    expect(DOUD_CAMPUS_CANCEL_STOPS).toBe("Cancellation stops future renewals.");
+    expect(DOUD_CAMPUS_STUDENT_ACCESS).toBe("Same Doud access as Pro, at student pricing.");
+
+    const month = doudCampusCheckoutPlan("month");
+    const term = doudCampusCheckoutPlan("term");
+    const year = doudCampusCheckoutPlan("year");
+    expect(month).toMatchObject({
+      period: "per month",
+      chargedToday: "$11.11 charged today.",
+      renewal: "Renews automatically at $11.11 every month until canceled.",
+      cta: "Continue to checkout · $11.11 today",
+      cents: 1111,
+    });
+    expect(term).toMatchObject({
+      period: "every 3 months",
+      chargedToday: "$30 charged today.",
+      equivalent: "Equivalent to $10/month.",
+      renewal: "Renews automatically at $30 every 3 months until canceled.",
+      cta: "Continue to checkout · $30 today",
+      cents: 3000,
+    });
+    expect(year).toMatchObject({
+      period: "per year",
+      chargedToday: "$120 charged today.",
+      equivalent: "Equivalent to $10/month.",
+      renewal: "Renews automatically at $120 each year until canceled.",
+      saveLine: "Save $13.32/year compared with 12 monthly payments at the current $11.11 monthly price.",
+      cta: "Continue to checkout · $120 today",
+      cents: 12000,
+    });
+
+    const pro = DOUD_CAMPUS_INDIVIDUAL_SHOWS.find((plan) => plan.id === "pro-beta");
+    const plus = DOUD_CAMPUS_INDIVIDUAL_SHOWS.find((plan) => plan.id === "pro-plus");
+    const ultra = DOUD_CAMPUS_INDIVIDUAL_SHOWS.find((plan) => plan.id === "ultra");
+    expect(pro).toMatchObject({
+      label: "Pro Beta",
+      subtitle: "For everyday creative work",
+      usd: 33.99,
+      chargedToday: "$33.99 charged today.",
+      renewal: "Renews automatically at $33.99 every month until canceled.",
+    });
+    expect(plus).toMatchObject({
+      label: "Pro+ Beta",
+      subtitle: "For bigger projects and heavier use",
+      usd: 66.99,
+      chargedToday: "$66.99 charged today.",
+      renewal: "Renews automatically at $66.99 every month until canceled.",
+      includesLabel: "Everything in Pro, plus:",
+    });
+    expect(ultra).toMatchObject({
+      label: "Ultra Beta",
+      subtitle: "For people working in Doud all day",
+      usd: 222.99,
+      starting: true,
+      startingLabel: "Starting at",
+      startingNote: "Starting price.",
+      includesLabel: "Everything in Pro+, plus:",
+    });
+    expect(ultra && "chargedToday" in ultra).toBe(false);
+    expect(doudCampusCheckoutPlan("ultra")).toBeNull();
+
+    const forbidden =
+      /MEU|Mnem|suggests|lands|Echo|Orwrd|ORWD|voice sketch|sketch buddy|Not open|more room for active work|longer Chronicle|deeper Chronicle|storage|future feature|\u2014/i;
+    const visible = [
+      ...coreDoudFeatures,
+      ...DOUD_CAMPUS_PRO_PLUS_FEATURES,
+      ...DOUD_CAMPUS_ULTRA_FEATURES,
+      DOUD_CAMPUS_STUDENT_ACCESS,
+      DOUD_CAMPUS_CANCEL_ANYTIME,
+      DOUD_CAMPUS_CANCEL_STOPS,
+      DOUD_CAMPUS_INVITE_ONLY,
+      month?.chargedToday,
+      month?.renewal,
+      month?.cta,
+      term?.chargedToday,
+      term?.renewal,
+      term?.cta,
+      "equivalent" in (term ?? {}) ? term?.equivalent : "",
+      year?.chargedToday,
+      year?.renewal,
+      year?.cta,
+      "saveLine" in (year ?? {}) ? year?.saveLine : "",
+      pro?.chargedToday,
+      pro?.renewal,
+      plus?.chargedToday,
+      plus?.renewal,
+      "includesLabel" in (plus ?? {}) ? plus?.includesLabel : "",
+      ultra?.startingNote,
+      "includesLabel" in (ultra ?? {}) ? ultra?.includesLabel : "",
+    ].join("\n");
+    expect(visible).not.toMatch(forbidden);
+
+    const states = [
+      { initialStudentId: "month" as const, initialIndividualId: "pro-beta" as const },
+      { initialStudentId: "term" as const, initialIndividualId: "pro-plus" as const },
+      { initialStudentId: "year" as const, initialIndividualId: "ultra" as const },
+    ];
+    const html = states
+      .map((props) => renderToStaticMarkup(createElement(DoudCampusPricing, props)))
+      .join("\n");
+    expect(html).toContain("Same Doud access as Pro, at student pricing.");
+    expect(html).toContain("Cross-school crews, live twice a week");
+    expect(html).toContain("Student verification required");
+    expect(html).toContain("Continue to checkout · $11.11 today");
+    expect(html).toContain("Continue to checkout · $30 today");
+    expect(html).toContain("Continue to checkout · $120 today");
+    expect(html).toContain("Equivalent to $10/month.");
+    expect(html).toContain("Save $13.32/year compared with 12 monthly payments at the current $11.11 monthly price.");
+    expect(html).toContain("For everyday creative work");
+    expect(html).toContain("For bigger projects and heavier use");
+    expect(html).toContain("For people working in Doud all day");
+    expect(html).toContain("Up to 5x Pro usage");
+    expect(html).toContain("4x Pro project memory");
+    expect(html).toContain("Up to 20x Pro usage");
+    expect(html).toContain("20x Pro project memory");
+    expect(html).toContain("Starting at");
+    expect(html).toContain("Starting price.");
+    expect(html).toContain("Cancel anytime in Dashboard → Billing.");
+    expect(html).toContain("Cancellation stops future renewals.");
+    expect(html).toContain("Invite only");
+    expect(html).not.toContain("Not open");
+    expect(html).not.toContain("Customer Portal");
+    expect(html).not.toContain("Email me");
+    expect(html).not.toContain("$222.99 charged today");
+    expect(html).not.toContain("\u2014");
+    expect(html.split("Version and restore your work").length - 1).toBe(4);
   });
 
   it("opens cohorts only inside 14 to 20", () => {
