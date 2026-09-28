@@ -331,3 +331,126 @@ html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus_
 .esi-admin .esi-doud-campus p {
   color: var(--admin-muted);
 }
+
+.esi-beta-program--campus .esi-beta-program__choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.esi-doud-campus__choice-hours {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-program--campus .esi-beta-program__choice.is-selected .esi-doud-campus__choice-hours {
+  color: inherit;
+}
+
+.esi-doud-campus__months {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-doud-campus__months li + li {
+  margin-top: 0.35rem;
+}
+
+.esi-doud-campus__handle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.esi-doud-campus__handle > span {
+  color: var(--esi-text-muted);
+  font-weight: 600;
+}
+
+.esi-doud-campus__handle .esi-careers-field__input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.esi-doud-campus__text-btn {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--esi-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.esi-doud-campus__terms input:disabled + span {
+  color: var(--esi-text-muted);
+}
+
+.esi-doud-campus-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(20, 16, 12, 0.55);
+}
+
+.esi-doud-campus-sheet__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(42rem, 100%);
+  height: min(86vh, 52rem);
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 16px;
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  overflow: hidden;
+}
+
+.esi-doud-campus-sheet__scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0.5rem 1.25rem 1.5rem;
+}
+
+.esi-doud-campus-sheet__end {
+  margin: 1.5rem 0 0.25rem;
+  color: var(--esi-text-muted);
+  font-size: 0.85rem;
+}
+
+.esi-doud-campus-sheet__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem;
+  border-top: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+.esi-doud-campus-sheet__bar p {
+  margin: 0;
+  color: var(--esi-text-muted);
+  font-size: 0.9rem;
+}
+
+.esi-doud-campus-sheet__close {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.65rem 1.1rem;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  font-weight: 600;
+  cursor: pointer;
+}

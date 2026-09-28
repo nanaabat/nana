@@ -49,9 +49,12 @@ export const DOUD_CAMPUS_DAY_PAIRS = [
 export type DoudCampusDayPair = (typeof DOUD_CAMPUS_DAY_PAIRS)[number]["id"];
 
 export const DOUD_CAMPUS_TIMES = [
-  { id: "morning", label: "Morning", hours: "9:00-11:00 ET" },
-  { id: "afternoon", label: "Afternoon", hours: "1:00-3:00 ET" },
-  { id: "evening", label: "Evening", hours: "6:00-8:00 ET" },
+  { id: "h0900", band: "Morning", label: "9-10", hours: "9:00-10:00am ET" },
+  { id: "h1000", band: "Morning", label: "10-11", hours: "10:00-11:00am ET" },
+  { id: "h1300", band: "Afternoon", label: "1-2", hours: "1:00-2:00pm ET" },
+  { id: "h1400", band: "Afternoon", label: "2-3", hours: "2:00-3:00pm ET" },
+  { id: "h1800", band: "Evening", label: "6-7", hours: "6:00-7:00pm ET" },
+  { id: "h1900", band: "Evening", label: "7-8", hours: "7:00-8:00pm ET" },
 ] as const;
 
 export type DoudCampusTimeOfDay = (typeof DOUD_CAMPUS_TIMES)[number]["id"];
@@ -173,10 +176,23 @@ export function sanitizeAiIds(raw: unknown): string[] {
 }
 
 export function cleanHandle(raw: unknown): string {
-  return String(raw ?? "")
-    .trim()
-    .replace(/^@+/, "")
-    .slice(0, 80);
+  let value = String(raw ?? "").trim();
+  if (!value) return "";
+  try {
+    if (/^https?:\/\//i.test(value)) {
+      const url = new URL(value);
+      value = url.pathname.split("/").filter(Boolean)[0] ?? "";
+    }
+  } catch {
+    value = String(raw ?? "").trim();
+  }
+  value = value.replace(
+    /^(?:www\.)?(?:instagram\.com|instagr\.am|x\.com|twitter\.com|tiktok\.com)\//i,
+    "",
+  );
+  value = value.replace(/^@+/, "");
+  value = value.split(/[/?#\s]/)[0] ?? "";
+  return value.slice(0, 80);
 }
 
 export function labelForDayPair(id: string): string {
@@ -185,7 +201,11 @@ export function labelForDayPair(id: string): string {
 
 export function labelForTime(id: string): string {
   const match = DOUD_CAMPUS_TIMES.find((item) => item.id === id);
-  return match ? `${match.label} (${match.hours})` : id;
+  if (match) return `${match.band}, ${match.label}`;
+  if (id === "morning" || id === "afternoon" || id === "evening") {
+    return id.slice(0, 1).toUpperCase() + id.slice(1);
+  }
+  return id;
 }
 
 export function labelForSlot(id: string): string {

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 const OPERATOR = "Aba, Inc, doing business as Esi";
 
-export default function DoudCampusPrivacyPage() {
+export function DoudCampusPrivacyArticle() {
   return (
     <article className="esi-legal-article">
       <header className="esi-careers-role__header">
@@ -44,7 +44,7 @@ export default function DoudCampusPrivacyPage() {
           <ul>
             <li>Name, school email (often .edu), phone number, school, major, and optional Instagram, X, and TikTok.</li>
             <li>Design tools, versioning or sync tools, and AI tools you already use.</li>
-            <li>Tuesday and Thursday meeting preference (morning, afternoon, or evening).</li>
+            <li>Meeting preference: Tuesday and Thursday, or Monday and Wednesday, at 9-10, 10-11, 1-2, 2-3, 6-7, or 7-8.</li>
             <li>That you are 18 or older, and that you agree to the Terms and this Privacy Policy.</li>
           </ul>
           <p>
@@ -192,4 +192,8 @@ export default function DoudCampusPrivacyPage() {
       </div>
     </article>
   );
+}
+
+export default function DoudCampusPrivacyPage() {
+  return <DoudCampusPrivacyArticle />;
 }
