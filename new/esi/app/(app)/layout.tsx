@@ -15,6 +15,7 @@ import { canAccessBetaHub } from "@/lib/beta/hub-access";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { extraDoodModelsOnHost } from "@/lib/ooo/dood-host-skus";
+import { userPaidDoudCampus } from "@/lib/doud-campus/access";
 import { userHasDoodAccess } from "@/lib/ooo/dood-access";
 import { headers } from "next/headers";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
@@ -116,6 +117,13 @@ export default async function AppLayout({
       showDood = await userHasDoodAccess({ userId: user.id, email: user.email });
     } catch {
       showDood = isAdmin || showBetaHub;
+    }
+    if (!showDood) {
+      try {
+        showDood = await userPaidDoudCampus(user.id);
+      } catch {
+        // A campus seat is optional. The checks above still decide the rail.
+      }
     }
   }
 
