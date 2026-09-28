@@ -1,6 +1,6 @@
 import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
-import { LandingCta } from "@/components/landing-aba/LandingCta";
+import { LandingHeroIntro } from "@/components/landing-aba/LandingHeroIntro";
 import { LandingDeferredStory } from "@/components/landing-aba/LandingDeferredSections";
 import { LandingHomeScroll } from "@/components/landing-aba/LandingHomeScroll";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
@@ -32,17 +32,7 @@ export function AbaLanding() {
 
           <section className="esi-landing__hero relative px-6 md:px-10">
             <div className="esi-landing__hero-motion relative mx-auto flex w-full max-w-5xl flex-col items-center text-center">
-              <p className="esi-landing__brand">{landing.hero.brandLine}</p>
-
-              <h1 className="esi-landing__hello mt-2 leading-[0.95] tracking-tight">
-                <span className="esi-landing__hello-lead">{landing.hero.helloLead}</span>{" "}
-                <span className="esi-landing__hello-mark">{landing.hero.helloVersion}</span>
-                <span className="esi-landing__hello-dot" aria-hidden>.</span>
-              </h1>
-
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
-                <LandingCta variant="hero" />
-              </div>
+              <LandingHeroIntro />
 
               <div className="esi-landing__hero-machine mt-5">
                 <LandingTimeMachine />
@@ -53,6 +43,10 @@ export function AbaLanding() {
                 <span className="ml-1 inline-block translate-y-px" aria-hidden>
                   ↓
                 </span>
+              </p>
+
+              <p className="esi-landing__time-machine-hint esi-landing__doud-remembers">
+                {landing.hero.remembers}
               </p>
             </div>
           </section>
