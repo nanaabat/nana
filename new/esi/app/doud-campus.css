@@ -21,10 +21,151 @@
   min-width: 0;
 }
 
+.esi-beta-program--campus {
+  --campus-cream: #f5f0e8;
+  --campus-ink: #2c1810;
+  --campus-muted: #8a7a6a;
+  --campus-accent: #e85d04;
+  color: var(--campus-ink);
+}
+
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-hero-grid__line,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-beta-program__step-title,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-roles__title {
+  color: var(--campus-ink);
+}
+
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-beta-program__kicker,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__define,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-hero-grid__body,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-beta-program__hint,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__price-note,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__agree,
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__footer {
+  color: var(--campus-muted);
+}
+
+.esi-doud-campus__mark {
+  color: #e85d04;
+  font-weight: 700;
+}
+
+.esi-doud-campus__define,
+.esi-doud-campus__price-note,
+.esi-doud-campus__agree,
+.esi-doud-campus__footer {
+  margin: 0.75rem 0 0;
+  line-height: 1.5;
+}
+
+.esi-doud-campus__footer a,
+.esi-doud-campus__agree a,
+.esi-beta-program--campus .esi-doud-campus__terms a {
+  color: #e85d04;
+}
+
 .esi-doud-campus__edu {
   color: var(--esi-text);
   font-weight: 600;
   letter-spacing: 0.01em;
+}
+
+/* Later steps stay clickable. The shared beta form locks pending steps. */
+.esi-beta-program--campus .esi-beta-program__step.is-pending .esi-beta-program__step-body,
+.esi-beta-program--campus .esi-beta-program__step .esi-beta-program__step-body {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.esi-beta-program--campus select.esi-careers-field__input {
+  color-scheme: light;
+  cursor: pointer;
+}
+
+.esi-doud-campus__ranks {
+  margin: 0 0 1rem;
+}
+
+.esi-doud-campus__rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.esi-doud-campus__rank {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  background: #ffffff;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-doud-campus__rank-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.esi-doud-campus__rank-hours {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 500;
+  color: rgba(29, 29, 31, 0.62);
+}
+
+.esi-doud-campus__rank.is-selected {
+  border-color: rgba(255, 87, 34, 0.65);
+  background: rgba(255, 87, 34, 0.12);
+  color: #9a3412;
+}
+
+.esi-doud-campus__rank.is-selected .esi-doud-campus__rank-num {
+  border-color: #9a3412;
+  background: #9a3412;
+  color: #ffffff;
+}
+
+.esi-doud-campus__rank.is-selected .esi-doud-campus__rank-hours {
+  color: #9a3412;
+}
+
+html[data-esi-theme="dark"] .esi-doud-campus__rank {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="dark"] .esi-doud-campus__rank-hours {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected {
+  border-color: var(--esi-accent);
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus__rank-hours,
+html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus__rank-num {
+  color: var(--esi-on-accent);
+  border-color: var(--esi-on-accent);
 }
 
 .esi-beta-program .esi-doud-campus__terms {

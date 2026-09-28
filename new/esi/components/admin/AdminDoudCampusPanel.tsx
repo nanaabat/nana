@@ -1,5 +1,5 @@
 import { listDoudCampusSignups } from "@/lib/db/doud-campus-signups";
-import { planCohorts } from "@/lib/doud-campus/program";
+import { labelForSlot, planCohorts } from "@/lib/doud-campus/program";
 import {
   DOUD_CAMPUS_SCHOOLS,
   DOUD_CAMPUS_TOWNS,
@@ -22,16 +22,19 @@ export async function AdminDoudCampusPanel() {
     bySchool.set(row.schoolId, bucket);
   }
 
-  const slotKey = (town: string, day: string, time: string) => `${town}|${day}|${time}`;
+  const slotKey = (town: string, slot: string) => `${town}|${slot}`;
   const home = new Map<string, number>();
   const open = new Map<string, number>();
   for (const row of rows) {
     const school = schoolById(row.schoolId);
     const town = school?.town ?? "boston";
-    const homeKey = slotKey(town, row.dayPair, row.timeOfDay);
-    home.set(homeKey, (home.get(homeKey) ?? 0) + 1);
-    const openKey = slotKey("all", row.dayPair, row.timeOfDay);
-    open.set(openKey, (open.get(openKey) ?? 0) + 1);
+    const choices = row.timeRanks.length ? row.timeRanks : [`legacy:${row.dayPair}:${row.timeOfDay}`];
+    for (const slot of choices) {
+      const homeKey = slotKey(town, slot);
+      home.set(homeKey, (home.get(homeKey) ?? 0) + 1);
+      const openKey = slotKey("all", slot);
+      open.set(openKey, (open.get(openKey) ?? 0) + 1);
+    }
   }
 
   const totalCap = DOUD_CAMPUS_SCHOOLS.reduce((sum, school) => sum + school.cap, 0);
@@ -84,9 +87,9 @@ export async function AdminDoudCampusPanel() {
         );
       })}
 
-      <h3>Home Block cohorts (same town, 14 to 20)</h3>
+      <h3>Home Block pools (same town, any ranked hour, 14 to 20)</h3>
       <CohortList counts={home} />
-      <h3>Open Block cohorts (towns mixed, 14 to 20)</h3>
+      <h3>Open Block pools (towns mixed, any ranked hour, 14 to 20)</h3>
       <CohortList counts={open} />
     </section>
   );
@@ -98,12 +101,15 @@ function CohortList({ counts }: { counts: Map<string, number> }) {
   return (
     <ul>
       {entries.map(([key, count]) => {
-        const [town, day, time] = key.split("|");
+        const [town, slot] = key.split("|");
         const plan = planCohorts(count);
         const townName = town === "all" ? "All towns" : townLabel(town as DoudCampusTownId);
+        const when = slot.startsWith("legacy:")
+          ? slot.replace("legacy:", "").replaceAll(":", ", ")
+          : labelForSlot(slot);
         return (
           <li key={key}>
-            {townName}, {day}, {time}: {count} people, {plan.cohorts} cohorts, {plan.leftover} not yet in a group
+            {townName}, {when}: {count} people, {plan.cohorts} cohorts, {plan.leftover} not yet in a group
           </li>
         );
       })}

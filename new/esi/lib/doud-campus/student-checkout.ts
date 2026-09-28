@@ -1,6 +1,6 @@
 import { env } from "@/config/env";
 import { getStripe, isStripeConfigured } from "@/lib/billing/stripe";
-import { DOUD_CAMPUS_STUDENT_PRICE_CENTS } from "@/lib/doud-campus/program";
+import { DOUD_CAMPUS_STUDENT_PRICE_CENTS, DOUD_CAMPUS_SUPPORT_EMAIL } from "@/lib/doud-campus/program";
 
 function appUrl(path: string): string {
   const base = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
@@ -28,8 +28,11 @@ export async function createDoudCampusStudentCheckout(params: {
           unit_amount: DOUD_CAMPUS_STUDENT_PRICE_CENTS,
           recurring: { interval: "month" },
           product_data: {
-            name: "Student Beta access",
-            description: "Doud Campus student beta. .edu students only.",
+            name: "Doud Campus student plan",
+            description:
+              "Monthly plan. Renews each month until you cancel. Cancel in the Stripe Customer Portal or email " +
+              DOUD_CAMPUS_SUPPORT_EMAIL +
+              ". Canceling stops the next renewal.",
           },
         },
       },
@@ -43,6 +46,14 @@ export async function createDoudCampusStudentCheckout(params: {
       metadata: {
         user_id: params.userId,
         product: "doud_campus_student",
+      },
+    },
+    custom_text: {
+      submit: {
+        message:
+          "Monthly student plan. The amount above renews each month until you cancel. Cancel in the Stripe Customer Portal, or email " +
+          DOUD_CAMPUS_SUPPORT_EMAIL +
+          ". Canceling stops the next renewal. It does not refund the current month unless the Terms say so.",
       },
     },
     success_url: appUrl("/doudcampus?checkout=success"),

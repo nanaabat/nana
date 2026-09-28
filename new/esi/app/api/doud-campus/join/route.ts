@@ -3,7 +3,7 @@ import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit"
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
-import { DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
+import { DOUD_CAMPUS_PRIVACY, DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
 import { saveDoudCampusSignup } from "@/lib/db/doud-campus-signups";
 import {
   clientIpFromRequest,
@@ -54,6 +54,7 @@ export async function POST(request: Request) {
     { slug: TERMS_OF_SERVICE.slug, version: TERMS_OF_SERVICE.version },
     { slug: PRIVACY_POLICY.slug, version: PRIVACY_POLICY.version },
     { slug: DOUD_CAMPUS_TERMS.slug, version: DOUD_CAMPUS_TERMS.version },
+    { slug: DOUD_CAMPUS_PRIVACY.slug, version: DOUD_CAMPUS_PRIVACY.version },
   ];
   await Promise.all(
     docs.map((doc) =>

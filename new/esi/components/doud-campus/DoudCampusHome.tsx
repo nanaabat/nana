@@ -2,13 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { DOUD_CAMPUS_STUDENT_PRICE_USD } from "@/lib/doud-campus/program";
 
 export function DoudCampusPayButton() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const price = DOUD_CAMPUS_STUDENT_PRICE_USD.toFixed(2);
-
   async function pay() {
     setError(null);
     setBusy(true);
@@ -33,7 +30,8 @@ export function DoudCampusPayButton() {
         {busy ? "Opening payment..." : "Doud"}
       </button>
       <p className="esi-doud-campus__hint">
-        Student Beta access, ${price}/month. .edu students only. No invite key.
+        Paid student plan. The payment screen shows the monthly price, that it renews until you cancel,
+        and how to cancel.
       </p>
       {error ? (
         <p className="esi-doud-campus__error" role="alert">
