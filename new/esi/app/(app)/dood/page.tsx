@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { buildOooSessionPayload } from "@/lib/ooo/session";
 import { OooSetupContent } from "@/components/models/OooSetupContent";
 import { DOOD_NAME } from "@/lib/ooo/dood";
+import { userPaidDoudCampus } from "@/lib/doud-campus/access";
 import { userHasDoodAccess } from "@/lib/ooo/dood-access";
 import { userHasModelsProAccess } from "@/lib/models/access";
 import { extraDoodModelsOnHost } from "@/lib/ooo/dood-host-skus";
@@ -49,8 +50,10 @@ export default async function DoodPage() {
     session = null;
   }
 
+  let staffAccount = false;
   if (user) {
     const access = await userHasModelsProAccess({ userId: user.id, email: user.email });
+    staffAccount = access.isStaff;
     if (!access.hasPro && !session?.ready && !onDevHost) {
       return (
         <div className="esi-echo-page mx-auto max-w-3xl py-6">
@@ -67,9 +70,12 @@ export default async function DoodPage() {
     }
   }
 
+  const campusPaid = user ? await userPaidDoudCampus(user.id) : false;
+  const campusQuiet = campusPaid && !staffAccount;
+
   return (
     <div className="esi-echo-page mx-auto max-w-3xl py-6">
-      <OooSetupContent session={session} />
+      <OooSetupContent session={session} campusQuiet={campusQuiet} />
     </div>
   );
 }

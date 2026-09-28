@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
-import { cleanHandle, finishEduEmail, isEduEmail, planCohorts } from "@/lib/doud-campus/program";
+import {
+  cleanHandle,
+  finishEduEmail,
+  isDoudCampusStudentProduct,
+  isEduEmail,
+  planCohorts,
+} from "@/lib/doud-campus/program";
 import { DOUD_CAMPUS_SCHOOLS } from "@/lib/doud-campus/schools";
 
 const valid = {
@@ -21,6 +27,11 @@ const valid = {
 };
 
 describe("doud campus student eligibility", () => {
+  it("recognizes the campus stripe product", () => {
+    expect(isDoudCampusStudentProduct("doud_campus_student")).toBe(true);
+    expect(isDoudCampusStudentProduct("pro")).toBe(false);
+  });
+
   it("accepts a .edu address and rejects personal mail", () => {
     expect(isEduEmail("ada@mit.edu")).toBe(true);
     expect(isEduEmail("ada@college.edu")).toBe(true);
