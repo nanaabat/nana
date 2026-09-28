@@ -78,7 +78,7 @@ export function geometryIndexFromEvent(input: {
   if (!isCampusGeometryEvent(input.event)) return null;
   const props = input.props ?? {};
   const hashes = poolHashes(props.geometry_pool_hashes);
-  let contentHash = hashes[0] ?? null;
+  let contentHash: string | null = hashes[0] ?? null;
   if (!contentHash) {
     for (const key of ["blob_hash", "content_hash", "canonical_hash", "semantic_hash", "sha256"]) {
       if (BLOCKED_PROP_KEYS.has(key)) continue;
