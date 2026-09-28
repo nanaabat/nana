@@ -151,6 +151,11 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__time-mac
   color: #a1a1a6;
 }
 
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__doud-remembers {
+  color: var(--esi-text-muted);
+  text-transform: none;
+}
+
 /* Apple section leads white hook + gray continuation */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-lead {
   color: #ffffff;
@@ -433,6 +438,18 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chronicle-demo__s
 /* ─── Closer look dark landing: black section band, white bubble card ─── */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer {
   background: #000000;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__shell.esi-closer-doud-video {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__doud-download {
+  background: var(--esi-text);
+  color: var(--esi-bg);
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__shell[data-tone="light"],

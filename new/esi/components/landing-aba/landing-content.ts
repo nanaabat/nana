@@ -28,6 +28,11 @@ export const landing = {
     cta: "Begin",
     ctaSignedIn: "Open",
     scrollHint: "Want to know more",
+    /** Front door for visitors who are not signed in. */
+    guestBrandLine: "ESI DOUD",
+    guestHello: "hey doud",
+    remembers:
+      "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
   },
 
   timeMachine: TIME_MACHINE_LANDING,
