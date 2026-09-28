@@ -176,6 +176,12 @@ function folderGroups(
               hint: "CAD install",
               isActive: (p) => p === "/dood" || p.startsWith("/dood/"),
             },
+            {
+              href: "/doudcampus",
+              label: "Doud Campus",
+              hint: "Hey, doud",
+              isActive: (p) => p === "/doudcampus" || p.startsWith("/doudcampus/"),
+            },
           ],
         },
       ];
