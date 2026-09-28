@@ -1,9 +1,24 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
+export type DoudMeetIntake = {
+  company: string;
+  location: string;
+  teamSize: string;
+  making: string;
+  foundUs: string;
+  notes: string | null;
+};
+
 export type DoudMeetBooking = {
   id: string;
   name: string;
   email: string;
+  company: string | null;
+  location: string | null;
+  teamSize: string | null;
+  making: string | null;
+  foundUs: string | null;
+  notes: string | null;
   startsAt: string;
   endsAt: string;
   timeZone: string;
@@ -15,6 +30,12 @@ type Row = {
   id: string;
   name: string;
   email: string;
+  company: string | null;
+  location: string | null;
+  team_size: string | null;
+  making: string | null;
+  found_us: string | null;
+  notes: string | null;
   starts_at: string;
   ends_at: string;
   time_zone: string;
@@ -27,6 +48,12 @@ function mapRow(row: Row): DoudMeetBooking {
     id: row.id,
     name: row.name,
     email: row.email,
+    company: row.company,
+    location: row.location,
+    teamSize: row.team_size,
+    making: row.making,
+    foundUs: row.found_us,
+    notes: row.notes,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
     timeZone: row.time_zone,
@@ -50,13 +77,15 @@ export async function listTakenMeetStarts(fromIso: string): Promise<string[]> {
   return (data ?? []).map((row) => String(row.starts_at));
 }
 
-export async function createDoudMeetBooking(input: {
-  name: string;
-  email: string;
-  startsAt: string;
-  endsAt: string;
-  timeZone: string;
-}): Promise<{ ok: true; id: string } | { ok: false; reason: "taken" | "unavailable" }> {
+export async function createDoudMeetBooking(
+  input: {
+    name: string;
+    email: string;
+    startsAt: string;
+    endsAt: string;
+    timeZone: string;
+  } & DoudMeetIntake,
+): Promise<{ ok: true; id: string } | { ok: false; reason: "taken" | "unavailable" }> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "unavailable" };
   const { data, error } = await admin
@@ -64,6 +93,12 @@ export async function createDoudMeetBooking(input: {
     .insert({
       name: input.name,
       email: input.email,
+      company: input.company,
+      location: input.location,
+      team_size: input.teamSize,
+      making: input.making,
+      found_us: input.foundUs,
+      notes: input.notes,
       starts_at: input.startsAt,
       ends_at: input.endsAt,
       time_zone: input.timeZone,
@@ -84,7 +119,9 @@ export async function listRecentDoudMeetBookings(limit = 20): Promise<DoudMeetBo
   if (!admin) return [];
   const { data, error } = await admin
     .from("doud_meet_bookings")
-    .select("id, name, email, starts_at, ends_at, time_zone, status, created_at")
+    .select(
+      "id, name, email, company, location, team_size, making, found_us, notes, starts_at, ends_at, time_zone, status, created_at",
+    )
     .eq("status", "confirmed")
     .order("starts_at", { ascending: true })
     .limit(limit);
