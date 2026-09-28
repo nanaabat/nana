@@ -8588,6 +8588,20 @@ button.esi-vaurs-pulse__cell:focus-visible {
   margin-bottom: 0.5rem;
 }
 
+.esi-bill__cancel {
+  font-weight: 650;
+}
+
+.esi-bill__unpaid {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, #9f1239 16%, var(--esi-surface));
+  color: var(--esi-text);
+  font-size: 0.875rem;
+}
+
 @media (max-width: 720px) {
   .esi-bill__split,
   .esi-bill__banner {
