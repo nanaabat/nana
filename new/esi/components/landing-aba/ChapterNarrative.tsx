@@ -25,6 +25,7 @@ export function ChapterNarrative({ story, active, beat }: Props) {
       style={{ "--reveal": reveal } as CSSProperties}
       aria-labelledby={`story-heading-${story.id}`}
     >
+      <p className="esi-chapters__kicker">{story.kicker}</p>
       <h3 className="esi-chapters__headline" id={`story-heading-${story.id}`}>
         {story.headline}
       </h3>
