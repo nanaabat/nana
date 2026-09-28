@@ -25,7 +25,8 @@ export const landing = {
     helloVersion: "II.II",
     cta: "Begin",
     ctaSignedIn: "Open",
-    scrollHint: "Want to know more",
+    remembers:
+      "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
   },
 
   timeMachineDemo: {

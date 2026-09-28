@@ -1,38 +1,45 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
-import { isEduEmail } from "@/lib/doud-campus/program";
+import { doudCampusCheckoutPlan } from "@/lib/doud-campus/program";
+import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
 import { createDoudCampusStudentCheckout } from "@/lib/doud-campus/student-checkout";
-import { getDoudCampusSignupByEmail } from "@/lib/db/doud-campus-signups";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: Request) {
   const user = await getCurrentUser();
   const email = user?.email?.trim().toLowerCase() ?? "";
   if (!user || !email) {
-    return NextResponse.json({ error: "Sign in with your .edu Google account first." }, { status: 401 });
+    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   }
   if (!(await doudCampusSurfaceOpen(email))) {
     return NextResponse.json({ error: "Doud Campus is not open yet." }, { status: 404 });
   }
-  if (!isEduEmail(email)) {
-    return NextResponse.json(
-      { error: "Student Beta access is only for a .edu Google account." },
-      { status: 403 },
-    );
+
+  const signup = await resolveDoudCampusSignupForUser({ id: user.id, email });
+  if (!signup) {
+    return NextResponse.json({ error: "Finish Join Campus first." }, { status: 403 });
   }
 
-  const signup = await getDoudCampusSignupByEmail(email);
-  if (!signup) {
-    return NextResponse.json(
-      { error: "Finish Join Campus with this .edu email first." },
-      { status: 403 },
-    );
+  let planId = "";
+  try {
+    const body = (await request.json()) as { plan?: string };
+    planId = typeof body?.plan === "string" ? body.plan : "";
+  } catch {
+    planId = "";
+  }
+  const plan = doudCampusCheckoutPlan(planId);
+  if (!plan) {
+    return NextResponse.json({ error: "Pick a student plan first." }, { status: 400 });
   }
 
   try {
-    const session = await createDoudCampusStudentCheckout({ userId: user.id, email });
+    const session = await createDoudCampusStudentCheckout({
+      userId: user.id,
+      email,
+      planId: plan.id,
+    });
     return NextResponse.json({ url: session.url });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
