@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ProductSetupDownloadCard } from "@/components/cad/ProductSetupDownloadCard";
 
-export function DoudCampusPayButton() {
+export function DoudCampusPayButton({ paid = false }: { paid?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function pay() {
@@ -22,6 +23,14 @@ export function DoudCampusPayButton() {
       setError("Could not start payment.");
       setBusy(false);
     }
+  }
+
+  if (paid) {
+    return (
+      <div className="esi-doud-campus__pay">
+        <ProductSetupDownloadCard product="ooo" hosts="all" quietOnly />
+      </div>
+    );
   }
 
   return (
