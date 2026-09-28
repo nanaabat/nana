@@ -187,7 +187,9 @@ export function MeetDoudBooker() {
         <p className="esi-meet-doud__kicker">Meet Doud</p>
         <h1>You are on the calendar.</h1>
         <p>{longWhen(booked)} Eastern.</p>
-        {notified ? <p>We sent this time to the Esi admins.</p> : null}
+        {notified ? (
+          <p>Check your email for the meeting link. ESI sent it from admin@tryesi.com.</p>
+        ) : null}
       </section>
     );
   }

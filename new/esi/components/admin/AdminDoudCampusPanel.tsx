@@ -1,6 +1,4 @@
-import { listRecentDoudMeetBookings } from "@/lib/db/doud-meet-bookings";
 import { listDoudCampusSignups } from "@/lib/db/doud-campus-signups";
-import { MEET_DOUD_TIME_ZONE } from "@/lib/doud-meet/slots";
 import { labelForSlot, planCohorts } from "@/lib/doud-campus/program";
 import {
   DOUD_CAMPUS_SCHOOLS,
@@ -12,7 +10,6 @@ import {
 
 export async function AdminDoudCampusPanel() {
   const rows = await listDoudCampusSignups();
-  const meetings = await listRecentDoudMeetBookings();
   const bySchool = new Map<string, { total: number; undergraduate: number; graduate: number }>();
   for (const school of DOUD_CAMPUS_SCHOOLS) {
     bySchool.set(school.id, { total: 0, undergraduate: 0, graduate: 0 });
@@ -94,29 +91,6 @@ export async function AdminDoudCampusPanel() {
       <CohortList counts={home} />
       <h3>Open Block pools (towns mixed, any ranked hour, 14 to 20)</h3>
       <CohortList counts={open} />
-
-      <h3>Meet Doud</h3>
-      {meetings.length ? (
-        <ul>
-          {meetings.map((meeting) => (
-            <li key={meeting.id}>
-              {new Date(meeting.startsAt).toLocaleString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-                timeZone: MEET_DOUD_TIME_ZONE,
-              })}
-              {" · "}
-              {meeting.name} · {meeting.email}
-              {meeting.company ? ` · ${meeting.company}` : ""}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>No Meet Doud times yet.</p>
-      )}
     </section>
   );
 }
