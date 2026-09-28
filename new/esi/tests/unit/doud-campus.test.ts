@@ -29,6 +29,7 @@ import {
   DOUD_CAMPUS_WELCOME_HEADLINE,
   DOUD_CAMPUS_WELCOME_MOMENTS,
 } from "@/lib/doud-campus/welcome-copy";
+import { doudCampusExperienceOpen } from "@/lib/doud-campus/access";
 import * as workspaceNav from "@/lib/workspace/nav";
 
 vi.mock("next/link", () => ({
@@ -163,6 +164,12 @@ describe("doud campus student eligibility", () => {
       chromeMode: "dood",
     });
     expect(workspaceNav.metaForWorkspacePath("/dood").title).toBe("Doud");
+  });
+
+  it("lets an admin open the campus experience when the ring is closed", () => {
+    expect(doudCampusExperienceOpen(false, true)).toBe(true);
+    expect(doudCampusExperienceOpen(true, false)).toBe(true);
+    expect(doudCampusExperienceOpen(false, false)).toBe(false);
   });
 
   it("maps student prices to checkout mode and leaves individual prices closed", () => {

@@ -125,6 +125,7 @@ export default async function AppLayout({
         // A campus seat is optional. The checks above still decide the rail.
       }
     }
+    if (isAdmin) showDood = true;
   }
 
   const host = (await headers()).get("host");
