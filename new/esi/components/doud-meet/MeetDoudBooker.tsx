@@ -192,6 +192,109 @@ export function MeetDoudBooker() {
     );
   }
 
+  if (picked) {
+    return (
+      <section className="esi-meet-doud__card esi-meet-doud__card--form" aria-label="Confirm your time">
+        <form
+          className="esi-meet-doud__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void confirm();
+          }}
+        >
+          <p className="esi-meet-doud__picked">
+            {new Date(picked.startsAt).toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              timeZone: MEET_DOUD_TIME_ZONE,
+            })}
+            <span>{timeLabel(picked.startsAt)}</span>
+          </p>
+          <label>
+            Your name *
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              maxLength={80}
+              autoComplete="name"
+            />
+          </label>
+          <label>
+            Email *
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              maxLength={120}
+              autoComplete="email"
+            />
+          </label>
+          <label>
+            Company or school *
+            <input
+              value={company}
+              onChange={(event) => setCompany(event.target.value)}
+              required
+              maxLength={120}
+              autoComplete="organization"
+            />
+          </label>
+          <label>
+            Where are you? *
+            <input
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+              required
+              maxLength={120}
+              placeholder="City, country"
+              autoComplete="address-level2"
+            />
+          </label>
+          <label>
+            Team size *
+            <select value={teamSize} onChange={(event) => setTeamSize(event.target.value)} required>
+              <option value="">Select</option>
+              {MEET_DOUD_TEAM_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            What are you making? *
+            <input value={making} onChange={(event) => setMaking(event.target.value)} required maxLength={200} />
+          </label>
+          <label>
+            How did you find us? *
+            <select value={foundUs} onChange={(event) => setFoundUs(event.target.value)} required>
+              <option value="">Select</option>
+              {MEET_DOUD_FOUND_US.map((source) => (
+                <option key={source} value={source}>
+                  {source}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Additional notes
+            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={800} rows={3} />
+          </label>
+          {error ? <p className="esi-meet-doud__error">{error}</p> : null}
+          <button type="submit" className="esi-meet-doud__confirm" disabled={pending}>
+            {pending ? "Booking…" : "Confirm"}
+          </button>
+          <button type="button" className="esi-meet-doud__back" onClick={() => setPicked(null)}>
+            Back
+          </button>
+        </form>
+      </section>
+    );
+  }
+
   return (
     <section className="esi-meet-doud__card" aria-label="Pick a time">
       <div className="esi-meet-doud__cal">
@@ -236,123 +339,15 @@ export function MeetDoudBooker() {
         {day ? <p className="esi-meet-doud__day">{dayHeading(day)}</p> : null}
         {loadError ? <p>{loadError}</p> : null}
         {!loadError && !day ? <p>No open times this month.</p> : null}
-        {picked ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void confirm();
-            }}
-          >
-            <p className="esi-meet-doud__picked">
-              {new Date(picked.startsAt).toLocaleDateString("en-US", {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-                timeZone: MEET_DOUD_TIME_ZONE,
-              })}
-              <span>{timeLabel(picked.startsAt)}</span>
-            </p>
-            <label>
-              Your name *
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={80}
-                autoComplete="name"
-              />
-            </label>
-            <label>
-              Email *
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                maxLength={120}
-                autoComplete="email"
-              />
-            </label>
-            <label>
-              Company or school *
-              <input
-                value={company}
-                onChange={(event) => setCompany(event.target.value)}
-                required
-                maxLength={120}
-                autoComplete="organization"
-              />
-            </label>
-            <label>
-              Where are you? *
-              <input
-                value={location}
-                onChange={(event) => setLocation(event.target.value)}
-                required
-                maxLength={120}
-                placeholder="City, country"
-                autoComplete="address-level2"
-              />
-            </label>
-            <label>
-              Team size *
-              <select value={teamSize} onChange={(event) => setTeamSize(event.target.value)} required>
-                <option value="">Select</option>
-                {MEET_DOUD_TEAM_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              What are you making? *
-              <input
-                value={making}
-                onChange={(event) => setMaking(event.target.value)}
-                required
-                maxLength={200}
-              />
-            </label>
-            <label>
-              How did you find us? *
-              <select value={foundUs} onChange={(event) => setFoundUs(event.target.value)} required>
-                <option value="">Select</option>
-                {MEET_DOUD_FOUND_US.map((source) => (
-                  <option key={source} value={source}>
-                    {source}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Additional notes
-              <textarea
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                maxLength={800}
-                rows={3}
-              />
-            </label>
-            {error ? <p className="esi-meet-doud__error">{error}</p> : null}
-            <button type="submit" className="esi-meet-doud__confirm" disabled={pending}>
-              {pending ? "Booking…" : "Confirm"}
-            </button>
-            <button type="button" className="esi-meet-doud__back" onClick={() => setPicked(null)}>
-              Back
-            </button>
-          </form>
-        ) : (
-          <ul>
-            {daySlots.map((slot) => (
-              <li key={slot.startsAt}>
-                <button type="button" onClick={() => setPicked(slot)}>
-                  {timeLabel(slot.startsAt)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul>
+          {daySlots.map((slot) => (
+            <li key={slot.startsAt}>
+              <button type="button" onClick={() => setPicked(slot)}>
+                {timeLabel(slot.startsAt)}
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
