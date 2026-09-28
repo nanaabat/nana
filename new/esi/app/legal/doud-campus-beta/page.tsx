@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 const OPERATOR = "Aba, Inc, doing business as Esi";
 
-export default function DoudCampusBetaTermsPage() {
+export function DoudCampusTermsArticle() {
   return (
     <article className="esi-legal-article">
       <header className="esi-careers-role__header">
@@ -45,8 +45,9 @@ export default function DoudCampusBetaTermsPage() {
         <section>
           <h2>3. What Doud Campus is</h2>
           <p>
-            Doud Campus is an independent student beta: cross-school crews that meet live, typically Tuesday
-            and Thursday, while you make. Doud is a voice sketch buddy and versioning layer. Rhino and
+            Doud Campus is an independent student beta: cross-school crews that meet live, on Tuesday and
+            Thursday or on Monday and Wednesday, while you make. Doud is a voice sketch buddy and versioning
+            layer. Rhino and
             Illustrator come first. More tools may follow.
           </p>
           <p>
@@ -99,10 +100,12 @@ export default function DoudCampusBetaTermsPage() {
         <section>
           <h2>6. Crews and meetings</h2>
           <p>
-            Tuesday and Thursday windows (morning, afternoon, or evening) are preferences only. We place
-            crews and email the meeting time. Grouping and the month structure (your city, then mixed
-            cities, then what those months teach) may change. Sessions may continue through fall break week
-            and Thanksgiving week. We do not guarantee a specific crew mix, size, or school balance.
+            Tuesday and Thursday, or Monday and Wednesday, at 9-10, 10-11, 1-2, 2-3, 6-7, or 7-8 ET, are
+            preferences only. We place crews and email the
+            meeting time. First month, a cohort mixes people from the same city. Second month, a cohort
+            mixes people from different cities. Third month follows what those two months teach. Sessions
+            continue through Fall break and Thanksgiving break. We do not guarantee a specific crew mix,
+            size, or school balance.
           </p>
         </section>
 
@@ -211,4 +214,8 @@ export default function DoudCampusBetaTermsPage() {
       </div>
     </article>
   );
+}
+
+export default function DoudCampusBetaTermsPage() {
+  return <DoudCampusTermsArticle />;
 }

@@ -107,3 +107,52 @@ export async function requireCadVaultLink(vaultId: string): Promise<
     message: "Vault not linked to your account",
   };
 }
+
+/**
+ * Authorize a CAD write to an Esi project (chronicle events, witness stills, display meshes).
+ * Doud 1.8.16+ sends a device lease and often a live GoTrue ticket. They are not always
+ * the same user. `getCurrentUser` keeps only the ticket, so moment uploads 404 when the
+ * vault belongs to the permit. Either presented identity that can write the project passes.
+ */
+export async function requireCadProjectWrite(projectId: string): Promise<
+  | { ok: true; user: User }
+  | { ok: false; status: 401 | 404 | 500; message: string }
+> {
+  const id = projectId.trim();
+  if (!id) {
+    return { ok: false, status: 404, message: "Project not found" };
+  }
+
+  const presented = await resolvePresentedUsers();
+  const studio = await resolveCadStudioUser();
+  const seen = new Set<string>();
+  const candidates: User[] = [];
+  for (const user of [studio.user, presented.leaseUser, presented.ticketUser]) {
+    if (!user?.id || seen.has(user.id)) continue;
+    seen.add(user.id);
+    candidates.push(user);
+  }
+  if (candidates.length === 0) {
+    return { ok: false, status: 401, message: "Unauthorized" };
+  }
+
+  const { getProjectRole } = await import("@/lib/db/project-access");
+  const { canOpenPr } = await import("@/lib/projects/vault-membership");
+  let roleError: string | null = null;
+  let resolved = 0;
+  for (const candidate of candidates) {
+    let role;
+    try {
+      role = await getProjectRole(id, candidate.id);
+      resolved += 1;
+    } catch (err) {
+      roleError = err instanceof Error ? err.message : "Could not resolve vault access";
+      continue;
+    }
+    if (canOpenPr(role)) return { ok: true, user: candidate };
+  }
+  if (resolved === 0 && roleError) {
+    return { ok: false, status: 500, message: roleError };
+  }
+  return { ok: false, status: 404, message: "Project not found" };
+}

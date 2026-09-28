@@ -73,7 +73,7 @@ Staff on `/doud` see both buttons. The first is quiet. The second is Doud voice 
 
 **Windows mic (voice download):** For Doud to hear you, open **Settings → Privacy and security → Microphone**. Turn on access and allow **desktop apps** (Rhino or Illustrator). The voice installer prints this; Rhino runs a mic check on first open (`HeyDood MicTest`).
 
-Illustrator: `EchoSetup-Illustrator-v2.0.4.cmd` and `EchoSetup-Illustrator-v2.0.4-doud.cmd`. The panel is 2.0.4.
+Illustrator: `EchoSetup-Illustrator-v2.0.5.cmd` and `EchoSetup-Illustrator-v2.0.5-doud.cmd`. The panel is 2.0.5.
 
 ## Experience data (opt in)
 

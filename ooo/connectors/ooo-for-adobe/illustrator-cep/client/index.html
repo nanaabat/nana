@@ -76,25 +76,32 @@
           opacity: 1;
         }
       }
-      .vault {
+      .vault-sheet {
         flex: 1;
         min-width: 0;
         display: flex;
-        flex-direction: column;
+        align-items: center;
+        gap: 4px;
       }
-      .vault-name {
+      .vault-sheet select {
+        flex: 1;
+        min-width: 0;
+        max-width: 100%;
+        font: inherit;
         font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        cursor: text;
+        color: var(--esi-text);
+        background: var(--esi-surface);
+        border: 1px solid var(--esi-border-subtle);
+        border-radius: 4px;
+        padding: 2px 4px;
       }
-      .doc-name {
+      #sheet-select {
+        font-weight: 400;
         color: var(--esi-text-muted);
-        font-size: 11px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      }
+      .vault-sheet-dot {
+        color: var(--esi-text-muted);
+        flex: none;
       }
       .inline-rename {
         width: 100%;
@@ -324,23 +331,19 @@
     <header>
       <span class="dot" id="conn-dot" data-state="off"></span>
       <span class="brand">Doud</span>
-      <div class="vault">
-        <span class="vault-name" id="vault-name" title="Double-click to rename">Not connected</span>
-        <span class="doc-name" id="doc-name"></span>
+      <div class="vault-sheet">
+        <select id="vault-select" aria-label="Vault"></select>
+        <span class="vault-sheet-dot" aria-hidden="true">·</span>
+        <select id="sheet-select" aria-label="Sheet"></select>
       </div>
       <button type="button" class="icon" id="btn-options" title="Connection and tools">···</button>
     </header>
 
     <div id="status" data-kind="info">Starting Doud…</div>
 
-    <div class="options hidden" id="vault-pick-row" style="flex-wrap:wrap;gap:6px;align-items:center;">
-      <select id="vault-pick" aria-label="Vault for this sheet" style="flex:1 1 100%;background:var(--esi-bg);color:var(--esi-text);border:1px solid var(--esi-border-subtle);border-radius:6px;padding:4px 6px;"></select>
-      <button type="button" id="vault-pick-ok" class="primary">Use this vault</button>
-      <button type="button" id="vault-pick-cancel">Cancel</button>
-    </div>
-
     <div class="options hidden" id="options-row">
       <button type="button" id="btn-connect" class="primary">Connect</button>
+      <button type="button" id="btn-rename-vault">Rename vault</button>
       <button type="button" id="btn-refresh">Refresh</button>
       <button type="button" id="btn-retry-sync">Retry sync</button>
       <button type="button" id="btn-open-esi">Open in Esi</button>
@@ -364,7 +367,7 @@
 
     <footer>
       <span class="law">Hover previews · click holds Here · Seal never Lands</span>
-      <span id="panel-version">Doud 2.0.4</span>
+      <span id="panel-version">Doud 2.0.5</span>
     </footer>
 
     <script src="./js/CSInterface.js"></script>
@@ -374,6 +377,7 @@
     <script src="./js/dood-diff.js"></script>
     <script src="./js/dood-canvas-truth.js"></script>
     <script src="./js/dood-seals.js"></script>
+    <script src="./js/dood-vault-sheet.js"></script>
     <script src="./js/capture-journal.js"></script>
     <script src="./js/panel.js"></script>
     <script src="./js/hey-dood-coach.js"></script>
