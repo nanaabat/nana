@@ -80,13 +80,18 @@ export const POST = withApiHandler("doud/meet", async (request) => {
 
   let notified = false;
   if (isResendConfigured()) {
-    const sent = await sendDoudMeetNotify({
-      name,
-      email,
-      startsAt: slot.startsAt,
-      bookingId: created.id,
-    });
-    notified = sent.ok;
+    try {
+      const sent = await sendDoudMeetNotify({
+        name,
+        email,
+        startsAt: slot.startsAt,
+        bookingId: created.id,
+      });
+      notified = sent.ok;
+      if (!sent.ok) console.error("[doud-meet] notify skipped", sent.reason);
+    } catch (err) {
+      console.error("[doud-meet] notify failed", err instanceof Error ? err.message : err);
+    }
   }
 
   return jsonOk(request, {
