@@ -13,6 +13,7 @@ import {
   DOUD_VOICE_VERSION,
   ECHO_SETUP_VERSION,
   RHINO_PLUGIN_MARKER_VERSION,
+  RHINO_QUIET_PLUGIN_MARKER_VERSION,
   type DoodBuddy,
 } from "@/lib/rhino/echo-setup-version";
 
@@ -95,7 +96,8 @@ export function oooSetupVersionPayload(enableProducts: readonly OooProductSku[])
   return {
     version: OOO_SETUP_VERSION,
     voice_version: DOUD_VOICE_VERSION,
-    plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
+    plugin_marker_version: RHINO_QUIET_PLUGIN_MARKER_VERSION,
+    voice_plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     install_method: "ooo-entitled-union" as const,
     enable_products: [...enableProducts],
     filenames,
