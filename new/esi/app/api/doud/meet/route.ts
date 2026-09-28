@@ -129,9 +129,10 @@ export const POST = withApiHandler("doud/meet", async (request) => {
         foundUs,
         notes,
         startsAt: slot.startsAt,
+        endsAt: slot.endsAt,
         bookingId: created.id,
       });
-      notified = sent.ok;
+      notified = sent.guest;
       if (!sent.ok) console.error("[doud-meet] notify skipped", sent.reason);
     } catch (err) {
       console.error("[doud-meet] notify failed", err instanceof Error ? err.message : err);

@@ -18,6 +18,8 @@ export type ResendSendInput = {
   html: string;
   text: string;
   replyTo?: string;
+  /** Overrides ESI_EMAIL_FROM for this send, e.g. `ESI <admin@tryesi.com>`. */
+  from?: string;
   attachments?: ResendAttachment[];
 };
 
@@ -62,7 +64,7 @@ function withInlineLogoAttachment(
 
 export async function sendResendEmail(input: ResendSendInput): Promise<ResendSendResult> {
   const apiKey = env.ESI_RESEND_API_KEY?.trim();
-  const from = env.ESI_EMAIL_FROM?.trim();
+  const from = input.from?.trim() || env.ESI_EMAIL_FROM?.trim();
   if (!apiKey || !from) {
     console.error("[resend] not configured: missing ESI_RESEND_API_KEY or ESI_EMAIL_FROM");
     return { ok: false, reason: "not_configured" };
