@@ -2001,6 +2001,11 @@
   padding: 0 1.25rem 2rem;
 }
 
+.esi-admin-campus__experience {
+  color: var(--admin-text);
+  font-weight: 600;
+}
+
 .esi-admin-campus__intro .esi-admin__lede + .esi-admin__lede {
   margin-top: 0.5rem;
 }
