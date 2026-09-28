@@ -1,10 +1,9 @@
 import { composeE164 } from "@/lib/phone/country-codes";
 import {
   cleanHandle,
-  isDoudCampusDayPair,
+  finishEduEmail,
   isDoudCampusLevel,
   isDoudCampusTime,
-  finishEduEmail,
   sanitizeAiIds,
   sanitizeCadIds,
   sanitizeVersionIds,
@@ -18,7 +17,8 @@ export type DoudCampusIntake = {
   level: "undergraduate" | "graduate";
   schoolId: string;
   major: string;
-  dayPair: "mon_wed" | "tue_thu";
+  timeRanks: string[];
+  dayPair: "tue_thu";
   timeOfDay: "morning" | "afternoon" | "evening";
   cadSoftwares: string[];
   aiTools: string[];
@@ -39,7 +39,6 @@ export function parseDoudCampusIntake(
   const major = String(body.major ?? "").trim();
   const level = String(body.level ?? "").trim();
   const schoolId = String(body.schoolId ?? "").trim();
-  const dayPair = String(body.dayPair ?? "").trim();
   const timeOfDay = String(body.timeOfDay ?? "").trim();
   const phone = composeE164(String(body.phoneCountry ?? "US"), String(body.phoneNational ?? ""));
   const toolsOther = String(body.toolsOther ?? "").trim().slice(0, 500);
@@ -58,10 +57,12 @@ export function parseDoudCampusIntake(
   if (!cadSoftwares.length) return { ok: false, error: "Choose the design software you use." };
   if (!aiTools.length) return { ok: false, error: "Choose the AI tools you use, or None." };
   if (!versioningTools.length) return { ok: false, error: "Choose how you version files, or None." };
-  if (!isDoudCampusDayPair(dayPair)) return { ok: false, error: "Choose Tuesday and Thursday, or Monday and Wednesday." };
-  if (!isDoudCampusTime(timeOfDay)) return { ok: false, error: "Choose Morning, Afternoon, or Evening." };
+  if (!isDoudCampusTime(timeOfDay)) {
+    return { ok: false, error: "Choose morning, afternoon, or evening." };
+  }
+  if (body.age18 !== true) return { ok: false, error: "Confirm that you are 18 or older." };
   if (body.acceptedTerms !== true) {
-    return { ok: false, error: "Accept the Terms, Privacy Policy, and Doud Campus Beta Terms." };
+    return { ok: false, error: "Agree to the Terms of Service and Privacy Policy." };
   }
 
   return {
@@ -73,7 +74,8 @@ export function parseDoudCampusIntake(
       level,
       schoolId,
       major,
-      dayPair,
+      timeRanks: [],
+      dayPair: "tue_thu",
       timeOfDay,
       cadSoftwares,
       aiTools,

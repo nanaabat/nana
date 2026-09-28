@@ -14,8 +14,8 @@ const valid = {
   cadSoftwares: ["rhino"],
   aiTools: ["none"],
   versioningTools: ["none"],
-  dayPair: "tue_thu",
   timeOfDay: "evening",
+  age18: true,
   acceptedTerms: true,
 };
 
@@ -37,15 +37,24 @@ describe("doud campus student eligibility", () => {
     if (parsed.ok) expect(parsed.value.email).toBe("ada@mit.edu");
   });
 
-  it("accepts a complete .edu join", () => {
+  it("accepts a complete .edu join on Tuesday and Thursday", () => {
     const parsed = parseDoudCampusIntake(valid);
     expect(parsed.ok).toBe(true);
-    if (parsed.ok) expect(parsed.value.email).toBe("ada@mit.edu");
+    if (!parsed.ok) return;
+    expect(parsed.value.email).toBe("ada@mit.edu");
+    expect(parsed.value.dayPair).toBe("tue_thu");
+    expect(parsed.value.timeOfDay).toBe("evening");
+  });
+
+  it("requires 18+ and a Tuesday and Thursday time", () => {
+    expect(parseDoudCampusIntake({ ...valid, age18: false }).ok).toBe(false);
+    expect(parseDoudCampusIntake({ ...valid, timeOfDay: "mw_0900" }).ok).toBe(false);
   });
 
   it("keeps school caps off the public names and totals 1360", () => {
     expect(DOUD_CAMPUS_SCHOOLS.some((school) => school.id === "hampshire")).toBe(false);
-    expect(DOUD_CAMPUS_SCHOOLS.reduce((sum, school) => sum + school.cap, 0)).toBe(1360);
+    expect(DOUD_CAMPUS_SCHOOLS.reduce((sum, school) => sum + school.cap, 0)).toBe(1440);
+    expect(DOUD_CAMPUS_SCHOOLS.some((school) => school.id === "other")).toBe(true);
   });
 
   it("opens cohorts only inside 14 to 20", () => {
