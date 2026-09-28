@@ -675,3 +675,399 @@ html[data-esi-theme="dark"] .esi-beta-program--campus {
     grid-template-columns: 1fr;
   }
 }
+
+/* Welcome invitation. Sits in the signed-in shell. Type and space carry it. */
+.esi-workspace__canvas:has(.esi-doud-welcome) {
+  max-width: none;
+}
+
+.esi-doud-welcome {
+  max-width: 68rem;
+  color: var(--esi-text);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+}
+
+.esi-doud-welcome__notice {
+  margin: 0 0 1.5rem;
+  max-width: 36rem;
+  color: var(--esi-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.esi-doud-welcome__block {
+  padding-top: clamp(5.5rem, 13vh, 8.5rem);
+  scroll-margin-top: 1.5rem;
+}
+
+.esi-doud-welcome__hero {
+  padding-top: clamp(2.75rem, 9vh, 6.5rem);
+}
+
+.esi-doud-welcome__title,
+.esi-doud-welcome__in,
+.esi-doud-welcome__headline,
+.esi-doud-welcome__close {
+  margin: 0;
+  color: var(--esi-text);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+}
+
+.esi-doud-welcome__title {
+  font-size: clamp(3.4rem, 8vw, 6.5rem);
+}
+
+.esi-doud-welcome__phonetic {
+  margin: 1.5rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.esi-doud-welcome__meaning {
+  margin: 0.4rem 0 0;
+  color: var(--esi-text);
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.esi-doud-welcome__in {
+  margin-top: clamp(3.25rem, 8vh, 5.5rem);
+  font-size: clamp(2.35rem, 4.6vw, 3.6rem);
+}
+
+.esi-doud-welcome__body {
+  max-width: 36rem;
+  margin: 1.35rem 0 0;
+  color: var(--esi-text);
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: -0.011em;
+  line-height: 1.55;
+}
+
+.esi-doud-welcome__assure {
+  margin: 2rem 0 0;
+  color: var(--esi-text);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.esi-doud-welcome__plan,
+.esi-doud-welcome__cta-row {
+  margin: 2.25rem 0 0;
+}
+
+.esi-doud-welcome__cta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  color: var(--esi-text);
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 35%, transparent);
+}
+
+.esi-doud-welcome__cta:hover {
+  border-bottom-color: var(--esi-text);
+}
+
+.esi-doud-welcome__cta:focus-visible {
+  outline: 2px solid var(--esi-text);
+  outline-offset: 4px;
+  border-bottom-color: transparent;
+}
+
+.esi-doud-welcome__eyebrow {
+  margin: 0 0 0.9rem;
+  color: var(--esi-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+}
+
+.esi-doud-welcome__headline {
+  max-width: 16ch;
+  font-size: clamp(2.2rem, 4.4vw, 3.5rem);
+}
+
+.esi-doud-welcome__openings,
+.esi-doud-welcome__manifesto {
+  margin: clamp(2.25rem, 5vh, 3.5rem) 0 0;
+}
+
+.esi-doud-welcome__openings p,
+.esi-doud-welcome__manifesto p {
+  margin: 0;
+  color: var(--esi-text);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.esi-doud-welcome__openings + .esi-doud-welcome__body {
+  margin-top: 2.5rem;
+}
+
+.esi-doud-welcome__openings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.esi-doud-welcome__openings p {
+  font-size: clamp(1.7rem, 3vw, 2.45rem);
+}
+
+.esi-doud-welcome__manifesto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.esi-doud-welcome__manifesto p {
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+}
+
+.esi-doud-welcome__track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin: clamp(2.75rem, 6vh, 4.25rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esi-doud-welcome__track::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0.27rem;
+  left: 0.28rem;
+  width: 80%;
+  height: 1px;
+  background: color-mix(in srgb, var(--esi-text) 32%, transparent);
+}
+
+.esi-doud-welcome__track::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0.05rem;
+  left: 0.28rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--esi-text);
+  transform: translateX(-50%);
+}
+
+.esi-doud-welcome__moment {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+  padding-right: 0.85rem;
+}
+
+.esi-doud-welcome__moment:last-child {
+  padding-right: 0;
+}
+
+.esi-doud-welcome__dot {
+  position: relative;
+  z-index: 1;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1.5px solid var(--esi-text);
+  border-radius: 50%;
+  background: var(--esi-bg);
+}
+
+.esi-doud-welcome__moment.is-in .esi-doud-welcome__dot {
+  background: var(--esi-text);
+}
+
+.esi-doud-welcome__when {
+  margin: 0.7rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+}
+
+.esi-doud-welcome__what,
+.esi-doud-welcome__aside {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.esi-doud-welcome__what {
+  color: var(--esi-text);
+  font-size: 1.02rem;
+  font-weight: 500;
+}
+
+.esi-doud-welcome__aside {
+  color: var(--esi-text-muted);
+  font-size: 0.95rem;
+}
+
+.esi-doud-welcome__end {
+  padding-top: clamp(7rem, 18vh, 11rem);
+  padding-bottom: clamp(3rem, 10vh, 6rem);
+}
+
+.esi-doud-welcome__close {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+}
+
+.esi-doud-welcome__mark {
+  margin: clamp(1.75rem, 4vh, 2.75rem) 0 0;
+  color: var(--esi-text);
+  font-size: clamp(4.75rem, 16vw, 10.5rem);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.82;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .esi-doud-welcome.is-ready .esi-doud-welcome__block:not(.is-in) {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  .esi-doud-welcome.is-ready .esi-doud-welcome__block.is-in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.75s var(--esi-ease-out),
+      transform 0.75s var(--esi-ease-out);
+  }
+
+  .esi-doud-welcome__moment .esi-doud-welcome__dot {
+    transition: background 0.45s var(--esi-ease-out);
+  }
+
+  .esi-doud-welcome__track .esi-doud-welcome__moment:nth-child(2) .esi-doud-welcome__dot {
+    transition-delay: 0.06s;
+  }
+
+  .esi-doud-welcome__track .esi-doud-welcome__moment:nth-child(3) .esi-doud-welcome__dot {
+    transition-delay: 0.12s;
+  }
+
+  .esi-doud-welcome__track .esi-doud-welcome__moment:nth-child(4) .esi-doud-welcome__dot {
+    transition-delay: 0.18s;
+  }
+
+  .esi-doud-welcome__track .esi-doud-welcome__moment:nth-child(5) .esi-doud-welcome__dot {
+    transition-delay: 0.24s;
+  }
+
+  .esi-doud-welcome__track::after {
+    animation: esi-doud-travel-x 26s var(--esi-ease-out) infinite alternate;
+  }
+}
+
+@keyframes esi-doud-travel-x {
+  from {
+    left: 0.28rem;
+  }
+
+  to {
+    left: calc(80% + 0.28rem);
+  }
+}
+
+@keyframes esi-doud-travel-y {
+  from {
+    top: 0.45rem;
+  }
+
+  to {
+    top: calc(100% - 1.1rem);
+  }
+}
+
+@media (max-width: 960px) {
+  .esi-doud-welcome__track {
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+    margin-left: 0.15rem;
+  }
+
+  .esi-doud-welcome__track::before {
+    top: 0.45rem;
+    bottom: 0.8rem;
+    left: 0.26rem;
+    width: 1px;
+    height: auto;
+  }
+
+  .esi-doud-welcome__moment {
+    padding-right: 0;
+    padding-left: 1.7rem;
+  }
+
+  .esi-doud-welcome__dot {
+    position: absolute;
+    top: 0.05rem;
+    left: 0;
+  }
+
+  .esi-doud-welcome__when {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+  .esi-doud-welcome__track::after {
+    top: 0.45rem;
+    left: 0.26rem;
+    animation-name: esi-doud-travel-y;
+  }
+}
+
+@media (max-width: 640px) {
+  .esi-doud-welcome__headline {
+    max-width: none;
+  }
+
+  .esi-doud-welcome__openings {
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-doud-welcome__track::after {
+    display: none;
+  }
+
+  .esi-doud-welcome__block,
+  .esi-doud-welcome__dot {
+    transition: none;
+  }
+}
+
