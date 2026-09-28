@@ -1,5 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { storeCampusAccount } from "@/lib/doud-campus/google-link";
 import type { DoudCampusIntake } from "@/lib/doud-campus/intake";
+import { parseDoudCampusLinkId } from "@/lib/doud-campus/link-cookie";
 import { isDoudCampusSlot, isDoudCampusTime, type DoudCampusTimeOfDay } from "@/lib/doud-campus/program";
 import { schoolById } from "@/lib/doud-campus/schools";
 
@@ -22,6 +24,7 @@ export type DoudCampusSignupRow = {
   xHandle: string;
   tiktok: string;
   userId: string | null;
+  googleEmail: string | null;
   createdAt: string;
 };
 
@@ -44,6 +47,7 @@ type DbRow = {
   x_handle: string | null;
   tiktok: string | null;
   user_id: string | null;
+  google_email?: string | null;
   created_at: string;
 };
 
@@ -77,6 +81,7 @@ function mapRow(row: DbRow): DoudCampusSignupRow {
     xHandle: row.x_handle ?? "",
     tiktok: row.tiktok ?? "",
     userId: row.user_id,
+    googleEmail: row.google_email?.trim().toLowerCase() || null,
     createdAt: row.created_at,
   };
 }
@@ -94,6 +99,89 @@ export async function getDoudCampusSignupByEmail(
     .from("doud_campus_signups")
     .select("*")
     .eq("email", email.trim().toLowerCase())
+    .maybeSingle();
+  if (error) {
+    if (missingTable(error.message)) return null;
+    throw new Error(error.message);
+  }
+  return data ? mapRow(data as DbRow) : null;
+}
+
+export async function getDoudCampusSignupByUserId(
+  userId: string,
+): Promise<DoudCampusSignupRow | null> {
+  const id = userId.trim();
+  if (!id) return null;
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("doud_campus_signups")
+    .select("*")
+    .eq("user_id", id)
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  if (error) {
+    if (missingTable(error.message)) return null;
+    throw new Error(error.message);
+  }
+  const row = data?.[0];
+  return row ? mapRow(row as DbRow) : null;
+}
+
+/**
+ * Attach this Google user to the Join row. School email stays.
+ * A previous link on a different row is cleared, and that row is kept.
+ */
+export async function linkDoudCampusGoogle(input: {
+  signupId: string;
+  userId: string;
+  googleEmail: string;
+}): Promise<DoudCampusSignupRow | null> {
+  const signupId = parseDoudCampusLinkId(input.signupId);
+  const userId = input.userId.trim();
+  const googleEmail = input.googleEmail.trim().toLowerCase();
+  if (!signupId || !userId || !googleEmail.includes("@")) return null;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const current = await admin
+    .from("doud_campus_signups")
+    .select("*")
+    .eq("id", signupId)
+    .maybeSingle();
+  if (current.error) {
+    if (missingTable(current.error.message)) return null;
+    throw new Error(current.error.message);
+  }
+  if (!current.data) return null;
+
+  const stored = storeCampusAccount({
+    schoolEmail: String((current.data as DbRow).email ?? ""),
+    userId,
+    googleEmail,
+  });
+  if (!stored) return null;
+
+  const now = new Date().toISOString();
+  const detached = await admin
+    .from("doud_campus_signups")
+    .update({ user_id: null, google_email: null, updated_at: now })
+    .eq("user_id", stored.userId)
+    .neq("id", signupId);
+  if (detached.error && !missingTable(detached.error.message)) {
+    throw new Error(detached.error.message);
+  }
+
+  const { data, error } = await admin
+    .from("doud_campus_signups")
+    .update({
+      user_id: stored.userId,
+      google_email: stored.googleEmail,
+      updated_at: now,
+    })
+    .eq("id", signupId)
+    .select("*")
     .maybeSingle();
   if (error) {
     if (missingTable(error.message)) return null;
@@ -162,6 +250,7 @@ export async function saveDoudCampusSignup(
     tiktok: intake.tiktok,
     terms_accepted_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
+    // user_id and google_email stay as they are. A resubmit must not clear the Google link.
   };
 
   const { data, error } = await admin
@@ -177,16 +266,6 @@ export async function saveDoudCampusSignup(
     return { ok: false, error: "Could not save your signup. Try again.", status: 500 };
   }
   return { ok: true, row: mapRow(data as DbRow) };
-}
-
-export async function attachDoudCampusUser(email: string, userId: string): Promise<void> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return;
-  await admin
-    .from("doud_campus_signups")
-    .update({ user_id: userId, updated_at: new Date().toISOString() })
-    .eq("email", email.trim().toLowerCase())
-    .is("user_id", null);
 }
 
 export async function listDoudCampusSignups(): Promise<DoudCampusSignupRow[]> {

@@ -57,6 +57,13 @@ import {
 } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import {
+  DOUD_CAMPUS_LINK_COOKIE,
+  doudCampusLinkCookieOptions,
+  parseDoudCampusLinkId,
+} from "@/lib/doud-campus/link-cookie";
+import { DOUD_CAMPUS_PRICING_PATH, isDoudCampusPostAuthPath } from "@/lib/doud-campus/program";
+import { linkDoudCampusGoogle } from "@/lib/db/doud-campus-signups";
 import { withSupabaseCookieDomain, supabaseCookieOptionsForHost } from "@/lib/auth/supabase-cookie-options";
 
 type CookieToSet = {
@@ -126,6 +133,7 @@ function redirectWithReturning(
   response.cookies.delete(AUTH_INTENT_COOKIE);
   response.cookies.delete(TERMS_ACCEPT_COOKIE);
   response.cookies.delete(OAUTH_FLOW_COOKIE);
+  response.cookies.set(DOUD_CAMPUS_LINK_COOKIE, "", doudCampusLinkCookieOptions(0));
   return response;
 }
 
@@ -287,6 +295,23 @@ async function GETImpl(request: Request) {
           }
         }
 
+        let campusSignupId: string | null = null;
+        if (user?.id && user.email) {
+          campusSignupId = parseDoudCampusLinkId(cookieStore.get(DOUD_CAMPUS_LINK_COOKIE)?.value);
+          if (campusSignupId) {
+            await linkDoudCampusGoogle({
+              signupId: campusSignupId,
+              userId: user.id,
+              googleEmail: user.email,
+            }).catch((error) => {
+              console.error(
+                "[auth/callback] doud campus link",
+                error instanceof Error ? error.message : error,
+              );
+            });
+          }
+        }
+
         if (desktopExchangeKeyHash) {
           cookieStore.delete(DESKTOP_EXCHANGE_COOKIE);
           // Connect page re-sets cookie and runs short cancel window before finalize.
@@ -294,11 +319,19 @@ async function GETImpl(request: Request) {
           const response = NextResponse.redirect(
             `${origin}/desktop/connect?desktop_exchange_key_hash=${encodeURIComponent(normalized)}`,
           );
+          response.cookies.set(DOUD_CAMPUS_LINK_COOKIE, "", doudCampusLinkCookieOptions(0));
           return applyCookies(response, sessionCookies);
         }
 
         await clearLoginNextCookie();
         await clearAuthIntentCookie();
+
+        if (campusSignupId) {
+          const remembered = user
+            ? (await getProfileByUserId(user.id).catch(() => null))?.handle
+            : null;
+          return redirectWithReturning(origin, DOUD_CAMPUS_PRICING_PATH, sessionCookies, remembered);
+        }
 
         const pendingIi1 = await readPendingIi1Handle();
         const ii1Next = sanitizeIi1Next(next);
@@ -338,7 +371,8 @@ async function GETImpl(request: Request) {
           (next === "/dashboard" ||
             next === "/workspace" ||
             next === "/welcome" ||
-            next === "/choose-plan")
+            next === "/choose-plan") &&
+          !isDoudCampusPostAuthPath(next)
             ? "/choose-plan"
             : next;
 
