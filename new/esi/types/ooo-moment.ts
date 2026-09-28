@@ -10,6 +10,10 @@ export type OooMoment = {
   command: string | null;
   branch_label: string | null;
   recorded_at: string;
+  /** Not a table column. Carried into the chronicle event payload on write. */
+  host_tool?: string | null;
+  sheet_key?: string | null;
+  filename?: string | null;
 };
 
 export type OooTimelineLane = {

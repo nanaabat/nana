@@ -101,4 +101,51 @@ describe("requireCadVaultLink collaborator access", () => {
       expect(gate.code).toBe("vault_not_linked");
     }
   });
+
+  it("lets the device lease upload moments when the GoTrue ticket is a different user", async () => {
+    const lease = { id: "lease-user", email: "lease@tryesi.com" };
+    const ticket = { id: "ticket-user", email: "ticket@tryesi.com" };
+    mockResolvePresentedUsers.mockResolvedValue({
+      ticketUser: ticket,
+      leaseUser: lease,
+    });
+    mockGetProjectRole.mockImplementation(async (_projectId: string, userId: string) =>
+      userId === "lease-user" ? "owner" : "none",
+    );
+
+    const { requireCadProjectWrite } = await import("@/lib/ooo/cad-vault-actor");
+    const gate = await requireCadProjectWrite("esi-project");
+    expect(gate.ok).toBe(true);
+    if (gate.ok) expect(gate.user.id).toBe("lease-user");
+  });
+
+  it("lets the GoTrue ticket upload moments when the lease does not own the vault", async () => {
+    const lease = { id: "lease-user", email: "lease@tryesi.com" };
+    const ticket = { id: "ticket-user", email: "ticket@tryesi.com" };
+    mockResolvePresentedUsers.mockResolvedValue({
+      ticketUser: ticket,
+      leaseUser: lease,
+    });
+    mockGetProjectRole.mockImplementation(async (_projectId: string, userId: string) =>
+      userId === "ticket-user" ? "owner" : "none",
+    );
+
+    const { requireCadProjectWrite } = await import("@/lib/ooo/cad-vault-actor");
+    const gate = await requireCadProjectWrite("esi-project");
+    expect(gate.ok).toBe(true);
+    if (gate.ok) expect(gate.user.id).toBe("ticket-user");
+  });
+
+  it("refuses moment upload when neither presented user can write the vault", async () => {
+    mockResolvePresentedUsers.mockResolvedValue({
+      ticketUser: { id: "ticket-user", email: "ticket@tryesi.com" },
+      leaseUser: { id: "lease-user", email: "lease@tryesi.com" },
+    });
+    mockGetProjectRole.mockResolvedValue("none");
+
+    const { requireCadProjectWrite } = await import("@/lib/ooo/cad-vault-actor");
+    const gate = await requireCadProjectWrite("esi-project");
+    expect(gate.ok).toBe(false);
+    if (!gate.ok) expect(gate.status).toBe(404);
+  });
 });

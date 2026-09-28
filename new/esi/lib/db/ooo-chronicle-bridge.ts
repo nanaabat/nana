@@ -15,14 +15,15 @@ function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHi
     "History step";
 
   const sourceTool = resolveEchoSourceTool({
-    sourceTool: (moment as { source_tool?: string }).source_tool ?? null,
+    sourceTool: moment.host_tool ?? (moment as { source_tool?: string }).source_tool ?? null,
     payload: {
       command: moment.command,
-      host_tool: (moment as { host_tool?: string }).host_tool,
+      host_tool: moment.host_tool,
     },
-    // Legacy Rhino-only moments lack host fields.
-    fallback: "rhino",
+    // Legacy rows with no host still read as Rhino. New hosts must send host_tool.
+    fallback: moment.host_tool ? null : "rhino",
   });
+  const sheetKey = String(moment.sheet_key || moment.filename || "").trim();
 
   return {
     client_event_id: moment.record_id,
@@ -39,8 +40,14 @@ function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHi
       timeline_id: moment.timeline_id,
       command: moment.command,
       host_tool: sourceTool,
+      ...(sheetKey ? { sheet_key: sheetKey, filename: sheetKey } : {}),
     },
   };
+}
+
+/** Test seam: chronicle row a host moment becomes. */
+export function chronicleIngestRowForMoment(moment: OooMoment) {
+  return momentToIngestRow(moment);
 }
 
 /** Mirror one Rhino moment into ooo_events so the web time machine spindle updates. */
