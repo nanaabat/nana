@@ -101,8 +101,8 @@ export const DOUD_CAMPUS_PRIVACY = {
   slug: "doud-campus-privacy",
   href: "/legal/doud-campus-privacy",
   title: "Doud Campus Privacy",
-  version: "2026-09-27",
-  lastUpdated: "September 27, 2026",
+  version: "2026-09-28",
+  lastUpdated: "September 28, 2026",
 } as const;
 
 export const DOUD_CAMPUS_SUPPORT_EMAIL = "admin@tryesi.com";
