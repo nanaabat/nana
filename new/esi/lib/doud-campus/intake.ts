@@ -2,6 +2,7 @@ import { composeE164 } from "@/lib/phone/country-codes";
 import {
   cleanHandle,
   finishEduEmail,
+  isDoudCampusDayPair,
   isDoudCampusLevel,
   isDoudCampusTime,
   sanitizeAiIds,
@@ -18,8 +19,8 @@ export type DoudCampusIntake = {
   schoolId: string;
   major: string;
   timeRanks: string[];
-  dayPair: "tue_thu";
-  timeOfDay: "morning" | "afternoon" | "evening";
+  dayPair: "tue_thu" | "mon_wed";
+  timeOfDay: "h0900" | "h1000" | "h1300" | "h1400" | "h1800" | "h1900";
   cadSoftwares: string[];
   aiTools: string[];
   versioningTools: string[];
@@ -40,6 +41,7 @@ export function parseDoudCampusIntake(
   const level = String(body.level ?? "").trim();
   const schoolId = String(body.schoolId ?? "").trim();
   const timeOfDay = String(body.timeOfDay ?? "").trim();
+  const dayPair = String(body.dayPair ?? "").trim();
   const phone = composeE164(String(body.phoneCountry ?? "US"), String(body.phoneNational ?? ""));
   const toolsOther = String(body.toolsOther ?? "").trim().slice(0, 500);
   const cadSoftwares = sanitizeCadIds(body.cadSoftwares);
@@ -57,8 +59,11 @@ export function parseDoudCampusIntake(
   if (!cadSoftwares.length) return { ok: false, error: "Choose the design software you use." };
   if (!aiTools.length) return { ok: false, error: "Choose the AI tools you use, or None." };
   if (!versioningTools.length) return { ok: false, error: "Choose how you version files, or None." };
+  if (!isDoudCampusDayPair(dayPair)) {
+    return { ok: false, error: "Choose Tuesday and Thursday, or Monday and Wednesday." };
+  }
   if (!isDoudCampusTime(timeOfDay)) {
-    return { ok: false, error: "Choose morning, afternoon, or evening." };
+    return { ok: false, error: "Choose a meeting hour." };
   }
   if (body.age18 !== true) return { ok: false, error: "Confirm that you are 18 or older." };
   if (body.acceptedTerms !== true) {
@@ -75,7 +80,7 @@ export function parseDoudCampusIntake(
       schoolId,
       major,
       timeRanks: [],
-      dayPair: "tue_thu",
+      dayPair,
       timeOfDay,
       cadSoftwares,
       aiTools,

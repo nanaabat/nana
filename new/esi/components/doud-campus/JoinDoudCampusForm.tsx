@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BetaToolsFields } from "@/components/beta/BetaToolsFields";
 import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
 import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
 import {
   DOUD_CAMPUS_AI_TOOLS,
+  DOUD_CAMPUS_DAY_PAIRS,
   DOUD_CAMPUS_LEVELS,
   DOUD_CAMPUS_PRIVACY,
   DOUD_CAMPUS_TERMS,
@@ -27,7 +27,76 @@ function emailBody(raw: string): string {
   return raw.replace(/\.edu\s*$/i, "").replace(/\s+$/g, "");
 }
 
-export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string | null }) {
+function LegalSheet({
+  title,
+  open,
+  onClose,
+  onRead,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  onRead: () => void;
+  children: ReactNode;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLParagraphElement>(null);
+  const onReadRef = useRef(onRead);
+  onReadRef.current = onRead;
+
+  useEffect(() => {
+    if (!open) return;
+    const root = scroller.current;
+    const target = end.current;
+    if (!root || !target) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) onReadRef.current();
+      },
+      { root, threshold: 0.6 },
+    );
+    observer.observe(target);
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="esi-doud-campus-sheet" role="presentation">
+      <div className="esi-doud-campus-sheet__panel" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="esi-doud-campus-sheet__scroll" ref={scroller} tabIndex={0}>
+          {children}
+          <p className="esi-doud-campus-sheet__end" ref={end}>
+            End of {title}.
+          </p>
+        </div>
+        <div className="esi-doud-campus-sheet__bar">
+          <p>Scroll to the end, then close this and tick the box.</p>
+          <button type="button" className="esi-doud-campus-sheet__close" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function JoinDoudCampusForm({
+  signedInEmail,
+  terms,
+  privacy,
+}: {
+  signedInEmail?: string | null;
+  terms: ReactNode;
+  privacy: ReactNode;
+}) {
   const seeded = signedInEmail?.toLowerCase().endsWith(".edu")
     ? signedInEmail.toLowerCase().replace(/\.edu$/, "")
     : "";
@@ -42,7 +111,11 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
   const [ai, setAi] = useState<DoudCampusAiToolId[]>([]);
   const [versioning, setVersioning] = useState<BetaVersioningToolId[]>([]);
   const [toolsOther, setToolsOther] = useState("");
+  const [dayPair, setDayPair] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("");
+  const [sheet, setSheet] = useState<"terms" | "privacy" | null>(null);
+  const [termsRead, setTermsRead] = useState(false);
+  const [privacyRead, setPrivacyRead] = useState(false);
   const [instagram, setInstagram] = useState("");
   const [xHandle, setXHandle] = useState("");
   const [tiktok, setTiktok] = useState("");
@@ -54,9 +127,13 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
   const contactReady = name.trim().length > 0 && Boolean(finishEduEmail(email)) && isValidPhoneParts(phoneCountry, phoneNational);
   const schoolReady = Boolean(level && schoolId && major.trim());
   const toolsReady = cad.length > 0 && ai.length > 0 && versioning.length > 0;
-  const timeReady = Boolean(timeOfDay);
+  const timeReady = Boolean(dayPair && timeOfDay);
   const formReady = contactReady && schoolReady && toolsReady && timeReady;
-  const consentsReady = age18 && acceptedTerms;
+  const docsRead = termsRead && privacyRead;
+  const consentsReady = age18 && acceptedTerms && docsRead;
+  const closeSheet = useCallback(() => setSheet(null), []);
+  const markTermsRead = useCallback(() => setTermsRead(true), []);
+  const markPrivacyRead = useCallback(() => setPrivacyRead(true), []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -83,6 +160,7 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
           aiTools: ai,
           versioningTools: versioning,
           toolsOther,
+          dayPair,
           timeOfDay,
           age18,
           instagram,
@@ -295,26 +373,46 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
             </div>
             <div className="esi-beta-program__step-body">
               <p className="esi-beta-program__step-lede">
-                Two live hours a week, Tuesday and Thursday. Morning, afternoon, or evening. This is a
-                preference. Your crew and exact hour come later by email.
+                Two live hours a week. Pick the days, then an hour. This is a preference. Your crew and
+                exact hour come later by email.
               </p>
-              <div className="esi-beta-program__choice-row" role="group" aria-label="Tuesday and Thursday time">
-                {DOUD_CAMPUS_TIMES.map((item) => (
+              <div className="esi-beta-program__choice-row" role="group" aria-label="Meeting days">
+                {DOUD_CAMPUS_DAY_PAIRS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    className={`esi-beta-program__choice${timeOfDay === item.id ? " is-selected" : ""}`}
-                    aria-pressed={timeOfDay === item.id}
-                    onClick={() => setTimeOfDay(item.id)}
+                    className={`esi-beta-program__choice${dayPair === item.id ? " is-selected" : ""}`}
+                    aria-pressed={dayPair === item.id}
+                    onClick={() => setDayPair(item.id)}
                   >
-                    {item.label}
+                    {item.id === "tue_thu" ? "Tue + Thu" : "Mon + Wed"}
                   </button>
                 ))}
               </div>
-              <p className="esi-beta-program__hint">
-                Month 1 is your city (Boston seated first). Month 2 mixes cities. Month 3 follows what
-                those two months teach. We still meet through fall break week and Thanksgiving week.
-              </p>
+              {["Morning", "Afternoon", "Evening"].map((band) => (
+                <fieldset key={band} className="esi-beta-program__fieldset">
+                  <legend className="esi-beta-program__legend">{band}</legend>
+                  <div className="esi-beta-program__choice-row" role="group" aria-label={band}>
+                    {DOUD_CAMPUS_TIMES.filter((item) => item.band === band).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`esi-beta-program__choice${timeOfDay === item.id ? " is-selected" : ""}`}
+                        aria-pressed={timeOfDay === item.id}
+                        onClick={() => setTimeOfDay(item.id)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <ul className="esi-doud-campus__months">
+                <li>First month: your cohort is a mix of people from the same city.</li>
+                <li>Second month: your cohort mixes people from different cities.</li>
+                <li>Third month: the mix follows what the first two months teach.</li>
+                <li>We still meet through Fall break and Thanksgiving break.</li>
+              </ul>
             </div>
           </section>
 
@@ -326,18 +424,53 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
               <h3 className="esi-beta-program__step-title">Find you</h3>
             </div>
             <div className="esi-beta-program__step-body">
-              <p className="esi-beta-program__hint">Optional.</p>
+              <p className="esi-beta-program__hint">
+                Optional. Type a username, or paste a profile link. We keep the name only.
+              </p>
               <label className="esi-careers-field">
                 <span className="esi-careers-field__label">Instagram</span>
-                <input className="esi-careers-field__input" value={instagram} onChange={(event) => setInstagram(event.target.value)} />
+                <span className="esi-doud-campus__handle">
+                  <span aria-hidden>@</span>
+                  <input
+                    className="esi-careers-field__input"
+                    value={instagram}
+                    placeholder="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onChange={(event) => setInstagram(event.target.value)}
+                  />
+                </span>
               </label>
               <label className="esi-careers-field">
                 <span className="esi-careers-field__label">X</span>
-                <input className="esi-careers-field__input" value={xHandle} onChange={(event) => setXHandle(event.target.value)} />
+                <span className="esi-doud-campus__handle">
+                  <span aria-hidden>@</span>
+                  <input
+                    className="esi-careers-field__input"
+                    value={xHandle}
+                    placeholder="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onChange={(event) => setXHandle(event.target.value)}
+                  />
+                </span>
               </label>
               <label className="esi-careers-field">
                 <span className="esi-careers-field__label">TikTok</span>
-                <input className="esi-careers-field__input" value={tiktok} onChange={(event) => setTiktok(event.target.value)} />
+                <span className="esi-doud-campus__handle">
+                  <span aria-hidden>@</span>
+                  <input
+                    className="esi-careers-field__input"
+                    value={tiktok}
+                    placeholder="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onChange={(event) => setTiktok(event.target.value)}
+                  />
+                </span>
               </label>
             </div>
           </section>
@@ -345,9 +478,11 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
           <div className="esi-beta-program__submit-wrap">
             <p className="esi-doud-campus__price-note">Paid student plan. Price at checkout.</p>
             <p className="esi-doud-campus__agree">
-              By continuing, you agree to our <Link href={DOUD_CAMPUS_TERMS.href}>Terms</Link> and{" "}
-              <Link href={DOUD_CAMPUS_PRIVACY.href}>Privacy Policy</Link>. You must be 18+. Doud Campus
-              is an independent student beta, not affiliated with or endorsed by your school.
+              Open the Terms and the Privacy Policy. Scroll each one to the end. Then tick both boxes.
+            </p>
+            <p className="esi-beta-program__hint">
+              {termsRead ? "Terms read." : "Terms: not scrolled to the end yet."}{" "}
+              {privacyRead ? "Privacy read." : "Privacy: not scrolled to the end yet."}
             </p>
             <label className="esi-doud-campus__terms">
               <input type="checkbox" checked={age18} onChange={(event) => setAge18(event.target.checked)} required />
@@ -357,12 +492,19 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
               <input
                 type="checkbox"
                 checked={acceptedTerms}
+                disabled={!docsRead}
                 onChange={(event) => setAcceptedTerms(event.target.checked)}
                 required
               />
               <span>
-                I agree to the <Link href={DOUD_CAMPUS_TERMS.href}>Terms of Service</Link> and{" "}
-                <Link href={DOUD_CAMPUS_PRIVACY.href}>Privacy Policy</Link>
+                I agree to the{" "}
+                <button type="button" className="esi-doud-campus__text-btn" onClick={() => setSheet("terms")}>
+                  {DOUD_CAMPUS_TERMS.title}
+                </button>{" "}
+                and{" "}
+                <button type="button" className="esi-doud-campus__text-btn" onClick={() => setSheet("privacy")}>
+                  {DOUD_CAMPUS_PRIVACY.title}
+                </button>
               </span>
             </label>
             <button className="esi-careers-submit" type="submit" disabled={busy || !consentsReady || !formReady}>
@@ -375,14 +517,27 @@ export function JoinDoudCampusForm({ signedInEmail }: { signedInEmail?: string |
       </section>
       <footer className="esi-doud-campus__footer">
         <p>
-          <Link href={DOUD_CAMPUS_TERMS.href}>Terms</Link>
+          <button type="button" className="esi-doud-campus__text-btn" onClick={() => setSheet("terms")}>
+            Terms
+          </button>
           {" · "}
-          <Link href={DOUD_CAMPUS_PRIVACY.href}>Privacy</Link>
-          {" · "}
-          Not school-endorsed
+          <button type="button" className="esi-doud-campus__text-btn" onClick={() => setSheet("privacy")}>
+            Privacy
+          </button>
         </p>
         <p>Doud is a voice sketch buddy + versioning layer. Rhino + Illustrator first. Doud got you.</p>
       </footer>
+      <LegalSheet title={DOUD_CAMPUS_TERMS.title} open={sheet === "terms"} onClose={closeSheet} onRead={markTermsRead}>
+        {terms}
+      </LegalSheet>
+      <LegalSheet
+        title={DOUD_CAMPUS_PRIVACY.title}
+        open={sheet === "privacy"}
+        onClose={closeSheet}
+        onRead={markPrivacyRead}
+      >
+        {privacy}
+      </LegalSheet>
     </div>
   );
 }
