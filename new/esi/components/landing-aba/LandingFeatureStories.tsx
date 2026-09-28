@@ -1,11 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChapterCadMedia } from "@/components/landing-aba/ChapterCadMedia";
-import {
-  ChapterBranchScene,
-  chapterSceneProgress,
-} from "@/components/landing-aba/ChapterBranchScenes";
 import { ChapterLaptopStage } from "@/components/landing-aba/ChapterLaptopStage";
 import { ChapterNarrative } from "@/components/landing-aba/ChapterNarrative";
 import { ChapterStoryRail } from "@/components/landing-aba/ChapterStoryRail";
@@ -38,20 +33,13 @@ function chapterScrollTop(track: HTMLElement, chapterIndex: number, beatFrac = 0
   return window.scrollY + rect.top + progress * scrollable;
 }
 
-function makeChapterScreenRenderer(preferMedia: boolean) {
-  return (id: ChapterStory["id"], active: boolean, beat: number) => {
-    const progress = active ? chapterSceneProgress(beat) : 0;
-
-    return (
-      <div className={`esi-stories__chapter-stage ${active ? "is-active" : ""}`}>
-        {preferMedia ? (
-          <ChapterCadMedia chapterId={id} active={active} />
-        ) : (
-          <ChapterBranchScene chapterId={id} drawProgress={progress} />
-        )}
-      </div>
-    );
-  };
+function makeChapterScreenRenderer() {
+  return (_id: ChapterStory["id"], active: boolean, _beat: number) => (
+    <div
+      className={`esi-stories__chapter-stage esi-stories__chapter-stage--blank ${active ? "is-active" : ""}`}
+      aria-hidden
+    />
+  );
 }
 
 function StoryPanelStacked({ story, chapterIndex }: { story: ChapterStory; chapterIndex: number }) {
@@ -59,7 +47,7 @@ function StoryPanelStacked({ story, chapterIndex }: { story: ChapterStory; chapt
   const [visible, setVisible] = useState(false);
   const [beat, setBeat] = useState(0);
   const theme = useEsiTheme();
-  const renderScreen = makeChapterScreenRenderer(theme === "dark");
+  const renderScreen = makeChapterScreenRenderer();
 
   useEffect(() => {
     const el = ref.current;
@@ -159,7 +147,7 @@ function StoriesStackStage() {
 function StoriesScrollStage() {
   const theme = useEsiTheme();
   const isDark = theme === "dark";
-  const renderScreen = makeChapterScreenRenderer(isDark);
+  const renderScreen = makeChapterScreenRenderer();
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [beat, setBeat] = useState(0);
