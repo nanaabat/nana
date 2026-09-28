@@ -1,6 +1,16 @@
+import { hasActiveStripeSeat } from "@/lib/billing/require-subscription";
+import { isDoudCampusStudentProduct } from "@/lib/doud-campus/program";
+import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isFeatureEnabled } from "@/lib/features/flags";
 
 export const DOUD_CAMPUS_FLAG = "doud_campus_beta";
+
+/** Paid Student Beta. Version pins stay on the installer, not on the page. */
+export async function userPaidDoudCampus(userId: string | null | undefined): Promise<boolean> {
+  if (!userId) return false;
+  const row = await fetchUserSubscription(userId).catch(() => null);
+  return hasActiveStripeSeat(row) && isDoudCampusStudentProduct(row?.product);
+}
 
 /** Public page. A missing flag stays open. An off or staff ring can still close it. */
 export async function doudCampusSurfaceOpen(email?: string | null): Promise<boolean> {

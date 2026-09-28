@@ -33,6 +33,11 @@ export function finishEduEmail(raw: string): string | null {
 
 export const DOUD_CAMPUS_STUDENT_PRICE_USD = 11.11;
 export const DOUD_CAMPUS_STUDENT_PRICE_CENTS = 1111;
+export const DOUD_CAMPUS_STRIPE_PRODUCT = "doud_campus_student";
+
+export function isDoudCampusStudentProduct(product: string | null | undefined): boolean {
+  return (product ?? "").trim() === DOUD_CAMPUS_STRIPE_PRODUCT;
+}
 
 export const DOUD_CAMPUS_LEVELS = [
   { id: "undergraduate", label: "Undergraduate" },
