@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
-import { finishEduEmail, isEduEmail, planCohorts } from "@/lib/doud-campus/program";
+import { cleanHandle, finishEduEmail, isEduEmail, planCohorts } from "@/lib/doud-campus/program";
 import { DOUD_CAMPUS_SCHOOLS } from "@/lib/doud-campus/schools";
 
 const valid = {
@@ -14,7 +14,8 @@ const valid = {
   cadSoftwares: ["rhino"],
   aiTools: ["none"],
   versioningTools: ["none"],
-  timeOfDay: "evening",
+  dayPair: "tue_thu",
+  timeOfDay: "h1800",
   age18: true,
   acceptedTerms: true,
 };
@@ -43,12 +44,21 @@ describe("doud campus student eligibility", () => {
     if (!parsed.ok) return;
     expect(parsed.value.email).toBe("ada@mit.edu");
     expect(parsed.value.dayPair).toBe("tue_thu");
-    expect(parsed.value.timeOfDay).toBe("evening");
+    expect(parsed.value.timeOfDay).toBe("h1800");
   });
 
-  it("requires 18+ and a Tuesday and Thursday time", () => {
+  it("requires 18+ and a day pair with a time of day", () => {
     expect(parseDoudCampusIntake({ ...valid, age18: false }).ok).toBe(false);
     expect(parseDoudCampusIntake({ ...valid, timeOfDay: "mw_0900" }).ok).toBe(false);
+    expect(parseDoudCampusIntake({ ...valid, dayPair: "mon_wed" }).ok).toBe(true);
+    expect(parseDoudCampusIntake({ ...valid, dayPair: "" }).ok).toBe(false);
+  });
+
+  it("keeps a social username from an @ or a profile link", () => {
+    expect(cleanHandle("@ada")).toBe("ada");
+    expect(cleanHandle("https://instagram.com/ada")).toBe("ada");
+    expect(cleanHandle("https://www.tiktok.com/@ada/video/1")).toBe("ada");
+    expect(cleanHandle("x.com/ada")).toBe("ada");
   });
 
   it("keeps school caps off the public names and totals 1360", () => {

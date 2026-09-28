@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth/session";
-import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
 import { normalizeDisplayMeshRef, type DisplayMeshRef } from "@/lib/chronicle/display-mesh-cas";
+import { requireCadProjectWrite } from "@/lib/ooo/cad-vault-actor";
 import { attachOooViewportCapture } from "@/lib/db/ooo-viewport-capture";
 
 export const runtime = "nodejs";
@@ -109,22 +108,12 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
 
 /** Rhino viewport PNG lightweight visual for time machine spindle. */
 export async function POST(request: Request, context: RouteContext) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id: projectId } = await context.params;
-  let role;
-  try {
-    role = await getProjectRole(projectId, user.id);
-  } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Could not resolve vault access" },
-      { status: 500 },
-    );
+  const gate = await requireCadProjectWrite(projectId);
+  if (!gate.ok) {
+    return NextResponse.json({ error: gate.message }, { status: gate.status });
   }
-  if (!canOpenPr(role)) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
-  }
+  const user = gate.user;
 
   const parsed = await parseViewportBody(request);
   if ("error" in parsed) {

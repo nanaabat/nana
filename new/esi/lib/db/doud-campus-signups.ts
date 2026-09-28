@@ -1,6 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { DoudCampusIntake } from "@/lib/doud-campus/intake";
-import { isDoudCampusSlot } from "@/lib/doud-campus/program";
+import { isDoudCampusSlot, isDoudCampusTime, type DoudCampusTimeOfDay } from "@/lib/doud-campus/program";
 import { schoolById } from "@/lib/doud-campus/schools";
 
 export type DoudCampusSignupRow = {
@@ -13,7 +13,7 @@ export type DoudCampusSignupRow = {
   major: string;
   timeRanks: string[];
   dayPair: "mon_wed" | "tue_thu";
-  timeOfDay: "morning" | "afternoon" | "evening";
+  timeOfDay: DoudCampusTimeOfDay | "morning" | "afternoon" | "evening";
   cadSoftwares: string[];
   aiTools: string[];
   versioningTools: string[];
@@ -51,6 +51,12 @@ function asStringList(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.map((item) => String(item)) : [];
 }
 
+function storedTime(value: string): DoudCampusSignupRow["timeOfDay"] {
+  if (isDoudCampusTime(value)) return value;
+  if (value === "afternoon" || value === "evening") return value;
+  return "morning";
+}
+
 function mapRow(row: DbRow): DoudCampusSignupRow {
   return {
     id: row.id,
@@ -62,10 +68,7 @@ function mapRow(row: DbRow): DoudCampusSignupRow {
     major: row.major,
     timeRanks: asStringList(row.time_ranks).filter((id) => isDoudCampusSlot(id)),
     dayPair: row.day_pair === "mon_wed" ? "mon_wed" : "tue_thu",
-    timeOfDay:
-      row.time_of_day === "afternoon" || row.time_of_day === "evening"
-        ? row.time_of_day
-        : "morning",
+    timeOfDay: storedTime(row.time_of_day),
     cadSoftwares: asStringList(row.cad_softwares),
     aiTools: asStringList(row.ai_tools),
     versioningTools: asStringList(row.versioning_tools),
