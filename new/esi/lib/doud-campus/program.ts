@@ -141,6 +141,43 @@ export const DOUD_CAMPUS_YEAR_SAVE_USD = 13.32;
 const CAMPUS_CANCEL =
   "Cancel in the Stripe Customer Portal, or use Email me on Doud Campus. Canceling stops the next renewal.";
 
+/** Shown on the pricing cards. Checkout still uses stripeNote. */
+export const DOUD_CAMPUS_CANCEL_ANYTIME = "Cancel anytime in Dashboard → Billing.";
+export const DOUD_CAMPUS_CANCEL_STOPS = "Cancellation stops future renewals.";
+export const DOUD_CAMPUS_INVITE_ONLY = "Invite only";
+export const DOUD_CAMPUS_STUDENT_SUBTITLE = "For students";
+export const DOUD_CAMPUS_STUDENT_ACCESS = "Same Doud access as Pro, at student pricing.";
+export const DOUD_CAMPUS_INCLUDES_LABEL = "Doud Campus includes";
+export const DOUD_CAMPUS_STUDENT_VERIFICATION = "Student verification required";
+
+/** Student and Pro share this list. Do not fork a second copy. */
+export const coreDoudFeatures = [
+  "Version and restore your work",
+  "See your project's history in Chronicle",
+  "Compare changes",
+  "Work across Vaults",
+  "Invite people to your Vaults",
+  "Standard Doud usage",
+  "Standard project memory",
+] as const;
+
+export const doudCampusIncludes = ["Cross-school crews, live twice a week"] as const;
+
+export const DOUD_CAMPUS_PRO_PLUS_FEATURES = [
+  "Up to 5x Pro usage",
+  "4x Pro project memory",
+  "Higher Vault limits",
+  "Higher collaboration limits",
+] as const;
+
+export const DOUD_CAMPUS_ULTRA_FEATURES = [
+  "Up to 20x Pro usage",
+  "20x Pro project memory",
+  "Highest Vault limits",
+  "Highest collaboration limits",
+  "Built for large and long-running projects",
+] as const;
+
 export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
   {
     id: "month",
@@ -152,7 +189,9 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     intervalCount: 1,
     highlighted: true,
     period: "per month",
-    renewal: "Renews each month until you cancel.",
+    chargedToday: "$11.11 charged today.",
+    renewal: "Renews automatically at $11.11 every month until canceled.",
+    cta: "Continue to checkout · $11.11 today",
     stripeNote: `Aba, Inc dba Esi. $11.11 per month. Renews each month until you cancel. ${CAMPUS_CANCEL}`,
   },
   {
@@ -164,8 +203,11 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     interval: "month",
     intervalCount: 3,
     highlighted: false,
-    period: "for 3 months, paid in full",
-    renewal: "Renews every 3 months until you cancel.",
+    period: "every 3 months",
+    chargedToday: "$30 charged today.",
+    equivalent: "Equivalent to $10/month.",
+    renewal: "Renews automatically at $30 every 3 months until canceled.",
+    cta: "Continue to checkout · $30 today",
     compareUsd: DOUD_CAMPUS_TERM_COMPARE_USD,
     stripeNote: `Aba, Inc dba Esi. $30 paid in full for 3 months. Renews every 3 months until you cancel. 3 months at $11.11 would be $33.33. ${CAMPUS_CANCEL}`,
   },
@@ -178,8 +220,13 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     interval: "year",
     intervalCount: 1,
     highlighted: false,
-    period: "billed yearly",
-    renewal: "Renews each year until you cancel.",
+    period: "per year",
+    chargedToday: "$120 charged today.",
+    equivalent: "Equivalent to $10/month.",
+    renewal: "Renews automatically at $120 each year until canceled.",
+    saveLine:
+      "Save $13.32/year compared with 12 monthly payments at the current $11.11 monthly price.",
+    cta: "Continue to checkout · $120 today",
     compareUsd: DOUD_CAMPUS_YEAR_COMPARE_USD,
     saveUsd: DOUD_CAMPUS_YEAR_SAVE_USD,
     stripeNote: `Aba, Inc dba Esi. $120 billed yearly. Renews each year until you cancel. 12 months at $11.11 would be $133.32. ${CAMPUS_CANCEL}`,
@@ -188,11 +235,41 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
 
 export type DoudCampusCheckoutId = (typeof DOUD_CAMPUS_STUDENT_CHECKOUTS)[number]["id"];
 
-/** Visible prices only. These ids must not open Stripe. */
+/** Visible prices only. These ids must not open Stripe. Ultra stays a starting price. */
 export const DOUD_CAMPUS_INDIVIDUAL_SHOWS = [
-  { id: "pro-beta", label: "Pro Beta", usd: 33.99, cents: 3399 },
-  { id: "pro-plus", label: "Pro+ Beta", usd: 66.99, cents: 6699 },
-  { id: "ultra", label: "Ultra Beta", usd: 222.99, cents: 22299, starting: true },
+  {
+    id: "pro-beta",
+    label: "Pro Beta",
+    subtitle: "For everyday creative work",
+    usd: 33.99,
+    cents: 3399,
+    period: "per month",
+    chargedToday: "$33.99 charged today.",
+    renewal: "Renews automatically at $33.99 every month until canceled.",
+  },
+  {
+    id: "pro-plus",
+    label: "Pro+ Beta",
+    subtitle: "For bigger projects and heavier use",
+    usd: 66.99,
+    cents: 6699,
+    period: "per month",
+    chargedToday: "$66.99 charged today.",
+    renewal: "Renews automatically at $66.99 every month until canceled.",
+    includesLabel: "Everything in Pro, plus:",
+  },
+  {
+    id: "ultra",
+    label: "Ultra Beta",
+    subtitle: "For people working in Doud all day",
+    usd: 222.99,
+    cents: 22299,
+    starting: true,
+    period: "per month",
+    startingLabel: "Starting at",
+    startingNote: "Starting price.",
+    includesLabel: "Everything in Pro+, plus:",
+  },
 ] as const;
 
 export type DoudCampusCheckoutPlan = (typeof DOUD_CAMPUS_STUDENT_CHECKOUTS)[number];
