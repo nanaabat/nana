@@ -513,7 +513,6 @@ export function JoinDoudCampusForm({
             <button className="esi-careers-submit" type="submit" disabled={busy || !consentsReady || !formReady}>
               {busy ? "Opening sign up..." : "Continue with Google"}
             </button>
-            <p className="esi-beta-program__hint">Student track only. Not a company pilot.</p>
             {error ? <p className="esi-careers-apply__error">{error}</p> : null}
           </div>
         </form>

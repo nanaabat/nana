@@ -208,8 +208,7 @@ export function DoudCampusTermsArticle() {
         <section>
           <h2>17. Contact</h2>
           <p>
-            Questions: <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>{DOUD_CAMPUS_SUPPORT_EMAIL}</a>.
-            A street mailing address is not published on this page yet. Write to that email for mail.
+            Questions: <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>Email me</a>.
           </p>
         </section>
       </div>

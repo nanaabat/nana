@@ -185,8 +185,7 @@ export function DoudCampusPrivacyArticle() {
         <section>
           <h2>14. Contact</h2>
           <p>
-            Privacy questions: <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>{DOUD_CAMPUS_SUPPORT_EMAIL}</a>.
-            A street mailing address is not published on this page yet. Write to that email for mail.
+            Privacy questions: <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>Email me</a>.
           </p>
         </section>
       </div>
