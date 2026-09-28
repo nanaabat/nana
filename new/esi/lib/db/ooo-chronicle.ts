@@ -387,8 +387,18 @@ export async function listOooChronicleTimeline(
         filename = preview.filename;
         ext = preview.ext;
         fileKind = preview.fileKind;
-      } else if (typeof payload.filename === "string") {
-        filename = payload.filename;
+      }
+    }
+
+    // A witness still must not hide the sheet name. Illustrator stamps filename
+    // on the event even when the frame also has a preview image.
+    if (!filename) {
+      const fromPayload =
+        (typeof payload.filename === "string" && payload.filename.trim()) ||
+        (typeof payload.sheet_key === "string" && payload.sheet_key.trim()) ||
+        "";
+      if (fromPayload) {
+        filename = fromPayload;
         const kind = designFileKind(filename);
         ext = kind.ext;
         fileKind = kind.label;

@@ -46,6 +46,12 @@ test("dood-canvas-truth self test", () => {
   assert.ok(r.ok);
 });
 
+test("dood-vault-sheet: initialized sheet keeps its vault, otherwise pick or new", () => {
+  const r = js("dood-vault-sheet.js").selfTest();
+  assert.deepEqual(r.errors, []);
+  assert.ok(r.ok);
+});
+
 test("dood-seals default names use date + time and never Land", () => {
   const seals = js("dood-seals.js");
   const name = seals.defaultSealName(new Date(2026, 8, 23, 19, 12));

@@ -29,6 +29,9 @@ export async function upsertOooMoment(input: {
   command?: string | null;
   branch_label?: string | null;
   recorded_at?: string;
+  host_tool?: string | null;
+  sheet_key?: string | null;
+  filename?: string | null;
 }): Promise<void> {
   const supabase = await vaultClient();
   const timelineId = input.timeline_id ?? "tl_main";
@@ -65,6 +68,9 @@ export async function upsertOooMoment(input: {
     command: input.command ?? null,
     branch_label: input.branch_label ?? null,
     recorded_at: input.recorded_at ?? new Date().toISOString(),
+    host_tool: input.host_tool ?? null,
+    sheet_key: input.sheet_key ?? input.filename ?? null,
+    filename: input.filename ?? input.sheet_key ?? null,
   };
 
   try {
