@@ -113,4 +113,12 @@ Doud download:
 7. Say `dude, fix this`. Doud shows a lesson only. Nothing runs.
 8. Say `dude, land here` while looking at a past moment. Land runs. Say it at the tip and Land says there is nothing to land.
 
-Leave for the next pass: the Windows or Fn push-to-talk chord, Illustrator screen capture, and the live vision key.
+## Push-to-talk
+
+Default chord is **Ctrl+Shift+Space** in Rhino and Illustrator. Hold starts the mic. Release transcribes once. Power users can set `ptt.chord` in `~/.esi/hey-dood.json`. If that chord does not parse, the loader tries `Ctrl+Alt+Space`, then `Ctrl+Shift+D`.
+
+Win+D is Windows Show Desktop, so the hold never reaches Doud (the window hides and the clip is quiet). On load, a stored `ptt.chord` of `Win+D` or Windows Show Desktop is rewritten to `Ctrl+Shift+Space`.
+
+Rhino uses a low-level keyboard hook while Rhino is the foreground window, including while modeling. Illustrator listens for keydown and keyup while Illustrator or the Doud panel is focused.
+
+Leave for the next pass: Illustrator screen capture, and the live vision key.

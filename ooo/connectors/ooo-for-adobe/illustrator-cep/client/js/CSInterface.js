@@ -66,6 +66,14 @@ CSInterface.prototype.openURLInDefaultBrowser = function (url) {
 };
 
 /** Ask the host to (re)open this panel; used so Dood shows up when Illustrator starts. */
+/** Forward one chord to this panel while the Illustrator artboard is focused. */
+CSInterface.prototype.registerKeyEventsInterest = function (keyEventsInterest) {
+  var cep = this._cep();
+  if (!cep || typeof cep.registerKeyEventsInterest !== "function") return false;
+  cep.registerKeyEventsInterest(keyEventsInterest || "[]");
+  return true;
+};
+
 CSInterface.prototype.requestOpenExtension = function (extensionId, params) {
   var cep = this._cep();
   if (!cep || typeof cep.requestOpenExtension !== "function") return false;
