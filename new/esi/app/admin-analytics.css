@@ -2001,6 +2001,11 @@
   padding: 0 1.25rem 2rem;
 }
 
+.esi-admin-campus__experience {
+  color: var(--admin-text);
+  font-weight: 600;
+}
+
 .esi-admin-campus__intro .esi-admin__lede + .esi-admin__lede {
   margin-top: 0.5rem;
 }
@@ -2092,4 +2097,27 @@
 .esi-admin-campus__people {
   display: grid;
   gap: 0.75rem;
+}
+
+.esi-admin-campus__reading {
+  margin: 0.35rem 0 0;
+  color: var(--admin-text);
+  font-size: 14px;
+}
+
+.esi-admin-campus__actions {
+  margin: 0.75rem 0 0;
+}
+
+.esi-admin-campus__gaps {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esi-admin-campus__gaps li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--admin-border);
 }

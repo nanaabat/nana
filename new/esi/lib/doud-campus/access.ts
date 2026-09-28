@@ -12,6 +12,11 @@ export async function userPaidDoudCampus(userId: string | null | undefined): Pro
   return hasActiveStripeSeat(row) && isDoudCampusStudentProduct(row?.product);
 }
 
+/** Admins always see the campus page. Everyone else follows the feature ring. */
+export function doudCampusExperienceOpen(surfaceOpen: boolean, isAdmin: boolean): boolean {
+  return isAdmin || surfaceOpen;
+}
+
 /** Public page. A missing flag stays open. An off or staff ring can still close it. */
 export async function doudCampusSurfaceOpen(email?: string | null): Promise<boolean> {
   try {

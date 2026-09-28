@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AdminDoudCampusUsage } from "@/components/admin/AdminDoudCampusUsage";
 import { DoudCampusWelcome } from "@/components/doud-campus/DoudCampusWelcome";
+import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
 import { getCurrentUser } from "@/lib/auth/session";
-import { doudCampusSurfaceOpen, userPaidDoudCampus } from "@/lib/doud-campus/access";
+import {
+  doudCampusExperienceOpen,
+  doudCampusSurfaceOpen,
+  userPaidDoudCampus,
+} from "@/lib/doud-campus/access";
 import { DOUD_CAMPUS_PRICING_PATH } from "@/lib/doud-campus/program";
 import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
 import { DOUD_CAMPUS_TAB_TITLE } from "@/lib/doud-campus/welcome-copy";
+import { fetchDoudCampusUsage } from "@/lib/db/doud-campus-usage";
 import "@/app/doud-campus.css";
 
 export const metadata: Metadata = {
@@ -21,7 +28,8 @@ export default async function DoudCampusPage({
   const user = await getCurrentUser();
   const email = user?.email?.trim().toLowerCase() ?? "";
   if (!user || !email) notFound();
-  if (!(await doudCampusSurfaceOpen(email))) notFound();
+  const isAdmin = await isCurrentUserAdmin();
+  if (!doudCampusExperienceOpen(await doudCampusSurfaceOpen(email), isAdmin)) notFound();
 
   const params = await searchParams;
   await resolveDoudCampusSignupForUser({ id: user.id, email });
@@ -34,7 +42,7 @@ export default async function DoudCampusPage({
     }
   }
 
-  const paid = await userPaidDoudCampus(user.id);
+  const paid = isAdmin || (await userPaidDoudCampus(user.id));
   const notice =
     params.checkout === "success"
       ? "Payment received. Student Beta access is active for this period."
@@ -42,7 +50,16 @@ export default async function DoudCampusPage({
         ? "Payment was not completed. You can choose Doud again when you are ready."
         : null;
 
+  const douds = isAdmin ? await fetchDoudCampusUsage().catch(() => null) : null;
+
   return (
-    <DoudCampusWelcome notice={notice} planHref={paid ? null : DOUD_CAMPUS_PRICING_PATH} />
+    <>
+      <DoudCampusWelcome notice={notice} planHref={paid ? null : DOUD_CAMPUS_PRICING_PATH} />
+      {douds ? (
+        <div className="esi-admin">
+          <AdminDoudCampusUsage data={douds} />
+        </div>
+      ) : null}
+    </>
   );
 }
