@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CareersShell } from "@/components/careers/CareersShell";
 import { JoinDoudCampusForm } from "@/components/doud-campus/JoinDoudCampusForm";
+import { DoudCampusPrivacyArticle } from "@/app/legal/doud-campus-privacy/page";
+import { DoudCampusTermsArticle } from "@/app/legal/doud-campus-beta/page";
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
@@ -19,7 +21,11 @@ export default async function JoinDoudCampusPage() {
 
   return (
     <CareersShell>
-      <JoinDoudCampusForm signedInEmail={user?.email?.toLowerCase()} />
+      <JoinDoudCampusForm
+        signedInEmail={user?.email?.toLowerCase()}
+        terms={<DoudCampusTermsArticle />}
+        privacy={<DoudCampusPrivacyArticle />}
+      />
     </CareersShell>
   );
 }
