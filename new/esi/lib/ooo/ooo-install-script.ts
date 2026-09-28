@@ -17,7 +17,7 @@ import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
 import {
   doodSetupLabelVersion,
-  RHINO_PLUGIN_MARKER_VERSION,
+  rhinoPluginMarkerForBuddy,
   type DoodBuddy,
 } from "@/lib/rhino/echo-setup-version";
 import { buildRhinoInstallPsFragment } from "@/lib/rhino/rhino-install-ps-fragment";
@@ -93,7 +93,9 @@ export function buildOooInstallScript(
 $ErrorActionPreference = "Stop"
 $OooSetupVersion = '${labelVersion}'
 $EchoSetupVersion = '${labelVersion}'
-$RhinoPluginMarkerVersion = '${RHINO_PLUGIN_MARKER_VERSION}'
+$RhinoPluginMarkerVersion = '${rhinoPluginMarkerForBuddy(buddy)}'
+$RhinoPluginChannel = '${buddy}'
+$RhinoPluginMarkerCeiling = '${buddy === "voice" ? "" : rhinoPluginMarkerForBuddy("quiet")}'
 $HostsScope = '${hostsScope}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
