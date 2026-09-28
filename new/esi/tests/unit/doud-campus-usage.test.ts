@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { geometryIndexFromEvent } from "@/lib/doud-campus/geometry-index";
 import {
+  campusUsageCsv,
+  cohortFunnel,
+  cohortGaps,
+  readDoud,
+} from "@/lib/doud-campus/usage-reading";
+import {
   buildDoudCampusUsageView,
   identityKeysIn,
   type CampusUsageParts,
@@ -175,5 +181,50 @@ describe("doud campus usage view", () => {
     expect(packed).not.toContain(MESH);
     expect(packed).not.toContain("school.edu");
     expect(geometryIndexFromEvent({ event: "doud.wake", props: { mesh: MESH } })).toBeNull();
+  });
+
+  it("reads each account from counts and writes a sheet without identity", () => {
+    const view = buildDoudCampusUsageView(parts());
+    const first = view.douds.find((row) => row.label === "Doud 1");
+    const second = view.douds.find((row) => row.label === "Doud 2");
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    const firstReading = readDoud(first!);
+    expect(firstReading.gap).toBe("A finished Doud lesson");
+    expect(firstReading.why).toContain("Extrude");
+    expect(firstReading.why).toContain("Land");
+    expect(firstReading.practice.toLowerCase()).toContain("meta");
+    const secondReading = readDoud(second!);
+    expect(secondReading.gap).toBe("A vault");
+    expect(secondReading.why).toContain("Chronicle moment");
+    expect(secondReading.practice.toLowerCase()).toContain("amazon");
+
+    const funnel = cohortFunnel(view);
+    expect(funnel.map((step) => step.step)).toEqual([
+      "Linked",
+      "Any use",
+      "Vault",
+      "Chronicle moment",
+      "Seal",
+      "Land",
+    ]);
+    expect(funnel.find((step) => step.step === "Linked")?.count).toBe(2);
+    expect(funnel.find((step) => step.step === "Vault")?.share).toBe("1 of 2");
+    const gapLabels = cohortGaps(view).map((gap) => gap.gap);
+    expect(gapLabels).toContain("Signup with no session");
+    expect(gapLabels).toContain("Use without a vault");
+    expect(gapLabels).toContain("Moment without a Seal");
+
+    const csv = campusUsageCsv(view);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv).toContain("Doud 1");
+    expect(csv).toContain("Doud 2");
+    expect(csv).toContain("A finished Doud lesson");
+    expect(csv).toContain("Cohort step");
+    expect(csv).toContain("Chronicle moment");
+    expect(csv).not.toContain("user-a");
+    expect(csv).not.toContain("user-b");
+    expect(csv.toLowerCase()).not.toContain("email");
+    expect(identityKeysIn(view)).toEqual([]);
   });
 });
