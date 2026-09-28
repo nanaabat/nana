@@ -40,6 +40,11 @@ export type UsageTableRow = {
   depth: 0 | 1;
 };
 
+export type OnDemandUsage = {
+  periodLabel: string | null;
+  rows: { type: string; mnems: string }[];
+};
+
 export type BillingDesk = {
   planLabel: string;
   planDescription: string;
@@ -58,6 +63,7 @@ export type BillingDesk = {
   hasPortal: boolean;
   complimentary: boolean;
   usageRows: UsageTableRow[];
+  onDemand: OnDemandUsage | null;
   invoices: BillingInvoiceView[];
   payment: { brand: string; last4: string } | null;
   billingName: string;
@@ -84,6 +90,24 @@ export function formatBillingDate(unixSeconds: number, style: "short" | "long" =
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+/** Invoice table dates match "Sep 03, 2026". */
+export function formatInvoiceDate(unixSeconds: number): string {
+  const date = new Date(unixSeconds * 1000);
+  const month = date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${month} ${day}, ${date.getUTCFullYear()}`;
+}
+
+/** Invoice amounts match "21.25 USD". */
+export function formatInvoiceAmount(cents: number): string {
+  const negative = cents < 0;
+  const body = (Math.abs(cents) / 100).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${negative ? "-" : ""}${body} USD`;
 }
 
 export function formatBillingRange(startUnix: number, endUnix: number): string {

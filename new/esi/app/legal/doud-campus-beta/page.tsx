@@ -335,14 +335,15 @@ export function DoudCampusTermsArticle() {
         </Section>
 
         <Section title="23. AI and training">
-          <p>We do not use your private make files to train general-purpose foundation models for unrelated products.</p>
-          <p>We do not use your private voice for that.</p>
-          <p>We do not use your private versions for that.</p>
-          <p>We may use aggregated, de-identified usage signals to improve Doud Campus reliability.</p>
-          <p>Aggregated means many people lumped together.</p>
-          <p>De-identified means we are not using it as a labeled file of you.</p>
-          <p>If that training rule changes, we will update these Terms and the Privacy Policy.</p>
-          <p>Where the law requires an opt-out, we will offer one.</p>
+          <p>Signing these Terms is the yes for how we learn from Doud Campus.</p>
+          <p>Setup does not ask a second yes.</p>
+          <p>We store how you use Doud and Esi so we can see Chronicle, vaults, and the other product experiences.</p>
+          <p>We also keep an index of geometry you build: hashes, counts, commands, and vault refs.</p>
+          <p>We may use that usage and that index to train models that improve Doud.</p>
+          <p>Mesh bytes stay out of analytics events. The geometry itself stays in your vault.</p>
+          <p>We do not sell this.</p>
+          <p>We do not use your private voice or stored screenshots for that training.</p>
+          <p>We do not use this to train general-purpose foundation models for unrelated products.</p>
           <p>This is not a promise that no vendor tool you choose on your own computer will train on files you send to that vendor.</p>
         </Section>
 

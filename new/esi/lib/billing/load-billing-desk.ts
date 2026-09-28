@@ -5,6 +5,8 @@ import {
   describePlanProduct,
   formatBillingDate,
   formatBillingRange,
+  formatInvoiceAmount,
+  formatInvoiceDate,
   formatUsdFromCents,
   includedUsageRows,
   invoiceStatusView,
@@ -114,11 +116,11 @@ function mapInvoice(invoice: Stripe.Invoice, planLabel: string, nowMs: number): 
   const href = invoice.hosted_invoice_url || invoice.invoice_pdf || null;
   return {
     id: invoice.id,
-    dateLabel: formatBillingDate(invoice.created),
+    dateLabel: formatInvoiceDate(invoice.created),
     description,
     status: view.status,
     statusLabel: view.statusLabel,
-    amountLabel: formatUsdFromCents(invoice.total ?? invoice.amount_due ?? 0),
+    amountLabel: formatInvoiceAmount(invoice.total ?? invoice.amount_due ?? 0),
     href,
   };
 }
@@ -131,6 +133,18 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
   const hasStripeSubscription = Boolean(row?.stripe_subscription_id);
   const complimentary = active && !hasStripeSubscription;
   const usageRows = includedUsageRows(input.usage.mnems);
+  const onDemand =
+    input.usage.mnems.onDemandUsed > 0
+      ? {
+          periodLabel: null as string | null,
+          rows: [
+            {
+              type: "On-demand",
+              mnems: `${input.usage.mnems.onDemandUsed.toLocaleString("en-US")} Mnems`,
+            },
+          ],
+        }
+      : null;
 
   const desk: BillingDesk = {
     planLabel: presented.label,
@@ -162,6 +176,7 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
     hasPortal: Boolean(row?.stripe_customer_id),
     complimentary,
     usageRows,
+    onDemand,
     invoices: [],
     payment: null,
     billingName: input.displayName.trim() || "Account",
@@ -254,7 +269,10 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
       }
       const start = periodUnix(subscriptionResult, "start");
       const end = periodUnix(subscriptionResult, "end");
-      if (start && end) desk.periodLabel = formatBillingRange(start, end);
+      if (start && end) {
+        desk.periodLabel = formatBillingRange(start, end);
+        if (desk.onDemand) desk.onDemand.periodLabel = desk.periodLabel;
+      }
       if (end) {
         desk.nextBillingLabel = formatBillingDate(end, "long");
         desk.accessUntilLabel = desk.nextBillingLabel;
