@@ -10,10 +10,7 @@ export function LandingCloserLook() {
     <section className="esi-landing__closer esi-closer-apple" id="closer" aria-label="Take a closer look">
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
         <div className="esi-landing__section-intro">
-          <LandingAppleLead
-            strong="Take a closer look."
-            soft="Every tool in the Chronicle. Zoom in, explore, and see how your project evolves."
-          />
+          <LandingAppleLead strong="Take a closer look." />
         </div>
 
         <div className="esi-closer-apple__shell esi-closer-doud-video">
