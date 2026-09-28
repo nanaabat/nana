@@ -3,7 +3,7 @@
  * Stripe reads live in load-billing-desk.ts.
  */
 
-import { formatMnems, mnemBarPercent } from "@/lib/billing/mnem-allowance";
+import { formatMnems, mnemAllowanceForPlan, mnemBarPercent } from "@/lib/billing/mnem-allowance";
 import {
   getIndividualPlan,
   individualPlanFromStripeProduct,
@@ -196,9 +196,31 @@ export function describePlanProduct(
   };
 }
 
-function percentLabel(used: number, included: number | null, unlimited: boolean): string {
-  if (unlimited) return "Recorded";
-  return `${mnemBarPercent(used, included).toFixed(1)}%`;
+/**
+ * Monthly Mnem cap for the Usage column.
+ * A plan with a positive numeric allowance uses that plan's included pool
+ * (Echo + Orwrd). Staff stays unlimited in product terms. Staff, and any
+ * other plan with no positive numeric cap, is counted against Ultra
+ * (pro_plus) so the percent is still real. Ultra keeps usage and memory in
+ * one Memory Engine Unit pool, so the denominator is Echo included plus
+ * Orwrd included. Comments only: the table does not mention this fallback.
+ */
+function monthlyMnemCapForPercent(mnems: {
+  echoIncluded: number | null;
+  orwdIncluded: number | null;
+  unlimited: boolean;
+}): number {
+  const echo = mnems.echoIncluded;
+  const orwd = mnems.orwdIncluded;
+  const hasNumber = typeof echo === "number" || typeof orwd === "number";
+  const planCap = !mnems.unlimited && hasNumber ? (echo ?? 0) + (orwd ?? 0) : null;
+  if (planCap != null && planCap > 0) return planCap;
+  const ultra = mnemAllowanceForPlan("pro_plus");
+  return (ultra.echoIncluded ?? 0) + (ultra.orwdIncluded ?? 0);
+}
+
+function usagePercentLabel(used: number, cap: number): string {
+  return `${mnemBarPercent(used, cap).toFixed(1)}%`;
 }
 
 export function includedUsageRows(mnems: {
@@ -209,29 +231,24 @@ export function includedUsageRows(mnems: {
   unlimited: boolean;
 }): UsageTableRow[] {
   const totalUsed = mnems.echoUsed + mnems.orwdUsed;
-  const included =
-    mnems.echoIncluded == null && mnems.orwdIncluded == null
-      ? null
-      : (mnems.echoIncluded ?? 0) + (mnems.orwdIncluded ?? 0);
+  const cap = monthlyMnemCapForPercent(mnems);
   return [
     {
       item: "Esi models",
-      mnems: mnems.unlimited
-        ? `${formatMnems(totalUsed)} recorded`
-        : `${formatMnems(totalUsed)} Mnems`,
-      usage: percentLabel(totalUsed, included, mnems.unlimited),
+      mnems: `${formatMnems(totalUsed)} Mnems`,
+      usage: usagePercentLabel(totalUsed, cap),
       depth: 0,
     },
     {
       item: "Echo",
       mnems: formatMnems(mnems.echoUsed),
-      usage: percentLabel(mnems.echoUsed, mnems.echoIncluded, mnems.unlimited),
+      usage: usagePercentLabel(mnems.echoUsed, cap),
       depth: 1,
     },
     {
       item: "Orwrd",
       mnems: formatMnems(mnems.orwdUsed),
-      usage: percentLabel(mnems.orwdUsed, mnems.orwdIncluded, mnems.unlimited),
+      usage: usagePercentLabel(mnems.orwdUsed, cap),
       depth: 1,
     },
   ];
