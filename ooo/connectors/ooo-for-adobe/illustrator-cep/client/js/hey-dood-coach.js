@@ -563,6 +563,9 @@
   }
 
   var NAME_WORD = /^(connect|reconnect|disconnect|seal|land|extrude|boolean|panel|version|pen|type|text|pathfinder|gumball|move|rotate|scale|trim|split|union|difference|dood|doud|dude|hey|please|stuck|help|unite|minus|open)$/i;
+  var JUNK_NAME = /^(i|a|an|the|hey|hi|hello|yo|yes|no|ok|okay|uh|um|ah|er|hmm|what|may|call|you|your|did|not|dont|do|please|and|or|it|its|me|my|name|is|am|this|that|catch|quiet|silence|nothing|sorry|again|huh|nah|yep|nope)$/i;
+  var LISTEN_PROMPT = "Listening for three seconds. Say hey doud, or anything.";
+  var VISION_FALLBACK = "I cannot see the screen right now.";
 
   function sanitizeCallName(raw) {
     var s = norm(raw)
@@ -571,10 +574,11 @@
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 40);
-    if (!s || !/^[a-z][a-z '\-]{0,39}$/i.test(s)) return "";
+    if (!s || s.length < 2 || !/^[a-z][a-z '\-]{1,39}$/i.test(s)) return "";
+    if (/\bi did not\b/.test(s)) return "";
     var words = s.split(" ").slice(0, 3);
     for (var i = 0; i < words.length; i++) {
-      if (NAME_WORD.test(words[i])) return "";
+      if (words[i].length < 2 || NAME_WORD.test(words[i]) || JUNK_NAME.test(words[i])) return "";
     }
     return words
       .map(function (w) {
@@ -636,6 +640,36 @@
       speak,
       { call_name: name, awaiting_call_name: false, pending_utterance: "" },
       followUp || "",
+    );
+  }
+
+  /** Audio only. Panel and command-line text stay spelled Doud. */
+  function pronounceForSpeech(text) {
+    return String(text || "").replace(/\b[Dd]oud\b/g, "dude");
+  }
+
+  function withVisionFallback(localSpeak) {
+    var line = String(localSpeak || "").replace(/\s+/g, " ").trim();
+    if (!line) return VISION_FALLBACK;
+    if (line.toLowerCase().indexOf(VISION_FALLBACK.toLowerCase()) >= 0) return line;
+    return line + " " + VISION_FALLBACK;
+  }
+
+  /** Corpus and named commands stay local. Other questions go to the vision teacher. */
+  function wantsVision(lesson) {
+    if (!lesson || !lesson.heard) return false;
+    if (lesson.action) return false;
+    if (lesson.reason === "corpus" || lesson.reason === "do") return false;
+    return true;
+  }
+
+  function isMicFailureLine(text) {
+    var lower = String(text || "").toLowerCase();
+    if (!lower.trim()) return true;
+    return (
+      lower.indexOf("clip was quiet") >= 0 ||
+      lower.indexOf("could not get enough from the microphone") >= 0 ||
+      lower.indexOf("could not make out words") >= 0
     );
   }
 
@@ -910,6 +944,22 @@
     eq(renamed && renamed.profilePatch && renamed.profilePatch.call_name, "Nana", "rename");
     eq(address("Type ExtrudeCrv.", "Nana"), "Nana, type ExtrudeCrv.", "address");
     eq(address("Nana, already.", "Nana"), "Nana, already.", "address once");
+    var junkI = handleCallNameIntro({ call_name: "", awaiting_call_name: true }, "I");
+    eq(junkI && junkI.profilePatch && junkI.profilePatch.call_name, undefined, "junk I is not a name");
+    if (!junkI || junkI.speak.indexOf("Hey, I") >= 0) errors.push("junk I greeting: " + (junkI && junkI.speak));
+    if (!junkI || junkI.speak.indexOf("What may I call you") === -1) errors.push("junk I reasks");
+    ["a", "the", "hey", "i did not", ""].forEach(function (junk) {
+      var row = handleCallNameIntro({ call_name: "", awaiting_call_name: true }, junk);
+      if (row && row.profilePatch && row.profilePatch.call_name) errors.push("junk saved: " + junk);
+      if (row && String(row.speak).indexOf("Hey, I") >= 0) errors.push("junk greeting: " + junk);
+    });
+    if (LISTEN_PROMPT.indexOf("hey doud") === -1) errors.push("listen prompt spelling");
+    if (LISTEN_PROMPT.toLowerCase().indexOf("hey dude") >= 0) errors.push("listen prompt must stay doud");
+    eq(pronounceForSpeech(LISTEN_PROMPT), "Listening for three seconds. Say hey dude, or anything.", "speak dude");
+    if (pronounceForSpeech("Open Doud.").indexOf("Doud") >= 0) errors.push("spoken payload still says Doud");
+    eq(wantsVision(coach("rhino", "hey doud, connect")), false, "connect skips vision");
+    eq(wantsVision(coach("rhino", "hey dood how do I extrude")), false, "corpus skips vision");
+    eq(wantsVision(coach("rhino", "hey dood what is this fillet")), true, "unknown question uses vision");
     return { ok: errors.length === 0, errors: errors };
   }
 
@@ -930,6 +980,11 @@
     mergeProfileJson: mergeProfileJson,
     handleCallNameIntro: handleCallNameIntro,
     address: address,
+    pronounceForSpeech: pronounceForSpeech,
+    withVisionFallback: withVisionFallback,
+    wantsVision: wantsVision,
+    isMicFailureLine: isMicFailureLine,
+    LISTEN_PROMPT: LISTEN_PROMPT,
     selfTest: selfTest,
   };
 });

@@ -31,7 +31,7 @@ internal static class HeyDoodMicTest
             };
         }
 
-        const string prompt = "Listening for three seconds. Say hey doud, or anything.";
+        const string prompt = HeyDoodSttMessages.ListenPrompt;
         HeyDoodVoice.SpeakBlocking(prompt);
         log?.Invoke("Doud: " + prompt);
         Thread.Sleep(450);

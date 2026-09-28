@@ -79,6 +79,46 @@ public sealed class HeyDoodCoachTests
     }
 
     [Fact]
+    public void Junk_call_names_are_rejected()
+    {
+        var awaiting = new HeyDoodCoach.CallNameProfile { AwaitingCallName = true };
+        foreach (var junk in new[] { "I", "i", "a", "the", "hey", "i did not", "", " " })
+        {
+            var row = HeyDoodCoach.TryCallNameIntro(awaiting, junk, "rhino");
+            Assert.NotNull(row);
+            Assert.True(string.IsNullOrEmpty(row!.Patch?.CallName));
+            Assert.DoesNotContain("Hey, I.", row.Lesson.Speak);
+            Assert.Contains("What may I call you", row.Lesson.Speak);
+        }
+        var kept = HeyDoodCoach.TryCallNameIntro(awaiting, "Nana", "rhino");
+        Assert.Equal("Nana", kept!.Patch?.CallName);
+    }
+
+    [Fact]
+    public void Listen_prompt_stays_spelled_doud_and_audio_says_dude()
+    {
+        Assert.Contains("hey doud", HeyDoodSttMessages.ListenPrompt);
+        Assert.DoesNotContain("hey dude", HeyDoodSttMessages.ListenPrompt);
+        var audio = HeyDoodCoach.PronounceForSpeech(HeyDoodSttMessages.ListenPrompt);
+        Assert.Equal("Listening for three seconds. Say hey dude, or anything.", audio);
+        Assert.DoesNotContain("Doud", HeyDoodCoach.PronounceForSpeech("Open Doud."));
+        Assert.Contains("dude", HeyDoodCoach.PronounceForSpeech("Open Doud."));
+    }
+
+    [Fact]
+    public void Quiet_clip_does_not_dispatch_and_unknown_questions_want_vision()
+    {
+        Assert.False(HeyDoodSttMessages.ShouldDispatchTranscript(80, "hey doud"));
+        Assert.False(HeyDoodSttMessages.ShouldDispatchTranscript(900, " "));
+        Assert.True(HeyDoodSttMessages.ShouldDispatchTranscript(900, "hey doud extrude"));
+        Assert.True(HeyDoodSttMessages.IsMicFailureLine(HeyDoodSttMessages.QuietClip));
+        Assert.False(HeyDoodCoach.WantsVision(HeyDoodCoach.Coach("rhino", "hey doud, connect")));
+        Assert.False(HeyDoodCoach.WantsVision(HeyDoodCoach.Coach("rhino", "hey dood how do I extrude")));
+        Assert.True(HeyDoodCoach.WantsVision(HeyDoodCoach.Coach("rhino", "hey dood what is this fillet")));
+        Assert.Contains("cannot see the screen", HeyDoodCoach.WithVisionFallback("Type the command."));
+    }
+
+    [Fact]
     public void Dood_and_dude_wake_the_teacher()
     {
         var dood = HeyDoodCoach.Coach("rhino", "dood");
