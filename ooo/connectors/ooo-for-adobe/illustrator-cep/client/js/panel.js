@@ -1,4 +1,4 @@
-/* global CSInterface, DoodHttp, DoodDiff, DoodCanvasTruth, DoodSeals, DoodTheme, OooCaptureJournal */
+/* global CSInterface, DoodHttp, DoodDiff, DoodCanvasTruth, DoodSeals, DoodVaultSheet, DoodTheme, OooCaptureJournal */
 /**
  * Dood for Illustrator - panel orchestration.
  *
@@ -18,7 +18,7 @@
 (function () {
   "use strict";
 
-  var PANEL_VERSION = "2.0.4";
+  var PANEL_VERSION = "2.0.5";
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
   var TIMELINE_ID = "tl_main";
@@ -62,6 +62,10 @@
     sessionReady: false,
     sessionUserId: null,
     lastError: null,
+    linkedVaults: [],
+    vaultSheets: [],
+    pendingDocName: null,
+    suppressIdentity: false,
   };
 
   /** canvas map (key -> scan entry) and the same map as of the timeline head. */
@@ -79,6 +83,7 @@
   var hoverTimer = null;
   var leaveTimer = null;
   var mirrorTimer = null;
+  var mirrorFlushing = null;
   var mirrorQueue = { events: [], moments: [] };
 
   /* ------------------------------------------------------------------ utils */
@@ -422,6 +427,8 @@
           if (session.core_token) oooClient.setBearerToken(session.core_token);
           state.sessionReady = true;
           state.sessionUserId = session.user_id || null;
+          state.linkedVaults = session.linked_vaults instanceof Array ? session.linked_vaults : [];
+          renderIdentity();
           return session;
         });
       });
@@ -675,8 +682,25 @@
 
   /* ------------------------------------------------------- Esi mirroring */
 
+  function currentSheetKey() {
+    var name = state.connectedDocumentName || state.pendingDocName || "";
+    return window.DoudVaultSheet ? DoudVaultSheet.sheetKeyFromName(name) : "";
+  }
+
+  function momentMirrorFields(extra) {
+    var sheet = currentSheetKey();
+    var row = extra || {};
+    row.host_tool = HOST_TOOL;
+    if (sheet) {
+      row.sheet_key = sheet;
+      row.filename = sheet;
+    }
+    return row;
+  }
+
   function queueMirror(record, classes, label) {
-    if (!state.esiProjectId) return;
+    if (!state.projectId) return;
+    var sheet = currentSheetKey();
     mirrorQueue.events.push({
       client_event_id: record.id,
       event_kind: "action",
@@ -694,18 +718,21 @@
         branch_kind: "main",
         change_classes: (classes && classes.change_classes) || [],
         channels: (classes && classes.channels) || [],
+        sheet_key: sheet || null,
+        filename: sheet || null,
       },
     });
-    mirrorQueue.moments.push({
-      record_id: record.id,
-      timeline_id: TIMELINE_ID,
-      label: label || record.id,
-      actor: ACTOR,
-      command: (classes && classes.change_classes && classes.change_classes[0]) || "Edit",
-      branch_label: null,
-      host_tool: HOST_TOOL,
-      recorded_at: record.timestamp,
-    });
+    mirrorQueue.moments.push(
+      momentMirrorFields({
+        record_id: record.id,
+        timeline_id: TIMELINE_ID,
+        label: label || record.id,
+        actor: ACTOR,
+        command: (classes && classes.change_classes && classes.change_classes[0]) || "Edit",
+        branch_label: null,
+        recorded_at: record.timestamp,
+      }),
+    );
     scheduleMirrorFlush(mirrorQueue.events.length >= MIRROR_BATCH_MAX ? 0 : MIRROR_FLUSH_MS);
   }
 
@@ -720,41 +747,78 @@
     }, delayMs);
   }
 
+  function requeueMirror(events, moments) {
+    if (events && events.length) mirrorQueue.events = events.concat(mirrorQueue.events);
+    if (moments && moments.length) mirrorQueue.moments = moments.concat(mirrorQueue.moments);
+  }
+
   function flushMirror() {
-    if (!esiConfig || !state.esiProjectId || !state.projectId) return Promise.resolve();
+    if (mirrorFlushing) return mirrorFlushing;
+    if (!esiConfig || !state.projectId) return Promise.resolve();
     var events = mirrorQueue.events.splice(0, MIRROR_BATCH_MAX);
     var moments = mirrorQueue.moments.splice(0, MIRROR_BATCH_MAX);
     if (!events.length && !moments.length) return Promise.resolve();
-    var a = events.length
-      ? esiRequest("/api/projects/" + state.esiProjectId + "/ooo/events", {
-          method: "POST",
-          body: { ensure_genesis: true, vault_id: state.projectId, project_title: state.vaultTitle || undefined, events: events },
-        }).catch(function () {
-          return null;
-        })
-      : Promise.resolve(null);
-    var b = moments.length
-      ? esiRequest("/api/ooo/chronicle/moments", { method: "POST", body: { vault_id: state.projectId, moments: moments } })
-          .then(function (res) {
-            if (res.ok || res.status !== 400) return res;
-            // Older Esi without batch support: one moment per call.
-            var chain = Promise.resolve();
-            moments.forEach(function (m) {
-              chain = chain.then(function () {
-                return esiRequest("/api/ooo/chronicle/moments", { method: "POST", body: Object.assign({ vault_id: state.projectId }, m) }).catch(function () {
-                  return null;
+    var held = false;
+    function hold(ev, mo) {
+      requeueMirror(ev, mo);
+      held = true;
+    }
+    mirrorFlushing = grantVault(state.projectId)
+      .then(function () {
+        if (!state.esiProjectId) {
+          hold(events, moments);
+          setStatus("Moments are saved on this machine. Esi has not linked the vault yet.", "warn");
+          return;
+        }
+        return registerSheet(state.esiProjectId, currentSheetKey()).then(function () {
+          // Events first so the sheet name is on the chronicle row before the moment mirror.
+          var postedEvents = events.length
+            ? esiRequest("/api/projects/" + state.esiProjectId + "/ooo/events", {
+                method: "POST",
+                body: { ensure_genesis: true, vault_id: state.projectId, project_title: state.vaultTitle || undefined, events: events },
+              })
+            : Promise.resolve({ ok: true });
+          return postedEvents.then(function (res) {
+            if (events.length && (!res || !res.ok)) {
+              hold(events, moments);
+              setStatus("Esi did not take these moments. Use Retry sync.", "warn");
+              return;
+            }
+            if (!moments.length) return;
+            return esiRequest("/api/ooo/chronicle/moments", { method: "POST", body: { vault_id: state.projectId, moments: moments } }).then(function (momentRes) {
+              if (momentRes && momentRes.ok) return;
+              if (momentRes && momentRes.status === 400) {
+                var chain = Promise.resolve(true);
+                moments.forEach(function (m) {
+                  chain = chain.then(function (ok) {
+                    if (!ok) return false;
+                    return esiRequest("/api/ooo/chronicle/moments", { method: "POST", body: Object.assign({ vault_id: state.projectId }, m) }).then(function (one) {
+                      return Boolean(one && one.ok);
+                    });
+                  });
                 });
-              });
+                return chain.then(function (ok) {
+                  if (!ok) {
+                    hold([], moments);
+                    setStatus("Esi did not take these moments. Use Retry sync.", "warn");
+                  }
+                });
+              }
+              hold([], moments);
+              setStatus("Esi did not take these moments. Use Retry sync.", "warn");
             });
-            return chain;
-          })
-          .catch(function () {
-            return null;
-          })
-      : Promise.resolve(null);
-    return Promise.all([a, b]).then(function () {
-      if (mirrorQueue.events.length || mirrorQueue.moments.length) scheduleMirrorFlush(250);
-    });
+          });
+        });
+      })
+      .catch(function () {
+        hold(events, moments);
+        setStatus("Esi did not take these moments. Use Retry sync.", "warn");
+      })
+      .then(function () {
+        mirrorFlushing = null;
+        if (!held && (mirrorQueue.events.length || mirrorQueue.moments.length)) scheduleMirrorFlush(250);
+      });
+    return mirrorFlushing;
   }
 
   function captureStill(recordId, label, role) {
@@ -834,13 +898,14 @@
   function postSeal(entry) {
     if (!esiConfig || !entry) return Promise.resolve(null);
     var span = momentsInSpan(entry.record_id);
+    var sheet = currentSheetKey() || entry.sheet_id;
     return esiJson("/api/ooo/seals", {
       method: "POST",
       body: {
         vault_id: entry.project_id,
         tip_record_id: entry.record_id,
         timeline_id: entry.timeline_id || TIMELINE_ID,
-        sheet_id: entry.sheet_id,
+        sheet_id: sheet,
         sheet_path: entry.sheet_path,
         name: entry.name,
         kind: "manual",
@@ -857,7 +922,9 @@
         }
         return res;
       })
-      .catch(function () {
+      .catch(function (err) {
+        setStatus("Seal is on this machine. Esi did not take it yet. Use Retry sync.", "warn");
+        if (window.console && console.warn) console.warn(err && err.message ? err.message : err);
         return null;
       });
   }
@@ -890,11 +957,9 @@
       });
   }
 
-  /** Rhino parity: register this sheet (filename) under the Esi vault so Time Machine lists it. */
-  function registerSheet(esiProjectId, doc) {
-    if (!esiConfig || !esiProjectId || !doc || !doc.path) return Promise.resolve(false);
-    var sheetKey = doc.name || String(doc.path).split(/[\\/]/).pop();
-    if (!sheetKey) return Promise.resolve(false);
+  /** Register this sheet filename under the Esi vault so Time Machine lists it. */
+  function registerSheet(esiProjectId, sheetKey) {
+    if (!esiConfig || !esiProjectId || !sheetKey || String(sheetKey).indexOf("unsaved:") === 0) return Promise.resolve(false);
     return esiJson("/api/projects/" + encodeURIComponent(esiProjectId) + "/sheets", {
       method: "POST",
       body: { sheet_key: sheetKey },
@@ -905,52 +970,6 @@
       .catch(function () {
         return false;
       });
-  }
-
-  /**
-   * Vault choice on a fresh Connect (Rhino Vaults parity). Resolves to
-   * { vault_id, title, esi_project_id, esi_project_url } for an existing Esi vault,
-   * or null for "new vault". Uses linked_vaults from /api/ooo/session.
-   */
-  function promptVaultPick(vaults, defaultTitle) {
-    if (!vaults || !vaults.length) return Promise.resolve(null);
-    var row = $("vault-pick-row");
-    var select = $("vault-pick");
-    var okBtn = $("vault-pick-ok");
-    var cancelBtn = $("vault-pick-cancel");
-    if (!row || !select || !okBtn || !cancelBtn) return Promise.resolve(null);
-    select.innerHTML = "";
-    var fresh = document.createElement("option");
-    fresh.value = "";
-    fresh.textContent = "New vault: " + defaultTitle;
-    select.appendChild(fresh);
-    vaults.forEach(function (v, i) {
-      if (!v || !v.vault_id) return;
-      var opt = document.createElement("option");
-      opt.value = String(i);
-      opt.textContent = "Join: " + (v.title || "Untitled vault");
-      select.appendChild(opt);
-    });
-    row.classList.remove("hidden");
-    setStatus("Pick a vault for this sheet, or start a new one.");
-    return new Promise(function (resolve) {
-      var done = false;
-      function finish(value) {
-        if (done) return;
-        done = true;
-        row.classList.add("hidden");
-        okBtn.onclick = null;
-        cancelBtn.onclick = null;
-        resolve(value);
-      }
-      okBtn.onclick = function () {
-        var idx = select.value;
-        finish(idx === "" ? null : vaults[Number(idx)] || null);
-      };
-      cancelBtn.onclick = function () {
-        finish({ cancelled: true });
-      };
-    });
   }
 
   /**
@@ -1122,6 +1141,7 @@
     state.connectedDocumentKey = null;
     state.connectedDocumentPath = null;
     state.connectedDocumentName = null;
+    state.vaultSheets = [];
     state.historyEntries = [];
     state.seals = [];
     state.listView = "seals";
@@ -1193,39 +1213,50 @@
       .then(function (anchor) {
         state.connectedDocumentPath = doc.path || null;
         state.connectedDocumentName = doc.name || "";
+        state.pendingDocName = doc.name || "";
         state.connectedDocumentKey = documentKeyFromDoc(doc);
+        if (session.linked_vaults instanceof Array) state.linkedVaults = session.linked_vaults;
         if (anchor) {
           state.esiProjectId = anchor.esi_project_id || esiProjectIdFromUrl(anchor.esi_project_url) || null;
           state.esiProjectUrl = anchor.esi_project_url || null;
           state.vaultTitle = anchor.vault_title || null;
         }
-        // 1. This sheet already belongs to a vault: reconnect, never start over.
-        if (anchor && anchor.vault_id) {
-          identity = "anchor";
-          return anchor.vault_id;
-        }
-        if (options.requireAnchor) throw new Error("__no_anchor__");
-        var defaultTitle = DoodSeals.defaultVaultName();
-        // 2. Esi already has vaults: offer to join one as a new sheet (Rhino Vaults parity).
-        var linked = session.linked_vaults instanceof Array ? session.linked_vaults : [];
-        var pickPromise = options.vaultId
-          ? Promise.resolve({ vault_id: options.vaultId, title: options.vaultTitle || null })
-          : promptVaultPick(linked, defaultTitle);
-        return pickPromise.then(function (pick) {
-          if (pick && pick.cancelled) throw new Error("__cancelled__");
-          if (pick && pick.vault_id) {
-            identity = "pick";
-            pickedNewSheet = true;
-            state.vaultTitle = pick.title || null;
-            state.esiProjectId = pick.esi_project_id || esiProjectIdFromUrl(pick.esi_project_url) || null;
-            state.esiProjectUrl = pick.esi_project_url || null;
-            return pick.vault_id;
+        // Auto-open only rejoins a sheet that is already initialized.
+        if (options.requireAnchor) {
+          if (anchor && anchor.vault_id) {
+            identity = "anchor";
+            return anchor.vault_id;
           }
-          // 3. Fresh vault named like Rhino's default.
-          state.vaultTitle = defaultTitle;
-          return oooClient.createProject(defaultTitle).then(function (created) {
-            return created.project_id;
-          });
+          throw new Error("__no_anchor__");
+        }
+        var selectedKey = options.forceNew
+          ? DoudVaultSheet.NEW_VAULT
+          : options.vaultId || readVaultSelect();
+        var choice = DoudVaultSheet.resolveVaultChoice({
+          anchorVaultId: anchor && anchor.vault_id,
+          selectedKey: selectedKey,
+          linked: state.linkedVaults,
+          requireChoice: true,
+        });
+        if (choice.mode === "need_pick") throw new Error("__need_pick__");
+        if (choice.mode === "anchor") {
+          identity = "anchor";
+          return choice.vaultId;
+        }
+        if (choice.mode === "pick") {
+          identity = "pick";
+          pickedNewSheet = !anchor || anchor.vault_id !== choice.vaultId;
+          state.vaultTitle = options.vaultTitle || choice.title || state.vaultTitle;
+          state.esiProjectId = choice.esi_project_id || esiProjectIdFromUrl(choice.esi_project_url) || (pickedNewSheet ? null : state.esiProjectId);
+          state.esiProjectUrl = choice.esi_project_url || (pickedNewSheet ? null : state.esiProjectUrl);
+          return choice.vaultId;
+        }
+        var defaultTitle = DoodSeals.defaultVaultName();
+        state.vaultTitle = defaultTitle;
+        state.esiProjectId = null;
+        state.esiProjectUrl = null;
+        return oooClient.createProject(defaultTitle).then(function (created) {
+          return created.project_id;
         });
       })
       .then(function (projectId) {
@@ -1307,9 +1338,10 @@
         });
       })
       .then(function () {
-        // Sheet under the vault (Rhino parity), then the anchor so the next open reconnects itself.
-        var reg = identity === "anchor" ? Promise.resolve(false) : registerSheet(state.esiProjectId, doc);
-        return reg.then(function () {
+        // Always register the sheet filename, including a reconnect, so Esi lists it.
+        return registerSheet(state.esiProjectId, currentSheetKey()).then(function () {
+          return refreshVaultSheets();
+        }).then(function () {
           return writeAnchorForDocument(doc, currentAnchor());
         });
       })
@@ -1333,6 +1365,14 @@
           state.projectId = null;
           setDot("off");
           setStatus("Ready. Click Connect to start a vault for " + (doc && doc.name ? doc.name : "this document") + ".");
+          renderAll();
+          return null;
+        }
+        if (err && err.message === "__need_pick__") {
+          state.connectedDocumentKey = null;
+          state.projectId = null;
+          setDot("off");
+          setStatus("Pick a vault for " + (currentSheetKey() || "this sheet") + ", or choose New vault, then Connect.");
           renderAll();
           return null;
         }
@@ -1432,7 +1472,11 @@
         state.connectedDocumentKey = current;
         state.connectedDocumentPath = doc.path;
         state.connectedDocumentName = doc.name;
+        state.pendingDocName = doc.name;
         writeAnchorForDocument(doc, currentAnchor()).catch(function () {});
+        registerSheet(state.esiProjectId, currentSheetKey()).then(function () {
+          renderIdentity();
+        });
         return doc;
       }
       if (state.connectedDocumentKey && current !== state.connectedDocumentKey) {
@@ -2033,18 +2077,110 @@
     }
   }
 
+  function readVaultSelect() {
+    var el = $("vault-select");
+    return el ? el.value : "";
+  }
+
+  function refreshVaultSheets() {
+    if (!esiConfig || !state.esiProjectId) {
+      state.vaultSheets = [];
+      return Promise.resolve();
+    }
+    return esiJson("/api/projects/" + encodeURIComponent(state.esiProjectId) + "/sheets")
+      .then(function (res) {
+        state.vaultSheets = res && res.sheets instanceof Array ? res.sheets : [];
+        renderIdentity();
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function renderIdentity() {
+    var vault = $("vault-select");
+    var sheet = $("sheet-select");
+    if (!vault || !sheet || !window.DoudVaultSheet) return;
+    var keep = vault.value;
+    state.suppressIdentity = true;
+    vault.innerHTML = "";
+    sheet.innerHTML = "";
+    function addOpt(select, value, label) {
+      var opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = label;
+      select.appendChild(opt);
+    }
+    var seen = {};
+    if (!state.projectId) addOpt(vault, "", "Pick a vault…");
+    if (state.projectId) {
+      addOpt(vault, state.projectId, state.vaultTitle || "This vault");
+      seen[state.projectId] = true;
+    }
+    (state.linkedVaults || []).forEach(function (v) {
+      if (!v || !v.vault_id || seen[v.vault_id]) return;
+      seen[v.vault_id] = true;
+      addOpt(vault, v.vault_id, v.title || "Untitled vault");
+    });
+    addOpt(vault, DoudVaultSheet.NEW_VAULT, "New vault");
+    if (state.projectId) vault.value = state.projectId;
+    else if (keep && (keep === DoudVaultSheet.NEW_VAULT || seen[keep])) vault.value = keep;
+    else vault.value = "";
+    vault.title = state.projectId
+      ? "Vault. Pick another to put this sheet on it, or New vault."
+      : "Pick a vault for this sheet, or New vault, then Connect.";
+
+    var key = currentSheetKey();
+    if (!key) addOpt(sheet, "", "Open a file");
+    else addOpt(sheet, key, key);
+    var sheetSeen = {};
+    if (key) sheetSeen[key.toLowerCase()] = true;
+    (state.vaultSheets || []).forEach(function (row) {
+      var k = row && row.sheet_key ? String(row.sheet_key) : "";
+      if (!k || sheetSeen[k.toLowerCase()]) return;
+      sheetSeen[k.toLowerCase()] = true;
+      addOpt(sheet, k, k);
+    });
+    sheet.value = key || "";
+    sheet.title = state.connectedDocumentPath
+      ? state.connectedDocumentPath
+      : key
+        ? "Unsaved sheet. Save the .ai to keep this name on disk."
+        : "Sheet name is the Illustrator filename.";
+    state.suppressIdentity = false;
+  }
+
   function renderHeader() {
-    var name = $("vault-name");
-    if (name) {
-      name.textContent = state.projectId ? state.vaultTitle || "Vault" : "Not connected";
-      name.title = state.projectId ? "Vault " + state.projectId + " · double-click to rename" : "";
+    renderIdentity();
+  }
+
+  function onVaultSelectChange() {
+    if (state.suppressIdentity || state.connecting) return;
+    var key = readVaultSelect();
+    if (!state.projectId) {
+      if (!key) setStatus("Pick a vault for " + (currentSheetKey() || "this sheet") + ", or choose New vault, then Connect.");
+      else if (key === DoudVaultSheet.NEW_VAULT) setStatus("New vault. Click Connect to start it for " + (currentSheetKey() || "this sheet") + ".");
+      else setStatus("Click Connect to put " + (currentSheetKey() || "this sheet") + " on that vault.");
+      return;
     }
-    var docEl = $("doc-name");
-    if (docEl) {
-      // Vault above, sheet below (same words as Rhino and Time Machine).
-      docEl.textContent = state.connectedDocumentName ? "Sheet · " + state.connectedDocumentName : "";
-      docEl.title = state.connectedDocumentPath ? state.connectedDocumentPath : state.connectedDocumentName ? "Unsaved sheet. Save the .ai to keep the binding on disk." : "";
-    }
+    if (!key || key === state.projectId) return;
+    var forceNew = key === DoudVaultSheet.NEW_VAULT;
+    var title = null;
+    (state.linkedVaults || []).forEach(function (v) {
+      if (v && v.vault_id === key) title = v.title || null;
+    });
+    resetConnection();
+    connectDocument(forceNew ? { forceNew: true } : { vaultId: key, vaultTitle: title }).catch(function () {});
+  }
+
+  function onSheetSelectChange() {
+    if (state.suppressIdentity) return;
+    var sheet = $("sheet-select");
+    var key = currentSheetKey();
+    if (!sheet || !sheet.value || sheet.value === key) return;
+    var other = sheet.value;
+    sheet.value = key || "";
+    setStatus("This artboard stays on " + (key || "this sheet") + ". Open " + other + " in Illustrator to work that sheet.");
   }
 
   /**
@@ -2336,7 +2472,7 @@
       timeline_id: TIMELINE_ID,
       record_id: tip,
       name: name,
-      sheet_id: state.connectedDocumentKey,
+      sheet_id: currentSheetKey() || state.connectedDocumentKey,
       sheet_path: state.connectedDocumentPath,
       span_from_record_id: span.length > 1 ? span[0].record_id : null,
     });
@@ -2347,7 +2483,16 @@
     var note = truth.stage.up ? " (sealed your Working geometry, not the preview)" : "";
     setStatus('Sealed "' + name + '". Drawing unchanged' + note + ". Click Rename to name it.");
     postSeal(entry).then(function () {
-      mirrorQueue.moments.push({ record_id: tip, timeline_id: TIMELINE_ID, label: "[seal] " + name, actor: ACTOR, command: "DoodSeal", branch_label: null, host_tool: HOST_TOOL });
+      mirrorQueue.moments.push(
+        momentMirrorFields({
+          record_id: tip,
+          timeline_id: TIMELINE_ID,
+          label: "[seal] " + name,
+          actor: ACTOR,
+          command: "DoodSeal",
+          branch_label: null,
+        }),
+      );
       scheduleMirrorFlush(0);
       return captureStill(tip, name, "studio");
     }).then(function () {
@@ -2397,24 +2542,26 @@
   }
 
   function beginRenameVault() {
-    var name = $("vault-name");
-    if (!name || !state.projectId) return;
+    var select = $("vault-select");
+    if (!select || !state.projectId) {
+      setStatus("Connect first, then rename the vault.");
+      return;
+    }
     var input = document.createElement("input");
     input.type = "text";
     input.maxLength = 120;
     input.value = state.vaultTitle || "";
     input.className = "inline-rename vault";
-    name.replaceWith(input);
+    input.setAttribute("aria-label", "Vault name");
+    select.classList.add("hidden");
+    select.parentNode.insertBefore(input, select);
     input.focus();
     input.select();
     var done = false;
     function restore() {
-      var span = document.createElement("span");
-      span.id = "vault-name";
-      span.className = "vault-name";
-      span.addEventListener("dblclick", beginRenameVault);
-      input.replaceWith(span);
-      renderHeader();
+      if (input.parentNode) input.parentNode.removeChild(input);
+      select.classList.remove("hidden");
+      renderIdentity();
     }
     function commit(save) {
       if (done) return;
@@ -2472,15 +2619,16 @@
       .then(function (raw) {
         var doc = DoodHttp.parseJsonSafe(raw);
         if (!doc || doc.error === "no_doc") {
+          state.pendingDocName = null;
           if (state.projectId) disconnectForDocumentChange("No document open. Open or create a file, then Connect.");
           else if (!state.lastError) setStatus("Open a document to begin.");
           lastSeenDocKey = null;
-          renderHeader();
+          renderIdentity();
           return;
         }
         var key = documentKeyFromDoc(doc) || "unsaved:" + doc.name;
-        var docEl = $("doc-name");
-        if (docEl && !state.projectId) docEl.textContent = doc.name || "";
+        state.pendingDocName = doc.name || "";
+        if (!state.projectId) renderIdentity();
         if (key === lastSeenDocKey) return;
         lastSeenDocKey = key;
         if (state.projectId && state.connectedDocumentKey && key !== state.connectedDocumentKey && !(state.connectedDocumentKey.indexOf("unsaved:") === 0 && doc.path)) {
@@ -2497,8 +2645,13 @@
     var connectBtn = $("btn-connect");
     if (connectBtn) {
       connectBtn.addEventListener("click", function () {
-        if (state.projectId) resetConnection();
-        connectDocument({}).catch(function () {});
+        var key = readVaultSelect();
+        var wasConnected = Boolean(state.projectId);
+        if (wasConnected) resetConnection();
+        var opts = {};
+        if (!wasConnected && key === DoudVaultSheet.NEW_VAULT) opts.forceNew = true;
+        else if (!wasConnected && key && key !== state.projectId) opts.vaultId = key;
+        connectDocument(opts).catch(function () {});
       });
     }
     var retryBtn = $("btn-retry-sync");
@@ -2507,7 +2660,20 @@
         retryBtn.disabled = true;
         flushJournal("retry")
           .then(function () {
+            return registerSheet(state.esiProjectId, currentSheetKey());
+          })
+          .then(function () {
             return flushMirror();
+          })
+          .then(function () {
+            var pending = (state.seals || []).filter(function (s) {
+              return s && !s.esi_seal_id;
+            });
+            return pending.reduce(function (chain, seal) {
+              return chain.then(function () {
+                return postSeal(seal);
+              });
+            }, Promise.resolve());
           })
           .then(function () {
             return refreshHistory(true);
@@ -2584,8 +2750,12 @@
         moveSelection(e.key === "ArrowUp" ? -1 : 1);
       }
     });
-    var vaultName = $("vault-name");
-    if (vaultName) vaultName.addEventListener("dblclick", beginRenameVault);
+    var vaultSelect = $("vault-select");
+    if (vaultSelect) vaultSelect.addEventListener("change", onVaultSelectChange);
+    var sheetSelect = $("sheet-select");
+    if (sheetSelect) sheetSelect.addEventListener("change", onSheetSelectChange);
+    var renameBtn = $("btn-rename-vault");
+    if (renameBtn) renameBtn.addEventListener("click", beginRenameVault);
     var scrollUp = $("btn-scroll-up");
     var scrollDown = $("btn-scroll-down");
     if (scrollUp) scrollUp.addEventListener("click", function () {
@@ -2599,6 +2769,19 @@
     try {
       cs.addEventListener("documentAfterSave", function () {
         if (!state.projectId) return;
+        evalHostJson("doodGetDocInfo")
+          .then(function (doc) {
+            if (!doc || doc.error) return;
+            state.connectedDocumentName = doc.name || state.connectedDocumentName;
+            state.pendingDocName = state.connectedDocumentName;
+            if (doc.path) {
+              state.connectedDocumentPath = doc.path;
+              state.connectedDocumentKey = documentKeyFromDoc(doc);
+            }
+            renderIdentity();
+            return registerSheet(state.esiProjectId, currentSheetKey());
+          })
+          .catch(function () {});
         flushJournal("save").then(function () {
           return flushMirror();
         });
@@ -2613,7 +2796,8 @@
   function runSelfTest() {
     var results = [];
     results.push(["diff", DoodDiff.selfTest()]);
-    results.push(["canvas truth", DoodCanvasTruth.selfTest()]);
+    results.push(["canvas truth", DoudCanvasTruth.selfTest()]);
+    if (window.DoudVaultSheet) results.push(["vault sheet", DoudVaultSheet.selfTest()]);
     evalHost("doodHostSelfTest")
       .then(function (raw) {
         var host = DoodHttp.parseJsonSafe(raw) || { ok: false, errors: ["no host"] };
