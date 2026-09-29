@@ -21,6 +21,8 @@ export type TeamsPlanDef = {
   models: readonly OooProductSku[];
   checkoutDescription: string;
   successPath: string;
+  /** Allowance step: Core 2x, Core Pro 5x, Core Plus 20x. */
+  usageMultiple: 2 | 5 | 20;
 };
 
 export const TEAMS_CORE_MONTHLY_USD = 39.99;
@@ -40,44 +42,44 @@ export const teamsPlans: Record<TeamsPlanId, TeamsPlanDef> = {
   "teams-core": {
     id: "teams-core",
     stripeProductKey: "teams_core",
-    label: "Teams Core",
+    label: "Core",
     monthlyUsd: TEAMS_CORE_MONTHLY_USD,
     inviteRequired: true,
     inviteCohort: TEAMS_INVITE_COHORTS["teams-core"],
     invitePrefix: "TCORE",
     modelAccess: "echo_mist",
     models: ECHO_MIST,
-    checkoutDescription:
-      "Echo + Mist for the studio. Team collaboration on shared timelines. Invite code required. Billed monthly per user.",
+    checkoutDescription: "2x. Invite only. Billed monthly per user.",
     successPath: "/account/plan?checkout=success&product=teams-core",
+    usageMultiple: 2,
   },
   "teams-beta-core": {
     id: "teams-beta-core",
     stripeProductKey: "teams_beta_core",
-    label: "Teams Beta Core",
+    label: "Core Pro",
     monthlyUsd: TEAMS_BETA_CORE_MONTHLY_USD,
     inviteRequired: true,
     inviteCohort: TEAMS_INVITE_COHORTS["teams-beta-core"],
     invitePrefix: "TBETA",
     modelAccess: "full",
     models: FULL_MODELS,
-    checkoutDescription:
-      "Full model set (Echo, ORWD, Mist, Inum, Trace) for studio teams. Invite code required. Billed monthly per user.",
+    checkoutDescription: "5x. Invite only. Billed monthly per user.",
     successPath: "/account/plan?checkout=success&product=teams-beta-core",
+    usageMultiple: 5,
   },
   "teams-premium": {
     id: "teams-premium",
     stripeProductKey: "teams_premium",
-    label: "Teams Premium",
+    label: "Core Plus",
     monthlyUsd: TEAMS_PREMIUM_MONTHLY_USD,
     inviteRequired: true,
     inviteCohort: TEAMS_INVITE_COHORTS["teams-premium"],
     invitePrefix: "TPREM",
     modelAccess: "full",
     models: FULL_MODELS,
-    checkoutDescription:
-      "Full models plus admin lane (SSO / audit planned). Invite code required. Billed monthly per user.",
+    checkoutDescription: "20x. Invite only. Billed monthly per user.",
     successPath: "/account/plan?checkout=success&product=teams-premium",
+    usageMultiple: 20,
   },
 };
 

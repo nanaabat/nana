@@ -50,8 +50,8 @@ function CheckIcon() {
 
 const COLUMN_BLURBS: Record<PricingColumnId, string> = {
   free: "Account, /explore, and II.I photo/video posts. CAD and other acting are paid.",
-  individual: "GOS first, then Beta Test, then Pro and up on the waitlist.",
-  teams: "Invite-gated studio seats: Core, Beta Core, Premium.",
+  individual: "Pro 2x, Pro Plus 5x, Ultra 20x.",
+  teams: "Core 2x, Core Pro 5x, Core Plus 20x. Invite or waitlist.",
   enterprise: "Core starts with contact sales for GOS. Custom is waitlist.",
 };
 
@@ -67,14 +67,14 @@ const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
   free: "Account, /explore, and II.I photo/video posts.",
   gos: "Pro: GOS Seal, store, restore. Flat monthly.",
   "beta-test": "Pro Beta: GOS + all models. Invite required.",
-  pro: "Pro: GOS Seal, store, restore. Flat $22.99/mo.",
-  "pro-beta": "Pro Beta: GOS + all models. Invite required.",
-  "pro-plus": "Pro+: higher model limits. Invite required.",
-  plus: "Plus: ultra model limits. Invite required.",
-  "teams-core": "Echo + Mist. $39.99/user. Invite or waitlist.",
-  "teams-beta-core": "Full models. $49.99/user. Invite or waitlist.",
-  "teams-standard": "Shared vaults & team billing. Waitlist.",
-  "teams-premium": "Full models + admin. $89.99/user. Invite or waitlist.",
+  pro: "Pro. 2x. $22.99/mo on Stripe.",
+  "pro-beta": "Pro. 2x. Invite or waitlist.",
+  "pro-plus": "Pro Plus. 5x. Invite or waitlist.",
+  plus: "Ultra. 20x. Invite or waitlist.",
+  "teams-core": "Core. 2x. $39.99/user. Invite or waitlist.",
+  "teams-beta-core": "Core Pro. 5x. $49.99/user. Invite or waitlist.",
+  "teams-standard": "Shared vaults and team billing. Waitlist.",
+  "teams-premium": "Core Plus. 20x. $89.99/user. Invite or waitlist.",
   "enterprise-core": "Enterprise GOS. Get started via contact sales.",
   "enterprise-custom": "Other enterprise products. Waitlist.",
 };

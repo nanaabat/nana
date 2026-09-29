@@ -45,6 +45,30 @@ export const PRO_BETA_MONTHLY_USD = 33.99;
 export const PRO_PLUS_MONTHLY_USD = 66.99;
 export const PLUS_MONTHLY_USD = 200.99;
 
+/**
+ * Allowance steps on the beta ladder. Ultra (20x) keeps the previous Plus caps.
+ * Pro is 2x and Pro Plus is 5x of that same base.
+ */
+export const USAGE_MULTIPLE = {
+  pro: 2,
+  "pro-plus": 5,
+  plus: 20,
+} as const;
+
+const USAGE_BASE = {
+  monthly_suggest_calls: 750,
+  monthly_land_count: 2500,
+  monthly_explore_creates: 125,
+} as const;
+
+export function usageCapsAtMultiple(multiple: number): IndividualUsageCaps {
+  return {
+    monthly_suggest_calls: USAGE_BASE.monthly_suggest_calls * multiple,
+    monthly_land_count: USAGE_BASE.monthly_land_count * multiple,
+    monthly_explore_creates: USAGE_BASE.monthly_explore_creates * multiple,
+  };
+}
+
 export const INDIVIDUAL_INVITE_COHORTS = {
   "pro-beta": "pro-beta",
   "pro-plus": "pro-plus",
@@ -67,8 +91,7 @@ export const individualPlans: Record<IndividualPlanId, IndividualPlanDef> = {
     maxFileSizeBytes: 500 * MB,
     maxCollaborators: 0,
     storageBytes: 100 * GB,
-    checkoutDescription:
-      "Geometry Object Store. Seal, store, and restore CAD sheets. No invite code required.",
+    checkoutDescription: "2x. Billed monthly.",
   },
   "pro-beta": {
     id: "pro-beta",
@@ -79,62 +102,47 @@ export const individualPlans: Record<IndividualPlanId, IndividualPlanDef> = {
     inviteCohort: INDIVIDUAL_INVITE_COHORTS["pro-beta"],
     invitePrefix: "ESI",
     modelAccess: "all_models",
-    usageCaps: {
-      monthly_suggest_calls: 500,
-      monthly_land_count: 2000,
-      monthly_explore_creates: 100,
-    },
+    usageCaps: usageCapsAtMultiple(USAGE_MULTIPLE.pro),
     vaults: 100,
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * GB,
     maxCollaborators: 100,
     storageBytes: 500 * GB,
-    checkoutDescription:
-      "GOS plus all models with Pro Beta usage limits. Invite code required. Billed monthly.",
+    checkoutDescription: "2x. Invite only. Billed monthly.",
   },
   "pro-plus": {
     id: "pro-plus",
     stripeProductKey: "pro_plus",
-    label: "Pro+",
+    label: "Pro Plus",
     monthlyUsd: PRO_PLUS_MONTHLY_USD,
     inviteRequired: true,
     inviteCohort: INDIVIDUAL_INVITE_COHORTS["pro-plus"],
     invitePrefix: "PRO",
     modelAccess: "all_models",
-    usageCaps: {
-      monthly_suggest_calls: 2500,
-      monthly_land_count: 10000,
-      monthly_explore_creates: 500,
-    },
+    usageCaps: usageCapsAtMultiple(USAGE_MULTIPLE["pro-plus"]),
     vaults: 250,
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * GB,
     maxCollaborators: 5,
     storageBytes: 2 * TB,
-    checkoutDescription:
-      "GOS plus all models with higher Pro+ usage limits. Invite code required. Billed monthly.",
+    checkoutDescription: "5x. Invite only. Billed monthly.",
   },
   plus: {
     id: "plus",
     stripeProductKey: "plus",
-    label: "Plus",
+    label: "Ultra",
     monthlyUsd: PLUS_MONTHLY_USD,
     inviteRequired: true,
     inviteCohort: INDIVIDUAL_INVITE_COHORTS.plus,
     invitePrefix: "PLUS",
     modelAccess: "all_models",
-    usageCaps: {
-      monthly_suggest_calls: 15000,
-      monthly_land_count: 50000,
-      monthly_explore_creates: 2500,
-    },
+    usageCaps: usageCapsAtMultiple(USAGE_MULTIPLE.plus),
     vaults: 1000,
     statesPerProject: 2000,
     maxFileSizeBytes: 5 * GB,
     maxCollaborators: 15,
     storageBytes: 10 * TB,
-    checkoutDescription:
-      "GOS plus all models with ultra Plus usage limits. Invite code required. Billed monthly.",
+    checkoutDescription: "20x. Invite only. Billed monthly.",
   },
 };
 
