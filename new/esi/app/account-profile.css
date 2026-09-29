@@ -2,6 +2,47 @@
   max-width: 56rem;
 }
 
+.esi-account-settings__row-title,
+.esi-account-settings__row-desc {
+  display: block;
+}
+
+.esi-account-settings__handle {
+  display: flex;
+  align-items: center;
+  width: min(100%, 16rem);
+  box-sizing: border-box;
+  border-radius: var(--esi-workspace-radius-sm);
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  overflow: hidden;
+}
+
+.esi-account-settings__handle:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--esi-accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.esi-account-settings__handle-prefix {
+  flex: 0 0 auto;
+  padding: 0.4rem 0 0.4rem 0.55rem;
+  font-size: 0.8125rem;
+  color: var(--esi-text-muted);
+  user-select: none;
+}
+
+.esi-account-settings__handle .esi-account-settings__input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.esi-account-settings__handle .esi-account-settings__input:focus {
+  outline: none;
+}
+
 .esi-account-settings__row--solo {
   border-radius: var(--esi-workspace-radius-lg);
   background: var(--esi-surface);
