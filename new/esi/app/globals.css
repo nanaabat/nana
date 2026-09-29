@@ -5823,6 +5823,141 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   letter-spacing: 0.02em;
 }
 
+.esi-pricing-plans {
+  max-width: 40rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 1.75rem;
+}
+
+.esi-pricing-plans__group-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-pricing-plans__lede {
+  margin: 0 0 0.75rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-pricing-plans__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.esi-pricing-plans__link {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  text-decoration: none;
+}
+
+.esi-pricing-plans__link:hover {
+  border-color: var(--esi-accent);
+}
+
+.esi-pricing-plans__link strong {
+  font-size: 1.15rem;
+  color: var(--esi-text);
+}
+
+.esi-pricing-plans__link span {
+  color: var(--esi-text-muted);
+}
+
+.esi-pricing-plans__card {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  color: var(--esi-text);
+}
+
+.esi-pricing-plans__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.esi-pricing-plans__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-pricing-plans__multiple {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+}
+
+.esi-pricing-plans__price,
+.esi-pricing-plans__body {
+  margin: 0.2rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.esi-pricing-plans__features {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--esi-text);
+}
+
+.esi-pricing-plans__features li + li {
+  margin-top: 0.35rem;
+}
+
+.esi-pricing-plans__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.1rem;
+}
+
+.esi-pricing-plans__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.95rem;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.esi-pricing-plans__cta:hover {
+  filter: brightness(0.96);
+}
+
+.esi-pricing-plans__waitlist {
+  display: inline-block;
+  margin: 0.35rem 0 0.15rem;
+  color: var(--esi-accent);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.esi-pricing-plans__waitlist:hover {
+  text-decoration: underline;
+}
+
 .esi-pricing__price-sub {
   margin: 0.35rem 0 0;
   font-size: 0.72rem;

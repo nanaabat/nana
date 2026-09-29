@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
-import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
+import { normalizeWaitlistTierId, waitlistContentForTier } from "@/lib/pricing/waitlist-content";
 
 type WaitlistFormProps = {
   tierId?: PricingTierId | null;
@@ -25,6 +25,7 @@ export function WaitlistForm({
 }: WaitlistFormProps) {
   const normalizedTier = normalizeWaitlistTierId(tierId);
   const tier = normalizedTier ? pricingTiers[normalizedTier] : null;
+  const tierName = (normalizedTier && waitlistContentForTier(normalizedTier)?.kicker) || tier?.label;
   const [email, setEmail] = useState(userEmail ?? "");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -69,7 +70,7 @@ export function WaitlistForm({
             : `esi-waitlist__success${compact ? " esi-waitlist__success--compact" : ""}`
         }
       >
-        You&apos;re on the list{tier ? ` for ${tier.label}` : ""}. We&apos;ll ping you when it ships.
+        You&apos;re on the list{tierName ? ` for ${tierName}` : ""}. We&apos;ll ping you when it ships.
       </p>
     );
   }
@@ -112,7 +113,7 @@ export function WaitlistForm({
     <form onSubmit={submit} className={`esi-waitlist__form${compact ? " esi-waitlist__form--compact" : ""}`}>
       {tier ? (
         <p className="esi-waitlist__form-tier">
-          Joining waitlist for <strong>{tier.label}</strong>
+          Joining waitlist for <strong>{tierName}</strong>
         </p>
       ) : null}
       <label className="esi-waitlist__label">

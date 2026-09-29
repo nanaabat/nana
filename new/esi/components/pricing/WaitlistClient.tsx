@@ -32,6 +32,10 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
   const content = validTier ? waitlistContentForTier(validTier) : null;
   const tier = validTier ? pricingTiers[validTier] : null;
   const billingCycle: BillingCycle = "monthly";
+  const codeHref =
+    validTier === "teams-core" || validTier === "teams-beta-core" || validTier === "teams-premium"
+      ? `/checkout?product=${validTier}`
+      : waitlistBetaBlock.checkoutHref;
 
   return (
     <div className="esi-checkout-page esi-waitlist-page">
@@ -61,7 +65,7 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
                 <div className="esi-checkout-split__product-head">
                   <div className="esi-checkout-split__product-brand">
                     <EsiLogoMark size={18} />
-                    <span>Esi {tier.label}</span>
+                    <span>Esi {content.kicker}</span>
                   </div>
                   <span className="esi-checkout-split__product-price">
                     {tierPriceDisplay(tier, billingCycle)}
@@ -72,7 +76,7 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
 
               <p className="esi-waitlist-page__beta">
                 {waitlistBetaBlock.panelNote}{" "}
-                <Link href={waitlistBetaBlock.applyHref}>{waitlistBetaBlock.tryLabel} →</Link>
+                <Link href={codeHref}>{waitlistBetaBlock.tryLabel} →</Link>
               </p>
             </>
           ) : (
@@ -116,9 +120,9 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
 
               <p className="esi-waitlist-page__beta-foot">
                 {waitlistBetaBlock.panelNote}{" "}
-                <Link href={waitlistBetaBlock.applyHref}>{waitlistBetaBlock.tryLabel} →</Link>
+                <Link href={codeHref}>{waitlistBetaBlock.tryLabel} →</Link>
                 {" · "}
-                <Link href={waitlistBetaBlock.checkoutHref}>Have a code?</Link>
+                <Link href={codeHref}>Have a code?</Link>
               </p>
             </>
           ) : (
@@ -143,7 +147,7 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
               <p className="esi-waitlist-page__beta-foot">
                 <Link href={waitlistBetaBlock.applyHref}>{waitlistBetaBlock.tryLabel} →</Link>
                 {" · "}
-                <Link href={waitlistBetaBlock.checkoutHref}>Have a Pro invite code?</Link>
+                <Link href={codeHref}>Have a code?</Link>
               </p>
             </>
           )}
