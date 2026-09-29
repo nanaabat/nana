@@ -134,7 +134,7 @@ export function LandingDoudCampusStrip() {
 
       <p className="esi-doud-strip__join">
         Students mid-make.{" "}
-        <Link href="/joindoudcampus">Join Doud campus program</Link>.
+        <Link href="/joindoudcampus">Join Douds</Link>.
       </p>
     </section>
   );
