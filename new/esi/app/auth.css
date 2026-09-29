@@ -662,6 +662,23 @@ html:has(.esi-auth-page) body {
   color: var(--esi-text);
 }
 
+.esi-pricing-page .esi-auth__pricing-band .esi-landing__pricing-inner {
+  max-width: 40rem;
+}
+
+.esi-pricing-page .esi-auth__pricing-band .esi-landing__pricing-header {
+  text-align: left;
+}
+
+.esi-pricing-page .esi-auth__pricing-band .esi-landing__pricing-title {
+  font-family: inherit;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: left;
+  color: var(--esi-text);
+}
+
 .esi-auth__pricing-band .esi-landing__pricing-header {
   margin-bottom: clamp(2rem, 4vw, 2.75rem);
 }
