@@ -9,7 +9,9 @@ import {
   formatInvoiceDate,
   formatUsdFromCents,
   includedUsageRows,
+  invoiceLooksOnDemand,
   invoiceStatusView,
+  showUnpaidOnDemandBanner,
   priceCompact,
   priceWords,
 } from "@/lib/billing/billing-desk";
@@ -193,6 +195,132 @@ describe("billing desk formatters", () => {
     });
     expect(rows[0].usage).toBe("50.0%");
     expect(rows[1].usage).toBe("50.0%");
+  });
+
+  it("hides the unpaid banner for an open Pro invoice with no on-demand use", () => {
+    expect(
+      invoiceLooksOnDemand({
+        billingReason: "subscription_cycle",
+        description: "1 \u00d7 Esi Pro",
+      })
+    ).toBe(false);
+    expect(
+      invoiceLooksOnDemand({
+        billingReason: null,
+        description: "1 \u00d7 Esi Pro",
+      })
+    ).toBe(false);
+    expect(
+      invoiceLooksOnDemand({
+        metadataKind: "on_demand",
+        description: "On-demand",
+      })
+    ).toBe(true);
+
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 0,
+        invoices: [{ status: "open", onDemand: false }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 0,
+        invoices: [{ status: "open", onDemand: null }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 12,
+        invoices: [{ status: "open", onDemand: false }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 12,
+        invoices: [{ status: "open", onDemand: true }],
+      })
+    ).toBe(true);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 12,
+        invoices: [{ status: "past_due", onDemand: null }],
+      })
+    ).toBe(true);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 12,
+        invoices: [{ status: "uncollectible", onDemand: null }],
+      })
+    ).toBe(true);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 12,
+        invoices: [{ status: "paid", onDemand: true }],
+      })
+    ).toBe(false);
+  });
+
+  it("keeps a staff Pro invoice quiet unless on-demand was used and is unpaid", () => {
+    const proInvoice = invoiceLooksOnDemand({
+      billingReason: "subscription_cycle",
+      description: "1 × Esi Pro",
+    });
+    expect(proInvoice).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 0,
+        invoices: [{ status: "open", onDemand: proInvoice }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 4,
+        invoices: [{ status: "open", onDemand: false }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 4,
+        invoices: [{ status: "open", onDemand: true }],
+      })
+    ).toBe(true);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 0,
+        invoices: [{ status: "past_due", onDemand: true }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 4,
+        invoices: [{ status: "paid", onDemand: true }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 4,
+        invoices: [{ status: "past_due", onDemand: null }],
+      })
+    ).toBe(true);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 4,
+        invoices: [{ status: "uncollectible", onDemand: null }],
+      })
+    ).toBe(true);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 0,
+        invoices: [{ status: "open", onDemand: null }],
+      })
+    ).toBe(false);
+    expect(
+      showUnpaidOnDemandBanner({
+        onDemandUsed: 4,
+        invoices: [{ status: "void", onDemand: null }],
+      })
+    ).toBe(false);
   });
 
   it("shows 0.0% when nothing was used on a capped plan", () => {

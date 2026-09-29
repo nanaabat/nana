@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { monthlyMnemCap, monthlyUsagePercent } from "@/lib/billing/billing-desk";
 import { formatMnems, mnemBarPercent } from "@/lib/billing/mnem-allowance";
 import type { DashboardUsageSnapshot } from "@/lib/dashboard/model-usage-types";
 import {
@@ -107,6 +108,14 @@ export function DashboardUsage({ usage }: Props) {
   const includedTotal = mnems.unlimited
     ? mnems.totalUsed
     : Math.min(mnems.totalUsed, mnems.totalIncluded ?? mnems.totalUsed);
+  const capInput = {
+    echoIncluded: mnems.echoIncluded,
+    orwdIncluded: mnems.orwdIncluded,
+    unlimited: mnems.unlimited,
+  };
+  const cap = monthlyMnemCap(capInput);
+  const echoPct = mnemBarPercent(mnems.echoUsed, cap);
+  const orwdPct = mnemBarPercent(mnems.orwdUsed, cap);
 
   function exportCsv() {
     const rows = [
@@ -129,10 +138,7 @@ export function DashboardUsage({ usage }: Props) {
       <header className="esi-dash__head esi-dash__head--row">
         <div>
           <h1 className="esi-dash__title">Usage</h1>
-          <p className="esi-dash__lede">
-            Mnems for {usage.planLabel}
-            {mnems.unlimited ? " · unlimited, still recorded" : ""}.
-          </p>
+          <p className="esi-dash__lede">{usage.planLabel}</p>
         </div>
         <div className="esi-dash__range" role="group" aria-label="Date range">
           <span className="esi-dash__range-label">{rangeLabel(range)}</span>
@@ -157,12 +163,6 @@ export function DashboardUsage({ usage }: Props) {
           Included Mnems used up. Free-finish Mnems still count until reset.
         </p>
       ) : null}
-      {mnems.unlimited ? (
-        <p className="esi-dash__banner esi-dash__banner--muted" role="status">
-          Staff / admin: no Mnem cap. Echo and Orwrd burns still record.
-        </p>
-      ) : null}
-
       <section className="esi-dash__grid esi-dash__grid--3">
         <article className="esi-dash__stat">
           <p className="esi-dash__card-kicker">Total Mnems</p>
@@ -182,15 +182,12 @@ export function DashboardUsage({ usage }: Props) {
         <div className="esi-dash__card-head-row">
           <div>
             <h2 className="esi-dash__card-title">Your usage</h2>
-            <p className="esi-dash__card-body">Cumulative Mnems from Echo and Orwrd work burns.</p>
           </div>
           <span className="esi-dash__pill">Group by: Model</span>
         </div>
         <MnemChart points={points} />
         {mnems.totalUsed <= 0 ? (
-          <p className="esi-dash__chart-empty">
-            No Mnem burns yet this period. Synced OOO work, Land, or Orwrd suggest starts the chart.
-          </p>
+          <p className="esi-dash__chart-empty">No Echo or Orwrd usage in this range.</p>
         ) : null}
         <div className="esi-dash__card-actions esi-dash__card-actions--end">
           <button type="button" className="esi-dash__btn" onClick={exportCsv}>
@@ -203,55 +200,37 @@ export function DashboardUsage({ usage }: Props) {
       </section>
 
       <section className="esi-dash__card esi-dash__card--wide">
-        <h2 className="esi-dash__card-title">Mnems by model</h2>
+        <h2 className="esi-dash__card-title">{usage.planLabel}</h2>
         <ul className="esi-dash__bars">
           <li>
             <div className="esi-dash__bar-row">
-              <span>Echo Mnems</span>
+              <span>Echo</span>
               <span>
-                {formatMnems(mnems.echoUsed)}
-                {mnems.unlimited || mnems.echoIncluded == null
-                  ? " · ∞"
-                  : ` / ${formatMnems(mnems.echoIncluded)}`}
+                {formatMnems(mnems.echoUsed)} · {monthlyUsagePercent(capInput, mnems.echoUsed)}
               </span>
             </div>
             <div className="esi-dash__bar" aria-hidden>
               <span
-                className={`esi-dash__bar-fill${mnemBarPercent(mnems.echoUsed, mnems.echoIncluded) >= 80 ? " is-warn" : ""}`}
-                style={{
-                  width: mnems.unlimited
-                    ? "0%"
-                    : `${mnemBarPercent(mnems.echoUsed, mnems.echoIncluded)}%`,
-                }}
+                className={`esi-dash__bar-fill${echoPct >= 80 ? " is-warn" : ""}`}
+                style={{ width: `${echoPct}%` }}
               />
             </div>
           </li>
           <li>
             <div className="esi-dash__bar-row">
-              <span>Orwrd Mnems</span>
+              <span>Orwrd</span>
               <span>
-                {formatMnems(mnems.orwdUsed)}
-                {mnems.unlimited || mnems.orwdIncluded == null
-                  ? " · ∞"
-                  : ` / ${formatMnems(mnems.orwdIncluded)}`}
+                {formatMnems(mnems.orwdUsed)} · {monthlyUsagePercent(capInput, mnems.orwdUsed)}
               </span>
             </div>
             <div className="esi-dash__bar" aria-hidden>
               <span
-                className={`esi-dash__bar-fill${mnemBarPercent(mnems.orwdUsed, mnems.orwdIncluded) >= 80 ? " is-warn" : ""}`}
-                style={{
-                  width: mnems.unlimited
-                    ? "0%"
-                    : `${mnemBarPercent(mnems.orwdUsed, mnems.orwdIncluded)}%`,
-                }}
+                className={`esi-dash__bar-fill${orwdPct >= 80 ? " is-warn" : ""}`}
+                style={{ width: `${orwdPct}%` }}
               />
             </div>
           </li>
         </ul>
-        <p className="esi-dash__note">
-          Echo Mnems: synced OOO work and Land. Orwrd Mnems: suggest and branch. Scrub does not spend
-          Mnems.
-        </p>
       </section>
     </div>
   );
