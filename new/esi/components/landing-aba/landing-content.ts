@@ -30,6 +30,8 @@ export const landing = {
       "Every change. Every direction. Every point worth returning to, carried with you as your work evolves",
     forDoud: "for doud",
     forDouds: "for douds",
+    /** Dark landing only. Light keeps the two-line promise above. */
+    darkLine: "DOUD. A rewind button for physical creation",
     remembers:
       "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
   },
