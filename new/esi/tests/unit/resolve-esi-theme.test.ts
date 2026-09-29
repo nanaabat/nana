@@ -3,9 +3,11 @@ import {
   hostFollowsOs,
   isEsiPreviewHost,
   isMarketingLightLocked,
+  isTryesiHomepageWhiteLocked,
   OS_FOLLOW_HOSTS,
   resolveEsiTheme,
 } from "@/lib/theme/resolve-esi-theme";
+import { resolveLandingThemeFromInputs } from "@/lib/theme/resolve-server-landing-theme";
 import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
 describe("landing theme (esi-test + esi-main + tryesi.com)", () => {
@@ -26,11 +28,41 @@ describe("landing theme (esi-test + esi-main + tryesi.com)", () => {
     expect(resolveEsiTheme(null, "/", true, "esi-test.vercel.app")).toBe("light");
   });
 
-  it("follows OS on production landing (tryesi.com)", () => {
+  it("keeps the tryesi.com homepage white when the OS is dark", () => {
     expect(hostFollowsOs(mainHost)).toBe(true);
     expect(isMarketingLightLocked(mainHost)).toBe(false);
-    expect(resolveEsiTheme(null, "/", false, mainHost)).toBe("dark");
+    expect(isTryesiHomepageWhiteLocked(mainHost, "/")).toBe(true);
+    expect(isTryesiHomepageWhiteLocked("www.tryesi.com", "/")).toBe(true);
+    expect(resolveEsiTheme(null, "/", false, mainHost)).toBe("light");
+    expect(resolveEsiTheme(null, "/", false, "www.tryesi.com")).toBe("light");
     expect(resolveEsiTheme(null, "/", true, mainHost)).toBe("light");
+    expect(resolveEsiTheme("dark", "/", false, mainHost)).toBe("dark");
+    expect(
+      resolveLandingThemeFromInputs({
+        pathname: "/",
+        host: mainHost,
+        forcedTheme: null,
+        cookieTheme: "dark",
+        prefersLight: false,
+      }),
+    ).toBe("light");
+  });
+
+  it("does not lock the signed-in app or localhost to white", () => {
+    expect(isTryesiHomepageWhiteLocked(mainHost, "/workspace")).toBe(false);
+    expect(resolveEsiTheme(null, "/workspace", false, mainHost)).toBe("dark");
+    expect(resolveEsiTheme(null, "/", false, "localhost")).toBe("dark");
+    expect(resolveEsiTheme("dark", "/", false, "localhost")).toBe("dark");
+    expect(resolveEsiTheme(null, "/product/echo", false, mainHost)).toBe("dark");
+    expect(
+      resolveLandingThemeFromInputs({
+        pathname: "/workspace",
+        host: mainHost,
+        forcedTheme: null,
+        cookieTheme: "dark",
+        prefersLight: true,
+      }),
+    ).toBe("dark");
   });
 
   it("recognizes Vercel preview aliases for both projects", () => {
