@@ -343,11 +343,9 @@ export function LandingFeatureStories() {
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
         <div className="esi-landing__section-intro">
           <LandingAppleLead
-            className="esi-chapters-intro-light"
             strong={LANDING_CHAPTERS_INTRO.strong}
             soft={LANDING_CHAPTERS_INTRO.soft}
           />
-          <p className="esi-landing__apple-lead esi-chapters-intro-dark">DO U Doud's got you.</p>
         </div>
       </div>
       <StoriesScrollStage />
