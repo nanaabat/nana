@@ -53,6 +53,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba {
   --esi-text: #ffffff;
   --esi-text-muted: #a1a1a6;
   --esi-accent: #ffffff;
+  --esi-on-accent: #000000;
   /* Spindle / Chronicle dial light ink on black field */
   --esi-tm-ink-r: 245;
   --esi-tm-ink-g: 245;
@@ -144,6 +145,43 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__hello-ma
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__hello-dot {
   color: #a1a1a6;
   -webkit-text-fill-color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-for-dark {
+  display: block;
+  max-width: 16em;
+  margin-inline: auto;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.7rem, 4.4vw, 2.85rem);
+  font-weight: 500;
+  letter-spacing: -0.034em;
+  line-height: 1.12;
+  text-transform: none;
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin--highlight,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin--highlight:hover {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin--highlight .esi-landing__begin-bracket {
+  color: var(--esi-on-accent);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin--quiet,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin--quiet:hover {
+  background: var(--esi-landing-canvas);
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-text) 42%, transparent);
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin--quiet .esi-landing__begin-bracket {
+  color: var(--esi-text);
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__hero-hint,
