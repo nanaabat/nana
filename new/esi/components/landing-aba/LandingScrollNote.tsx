@@ -34,7 +34,7 @@ const NOTES = [
  * The plus opens the longer line. Coming soon stays on the last note.
  */
 export function LandingScrollNote() {
-  const runwayRef = useRef<HTMLElement>(null);
+  const runwayRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   const [more, setMore] = useState(false);
 
