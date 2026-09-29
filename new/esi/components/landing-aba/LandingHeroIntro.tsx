@@ -8,7 +8,7 @@ import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 
 /**
  * First screen on the time machine.
- * Light: DOUD A rewind button for physical creation. Dark keeps its own line.
+ * Both themes: DOUD. / a rewind button for physical creation.
  * [for doud] opens Meet Doud. [for douds] opens Doud Campus.
  * Signed-in visits to / leave for the workspace.
  */
@@ -25,8 +25,10 @@ export function LandingHeroIntro() {
   return (
     <div className="esi-landing__hero-copy">
       <h1 className="esi-landing__memory">
-        <span className="esi-landing__memory-for-light">{landing.hero.lightLine}</span>
-        <span className="esi-landing__memory-for-dark">{landing.hero.darkLine}</span>
+        <span className="esi-landing__memory-line">{landing.hero.memoryLine}</span>
+        <span className="esi-landing__memory-line esi-landing__memory-line--soft">
+          {landing.hero.memorySoft}
+        </span>
       </h1>
       <div className="esi-landing__memory-actions">
         <Link href="/meet-doud" className="esi-landing__begin esi-landing__begin--highlight group">
