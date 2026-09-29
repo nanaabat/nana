@@ -79,6 +79,7 @@ export async function POST(request: Request) {
 
   await recordMnemBurnFromAnalyticsEvent({
     userId: user.id,
+    email: user.email,
     event,
     props,
   }).catch((err) => {
