@@ -15,6 +15,12 @@ const DOOD = {
   blurb: "CAD install for Rhino, Revit, and Illustrator.",
 } as const;
 
+const CAMPUS = {
+  href: "/doudcampus",
+  label: "Doud Campus",
+  blurb: "Hey, doud.",
+} as const;
+
 const DESK = {
   href: "/desk",
   label: "Desk",
@@ -35,8 +41,15 @@ const DASH = {
 
 /** Shown with the flat main rail after Back from a product folder. */
 export function WorkspaceMenuHome() {
-  const { showDood } = useWorkspaceProducts();
-  const apps = [...BASE, ...(showDood ? [DOOD] : []), DESK, MODELS, DASH];
+  const { showDood, showDoudCampus } = useWorkspaceProducts();
+  const apps = [
+    ...BASE,
+    ...(showDood ? [DOOD] : []),
+    ...(showDoudCampus ? [CAMPUS] : []),
+    DESK,
+    MODELS,
+    DASH,
+  ];
 
   return (
     <div className="esi-workspace-menu">

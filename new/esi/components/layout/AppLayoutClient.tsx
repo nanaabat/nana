@@ -21,7 +21,8 @@ interface AppLayoutClientProps {
   isBetaEngineer?: boolean;
   showBetaHub?: boolean;
   showDood?: boolean;
-  extraDoodModels?: boolean;
+  showDoudCampus?: boolean;
+  extraDoudModels?: boolean;
   vaultApp?: boolean;
 }
 
@@ -34,8 +35,9 @@ export function AppLayoutClient({
   isAdmin = false,
   isBetaEngineer = false,
   showBetaHub = false,
-  showDood = false,
-  extraDoodModels = false,
+  showDoud = false,
+  showDoudCampus = false,
+  extraDoudModels = false,
   vaultApp = false,
 }: AppLayoutClientProps) {
   const pathname = usePathname() ?? "/studio";
@@ -59,7 +61,7 @@ export function AppLayoutClient({
       : undefined;
 
   return (
-    <WorkspaceProductsProvider value={{ showDood, extraDoodModels }}>
+    <WorkspaceProductsProvider value={{ showDood, showDoudCampus, extraDoodModels }}>
       <OooSessionProvider>
       <AppShell
         eyebrow={meta.eyebrow}
