@@ -59,6 +59,36 @@ describe("pricing waitlist API", () => {
     });
   });
 
+  it("accepts Pro Plus and Core Plus waitlist signups", async () => {
+    const plus = await POST(request({ tier: "pro-plus", email: "plus@example.com" }));
+    expect(plus.status).toBe(200);
+    expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
+      email: "plus@example.com",
+      tier: "pro-plus",
+      userId: undefined,
+    });
+
+    const corePlus = await POST(request({ tier: "core-plus", email: "core@example.com" }));
+    expect(corePlus.status).toBe(200);
+    expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
+      email: "core@example.com",
+      tier: "teams-premium",
+      userId: undefined,
+    });
+  });
+
+  it("accepts Beta Individual waitlist signups", async () => {
+    const response = await POST(request({ tier: "pro-beta", email: "person@example.com" }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
+      email: "person@example.com",
+      tier: "pro-beta",
+      userId: undefined,
+    });
+  });
+
   it("rejects non-object and invalid email input", async () => {
     const nonObject = await POST(request(null));
     expect(nonObject.status).toBe(400);

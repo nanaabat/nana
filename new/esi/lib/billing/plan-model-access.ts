@@ -1,8 +1,8 @@
 /**
  * Model access + usage caps derived from effective PlanSlug / Stripe product.
  */
-import { individualPlans } from "@/lib/pricing/individual-plans";
-import { modelsForTeamsStripeProduct } from "@/lib/pricing/teams-plans";
+import { individualPlans, usageCapsAtMultiple } from "@/lib/pricing/individual-plans";
+import { getTeamsPlan, modelsForTeamsStripeProduct, teamsPlanFromStripeProduct } from "@/lib/pricing/teams-plans";
 import type { OooModelUsageLimit } from "@/lib/ooo/host-models";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 import type { PlanSlug } from "@/types/user";
@@ -53,10 +53,10 @@ export function usageCapsForPlan(plan: PlanSlug): OooModelUsageLimit | null {
       note: "Staff: no commercial model caps.",
     };
   }
-  if (plan === "pro" || plan === "free") return null;
+  if (plan === "free") return null;
 
   const caps =
-    plan === "beta"
+    plan === "pro" || plan === "beta"
       ? individualPlans["pro-beta"].usageCaps
       : plan === "pro_plus"
         ? individualPlans["pro-plus"].usageCaps
@@ -75,10 +75,21 @@ export function usageCapsForPlan(plan: PlanSlug): OooModelUsageLimit | null {
 /** Scale All / Trio defaults to the plan's All-model caps. */
 export function scaleUsageLimitForPlan(
   plan: PlanSlug,
-  base: OooModelUsageLimit | null
+  base: OooModelUsageLimit | null,
+  product?: string | null,
 ): OooModelUsageLimit | null {
   if (!base) return null;
-  const caps = usageCapsForPlan(plan);
+  const teamId = teamsPlanFromStripeProduct(product);
+  const teamCaps = teamId ? usageCapsAtMultiple(getTeamsPlan(teamId).usageMultiple) : null;
+  const caps = teamCaps
+    ? {
+        monthly_suggest_calls: teamCaps.monthly_suggest_calls,
+        monthly_land_count: teamCaps.monthly_land_count,
+        monthly_explore_creates: teamCaps.monthly_explore_creates,
+        max_concurrent_products: null,
+        note: `${teamId} ${getTeamsPlan(teamId).usageMultiple}x.`,
+      }
+    : usageCapsForPlan(plan);
   if (!caps) return base;
   if (caps.monthly_suggest_calls == null) {
     return {
