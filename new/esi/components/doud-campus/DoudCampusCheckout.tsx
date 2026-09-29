@@ -149,7 +149,8 @@ export function DoudCampusCheckout({
           {error ? <p className="esi-checkout-split__hint">{error}</p> : null}
 
           <p className="esi-checkout-split__legal">
-            Cancellation stops future renewals. We keep a record of Terms acceptance for each subscription.
+            Cancellation stops future renewals. Cancellation does not refund the current period. We keep a
+            record of Terms acceptance for each subscription.
           </p>
         </div>
       </section>
