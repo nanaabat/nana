@@ -329,6 +329,11 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   --esi-ss-accent: #86868b;
 }
 
+/* Quiet after 09 DO U / Doud's got you, before the next chapter of the page. */
+.esi-landing.esi-landing--aba .esi-scroll-story-exit {
+  height: 46vh;
+}
+
 /* ─── White cards on gray field ─── */
 .esi-landing.esi-landing--aba .esi-hl-collab__window {
   border-color: rgba(0, 0, 0, 0.06);
