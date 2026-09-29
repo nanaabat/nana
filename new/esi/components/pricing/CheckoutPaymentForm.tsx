@@ -22,6 +22,10 @@ type CheckoutPaymentFormProps = {
   termsAccepted?: boolean;
   product?: CheckoutProduct;
   firstMonthFree?: boolean;
+  /** When set, this form charges that endpoint instead of Individual Pro checkout. */
+  intentPath?: string;
+  intentPayload?: Record<string, unknown>;
+  successPath?: string;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 };
@@ -212,10 +216,14 @@ export function CheckoutPaymentForm({
   termsAccepted = true,
   product = "pro",
   firstMonthFree = false,
+  intentPath,
+  intentPayload,
+  successPath: successPathOverride,
   onError,
   onRequestHostedCheckout,
 }: CheckoutPaymentFormProps) {
-  const successPath = successPathForProduct(product);
+  const successPath = successPathOverride || successPathForProduct(product);
+  const intentKey = intentPayload ? JSON.stringify(intentPayload) : "";
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
   const [collectionMode, setCollectionMode] = useState<"payment" | "setup">("payment");
@@ -250,19 +258,23 @@ export function CheckoutPaymentForm({
       setSubscriptionId(null);
       setCollectionMode("payment");
       try {
-        const res = await fetch("/api/billing/checkout", {
+        const res = await fetch(intentPath || "/api/billing/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            invite_code: inviteCode,
-            billing_cycle: billingCycle,
-            product,
-            ui_mode: "elements",
-            address: {
-              country,
-              state: region || undefined,
-            },
-          }),
+          body: JSON.stringify(
+            intentPath
+              ? intentPayload
+              : {
+                  invite_code: inviteCode,
+                  billing_cycle: billingCycle,
+                  product,
+                  ui_mode: "elements",
+                  address: {
+                    country,
+                    state: region || undefined,
+                  },
+                },
+          ),
         });
         const data = await res.json();
         if (cancelled) return;
@@ -290,7 +302,7 @@ export function CheckoutPaymentForm({
     return () => {
       cancelled = true;
     };
-  }, [inviteCode, billingCycle, country, region, product, onError]);
+  }, [inviteCode, billingCycle, country, region, product, onError, intentPath, intentKey, intentPayload]);
 
   if (!publishableKey) {
     return (
