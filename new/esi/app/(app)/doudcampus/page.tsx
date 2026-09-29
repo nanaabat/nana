@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AdminDoudCampusGroups } from "@/components/admin/AdminDoudCampusGroups";
 import { AdminDoudCampusUsage } from "@/components/admin/AdminDoudCampusUsage";
 import { MarkCampusOpening } from "@/components/doud-campus/MarkCampusOpening";
 import { DoudCampusWelcome } from "@/components/doud-campus/DoudCampusWelcome";
@@ -13,6 +14,7 @@ import {
 import { DOUD_CAMPUS_PRICING_PATH } from "@/lib/doud-campus/program";
 import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
 import { DOUD_CAMPUS_TAB_TITLE } from "@/lib/doud-campus/welcome-copy";
+import { doudsChainInboxHref } from "@/lib/projects/line";
 import { fetchDoudCampusUsage } from "@/lib/db/doud-campus-usage";
 import "@/app/doud-campus.css";
 
@@ -57,10 +59,15 @@ export default async function DoudCampusPage({
   return (
     <>
       {member ? <MarkCampusOpening /> : null}
-      <DoudCampusWelcome notice={notice} planHref={paid ? null : DOUD_CAMPUS_PRICING_PATH} />
+      <DoudCampusWelcome
+        notice={notice}
+        planHref={paid ? null : DOUD_CAMPUS_PRICING_PATH}
+        chainHref={paid ? doudsChainInboxHref() : "#make-something-possible"}
+      />
       {douds ? (
         <div className="esi-admin">
           <AdminDoudCampusUsage data={douds} />
+          <AdminDoudCampusGroups />
         </div>
       ) : null}
     </>

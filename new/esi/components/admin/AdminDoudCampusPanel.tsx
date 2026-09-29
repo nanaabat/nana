@@ -1,3 +1,4 @@
+import { AdminDoudCampusGroups } from "@/components/admin/AdminDoudCampusGroups";
 import { listDoudCampusSignups } from "@/lib/db/doud-campus-signups";
 import { labelForSlot, planCohorts } from "@/lib/doud-campus/program";
 import {
@@ -87,6 +88,7 @@ export async function AdminDoudCampusPanel() {
         );
       })}
 
+      <AdminDoudCampusGroups />
       <h3>Home Block pools (same town, any ranked hour, 14 to 20)</h3>
       <CohortList counts={home} />
       <h3>Open Block pools (towns mixed, any ranked hour, 14 to 20)</h3>

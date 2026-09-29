@@ -2,7 +2,7 @@
  * Line privacy contract (WhatsApp + Slack, not either product).
  *
  * Direct: client E2E (`e2e:v1:`). Server stores ciphertext only.
- * Rooms (lounge, team, group, vault): shared store + at-rest `enc:v1:` when a key
+ * Rooms (lounge, douds, team, group, vault): shared store + at-rest `enc:v1:` when a key
  * exists. The host can decrypt for members. Do not pretend rooms are E2E.
  *
  * Every render path must go through lineDisplayBody / linePreviewBody so
@@ -10,6 +10,7 @@
  */
 
 import { isE2eEncryptedBody } from "@/lib/chat/e2e-envelope";
+import { splitLineBodyMedia } from "@/lib/ii1/line-attach-media";
 import { displayChainBody } from "@/lib/projects/chain-reply";
 import type { ChainKind } from "@/lib/projects/line-inbox";
 import { dmThreadPreviewLabel } from "@/lib/social/dm-post-link";
@@ -39,6 +40,13 @@ export function lineDisplayBody(raw: string): string {
 export function linePreviewBody(raw: string | null | undefined): string {
   const text = String(raw || "");
   if (isLineEnvelopeBody(text)) return "Line";
+  const visible = displayChainBody(text);
+  const split = splitLineBodyMedia(visible);
+  if (split.media.length > 0) {
+    const caption = split.text.replace(/\s+/g, " ").trim();
+    if (!caption) return "Photo";
+    return caption.length > 72 ? `${caption.slice(0, 72)}…` : caption;
+  }
   return dmThreadPreviewLabel(text);
 }
 

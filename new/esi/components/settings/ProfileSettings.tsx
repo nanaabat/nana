@@ -1,14 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import "@/app/account-profile.css";
+import { useEffect, useRef, useState } from "react";
+import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { PrivateProfile, PublicProfile } from "@/types/profile";
 
-export function ProfileSettings() {
+type ProfileSettingsProps = {
+  /** identity: username, name, and photo. full: the design-page editor. */
+  variant?: "identity" | "full";
+};
+
+export function ProfileSettings({ variant = "full" }: ProfileSettingsProps) {
   const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
   const [privateProfile, setPrivateProfile] = useState<PrivateProfile | null>(null);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function load() {
@@ -40,6 +50,7 @@ export function ProfileSettings() {
   }
 
   async function patchProfile(body: Record<string, unknown>) {
+    setError(null);
     const res = await fetch("/api/profile", {
       method: "PATCH",
       credentials: "include",
@@ -56,14 +67,18 @@ export function ProfileSettings() {
       setPrivateProfile(json.private);
       setPublicUrl(json.publicUrl ?? null);
       flashSaved();
+      return;
     }
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    setError(json.error ?? "Could not save profile");
   }
 
   async function saveAvatar(file: File | null) {
     if (!file) return;
+    setPhotoBusy(true);
+    setError(null);
     try {
       const { uploadIi1ProcessMedia } = await import("@/lib/media/ii1-s3-upload-client");
-      const { sanitizeAvatarUrl } = await import("@/lib/profile/avatar-url");
       const uploaded = await uploadIi1ProcessMedia(file);
       if (uploaded.mode !== "ref") {
         throw new Error("Upload unavailable");
@@ -72,13 +87,108 @@ export function ProfileSettings() {
       setPublicProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
       await patchProfile({ avatarUrl });
     } catch {
-      /* keep previous avatar */
+      setError("Could not update profile photo");
+    } finally {
+      setPhotoBusy(false);
+      if (photoInputRef.current) photoInputRef.current.value = "";
     }
+  }
+
+  const avatarSrc = sanitizeAvatarUrl(publicProfile.avatarUrl);
+  const initials = (publicProfile.displayName || publicProfile.handle || "?")
+    .trim()
+    .slice(0, 1)
+    .toUpperCase();
+
+  if (variant === "identity") {
+    return (
+      <div className="esi-account-settings__stack">
+        {saved ? <p className="esi-account-settings__saved">Saved</p> : null}
+        {error ? (
+          <p className="esi-account-settings__error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="esi-account-settings__group">
+          <p className="esi-account-settings__group-label">Profile</p>
+          <div className="esi-account-settings__group-card">
+            <label className="esi-account-settings__row esi-account-settings__row--field">
+              <span className="esi-account-settings__row-text">
+                <span className="esi-account-settings__row-title">Username</span>
+                <span className="esi-account-settings__row-desc">
+                  {publicUrl ? publicUrl : `@${publicProfile.handle}`}
+                </span>
+              </span>
+              <input
+                className="esi-account-settings__input"
+                value={publicProfile.handle}
+                autoComplete="username"
+                spellCheck={false}
+                onChange={(e) => setPublicProfile({ ...publicProfile, handle: e.target.value })}
+                onBlur={() => {
+                  const next = publicProfile.handle.trim();
+                  if (next) void patchProfile({ handle: next });
+                }}
+              />
+            </label>
+            <label className="esi-account-settings__row esi-account-settings__row--field">
+              <span className="esi-account-settings__row-text">
+                <span className="esi-account-settings__row-title">Name</span>
+                <span className="esi-account-settings__row-desc">Shown on II.I and Vaurs.</span>
+              </span>
+              <input
+                className="esi-account-settings__input"
+                value={publicProfile.displayName}
+                autoComplete="name"
+                onChange={(e) => setPublicProfile({ ...publicProfile, displayName: e.target.value })}
+                onBlur={() => void patchProfile({ displayName: publicProfile.displayName })}
+              />
+            </label>
+            <div className="esi-account-settings__row">
+              <div className="esi-account-settings__row-text">
+                <p className="esi-account-settings__row-title">Profile photo</p>
+                <p className="esi-account-settings__row-desc">Same photo on both profiles.</p>
+              </div>
+              <div className="esi-account-settings__row-actions">
+                <span className="esi-account-settings__avatar esi-account-settings__avatar--lg" aria-hidden>
+                  {avatarSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarSrc} alt="" />
+                  ) : (
+                    initials
+                  )}
+                </span>
+                <button
+                  type="button"
+                  className="esi-account-settings__btn"
+                  disabled={photoBusy}
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  {photoBusy ? "Saving…" : "Change photo"}
+                </button>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="esi-account-settings__file-hidden"
+                  onChange={(e) => void saveAvatar(e.target.files?.[0] ?? null)}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="esi-account-settings__stack">
       {saved ? <p className="esi-account-settings__saved">Saved</p> : null}
+      {error ? (
+        <p className="esi-account-settings__error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <div className="esi-account-settings__group">
         <p className="esi-account-settings__group-label">Public profile</p>
