@@ -16,7 +16,12 @@ import {
   finishEduEmail,
   type DoudCampusAiToolId,
 } from "@/lib/doud-campus/program";
+import { Timeline } from "@/components/doud-campus/Timeline";
 import { DOUD_CAMPUS_TOWNS, schoolsInTown } from "@/lib/doud-campus/schools";
+import {
+  DOUD_CAMPUS_WELCOME_MOMENTS,
+  DOUD_CAMPUS_WELCOME_MONTHS_TITLE,
+} from "@/lib/doud-campus/welcome-copy";
 import { isValidPhoneParts } from "@/lib/phone/country-codes";
 
 function toggle<T extends string>(list: T[], id: T): T[] {
@@ -412,11 +417,13 @@ export function JoinDoudCampusForm({
                 <li>First month: your cohort is a mix of people from the same city.</li>
                 <li>Second month: your cohort mixes people from different cities.</li>
                 <li>Third month: the mix follows what the first two months teach.</li>
-                <li>
-                  We will not meet through Fall break (week of October 12, 2026) and Thanksgiving break
-                  (week of November 23, 2026).
-                </li>
               </ul>
+              <section className="esi-doud-campus-pace" aria-labelledby="campus-pace-title">
+                <h4 id="campus-pace-title" className="esi-doud-campus-pace__title">
+                  {DOUD_CAMPUS_WELCOME_MONTHS_TITLE}
+                </h4>
+                <Timeline moments={DOUD_CAMPUS_WELCOME_MOMENTS} />
+              </section>
             </div>
           </section>
 
