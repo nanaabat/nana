@@ -364,6 +364,7 @@ describe("doud campus student eligibility", () => {
     expect(html).not.toContain("Renews automatically");
     expect(html).not.toContain("Cancel anytime");
     expect(html).not.toContain("Cancellation stops future renewals.");
+    expect(html).not.toContain("Cancellation does not refund the current period.");
     expect(html).not.toContain("Equivalent to $10/month.");
     expect(html).not.toContain("Save $13.32/year");
     expect(html).not.toContain("Not open");
@@ -394,6 +395,7 @@ describe("doud campus student eligibility", () => {
     expect(checkoutHtml).toContain("Renews automatically at $120 each year until canceled.");
     expect(checkoutHtml).toContain("Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal.");
     expect(checkoutHtml).toContain("Cancellation stops future renewals.");
+    expect(checkoutHtml).toContain("Cancellation does not refund the current period.");
     expect(checkoutHtml).toContain("including Doud Campus billing and cancellation");
     expect(checkoutHtml).not.toContain("$22.99");
     expect(checkoutHtml).not.toContain("admin@tryesi.com");
