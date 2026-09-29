@@ -432,12 +432,10 @@ export function JoinDoudCampusForm({
               <span className="esi-beta-program__step-num" aria-hidden>
                 5
               </span>
-              <h3 className="esi-beta-program__step-title">Find you</h3>
+              <h3 className="esi-beta-program__step-title">Make it easier for other douds to find you.</h3>
             </div>
             <div className="esi-beta-program__step-body">
-              <p className="esi-beta-program__hint">
-                Optional. Type a username, or paste a profile link. We keep the name only.
-              </p>
+              <p className="esi-beta-program__hint">Optional. Type a username, or paste a profile link.</p>
               <label className="esi-careers-field">
                 <span className="esi-careers-field__label">Instagram</span>
                 <span className="esi-doud-campus__handle">
