@@ -929,48 +929,44 @@ html[data-esi-theme="dark"] .esi-beta-program--campus {
   font-size: 0.95rem;
 }
 
-/* Join page: the pause track sits where the break sentence was.
-   The form card is narrow, so this band uses the page width. */
+/* Join page: the pause track continues the month lines, in the same column. */
 .esi-doud-campus-pace {
-  margin-top: 2rem;
-  width: min(68rem, calc(100vw - 4rem));
-  margin-left: calc(50% - min(34rem, 50vw - 2rem));
-  padding: 0.35rem 0 0.15rem;
-  background: var(--esi-bg);
+  margin-top: 1.35rem;
+  color: var(--esi-text);
 }
 
 .esi-doud-campus-pace__title {
   margin: 0;
-  max-width: 17ch;
+  max-width: 18ch;
   color: var(--esi-text);
-  font-size: clamp(2.15rem, 4.4vw, 3rem);
+  font-size: 1.35rem;
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.96;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 .esi-doud-campus-pace .esi-doud-welcome__track {
-  margin-top: 1.85rem;
+  margin-top: 1.15rem;
+}
+
+.esi-doud-campus-pace .esi-doud-welcome__moment {
+  padding-right: 0.45rem;
 }
 
 .esi-doud-campus-pace .esi-doud-welcome__dot {
   background: var(--esi-text);
 }
 
+.esi-doud-campus-pace .esi-doud-welcome__when {
+  letter-spacing: 0.08em;
+}
+
 .esi-doud-campus-pace .esi-doud-welcome__what {
-  font-size: 0.95rem;
+  font-size: 0.84rem;
 }
 
 .esi-doud-campus-pace .esi-doud-welcome__aside {
-  font-size: 0.88rem;
-}
-
-@media (max-width: 960px) {
-  .esi-doud-campus-pace {
-    width: auto;
-    margin-left: 0;
-    background: transparent;
-  }
+  font-size: 0.78rem;
 }
 
 .esi-doud-welcome__end {
