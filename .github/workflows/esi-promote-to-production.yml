@@ -104,6 +104,8 @@ jobs:
 
       # Same UID source as Attach: list READY production by project id, then API aliases.
       # Do not rely on brittle v13 hostname lookup alone (failed runs 31525663653, 31527597341).
+      # Pass GITHUB_SHA so a promote started while esi-main is still building waits for
+      # that commit instead of aliasing the previous READY deployment.
       - name: Resolve deployment UID + URL
         id: dep
         env:
@@ -111,9 +113,10 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
           INPUT_URL: ${{ steps.opts.outputs.deployment_url }}
+          EXPECT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          RESOLVED="$(node scripts/resolve-vercel-deployment-uid.mjs --input "${INPUT_URL}")"
+          RESOLVED="$(node scripts/resolve-vercel-deployment-uid.mjs --input "${INPUT_URL}" --sha "${EXPECT_SHA}")"
           DEPLOY_UID="$(echo "$RESOLVED" | awk '{print $1}')"
           DEPLOY_HOST="$(echo "$RESOLVED" | awk '{print $2}')"
           if [ -z "$DEPLOY_UID" ] || [ -z "$DEPLOY_HOST" ]; then
