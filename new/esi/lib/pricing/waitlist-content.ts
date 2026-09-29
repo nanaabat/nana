@@ -9,16 +9,16 @@ export type WaitlistVisual =
   | "org-chronicle";
 
 export const waitlistBetaBlock = {
-  kicker: "Pro Beta",
-  line: "Pro Beta includes GOS plus all models. Invite code required at checkout.",
-  panelNote: "Pro Beta is invite-gated monthly checkout with GOS + models.",
-  tryLabel: "Join Pro Beta",
+  kicker: "Beta Individual",
+  line: "Beta Individual is invite only. Have a code? Get started at checkout.",
+  panelNote: "Invite only. Have a code? Get started at checkout.",
+  tryLabel: "Get started",
   applyHref: "/checkout?product=pro-beta",
   checkoutHref: "/checkout?product=pro-beta",
-  ctaLabel: "Join Pro Beta",
-  hint: "Flat monthly price. Enter your beta invite code to continue.",
+  ctaLabel: "Get started",
+  hint: "Enter your invite code to continue.",
   haveCodeLabel: "Already have a code?",
-  successMessage: "Request received. We will email you if a Pro Beta spot opens and next steps are ready.",
+  successMessage: "Request received. We will email you if a Beta Individual spot opens.",
 } as const;
 
 export const waitlistPageCopy = {
@@ -48,6 +48,10 @@ export type WaitlistTierContent = {
 };
 
 const WAITLIST_TIER_IDS = new Set<PricingTierId>([
+  "pro",
+  "pro-beta",
+  "pro-plus",
+  "plus",
   "teams-core",
   "teams-beta-core",
   "teams-standard",
@@ -58,9 +62,20 @@ const WAITLIST_TIER_IDS = new Set<PricingTierId>([
 /** Legacy waitlist keys still accepted in URLs / forms. */
 const WAITLIST_ALIASES: Record<string, PricingTierId> = {
   enterprise: "enterprise-custom",
+  "beta-test": "pro-beta",
+  "beta-individual": "pro",
+  "beta-team": "teams-core",
+  ultra: "plus",
+  "pro-plus": "pro-plus",
+  "core-pro": "teams-beta-core",
+  "core-plus": "teams-premium",
 };
 
 export const waitlistByTier: Record<
+  | "pro"
+  | "pro-beta"
+  | "pro-plus"
+  | "plus"
   | "teams-core"
   | "teams-beta-core"
   | "teams-standard"
@@ -68,31 +83,65 @@ export const waitlistByTier: Record<
   | "enterprise-custom",
   WaitlistTierContent
 > = {
+  pro: {
+    tierId: "pro",
+    kicker: "Pro",
+    hook: "2x.",
+    tagline: "Beta Individual Pro is 2x. Join the waitlist if you do not have a code.",
+    visual: "deep-chronicle",
+    perks: ["2x", "Have a code? Get started at checkout"],
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge to join. We email you when a Pro invite is available.",
+  },
+  "pro-beta": {
+    tierId: "pro-beta",
+    kicker: "Pro",
+    hook: "2x.",
+    tagline: "Beta Individual Pro is 2x. Join the waitlist if you do not have a code.",
+    visual: "deep-chronicle",
+    perks: ["2x", "Have a code? Get started at checkout"],
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge to join. We email you when a Pro invite is available.",
+  },
+  "pro-plus": {
+    tierId: "pro-plus",
+    kicker: "Pro Plus",
+    hook: "5x.",
+    tagline: "Beta Individual Pro Plus is 5x. Invite only.",
+    visual: "deep-chronicle",
+    perks: ["5x", "Have a code? Get started at checkout"],
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge to join. We email you when a Pro Plus invite is available.",
+  },
+  plus: {
+    tierId: "plus",
+    kicker: "Ultra",
+    hook: "20x.",
+    tagline: "Beta Individual Ultra is 20x. Invite only.",
+    visual: "deep-chronicle",
+    perks: ["20x", "Have a code? Get started at checkout"],
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge to join. We email you when an Ultra invite is available.",
+  },
   "teams-core": {
     tierId: "teams-core",
-    kicker: "Teams Core · Echo + Mist",
-    hook: "Studio seats when you have a code.",
-    tagline: "Echo + Mist on shared timelines. Invite unlocks checkout at $39.99/user/mo.",
+    kicker: "Core",
+    hook: "2x.",
+    tagline: "Beta Team Core is 2x. Invite only.",
     visual: "studio-rail",
-    perks: [
-      "Echo + Mist for the studio",
-      "Invite code at checkout, or waitlist here",
-    ],
+    perks: ["2x", "Have a code? Get started at checkout"],
     ctaLabel: "Join waitlist",
-    legalNote: "No charge to join. We email you when a Teams Core invite is available.",
+    legalNote: "No charge to join. We email you when a Core invite is available.",
   },
   "teams-beta-core": {
     tierId: "teams-beta-core",
-    kicker: "Teams Beta Core · full models",
-    hook: "Full model set for studio teams.",
-    tagline: "Echo, ORWD, Mist, Inum, Trace. Invite unlocks checkout at $49.99/user/mo.",
+    kicker: "Core Pro",
+    hook: "5x.",
+    tagline: "Beta Team Core Pro is 5x. Invite only.",
     visual: "shared-branch",
-    perks: [
-      "Full model set on shared Chronicles",
-      "Invite code at checkout, or waitlist here",
-    ],
+    perks: ["5x", "Have a code? Get started at checkout"],
     ctaLabel: "Join waitlist",
-    legalNote: "No charge to join. We email you when a Teams Beta Core invite is available.",
+    legalNote: "No charge to join. We email you when a Core Pro invite is available.",
   },
   "teams-standard": {
     tierId: "teams-standard",
@@ -109,16 +158,13 @@ export const waitlistByTier: Record<
   },
   "teams-premium": {
     tierId: "teams-premium",
-    kicker: "Teams Premium · governed dial",
-    hook: "IT needs proof. You need flow.",
-    tagline: "Full models plus admin lane. Invite unlocks checkout at $89.99/user/mo.",
+    kicker: "Core Plus",
+    hook: "20x.",
+    tagline: "Beta Team Core Plus is 20x. Invite only.",
     visual: "governed-chronicle",
-    perks: [
-      "SSO into every vault, one sign-in (planned)",
-      "Invite code at checkout, or waitlist here",
-    ],
+    perks: ["20x", "Have a code? Get started at checkout"],
     ctaLabel: "Join waitlist",
-    legalNote: "No charge to join. We email you when a Teams Premium invite is available.",
+    legalNote: "No charge to join. We email you when a Core Plus invite is available.",
   },
   "enterprise-custom": {
     tierId: "enterprise-custom",
@@ -157,22 +203,8 @@ export function waitlistContentForTier(tierId: PricingTierId): WaitlistTierConte
 }
 
 export function buildWaitlistPath(tierId?: PricingTierId | null): string {
-  // Individual Pro ladder is live checkout (not waitlist).
-  if (
-    tierId === "pro" ||
-    tierId === "pro-beta" ||
-    tierId === "pro-plus" ||
-    tierId === "plus" ||
-    tierId === "gos" ||
-    tierId === "beta-test"
-  ) {
-    const product =
-      tierId === "gos" || tierId === "pro"
-        ? "pro"
-        : tierId === "beta-test" || tierId === "pro-beta"
-          ? "pro-beta"
-          : tierId;
-    return `/checkout?product=${encodeURIComponent(product)}`;
+  if (tierId === "gos") {
+    return "/checkout?product=pro";
   }
   const normalized = normalizeWaitlistTierId(tierId ?? null);
   if (normalized) {
@@ -184,13 +216,21 @@ export function buildWaitlistPath(tierId?: PricingTierId | null): string {
 export const CONTACT_SALES_GOS_PATH = CONTACT_SALES_PATH;
 
 const WAITLIST_OPTION_LABELS: Record<
-  "teams-core" | "teams-beta-core" | "teams-standard" | "teams-premium" | "enterprise-custom",
+  | "pro"
+  | "pro-plus"
+  | "plus"
+  | "teams-core"
+  | "teams-beta-core"
+  | "teams-premium"
+  | "enterprise-custom",
   string
 > = {
-  "teams-core": "Teams Core",
-  "teams-beta-core": "Teams Beta Core",
-  "teams-standard": "Teams Standard",
-  "teams-premium": "Teams Premium",
+  pro: "Pro",
+  "pro-plus": "Pro Plus",
+  plus: "Ultra",
+  "teams-core": "Core",
+  "teams-beta-core": "Core Pro",
+  "teams-premium": "Core Plus",
   "enterprise-custom": "Enterprise Custom",
 };
 

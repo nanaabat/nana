@@ -62,7 +62,7 @@ export function CheckoutClient({
   const teamsPlan = isTeams ? getTeamsPlan(product) : null;
   const productTitle = teamsPlan?.label ?? tier.label;
   const invitePrefix = invitePrefixForCheckoutProduct(product);
-  const waitlistHref = isTeams ? buildWaitlistPath(product) : null;
+  const waitlistHref = requiresInvite ? buildWaitlistPath(tierId) : null;
 
   const [step, setStep] = useState<CheckoutStep>(
     requiresInvite && !initialInviteCode.trim() ? "invite" : "payment"
