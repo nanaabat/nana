@@ -892,7 +892,8 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 
 .esi-landing__hero-motion > .esi-landing__brand,
 .esi-landing__hero-motion > .esi-landing__hello,
-.esi-landing__hero-motion > .mt-4 {
+.esi-landing__hero-motion > .mt-4,
+.esi-landing__hero-motion > .esi-landing__hero-copy {
   opacity: calc(1 - clamp(0, var(--esi-ss-handoff, 0) * 1.1, 1));
   transform: translateY(calc(var(--esi-ss-handoff, 0) * -4px));
 }

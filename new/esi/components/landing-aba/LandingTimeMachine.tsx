@@ -33,7 +33,8 @@ function chronicleArc(cx: number, cy: number, r: number, fromIdx: number, toIdx:
   return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
 }
 
-export function LandingTimeMachine() {
+/** `quiet` keeps the dial as the hero visual and hides the caption under it. */
+export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -403,12 +404,18 @@ export function LandingTimeMachine() {
         </svg>
       </div>
 
-      <div className="esi-landing__time-machine-copy">
-        <h2 id="esi-hero-tm-title" className="esi-landing__time-machine-title">
+      {quiet ? (
+        <h2 id="esi-hero-tm-title" className="sr-only">
           <EsiTagline />
         </h2>
-        <p className="esi-landing__time-machine-hint esi-landing__doud-remembers">{landing.hero.remembers}</p>
-      </div>
+      ) : (
+        <div className="esi-landing__time-machine-copy">
+          <h2 id="esi-hero-tm-title" className="esi-landing__time-machine-title">
+            <EsiTagline />
+          </h2>
+          <p className="esi-landing__time-machine-hint esi-landing__doud-remembers">{landing.hero.remembers}</p>
+        </div>
+      )}
     </div>
   );
 }
