@@ -6,13 +6,14 @@ import { RailProfileDock } from "@/components/layout/RailProfileDock";
 import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { loungeChainInboxHref } from "@/lib/projects/line";
-import { isAccountPath, isDeskFolderPath, isDoodFolderPath } from "@/lib/workspace/nav";
+import { isAccountPath, isDeskFolderPath, isDoudCampusPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
   { href: "/studio", label: "Chronicle", icon: "time", match: "studio", hint: "Time machine" },
   { href: "/projects", label: "Vault", icon: "vaults", match: "projects", hint: "Public or private vaults" },
   { href: "/dashboard", label: "II.I", icon: "portfolio", match: "dashboard", hint: "II.I feed, search, post, profile" },
   { href: "/dood", label: "Doud", icon: "models", match: "dood", hint: "CAD install" },
+  { href: "/doudcampus", label: "Doud Campus", icon: "campus", match: "campus", hint: "Hey, doud" },
   { href: "/desk", label: "Desk", icon: "desk", match: "desk", hint: "Companion app" },
   { href: "/echo", label: "Models", icon: "layers", match: "echo", hint: "Echo" },
   { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Plan and settings" },
@@ -59,6 +60,19 @@ function RailIcon({ name }: { name: string }) {
         <svg {...common}>
           <rect x="2" y="3" width="12" height="8" rx="1" stroke="currentColor" strokeWidth="1.2" />
           <path d="M5 14h6M8 11v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+    case "campus":
+      return (
+        <svg {...common}>
+          <circle cx="5" cy="5.5" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="11" cy="5.5" r="1.5" stroke="currentColor" strokeWidth="1.2" />
+          <path
+            d="M2.8 12.2c.5-1.7 1.7-2.6 3.2-2.6s2.7.9 3.2 2.6M8.6 12.2c.4-1.4 1.4-2.1 2.6-2.1s2.1.6 2.5 1.8"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
         </svg>
       );
     case "layers":
@@ -125,7 +139,8 @@ function isActive(pathname: string, match: string): boolean {
       pathname.startsWith("/portfolio/")
     );
   }
-  if (match === "dood") return isDoodFolderPath(pathname);
+  if (match === "dood") return pathname === "/dood" || pathname.startsWith("/dood/");
+  if (match === "campus") return isDoudCampusPath(pathname);
   if (match === "desk") return isDeskFolderPath(pathname);
   if (match === "dash") return isAccountPath(pathname);
   if (match === "echo") {
@@ -171,7 +186,12 @@ export function WorkspaceRail({
       (searchParams.get("folder") === "lounge" || searchParams.get("lounge") === "1"));
   const showBeta = showBetaHub || isBetaEngineer || isAdmin;
   const { showDood } = useWorkspaceProducts();
-  const items = PRIMARY.filter((item) => (item.match === "dood" ? showDood : true));
+  const showCampus = isAdmin || showDood;
+  const items = PRIMARY.filter((item) => {
+    if (item.match === "dood") return showDood;
+    if (item.match === "campus") return showCampus;
+    return true;
+  });
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
