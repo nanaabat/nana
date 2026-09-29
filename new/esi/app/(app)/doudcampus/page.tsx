@@ -14,8 +14,8 @@ import {
 import { DOUD_CAMPUS_PRICING_PATH } from "@/lib/doud-campus/program";
 import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
 import { DOUD_CAMPUS_TAB_TITLE } from "@/lib/doud-campus/welcome-copy";
-import { doudsChainInboxHref } from "@/lib/projects/line";
 import { fetchDoudCampusUsage } from "@/lib/db/doud-campus-usage";
+import { DOUDS_LOUNGE_PATH } from "@/lib/workspace/nav";
 import "@/app/doud-campus.css";
 
 export const metadata: Metadata = {
@@ -62,7 +62,8 @@ export default async function DoudCampusPage({
       <DoudCampusWelcome
         notice={notice}
         planHref={paid ? null : DOUD_CAMPUS_PRICING_PATH}
-        chainHref={paid ? doudsChainInboxHref() : "#make-something-possible"}
+        chainHref={paid ? DOUDS_LOUNGE_PATH : "#make-something-possible"}
+        chainLabel={paid ? "Douds Lounge" : undefined}
       />
       {douds ? (
         <div className="esi-admin">

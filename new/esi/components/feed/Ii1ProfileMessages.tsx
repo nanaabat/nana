@@ -144,6 +144,8 @@ type Props = {
   focusChainId?: string;
   /** Deep-link folder (Lounge / Team / Vault) so worlds stay isolated. */
   initialFolder?: ChainInboxFolder;
+  /** Stay in one folder. Used by Douds Lounge inside Doud Campus. */
+  pinnedFolder?: ChainInboxFolder;
   /** Persist folder on the Line URL when the owner switches worlds. */
   onInboxFolderChange?: (folder: ChainInboxFolder) => void;
   /** Profile handle for owner-scoped inbox API (Line tab). */
@@ -772,6 +774,7 @@ export function Ii1ProfileMessages({
   vaultProjectId,
   focusChainId,
   initialFolder,
+  pinnedFolder,
   onInboxFolderChange,
   profileHandle,
   isOwner,
@@ -798,7 +801,7 @@ export function Ii1ProfileMessages({
   const [composeQuery, setComposeQuery] = useState("");
   const [composePeers, setComposePeers] = useState<ComposePeer[]>([]);
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
-  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>(initialFolder ?? "primary");
+  const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>(pinnedFolder ?? initialFolder ?? "primary");
   const [loungeAccess, setLoungeAccess] = useState(false);
   const [doudsAccess, setDoudsAccess] = useState(false);
   const [teamAccess, setTeamAccess] = useState(false);
@@ -1112,11 +1115,11 @@ export function Ii1ProfileMessages({
       setLoungeAccess(nextLounge);
       setDoudsAccess(nextDouds);
       setTeamAccess(nextTeam);
-      if (!nextLounge && inboxFolder === "lounge") {
+      if (!pinnedFolder && !nextLounge && inboxFolder === "lounge") {
         applyInboxFolder("primary");
-      } else if (!nextDouds && inboxFolder === "douds") {
+      } else if (!pinnedFolder && !nextDouds && inboxFolder === "douds") {
         applyInboxFolder("primary");
-      } else if (!nextTeam && inboxFolder === "team") {
+      } else if (!pinnedFolder && !nextTeam && inboxFolder === "team") {
         applyInboxFolder("primary");
       }
       const cursors = (data as { readCursors?: Record<string, string> }).readCursors;
@@ -1130,7 +1133,7 @@ export function Ii1ProfileMessages({
     } finally {
       setLoading(false);
     }
-  }, [viewerSignedIn, isOwner, profileHandle, inboxFolder, applyInboxFolder]);
+  }, [viewerSignedIn, isOwner, profileHandle, inboxFolder, applyInboxFolder, pinnedFolder]);
 
   const reactToMessage = useCallback(
     async (messageId: string, emoji: string, on: boolean) => {
@@ -1842,7 +1845,7 @@ export function Ii1ProfileMessages({
               />
             </label>
           ) : null}
-          {isOwner ? (
+          {isOwner && !pinnedFolder ? (
             <div className="ii1-msgs__folders" role="tablist" aria-label="Chain folders">
               {(
                 [

@@ -108,6 +108,13 @@ export function isPortfolioFolderPath(pathname: string): boolean {
   );
 }
 
+/** Douds Lounge lives inside Doud Campus, on the same dashboard rail. */
+export const DOUDS_LOUNGE_PATH = "/doudcampus/lounge";
+
+export function isDoudsLoungePath(pathname: string): boolean {
+  return pathname === DOUDS_LOUNGE_PATH || pathname.startsWith(`${DOUDS_LOUNGE_PATH}/`);
+}
+
 export function isDoudCampusPath(pathname: string): boolean {
   return pathname === "/doudcampus" || pathname.startsWith("/doudcampus/");
 }
@@ -301,6 +308,7 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     return { title: "Feed", chromeMode: "portfolio" };
   }
   if (isDoodFolderPath(pathname)) {
+    if (isDoudsLoungePath(pathname)) return { title: "Douds Lounge", chromeMode: "dood" };
     if (isDoudCampusPath(pathname)) return { title: "Doud Campus", chromeMode: "dood" };
     return { title: "Doud", chromeMode: "dood" };
   }

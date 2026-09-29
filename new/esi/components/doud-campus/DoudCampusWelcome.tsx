@@ -56,10 +56,12 @@ export function DoudCampusWelcome({
   notice,
   planHref,
   chainHref = "#make-something-possible",
+  chainLabel = DOUD_CAMPUS_WELCOME_CHAIN_CTA,
 }: {
   notice?: string | null;
   planHref?: string | null;
   chainHref?: string;
+  chainLabel?: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -159,7 +161,7 @@ export function DoudCampusWelcome({
           ))}
         </div>
         <p className="esi-doud-welcome__cta-row">
-          <WelcomeLink href={chainHref}>{DOUD_CAMPUS_WELCOME_CHAIN_CTA}</WelcomeLink>
+          <WelcomeLink href={chainHref}>{chainLabel}</WelcomeLink>
         </p>
       </section>
 

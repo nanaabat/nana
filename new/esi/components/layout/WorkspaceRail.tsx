@@ -6,7 +6,13 @@ import { RailProfileDock } from "@/components/layout/RailProfileDock";
 import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { loungeChainInboxHref } from "@/lib/projects/line";
-import { isAccountPath, isDeskFolderPath, isDoudCampusPath } from "@/lib/workspace/nav";
+import {
+  DOUDS_LOUNGE_PATH,
+  isAccountPath,
+  isDeskFolderPath,
+  isDoudCampusPath,
+  isDoudsLoungePath,
+} from "@/lib/workspace/nav";
 
 const PRIMARY = [
   { href: "/studio", label: "Chronicle", icon: "time", match: "studio", hint: "Time machine" },
@@ -14,6 +20,7 @@ const PRIMARY = [
   { href: "/dashboard", label: "II.I", icon: "portfolio", match: "dashboard", hint: "II.I feed, search, post, profile" },
   { href: "/dood", label: "Doud", icon: "models", match: "dood", hint: "CAD install" },
   { href: "/doudcampus", label: "Doud Campus", icon: "campus", match: "campus", hint: "Hey, doud" },
+  { href: DOUDS_LOUNGE_PATH, label: "Douds Lounge", icon: "campus", match: "douds", hint: "Campus chains" },
   { href: "/desk", label: "Desk", icon: "desk", match: "desk", hint: "Companion app" },
   { href: "/echo", label: "Models", icon: "layers", match: "echo", hint: "Echo" },
   { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Plan and settings" },
@@ -140,7 +147,8 @@ function isActive(pathname: string, match: string): boolean {
     );
   }
   if (match === "dood") return pathname === "/dood" || pathname.startsWith("/dood/");
-  if (match === "campus") return isDoudCampusPath(pathname);
+  if (match === "campus") return isDoudCampusPath(pathname) && !isDoudsLoungePath(pathname);
+  if (match === "douds") return isDoudsLoungePath(pathname);
   if (match === "desk") return isDeskFolderPath(pathname);
   if (match === "dash") return isAccountPath(pathname);
   if (match === "echo") {
@@ -189,7 +197,7 @@ export function WorkspaceRail({
   const showCampus = isAdmin || showDood;
   const items = PRIMARY.filter((item) => {
     if (item.match === "dood") return showDood;
-    if (item.match === "campus") return showCampus;
+    if (item.match === "campus" || item.match === "douds") return showCampus;
     return true;
   });
 

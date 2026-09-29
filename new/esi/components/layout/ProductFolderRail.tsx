@@ -9,6 +9,7 @@ import {
   vaultDisplayTitleDuplicateKeys,
 } from "@/lib/ooo/format-vault-display-title";
 import { prefetchProjectChronicle } from "@/lib/media/prefetch-project-chronicle";
+import { DOUDS_LOUNGE_PATH, isDoudsLoungePath } from "@/lib/workspace/nav";
 import type { ProjectWithMeta } from "@/types/project";
 
 export type ProductFolderId = "chronicle" | "vault" | "portfolio" | "models" | "dood" | "desk";
@@ -180,7 +181,14 @@ function folderGroups(
               href: "/doudcampus",
               label: "Doud Campus",
               hint: "Hey, doud",
-              isActive: (p) => p === "/doudcampus" || p.startsWith("/doudcampus/"),
+              isActive: (p) =>
+                (p === "/doudcampus" || p.startsWith("/doudcampus/")) && !isDoudsLoungePath(p),
+            },
+            {
+              href: DOUDS_LOUNGE_PATH,
+              label: "Douds Lounge",
+              hint: "Campus chains",
+              isActive: (p) => isDoudsLoungePath(p),
             },
           ],
         },

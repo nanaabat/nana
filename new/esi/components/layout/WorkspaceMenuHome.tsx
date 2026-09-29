@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
+import { DOUDS_LOUNGE_PATH } from "@/lib/workspace/nav";
 
 const BASE = [
   { href: "/studio", label: "Chronicle", blurb: "Time machine for your design work." },
@@ -19,6 +20,12 @@ const CAMPUS = {
   href: "/doudcampus",
   label: "Doud Campus",
   blurb: "Hey, doud.",
+} as const;
+
+const LOUNGE = {
+  href: DOUDS_LOUNGE_PATH,
+  label: "Douds Lounge",
+  blurb: "Campus chains. Photos are welcome.",
 } as const;
 
 const DESK = {
@@ -42,7 +49,7 @@ const DASH = {
 /** Shown with the flat main rail after Back from a product folder. */
 export function WorkspaceMenuHome() {
   const { showDood } = useWorkspaceProducts();
-  const apps = [...BASE, ...(showDood ? [DOOD, CAMPUS] : []), DESK, MODELS, DASH];
+  const apps = [...BASE, ...(showDood ? [DOOD, CAMPUS, LOUNGE] : []), DESK, MODELS, DASH];
 
   return (
     <div className="esi-workspace-menu">
