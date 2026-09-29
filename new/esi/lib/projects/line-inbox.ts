@@ -1,14 +1,15 @@
 /**
  * Chains inbox folders and chain kinds.
- * Physical stores stay separate (DM / vault / group / lounge / team).
+ * Physical stores stay separate (DM / vault / group / lounge / douds / team).
  * Folders are server-filtered so vault never mixes into Primary lastBody payloads.
  *
  * Line is not Slack and not WhatsApp. Slack taught topic rooms and unread by room.
  * WhatsApp taught a conversation list (name, last Line, time) and one open chat.
  * Guards:
- * - Personal DMs stay in Primary. Lounge and Team never collapse into that list.
- * - Lounge is beta-gated. Team is admin_console-gated. UI must hide the folder
- *   when the API says no access (do not show an empty staff room to everyone).
+ * - Personal DMs stay in Primary. Lounge, Douds, and Team never collapse into that list.
+ * - Lounge is beta-gated. Douds Lounge is Doud Campus (staff and admin see every room).
+ * - Team is admin_console-gated and internal. Doud Campus never opens Team.
+ *   UI must hide a folder when the API says no access.
  * - Product rooms are seeded. Users compose in Primary / General only.
  * - Switching folders closes the open chat so rooms cannot bleed.
  *
@@ -17,11 +18,12 @@
  * - General: accepted group invites (until pinned)
  * - Vault: vault project chains only
  * - Lounge: Beta Lounge + beta program rooms
+ * - Douds: campus room (photos welcome) and one room per campus group
  * - Hidden requests: pending / hidden inbound
- * - Team: Admin Team Line (capability-gated)
+ * - Team: Admin Team Line (capability-gated, never Douds)
  */
 
-export const CHAIN_KINDS = ["direct", "vault", "group", "lounge", "beta", "team"] as const;
+export const CHAIN_KINDS = ["direct", "vault", "group", "lounge", "beta", "douds", "team"] as const;
 export type ChainKind = (typeof CHAIN_KINDS)[number];
 
 export const CHAIN_INBOX_FOLDERS = [
@@ -29,6 +31,7 @@ export const CHAIN_INBOX_FOLDERS = [
   "general",
   "vault",
   "lounge",
+  "douds",
   "requests",
   "team",
 ] as const;
@@ -105,6 +108,8 @@ export function chainKindLabel(kind: ChainKind): string {
       return "Lounge chain";
     case "beta":
       return "Beta chain";
+    case "douds":
+      return "Douds chain";
     case "team":
       return "Team Line";
     default:
@@ -122,6 +127,8 @@ export function chainKindBadge(kind: ChainKind): string | null {
       return "Lounge";
     case "beta":
       return "Beta";
+    case "douds":
+      return "Douds";
     case "team":
       return "Team";
     default:
@@ -139,6 +146,8 @@ export function chainInboxFolderLabel(folder: ChainInboxFolder): string {
       return "Vault";
     case "lounge":
       return "Lounge";
+    case "douds":
+      return "Douds";
     case "requests":
       return "Hidden requests";
     case "team":
@@ -166,6 +175,7 @@ export function classifyChainFolder(input: ClassifyChainFolderInput): ChainInbox
   if (input.pinnedToPrimary) return "primary";
   if (input.kind === "vault") return "vault";
   if (input.kind === "lounge" || input.kind === "beta") return "lounge";
+  if (input.kind === "douds") return "douds";
   if (input.kind === "team") return "team";
   if (input.kind === "group" && !input.isCreator) return "general";
   return "primary";
@@ -192,6 +202,7 @@ export function chainKindFromThreadId(id: string | null | undefined): ChainKind 
   if (raw.startsWith(GROUP_CHAIN_THREAD_PREFIX)) return "group";
   if (raw === BETA_CHAIN_THREAD_ID) return "beta";
   if (parseLoungeChainThreadId(raw)) return "lounge";
+  if (raw.startsWith("douds:")) return "douds";
   if (raw === TEAM_CHAIN_THREAD_ID || raw.startsWith(TEAM_CHAIN_PREFIX)) return "team";
   if (/^[0-9a-f-]{36}$/i.test(raw)) return "direct";
   return null;
@@ -244,6 +255,7 @@ export function parseChainInboxSearch(
   if (threadId) {
     const kind = chainKindFromThreadId(threadId);
     if (kind === "lounge" || kind === "beta") return { folder: "lounge", threadId };
+    if (kind === "douds") return { folder: "douds", threadId };
     if (kind === "team") return { folder: "team", threadId };
     if (kind === "vault") return { folder: "vault", threadId };
     if (kind === "group") return { folder: "general", threadId };
@@ -260,6 +272,7 @@ export function folderForChainThreadId(id: string | null | undefined): ChainInbo
   const kind = chainKindFromThreadId(id);
   if (!kind) return null;
   if (kind === "lounge" || kind === "beta") return "lounge";
+  if (kind === "douds") return "douds";
   if (kind === "team") return "team";
   if (kind === "vault") return "vault";
   if (kind === "group") return "general";

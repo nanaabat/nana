@@ -35,6 +35,7 @@ import {
   II1_LINE_CHAINS_COMPOSE_LABEL,
   II1_LINE_CHAINS_COMPOSE_PLACEHOLDER,
   II1_LINE_CHAINS_EMPTY_PANE,
+  II1_LINE_CHAINS_FOLDER_DOUDS,
   II1_LINE_CHAINS_FOLDER_GENERAL,
   II1_LINE_CHAINS_FOLDER_LOUNGE,
   II1_LINE_CHAINS_FOLDER_PRIMARY,
@@ -43,6 +44,7 @@ import {
   II1_LINE_CHAINS_FOLDER_VAULT,
   II1_LINE_CHAINS_LOUNGE_BOOK,
   II1_LINE_CHAINS_LOUNGE_KIT,
+  II1_LINE_CHAINS_ROOM_DOUDS,
   II1_LINE_CHAINS_ROOM_LOUNGE,
   II1_LINE_CHAINS_ROOM_TEAM,
   II1_LINE_CHAINS_LABEL,
@@ -71,7 +73,7 @@ import {
   type ChainKind,
   type ChainMemberStatus,
 } from "@/lib/projects/line-inbox";
-import { lineDisplayBody, linePreviewBody, lineReceiptForOwnMessage } from "@/lib/chat/line-privacy";
+import { linePreviewBody, lineReceiptForOwnMessage } from "@/lib/chat/line-privacy";
 import {
   chainLogNeedsJump,
   displayChainBody,
@@ -333,6 +335,7 @@ function isMultiAuthorThread(thread: Thread | null | undefined, threadId?: strin
     kind === "vault" ||
     kind === "lounge" ||
     kind === "beta" ||
+    kind === "douds" ||
     kind === "team"
   );
 }
@@ -459,11 +462,7 @@ function MessageBubble({
     () => (!share ? parseDmPostShare(bodyForShare) || parseDmPostShare(message.body) : null),
     [bodyForShare, message.body, share],
   );
-  const imageOnly = useMemo(
-    () =>
-      !share && !legacyShare && isLineImageBody(bodyForShare) ? bodyForShare.trim() : null,
-    [bodyForShare, share, legacyShare],
-  );
+  const attached = useMemo(() => splitLineBodyMedia(bodyForShare), [bodyForShare]);
   const pinup = useMemo(
     () => (vaultProjectId ? parsePinupLineChip(message.body) : null),
     [vaultProjectId, message.body],
@@ -581,9 +580,6 @@ function MessageBubble({
           <ChainShareCardBubble card={share} />
         ) : legacyShare ? (
           <Ii1DmPostPreview share={legacyShare} />
-        ) : imageOnly ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="ii1-msgs__bubble-image" src={imageOnly} alt="" />
         ) : (
           <>
             {pinup && vaultProjectId ? (
@@ -603,9 +599,24 @@ function MessageBubble({
               </a>
             ) : null}
             {(() => {
-              const text = pinup || moment ? vaultPlain : lineDisplayBody(message.body);
+              const text = pinup || moment ? vaultPlain : attached.text;
               return text ? <p className="ii1-msgs__bubble-text">{text}</p> : null;
             })()}
+            {attached.media.map((item) =>
+              item.kind === "video" ? (
+                // eslint-disable-next-line jsx-a11y/media-has-caption
+                <video
+                  key={item.url}
+                  className="ii1-msgs__bubble-image"
+                  src={item.url}
+                  controls
+                  playsInline
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={item.url} className="ii1-msgs__bubble-image" src={item.url} alt="" />
+              ),
+            )}
           </>
         )}
         <time className="ii1-msgs__bubble-time" dateTime={message.createdAt}>
@@ -789,6 +800,7 @@ export function Ii1ProfileMessages({
   const [composeBusy, setComposeBusy] = useState<string | null>(null);
   const [inboxFolder, setInboxFolder] = useState<ChainInboxFolder>(initialFolder ?? "primary");
   const [loungeAccess, setLoungeAccess] = useState(false);
+  const [doudsAccess, setDoudsAccess] = useState(false);
   const [teamAccess, setTeamAccess] = useState(false);
   const [peerReadAt, setPeerReadAt] = useState<string | null>(null);
   const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
@@ -1095,10 +1107,14 @@ export function Ii1ProfileMessages({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load chains"));
       const nextLounge = Boolean((data as { loungeAccess?: boolean }).loungeAccess);
+      const nextDouds = Boolean((data as { doudsAccess?: boolean }).doudsAccess);
       const nextTeam = Boolean((data as { teamAccess?: boolean }).teamAccess);
       setLoungeAccess(nextLounge);
+      setDoudsAccess(nextDouds);
       setTeamAccess(nextTeam);
       if (!nextLounge && inboxFolder === "lounge") {
+        applyInboxFolder("primary");
+      } else if (!nextDouds && inboxFolder === "douds") {
         applyInboxFolder("primary");
       } else if (!nextTeam && inboxFolder === "team") {
         applyInboxFolder("primary");
@@ -1834,12 +1850,14 @@ export function Ii1ProfileMessages({
                   { folder: "general" as const, label: II1_LINE_CHAINS_FOLDER_GENERAL },
                   { folder: "vault" as const, label: II1_LINE_CHAINS_FOLDER_VAULT },
                   { folder: "lounge" as const, label: II1_LINE_CHAINS_FOLDER_LOUNGE },
+                  { folder: "douds" as const, label: II1_LINE_CHAINS_FOLDER_DOUDS },
                   { folder: "requests" as const, label: II1_LINE_CHAINS_FOLDER_REQUESTS },
                   { folder: "team" as const, label: II1_LINE_CHAINS_FOLDER_TEAM },
                 ] as const
               )
                 .filter((tab) => {
                   if (tab.folder === "lounge") return loungeAccess;
+                  if (tab.folder === "douds") return doudsAccess;
                   if (tab.folder === "team") return teamAccess;
                   return true;
                 })
@@ -1896,7 +1914,7 @@ export function Ii1ProfileMessages({
               const timeLabel = formatThreadListTime(t.lastAt ?? t.updatedAt);
               const vault = t.kind === "vault" || Boolean(parseVaultChainThreadId(t.id));
               const kind = threadKind(t, t.id);
-              const isChannel = kind === "lounge" || kind === "beta" || kind === "team";
+              const isChannel = kind === "lounge" || kind === "beta" || kind === "douds" || kind === "team";
               const badge = isChannel ? null : chainKindBadge(kind);
               const displayName = cleanChainDisplayName(
                 t.peerDisplayName || t.peerHandle,
@@ -1977,9 +1995,11 @@ export function Ii1ProfileMessages({
                       ? `${activeThread.memberCount ?? ""} members`.trim() || "Group chain"
                       : kind === "lounge" || kind === "beta"
                         ? II1_LINE_CHAINS_ROOM_LOUNGE
-                        : kind === "team"
-                          ? II1_LINE_CHAINS_ROOM_TEAM
-                          : `@${activeThread.peerHandle}`;
+                        : kind === "douds"
+                          ? II1_LINE_CHAINS_ROOM_DOUDS
+                          : kind === "team"
+                            ? II1_LINE_CHAINS_ROOM_TEAM
+                            : `@${activeThread.peerHandle}`;
                   return (
                     <button
                       type="button"
