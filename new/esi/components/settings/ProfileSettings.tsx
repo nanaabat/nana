@@ -1,6 +1,7 @@
 "use client";
 
 import "@/app/account-profile.css";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { PrivateProfile, PublicProfile } from "@/types/profile";
@@ -112,25 +113,35 @@ export function ProfileSettings({ variant = "full" }: ProfileSettingsProps) {
         <div className="esi-account-settings__group">
           <p className="esi-account-settings__group-label">Profile</p>
           <div className="esi-account-settings__group-card">
-            <label className="esi-account-settings__row esi-account-settings__row--field">
-              <span className="esi-account-settings__row-text">
-                <span className="esi-account-settings__row-title">Username</span>
-                <span className="esi-account-settings__row-desc">
-                  {publicUrl ? publicUrl : `@${publicProfile.handle}`}
+            <div className="esi-account-settings__row esi-account-settings__row--field">
+              <div className="esi-account-settings__row-text">
+                <label htmlFor="esi-profile-username" className="esi-account-settings__row-title">
+                  Username
+                </label>
+                <p className="esi-account-settings__row-desc">
+                  <Link href={publicUrl || `/u/${publicProfile.handle}`}>
+                    {publicUrl || `/u/${publicProfile.handle}`}
+                  </Link>
+                </p>
+              </div>
+              <div className="esi-account-settings__handle">
+                <span className="esi-account-settings__handle-prefix" aria-hidden>
+                  /u/
                 </span>
-              </span>
-              <input
-                className="esi-account-settings__input"
-                value={publicProfile.handle}
-                autoComplete="username"
-                spellCheck={false}
-                onChange={(e) => setPublicProfile({ ...publicProfile, handle: e.target.value })}
-                onBlur={() => {
-                  const next = publicProfile.handle.trim();
-                  if (next) void patchProfile({ handle: next });
-                }}
-              />
-            </label>
+                <input
+                  id="esi-profile-username"
+                  className="esi-account-settings__input"
+                  value={publicProfile.handle}
+                  autoComplete="username"
+                  spellCheck={false}
+                  onChange={(e) => setPublicProfile({ ...publicProfile, handle: e.target.value })}
+                  onBlur={() => {
+                    const next = publicProfile.handle.trim().replace(/^@/, "").replace(/^\/u\//, "");
+                    if (next) void patchProfile({ handle: next });
+                  }}
+                />
+              </div>
+            </div>
             <label className="esi-account-settings__row esi-account-settings__row--field">
               <span className="esi-account-settings__row-text">
                 <span className="esi-account-settings__row-title">Name</span>
