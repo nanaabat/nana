@@ -16,7 +16,7 @@ export type ChapterStory = {
 };
 
 export const LANDING_CHAPTERS_INTRO = {
-  strong: "Three chapters. Doud's got you.",
+  strong: "DO U Doud's got you.",
   soft: "",
 } as const;
 
