@@ -1,7 +1,6 @@
 import {
   hostFollowsOs,
   isMarketingLightRoute,
-  isTryesiHomepageWhiteLocked,
   resolveEsiTheme,
   type EsiTheme,
 } from "@/lib/theme/resolve-esi-theme";
@@ -24,12 +23,6 @@ export function resolveLandingThemeFromInputs(opts: {
 }): EsiTheme {
   if (opts.forcedTheme === "light" || opts.forcedTheme === "dark") {
     return opts.forcedTheme;
-  }
-
-  // Homepage white lock wins over a stale dark cookie so the public page
-  // stays white without rewriting the cookie the signed-in app still reads.
-  if (isTryesiHomepageWhiteLocked(opts.host, opts.pathname)) {
-    return "light";
   }
 
   if (opts.cookieTheme === "light" || opts.cookieTheme === "dark") {
