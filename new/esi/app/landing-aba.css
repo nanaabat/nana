@@ -216,6 +216,18 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   color: var(--esi-text-muted);
 }
 
+.esi-landing.esi-landing--aba .esi-chapters-intro-dark {
+  display: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters-intro-light {
+  display: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters-intro-dark {
+  display: block;
+}
+
 .esi-landing.esi-landing--aba .esi-landing__apple-card {
   border-radius: 18px;
   border: 1px solid rgba(0, 0, 0, 0.06);
