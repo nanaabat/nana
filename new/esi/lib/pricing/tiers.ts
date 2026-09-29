@@ -141,9 +141,8 @@ export const pricingColumns: readonly PricingColumn[] = [
     defaultOptionId: "pro",
     options: [
       { id: "pro", label: "Pro" },
-      { id: "pro-beta", label: "Pro Beta" },
-      { id: "pro-plus", label: "Pro+" },
-      { id: "plus", label: "Plus" },
+      { id: "pro-plus", label: "Pro Plus" },
+      { id: "plus", label: "Ultra" },
     ],
     cta: {
       available: "Get started",
@@ -154,12 +153,11 @@ export const pricingColumns: readonly PricingColumn[] = [
   {
     id: "teams",
     title: "Teams",
-    defaultOptionId: "teams-beta-core",
+    defaultOptionId: "teams-core",
     options: [
       { id: "teams-core", label: "Core" },
-      { id: "teams-beta-core", label: "Beta Core" },
-      { id: "teams-standard", label: "Standard" },
-      { id: "teams-premium", label: "Premium" },
+      { id: "teams-beta-core", label: "Core Pro" },
+      { id: "teams-premium", label: "Core Plus" },
     ],
     cta: {
       available: "Get started",
@@ -196,12 +194,12 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     status: "available",
     ctaKind: "get_started",
     features: [
+      "Access to Vault Verse",
+      "Access to II.I socials",
       "Create an account",
       "Browse public work on /explore",
-      "Post photos and video on II.I",
       "Public profile",
       "Desktop app download",
-      "CAD posts, GOS, and other acting are paid",
       "No credit card required",
     ],
   },
@@ -519,13 +517,13 @@ export const pricingFaq = [
   {
     id: "cost",
     question: "How much does it cost to use?",
-    answer: `Free Plan is $0 for an account, /explore, and II.I photo and video posts. Individual Pro is $${PRO_MONTHLY_USD}/month flat. Pro Beta is $${PRO_BETA_MONTHLY_USD}/month, Pro+ $${PRO_PLUS_MONTHLY_USD}/month, and Plus $${PLUS_MONTHLY_USD}/month (invite required for those three). See pricing for Teams and Enterprise.`,
+    answer: `Free is $0: Vault Verse, II.I socials, an account, and public browsing. Beta Student is $11.11 a month. Beta Individual is Pro $${PRO_MONTHLY_USD} (2x), Pro Plus $${PRO_PLUS_MONTHLY_USD} (5x), and Ultra $${PLUS_MONTHLY_USD} (20x). Beta Team is Core $${TEAMS_CORE_MONTHLY_USD}, Core Pro $${TEAMS_BETA_CORE_MONTHLY_USD}, and Core Plus $${TEAMS_PREMIUM_MONTHLY_USD} per user a month, at 2x, 5x, and 20x. Pro Plus, Ultra, and Team are invite only. No code? Join the waitlist. Enterprise is contact sales.`,
   },
   {
     id: "desktop-free",
     question: "Can I use the desktop app on Free?",
     answer:
-      "Yes. Download Desk and sign in with the same account. II.I photo and video posts stay free. CAD posts, GOS Seal, private vaults, storage, and collaboration require a paid plan; see usage limits for what Free Plan includes.",
+      "Yes. Download Desk and sign in with the same account. Vault Verse and II.I socials stay on Free. Paid acting stays on a paid plan.",
   },
   {
     id: "formats",
@@ -537,7 +535,7 @@ export const pricingFaq = [
     id: "teams",
     question: "Do you offer team or enterprise plans?",
     answer:
-      "Teams Core is $39.99/user/mo (Echo + Mist). Teams Beta Core is $49.99/user/mo (full model set). Teams Premium is $89.99/user/mo (full models + admin lane planned). All three need an invite code at checkout; join the waitlist if you do not have a code. Teams Standard and Enterprise Custom stay on the waitlist. Enterprise Core starts with contact sales.",
+      "Beta Team is Core (2x), Core Pro (5x), and Core Plus (20x). Each is invite only. Get started with a code, or join the waitlist if you do not have one. Enterprise is contact sales.",
   },
 ] as const;
 

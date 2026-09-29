@@ -194,8 +194,8 @@ export async function buildOooSessionPayload(
   const effective_products = intersectProductSkus(entitled_products, local_products);
   const host_models = buildHostModelsForUser(entitlements, {
     effectiveProducts: effective_products,
-    usageLimitForAll: scaleUsageLimitForPlan(plan, DEFAULT_ALL_MODEL_USAGE_LIMIT),
-    usageLimitForCombo: scaleUsageLimitForPlan(plan, DEFAULT_COMBO_USAGE_LIMIT),
+    usageLimitForAll: scaleUsageLimitForPlan(plan, DEFAULT_ALL_MODEL_USAGE_LIMIT, subRow?.product),
+    usageLimitForCombo: scaleUsageLimitForPlan(plan, DEFAULT_COMBO_USAGE_LIMIT, subRow?.product),
   });
   const default_host_model_id = pickDefaultHostModelId(host_models);
   const active_host = resolveActiveHostModel(
