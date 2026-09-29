@@ -18,10 +18,6 @@ function statusClass(status: BillingInvoiceStatus): string {
 export function BillingInvoices({ desk, checkoutSuccess = false }: Props) {
   const [portalError, setPortalError] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
-  const unpaid = desk.invoices.some(
-    (invoice) =>
-      invoice.status === "open" || invoice.status === "past_due" || invoice.status === "uncollectible"
-  );
 
   async function openPortal() {
     setPortalError(null);
@@ -135,7 +131,7 @@ export function BillingInvoices({ desk, checkoutSuccess = false }: Props) {
         </section>
       ) : null}
 
-      {unpaid ? (
+      {desk.showUnpaidOnDemand ? (
         <p className="esi-bill__unpaid" role="status">
           You may have an unpaid invoice. Please check your billing settings.
         </p>

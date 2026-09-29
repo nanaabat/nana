@@ -26,6 +26,8 @@ export type BillingInvoiceView = {
   statusLabel: string;
   amountLabel: string;
   href: string | null;
+  /** True for an on-demand charge, false for a base plan invoice, null if unknown. */
+  onDemand: boolean | null;
 };
 
 export type BillingEstimateLine = {
@@ -64,6 +66,8 @@ export type BillingDesk = {
   complimentary: boolean;
   usageRows: UsageTableRow[];
   onDemand: OnDemandUsage | null;
+  /** Red unpaid banner. Base-plan invoices do not set this. */
+  showUnpaidOnDemand: boolean;
   invoices: BillingInvoiceView[];
   payment: { brand: string; last4: string; link: boolean } | null;
   billingName: string;
@@ -230,6 +234,52 @@ export function invoiceStatusView(
   return { status: "open", statusLabel: "Open" };
 }
 
+const UNPAID_INVOICE_STATUSES = new Set(["open", "past_due", "uncollectible"]);
+
+/**
+ * Classify a Stripe invoice. Subscription billing reasons and base-plan lines
+ * are not on-demand. Metadata or an on-demand description marks a real
+ * on-demand charge. Anything else stays unknown.
+ */
+export function invoiceLooksOnDemand(input: {
+  billingReason?: string | null;
+  description?: string | null;
+  metadataKind?: string | null;
+}): boolean | null {
+  const kind = (input.metadataKind ?? "").trim().toLowerCase();
+  if (kind === "on_demand" || kind === "on-demand") return true;
+  const text = (input.description ?? "").toLowerCase();
+  if (text.includes("on-demand") || text.includes("on demand")) return true;
+  const reason = (input.billingReason ?? "").trim().toLowerCase();
+  if (reason.startsWith("subscription")) return false;
+  if (/[×x]\s*(esi\s+)?(pro|plus|ultra|staff|beta)\b/.test(text)) return false;
+  if (
+    text &&
+    /\b(pro|plus|ultra|staff|beta)\b/.test(text) &&
+    /(\/\s?month|\/mo|subscription)/.test(text)
+  ) {
+    return false;
+  }
+  return null;
+}
+
+/**
+ * Banner only for unpaid on-demand. A staff seat with an open Pro invoice and
+ * no on-demand use stays quiet. If an unpaid invoice cannot be classified,
+ * the banner shows only when on-demand usage is already above zero.
+ */
+export function showUnpaidOnDemandBanner(input: {
+  onDemandUsed: number;
+  invoices: { status: string; onDemand: boolean | null }[];
+}): boolean {
+  if (input.onDemandUsed <= 0) return false;
+  const unpaid = input.invoices.filter((invoice) => UNPAID_INVOICE_STATUSES.has(invoice.status));
+  if (unpaid.length === 0) return false;
+  if (unpaid.some((invoice) => invoice.onDemand === true)) return true;
+  if (unpaid.every((invoice) => invoice.onDemand === false)) return false;
+  return true;
+}
+
 export function describePlanProduct(
   product: string | null | undefined,
   fallbackLabel: string
@@ -290,11 +340,13 @@ export function describePlanProduct(
  * one Memory Engine Unit pool, so the denominator is Echo included plus
  * Orwrd included. Comments only: the table does not mention this fallback.
  */
-function monthlyMnemCapForPercent(mnems: {
+export type MonthlyMnemCapInput = {
   echoIncluded: number | null;
   orwdIncluded: number | null;
   unlimited: boolean;
-}): number {
+};
+
+export function monthlyMnemCap(mnems: MonthlyMnemCapInput): number {
   const echo = mnems.echoIncluded;
   const orwd = mnems.orwdIncluded;
   const hasNumber = typeof echo === "number" || typeof orwd === "number";
@@ -304,8 +356,9 @@ function monthlyMnemCapForPercent(mnems: {
   return (ultra.echoIncluded ?? 0) + (ultra.orwdIncluded ?? 0);
 }
 
-function usagePercentLabel(used: number, cap: number): string {
-  return `${mnemBarPercent(used, cap).toFixed(1)}%`;
+/** One decimal, capped at 100.0%. Staff uses the Ultra pool via monthlyMnemCap. */
+export function monthlyUsagePercent(mnems: MonthlyMnemCapInput, used: number): string {
+  return `${mnemBarPercent(used, monthlyMnemCap(mnems)).toFixed(1)}%`;
 }
 
 export function includedUsageRows(mnems: {
@@ -316,24 +369,23 @@ export function includedUsageRows(mnems: {
   unlimited: boolean;
 }): UsageTableRow[] {
   const totalUsed = mnems.echoUsed + mnems.orwdUsed;
-  const cap = monthlyMnemCapForPercent(mnems);
   return [
     {
       item: "Esi models",
       mnems: `${formatMnems(totalUsed)} Mnems`,
-      usage: usagePercentLabel(totalUsed, cap),
+      usage: monthlyUsagePercent(mnems, totalUsed),
       depth: 0,
     },
     {
       item: "Echo",
       mnems: formatMnems(mnems.echoUsed),
-      usage: usagePercentLabel(mnems.echoUsed, cap),
+      usage: monthlyUsagePercent(mnems, mnems.echoUsed),
       depth: 1,
     },
     {
       item: "Orwrd",
       mnems: formatMnems(mnems.orwdUsed),
-      usage: usagePercentLabel(mnems.orwdUsed, cap),
+      usage: monthlyUsagePercent(mnems, mnems.orwdUsed),
       depth: 1,
     },
   ];
