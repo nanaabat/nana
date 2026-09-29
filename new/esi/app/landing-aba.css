@@ -181,6 +181,119 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   color: var(--esi-text);
 }
 
+/* First screen: promise, then the time machine, on the plain page field. */
+.esi-landing.esi-landing--aba .esi-landing__hero--drawer {
+  align-items: stretch;
+  justify-content: flex-start;
+  min-height: calc(100svh - var(--esi-header-h));
+  padding-top: clamp(0.75rem, 3vh, 2rem);
+  padding-bottom: 0.5rem;
+  overflow: hidden;
+  background: transparent;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__hero-drawer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(76rem, 100%);
+  min-height: 0;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__hero--drawer .esi-landing__hero-machine {
+  z-index: 0;
+  width: min(640px, 88vw, 52svh);
+  max-width: none;
+  margin-top: clamp(0.35rem, 1.5vh, 1rem);
+  margin-bottom: 0;
+  background: transparent;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__hero-copy {
+  position: relative;
+  z-index: 1;
+  width: min(54rem, 100%);
+  margin-top: 0;
+  text-align: center;
+  background: transparent;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__memory {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(2.05rem, 6.4vw, 5.35rem);
+  font-weight: 600;
+  letter-spacing: -0.048em;
+  line-height: 0.98;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__memory-line {
+  display: block;
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__memory-line--soft {
+  font-weight: 500;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__memory-lede {
+  max-width: 36rem;
+  margin: 1.05rem auto 0;
+  padding: 0;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.45;
+  background: transparent;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__memory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 1.7rem;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin {
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  min-height: 3.05rem;
+  padding: 0.72rem 1.3rem;
+  pointer-events: auto;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet {
+  border-color: color-mix(in srgb, var(--esi-text) 14%, transparent);
+  background: var(--esi-landing-canvas);
+  color: var(--esi-text);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet:hover,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet:hover {
+  border-color: color-mix(in srgb, var(--esi-text) 28%, transparent);
+  background: var(--esi-landing-canvas);
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet .esi-landing__begin-bracket,
+html[data-esi-theme="dark"]
+  .esi-landing.esi-landing--aba
+  .esi-landing__begin.esi-landing__begin--quiet
+  .esi-landing__begin-bracket {
+  color: var(--esi-text-muted);
+}
+
 /* ─── Apple section rhythm ─── */
 .esi-landing.esi-landing--aba .esi-landing__band {
   padding-top: clamp(3.5rem, 9vw, 5.5rem);

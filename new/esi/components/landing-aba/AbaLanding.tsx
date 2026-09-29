@@ -30,12 +30,11 @@ export function AbaLanding() {
         <div className="relative z-10">
           <LandingSiteHeader />
 
-          <section className="esi-landing__hero relative px-6 md:px-10">
-            <div className="esi-landing__hero-motion relative mx-auto flex w-full max-w-5xl flex-col items-center text-center">
+          <section className="esi-landing__hero esi-landing__hero--drawer relative px-6 md:px-10">
+            <div className="esi-landing__hero-motion esi-landing__hero-drawer relative mx-auto w-full">
               <LandingHeroIntro />
-
-              <div className="esi-landing__hero-machine mt-5">
-                <LandingTimeMachine />
+              <div className="esi-landing__hero-machine">
+                <LandingTimeMachine quiet />
               </div>
             </div>
           </section>

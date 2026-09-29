@@ -13,7 +13,7 @@ export const landing = {
   },
 
   /**
-   * Homepage hero is permanent: brand "DOUD", greeting "hey doud".
+   * Homepage hero sits on the time machine.
    * brandLine / helloLead stay for other surfaces. The homepage must not render them.
    */
   hero: {
@@ -23,9 +23,13 @@ export const landing = {
     helloVersion: "II.I",
     cta: "Begin",
     ctaSignedIn: "Open",
-    /** Homepage brand. Same mono caps class as the old wordmark, without ESI. */
-    guestBrandLine: "DOUD",
-    guestHello: "hey doud",
+    /** First screen: two-line promise, then [for doud] and [for douds]. */
+    memoryLine: "You create",
+    memorySoft: "Doud remembers.",
+    memoryLede:
+      "Every change. Every direction. Every point worth returning to, carried with you as your work evolves",
+    forDoud: "for doud",
+    forDouds: "for douds",
     remembers:
       "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
   },
