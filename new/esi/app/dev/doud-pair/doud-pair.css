@@ -1,0 +1,333 @@
+/**
+ * Local two-up. Black field, rounded still, caption under each.
+ * Open /dev/doud-pair. Not on tryesi.
+ */
+
+.esi-doud-pair {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(4.25rem, 8vh, 5.5rem) clamp(1.25rem, 4vw, 4rem) clamp(2.5rem, 6vh, 4rem);
+  background: #fff;
+  color: #1d1d1f;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+}
+
+html[data-esi-theme="dark"] .esi-doud-pair {
+  background: #000;
+  color: #f5f5f7;
+  color-scheme: dark;
+}
+
+.esi-doud-pair__local {
+  position: absolute;
+  top: 0.85rem;
+  left: 1.1rem;
+  margin: 0;
+  color: #6e6e73;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.esi-doud-pair__local a {
+  margin-left: 0.75rem;
+  color: #6e6e73;
+  text-decoration: none;
+}
+
+html[data-esi-theme="dark"] .esi-doud-pair__local a {
+  color: #a1a1a6;
+}
+
+.esi-doud-pair__local a:hover {
+  color: #f5f5f7;
+}
+
+.esi-doud-pair__local a:focus-visible {
+  outline: 2px solid #f5f5f7;
+  outline-offset: 3px;
+}
+
+.esi-doud-pair__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.75rem, 1.4vw, 1rem);
+  width: min(880px, 68vw);
+  margin-inline: auto;
+}
+
+.esi-doud-pair__shot {
+  position: relative;
+  overflow: hidden;
+  border-radius: clamp(1.35rem, 2vw, 1.75rem);
+  aspect-ratio: 1 / 0.96;
+  background: #1c1916;
+  container-type: inline-size;
+}
+
+.esi-doud-pair__caption {
+  margin: 0.85rem 0.1rem 0;
+  color: #1d1d1f;
+  font-size: clamp(0.98rem, 1.25vw, 1.12rem);
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  line-height: 1.28;
+}
+
+html[data-esi-theme="dark"] .esi-doud-pair__caption {
+  color: #f5f5f7;
+}
+
+.esi-doud-pair__caption strong {
+  font-weight: 600;
+}
+
+.esi-doud-pair__soon {
+  display: inline-block;
+  margin: 0 0.28rem 0.08rem 0.15rem;
+  padding: 0.12em 0.48em 0.14em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  color: #1d1d1f;
+  font-size: 0.62em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  vertical-align: 0.16em;
+}
+
+html[data-esi-theme="dark"] .esi-doud-pair__soon {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+}
+
+.esi-doud-pair__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.esi-doud-pair__scene.is-dim {
+  filter: brightness(0.72) saturate(0.9);
+}
+
+.esi-pair-mem,
+.esi-pair-ask {
+  position: relative;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.esi-pair-mem__card,
+.esi-pair-ask__sheet {
+  position: absolute;
+  z-index: 2;
+  border-radius: 4.2cqw;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1d1d1f;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 22px 50px rgba(0, 0, 0, 0.28);
+}
+
+.esi-pair-mem__card {
+  top: 7%;
+  left: 9%;
+  width: 68%;
+  padding: 1.2cqw 3.6cqw 0.6cqw;
+}
+
+.esi-pair-mem__row {
+  display: grid;
+  grid-template-columns: 8.2cqw 1fr;
+  gap: 2.6cqw;
+  align-items: center;
+  padding: 2.5cqw 0;
+}
+
+.esi-pair-mem__row + .esi-pair-mem__row {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.esi-pair-mem__ring {
+  width: 8.2cqw;
+  height: 8.2cqw;
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%);
+  mask: radial-gradient(circle, transparent 52%, #000 54%);
+}
+
+.esi-pair-mem__label,
+.esi-pair-mem__detail {
+  display: block;
+}
+
+.esi-pair-mem__label {
+  font-size: 3.55cqw;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.esi-pair-mem__detail {
+  margin-top: 0.25cqw;
+  color: #6e6e73;
+  font-size: 2.7cqw;
+  line-height: 1.2;
+}
+
+.esi-pair-mem__lane {
+  position: absolute;
+  z-index: 2;
+  right: 8%;
+  bottom: 6.5%;
+  left: 8%;
+  padding: 3.2cqw 3.6cqw 3.4cqw;
+  border-radius: 3.6cqw;
+  background: rgba(28, 28, 30, 0.92);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.esi-pair-mem__lane-title {
+  margin: 0 0 2.4cqw;
+  color: #f5f5f7;
+  font-size: 3.3cqw;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.esi-pair-mem__track {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1.5cqw;
+}
+
+.esi-pair-mem__track--branch {
+  margin-bottom: 1.6cqw;
+}
+
+.esi-pair-mem__frame.is-stem {
+  position: relative;
+}
+
+.esi-pair-mem__frame.is-stem::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 0.4cqw;
+  height: 1.6cqw;
+  background: rgba(245, 245, 247, 0.75);
+  transform: translateX(-50%);
+}
+
+.esi-pair-mem__frame {
+  display: block;
+  height: 6.4cqw;
+  border-radius: 1.1cqw;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 46%),
+    linear-gradient(160deg, #efe4d4, #8d7360 72%);
+}
+
+.esi-pair-mem__frame.is-here {
+  box-shadow: 0 0 0 0.45cqw #f5f5f7;
+}
+
+.esi-pair-mem__frame.is-fork {
+  box-shadow: 0 0 0 0.35cqw rgba(245, 245, 247, 0.55);
+}
+
+.esi-pair-ask__sheet {
+  top: 50%;
+  left: 50%;
+  width: 78%;
+  padding: 4.2cqw 4.2cqw 3.8cqw;
+  transform: translate(-50%, -52%);
+}
+
+.esi-pair-ask__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+
+.esi-pair-ask__head p {
+  margin: 0;
+  font-size: 4.4cqw;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.esi-pair-ask__head span {
+  padding: 0.7cqw 1.8cqw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: #6e6e73;
+  font-size: 2.35cqw;
+  font-weight: 600;
+}
+
+.esi-pair-ask__modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2cqw;
+  margin: 3.6cqw 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esi-pair-ask__modes li {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  min-height: 11cqw;
+  padding: 0 2.6cqw;
+  border-radius: 2.4cqw;
+  background: #f3f1ee;
+  color: #1d1d1f;
+  font-size: 3.15cqw;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.esi-pair-ask__modes svg {
+  width: 4.4cqw;
+  height: 4.4cqw;
+  fill: none;
+  stroke: #1d1d1f;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esi-pair-ask__field {
+  margin: 3.2cqw 0 0;
+  padding: 2.8cqw 3cqw;
+  border-radius: 2.4cqw;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  color: #86868b;
+  font-size: 3.15cqw;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 760px) {
+  .esi-doud-pair {
+    align-items: flex-start;
+  }
+
+  .esi-doud-pair__row {
+    grid-template-columns: 1fr;
+    gap: 2.4rem;
+    width: min(28rem, 100%);
+  }
+
+  .esi-doud-pair__caption {
+    font-size: 1.2rem;
+  }
+}
