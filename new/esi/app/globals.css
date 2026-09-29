@@ -5831,7 +5831,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 }
 
 .esi-pricing-plans__group-title {
-  margin: 0 0 0.75rem;
+  margin: 1.75rem 0 0.4rem;
   font-size: 1.15rem;
   font-weight: 600;
   color: var(--esi-text);
@@ -6151,7 +6151,24 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 }
 
 .esi-pricing-page__main .esi-landing__pricing-inner {
-  max-width: 76rem;
+  max-width: 40rem;
+}
+
+.esi-pricing-page__main .esi-landing__pricing-header,
+.esi-pricing-page__main .esi-landing__pricing-title,
+.esi-pricing-page__main .esi-pricing__eyebrow {
+  text-align: left;
+}
+
+.esi-pricing-page__main .esi-pricing__eyebrow {
+  display: none;
+}
+
+.esi-pricing-page__main .esi-landing__pricing-title {
+  font-family: inherit;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .esi-pricing-page__main .esi-landing__pricing-faq {
