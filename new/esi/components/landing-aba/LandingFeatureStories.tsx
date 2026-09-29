@@ -342,7 +342,12 @@ export function LandingFeatureStories() {
     <section className="esi-landing__stories" aria-label="Branching chapters">
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
         <div className="esi-landing__section-intro">
-          <LandingAppleLead strong={LANDING_CHAPTERS_INTRO.strong} soft={LANDING_CHAPTERS_INTRO.soft} />
+          <LandingAppleLead
+            className="esi-chapters-intro-light"
+            strong={LANDING_CHAPTERS_INTRO.strong}
+            soft={LANDING_CHAPTERS_INTRO.soft}
+          />
+          <p className="esi-landing__apple-lead esi-chapters-intro-dark">DO U Doud's got you.</p>
         </div>
       </div>
       <StoriesScrollStage />
