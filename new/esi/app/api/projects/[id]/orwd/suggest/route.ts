@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { MNEMS_PER_SUGGEST } from "@/lib/billing/mnem-allowance";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { recordMnemBurn } from "@/lib/db/mnem-burns";
+import { decideOnDemandBurn } from "@/lib/db/on-demand-limits";
 import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { upsertOrwdPatternModel } from "@/lib/db/ooo-orwd-training";
 import {
@@ -31,6 +32,21 @@ export async function GET(
 
     const hostGate = await requireHostCapability(request, user?.id ?? null, "orwd_suggest");
     if (!hostGate.ok) return hostGate.response;
+
+    if (user?.id) {
+      const gate = await decideOnDemandBurn({
+        userId: user.id,
+        email: user.email,
+        channel: "orwd",
+        mnems: MNEMS_PER_SUGGEST,
+      });
+      if (!gate.allowed) {
+        return jsonError(request, 402, {
+          code: "on_demand_limit",
+          message: "On-demand limit reached. Raise it on Spending.",
+        });
+      }
+    }
 
     const url = new URL(request.url);
     const branch = url.searchParams.get("branch")?.trim() || "main";

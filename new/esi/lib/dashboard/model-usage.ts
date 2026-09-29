@@ -12,7 +12,9 @@ import {
   planDisplayLabel,
   planListPriceUsd,
 } from "@/lib/billing/mnem-allowance";
+import { onDemandMnemsUsed } from "@/lib/billing/on-demand-spend";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
+import { getOnDemandLimit } from "@/lib/db/on-demand-limits";
 import {
   listMnemBurnDaysForUser,
   reconcileEchoMomentBurns,
@@ -50,9 +52,10 @@ async function buildMnemSnapshot(userId: string, plan: PlanSlug): Promise<Dashbo
   const since = periodStartIso();
   await reconcileEchoMomentBurns(userId);
 
-  const [totals, burnDays] = await Promise.all([
+  const [totals, burnDays, storedLimit] = await Promise.all([
     sumMnemBurnsForUser(userId, since),
     listMnemBurnDaysForUser(userId),
+    getOnDemandLimit(userId),
   ]);
 
   const totalIncluded =
@@ -71,8 +74,15 @@ async function buildMnemSnapshot(userId: string, plan: PlanSlug): Promise<Dashbo
     echoIncluded: allowance.echoIncluded,
     orwdIncluded: allowance.orwdIncluded,
     totalIncluded,
-    onDemandUsed: 0,
-    onDemandEnabled: false,
+    onDemandUsed: onDemandMnemsUsed({
+      echoUsed: totals.echoUsed,
+      orwdUsed: totals.orwdUsed,
+      echoIncluded: allowance.echoIncluded,
+      orwdIncluded: allowance.orwdIncluded,
+      unlimited: allowance.unlimited,
+    }),
+    onDemandEnabled: storedLimit.ready && storedLimit.limit !== "disabled",
+    onDemandLimit: storedLimit.limit,
     unlimited: allowance.unlimited,
     recordsUsage: true,
     freeFinishActive,
@@ -132,6 +142,7 @@ export function demoDashboardUsageSnapshot(extraModels: boolean): DashboardUsage
           : null,
       onDemandUsed: 0,
       onDemandEnabled: false,
+      onDemandLimit: "disabled",
       unlimited: false,
       recordsUsage: true,
       freeFinishActive: false,
