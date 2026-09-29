@@ -115,13 +115,29 @@ export const DOUD_CAMPUS_SUPPORT_EMAIL = "admin@tryesi.com";
 /** After Google sign-in, before payment. */
 export const DOUD_CAMPUS_PRICING_PATH = "/joindoudcampus/pricing";
 
+/** Our checkout page. Not Stripe hosted checkout, and not Esi Pro. */
+export const DOUD_CAMPUS_CHECKOUT_PRODUCT = "doud-campus";
+
+export function doudCampusOwnCheckoutPath(planId: string): string {
+  return `/checkout?product=${DOUD_CAMPUS_CHECKOUT_PRODUCT}&plan=${encodeURIComponent(planId)}`;
+}
+
+export function isDoudCampusOwnCheckoutPath(path: string | null | undefined): boolean {
+  if (!path) return false;
+  return (
+    path.startsWith(`/checkout?product=${DOUD_CAMPUS_CHECKOUT_PRODUCT}`) ||
+    path.startsWith("/checkout?product=doud_campus")
+  );
+}
+
 export function isDoudCampusPostAuthPath(path: string | null | undefined): boolean {
   if (!path) return false;
   return (
     path === "/doudcampus" ||
     path.startsWith("/doudcampus?") ||
     path === DOUD_CAMPUS_PRICING_PATH ||
-    path.startsWith("/joindoudcampus")
+    path.startsWith("/joindoudcampus") ||
+    isDoudCampusOwnCheckoutPath(path)
   );
 }
 
@@ -138,12 +154,10 @@ export const DOUD_CAMPUS_YEAR_CENTS = 12000;
 export const DOUD_CAMPUS_YEAR_USD = 120;
 export const DOUD_CAMPUS_YEAR_SAVE_USD = 13.32;
 
-const CAMPUS_CANCEL =
-  "Cancel in the Stripe Customer Portal, or use Email me on Doud Campus. Canceling stops the next renewal.";
+/** Checkout page only. Pricing cards do not repeat charge, renewal, or cancel. */
+export const DOUD_CAMPUS_CHECKOUT_CANCEL =
+  "Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.";
 
-/** Shown on the pricing cards. Checkout still uses stripeNote. */
-export const DOUD_CAMPUS_CANCEL_ANYTIME = "Cancel anytime in Dashboard → Billing.";
-export const DOUD_CAMPUS_CANCEL_STOPS = "Cancellation stops future renewals.";
 export const DOUD_CAMPUS_INVITE_ONLY = "Invite only";
 export const DOUD_CAMPUS_STUDENT_SUBTITLE = "For students";
 export const DOUD_CAMPUS_STUDENT_ACCESS = "Same Doud access as Pro, at student pricing.";
@@ -189,10 +203,10 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     intervalCount: 1,
     highlighted: true,
     period: "per month",
-    chargedToday: "$11.11 charged today.",
-    renewal: "Renews automatically at $11.11 every month until canceled.",
+    billed: "Billed monthly",
+    disclosure:
+      "Aba, Inc dba Esi. $11.11 charged today. Renews automatically at $11.11 every month until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
     cta: "Continue to checkout · $11.11 today",
-    stripeNote: `Aba, Inc dba Esi. $11.11 per month. Renews each month until you cancel. ${CAMPUS_CANCEL}`,
   },
   {
     id: "term",
@@ -204,12 +218,12 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     intervalCount: 3,
     highlighted: false,
     period: "every 3 months",
-    chargedToday: "$30 charged today.",
+    billed: "Billed every 3 months",
     equivalent: "Equivalent to $10/month.",
-    renewal: "Renews automatically at $30 every 3 months until canceled.",
+    disclosure:
+      "Aba, Inc dba Esi. $30 charged today, paid in full for 3 months. Equivalent to $10/month. Renews automatically at $30 every 3 months until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
     cta: "Continue to checkout · $30 today",
     compareUsd: DOUD_CAMPUS_TERM_COMPARE_USD,
-    stripeNote: `Aba, Inc dba Esi. $30 paid in full for 3 months. Renews every 3 months until you cancel. 3 months at $11.11 would be $33.33. ${CAMPUS_CANCEL}`,
   },
   {
     id: "year",
@@ -221,15 +235,13 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     intervalCount: 1,
     highlighted: false,
     period: "per year",
-    chargedToday: "$120 charged today.",
+    billed: "Billed yearly",
     equivalent: "Equivalent to $10/month.",
-    renewal: "Renews automatically at $120 each year until canceled.",
-    saveLine:
-      "Save $13.32/year compared with 12 monthly payments at the current $11.11 monthly price.",
+    disclosure:
+      "Aba, Inc dba Esi. $120 charged today. Equivalent to $10/month. Renews automatically at $120 each year until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
     cta: "Continue to checkout · $120 today",
     compareUsd: DOUD_CAMPUS_YEAR_COMPARE_USD,
     saveUsd: DOUD_CAMPUS_YEAR_SAVE_USD,
-    stripeNote: `Aba, Inc dba Esi. $120 billed yearly. Renews each year until you cancel. 12 months at $11.11 would be $133.32. ${CAMPUS_CANCEL}`,
   },
 ] as const;
 
@@ -244,8 +256,6 @@ export const DOUD_CAMPUS_INDIVIDUAL_SHOWS = [
     usd: 33.99,
     cents: 3399,
     period: "per month",
-    chargedToday: "$33.99 charged today.",
-    renewal: "Renews automatically at $33.99 every month until canceled.",
   },
   {
     id: "pro-plus",
@@ -254,8 +264,6 @@ export const DOUD_CAMPUS_INDIVIDUAL_SHOWS = [
     usd: 66.99,
     cents: 6699,
     period: "per month",
-    chargedToday: "$66.99 charged today.",
-    renewal: "Renews automatically at $66.99 every month until canceled.",
     includesLabel: "Everything in Pro, plus:",
   },
   {
@@ -276,6 +284,41 @@ export type DoudCampusCheckoutPlan = (typeof DOUD_CAMPUS_STUDENT_CHECKOUTS)[numb
 
 export function doudCampusCheckoutPlan(id: string | null | undefined): DoudCampusCheckoutPlan | null {
   return DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.id === id) ?? null;
+}
+
+/**
+ * Student charge only: $11.11 / month, $30 / 3 months, or $120 / year.
+ * Not the Esi Pro $22.99 price and not a Pro Beta catalog price.
+ */
+export function doudCampusSubscriptionPrice(plan: DoudCampusCheckoutPlan): {
+  currency: "usd";
+  unit_amount: number;
+  recurring: { interval: "month" | "year"; interval_count: number };
+  tax_behavior: "inclusive";
+} {
+  const expected =
+    plan.cents === 1111
+      ? { interval: "month" as const, interval_count: 1 }
+      : plan.cents === 3000
+        ? { interval: "month" as const, interval_count: 3 }
+        : plan.cents === 12000
+          ? { interval: "year" as const, interval_count: 1 }
+          : null;
+  if (
+    !expected ||
+    plan.interval !== expected.interval ||
+    plan.intervalCount !== expected.interval_count ||
+    plan.cents === 2299 ||
+    plan.cents === 3399
+  ) {
+    throw new Error("campus_amount_mismatch");
+  }
+  return {
+    currency: "usd",
+    unit_amount: plan.cents,
+    recurring: expected,
+    tax_behavior: "inclusive",
+  };
 }
 
 export function doudCampusCheckoutForCents(cents: number): DoudCampusCheckoutPlan | null {
