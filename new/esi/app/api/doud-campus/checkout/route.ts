@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
 import { doudCampusCheckoutPlan } from "@/lib/doud-campus/program";
 import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
-import { createDoudCampusStudentCheckout } from "@/lib/doud-campus/student-checkout";
+import { createDoudCampusSubscriptionIntent } from "@/lib/doud-campus/student-checkout";
 
 export const dynamic = "force-dynamic";
 
@@ -35,14 +35,26 @@ export async function POST(request: Request) {
   }
 
   try {
-    const session = await createDoudCampusStudentCheckout({
+    const intent = await createDoudCampusSubscriptionIntent({
       userId: user.id,
       email,
       planId: plan.id,
     });
-    return NextResponse.json({ url: session.url });
+    if (intent.amountCents !== plan.cents) {
+      throw new Error("campus_amount_mismatch");
+    }
+    return NextResponse.json({
+      client_secret: intent.clientSecret,
+      subscription_id: intent.subscriptionId,
+      amount_cents: intent.amountCents,
+      amount_usd: intent.amountUsd,
+      collection_mode: "payment",
+      product: "doud-campus",
+      plan: plan.id,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    console.error("[doud-campus/checkout]", message);
     if (message === "stripe_not_configured") {
       return NextResponse.json({ error: "Payment is not available right now." }, { status: 503 });
     }

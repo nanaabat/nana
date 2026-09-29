@@ -3,10 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { parseDoudCampusIntake } from "@/lib/doud-campus/intake";
 import { findStoredCampusAccount, storeCampusAccount } from "@/lib/doud-campus/google-link";
+import { DoudCampusCheckout } from "@/components/doud-campus/DoudCampusCheckout";
 import { DoudCampusPricing } from "@/components/doud-campus/DoudCampusPricing";
 import {
-  DOUD_CAMPUS_CANCEL_ANYTIME,
-  DOUD_CAMPUS_CANCEL_STOPS,
   DOUD_CAMPUS_INDIVIDUAL_SHOWS,
   DOUD_CAMPUS_INVITE_ONLY,
   DOUD_CAMPUS_PRICING_PATH,
@@ -18,6 +17,8 @@ import {
   coreDoudFeatures,
   doudCampusCheckoutForCents,
   doudCampusCheckoutPlan,
+  doudCampusOwnCheckoutPath,
+  doudCampusSubscriptionPrice,
   finishEduEmail,
   isDoudCampusStudentProduct,
   isEduEmail,
@@ -211,10 +212,30 @@ describe("doud campus student eligibility", () => {
       expect(doudCampusCheckoutPlan(show.id)).toBeNull();
     }
     for (const plan of DOUD_CAMPUS_STUDENT_CHECKOUTS) {
-      expect(plan.stripeNote).not.toMatch(/@/);
-      expect(plan.stripeNote).not.toMatch(/22\.99|33\.99|Esi Pro/);
-      expect(plan.stripeNote).toContain("Aba, Inc dba Esi");
+      expect(plan.disclosure).not.toMatch(/@/);
+      expect(plan.disclosure).not.toMatch(/22\.99|33\.99|Esi Pro/);
+      expect(plan.disclosure).toContain("Aba, Inc dba Esi");
+      expect(plan.disclosure).toContain("Cancellation stops future renewals.");
+      expect(doudCampusSubscriptionPrice(plan).unit_amount).toBe(plan.cents);
     }
+    expect(doudCampusSubscriptionPrice(doudCampusCheckoutPlan("month")!)).toEqual({
+      currency: "usd",
+      unit_amount: 1111,
+      recurring: { interval: "month", interval_count: 1 },
+      tax_behavior: "inclusive",
+    });
+    expect(doudCampusSubscriptionPrice(doudCampusCheckoutPlan("term")!)).toEqual({
+      currency: "usd",
+      unit_amount: 3000,
+      recurring: { interval: "month", interval_count: 3 },
+      tax_behavior: "inclusive",
+    });
+    expect(doudCampusSubscriptionPrice(doudCampusCheckoutPlan("year")!)).toEqual({
+      currency: "usd",
+      unit_amount: 12000,
+      recurring: { interval: "year", interval_count: 1 },
+      tax_behavior: "inclusive",
+    });
   });
 
   it("shows the same Doud access on Student and Pro, with invite plans closed", () => {
@@ -240,8 +261,6 @@ describe("doud campus student eligibility", () => {
       "Highest collaboration limits",
       "Built for large and long-running projects",
     ]);
-    expect(DOUD_CAMPUS_CANCEL_ANYTIME).toBe("Cancel anytime in Dashboard → Billing.");
-    expect(DOUD_CAMPUS_CANCEL_STOPS).toBe("Cancellation stops future renewals.");
     expect(DOUD_CAMPUS_STUDENT_ACCESS).toBe("Same Doud access as Pro, at student pricing.");
 
     const month = doudCampusCheckoutPlan("month");
@@ -249,25 +268,18 @@ describe("doud campus student eligibility", () => {
     const year = doudCampusCheckoutPlan("year");
     expect(month).toMatchObject({
       period: "per month",
-      chargedToday: "$11.11 charged today.",
-      renewal: "Renews automatically at $11.11 every month until canceled.",
       cta: "Continue to checkout · $11.11 today",
       cents: 1111,
     });
     expect(term).toMatchObject({
       period: "every 3 months",
-      chargedToday: "$30 charged today.",
       equivalent: "Equivalent to $10/month.",
-      renewal: "Renews automatically at $30 every 3 months until canceled.",
       cta: "Continue to checkout · $30 today",
       cents: 3000,
     });
     expect(year).toMatchObject({
       period: "per year",
-      chargedToday: "$120 charged today.",
       equivalent: "Equivalent to $10/month.",
-      renewal: "Renews automatically at $120 each year until canceled.",
-      saveLine: "Save $13.32/year compared with 12 monthly payments at the current $11.11 monthly price.",
       cta: "Continue to checkout · $120 today",
       cents: 12000,
     });
@@ -279,15 +291,13 @@ describe("doud campus student eligibility", () => {
       label: "Pro Beta",
       subtitle: "For everyday creative work",
       usd: 33.99,
-      chargedToday: "$33.99 charged today.",
-      renewal: "Renews automatically at $33.99 every month until canceled.",
+      period: "per month",
     });
     expect(plus).toMatchObject({
       label: "Pro+ Beta",
       subtitle: "For bigger projects and heavier use",
       usd: 66.99,
-      chargedToday: "$66.99 charged today.",
-      renewal: "Renews automatically at $66.99 every month until canceled.",
+      period: "per month",
       includesLabel: "Everything in Pro, plus:",
     });
     expect(ultra).toMatchObject({
@@ -309,24 +319,13 @@ describe("doud campus student eligibility", () => {
       ...DOUD_CAMPUS_PRO_PLUS_FEATURES,
       ...DOUD_CAMPUS_ULTRA_FEATURES,
       DOUD_CAMPUS_STUDENT_ACCESS,
-      DOUD_CAMPUS_CANCEL_ANYTIME,
-      DOUD_CAMPUS_CANCEL_STOPS,
       DOUD_CAMPUS_INVITE_ONLY,
-      month?.chargedToday,
-      month?.renewal,
       month?.cta,
-      term?.chargedToday,
-      term?.renewal,
       term?.cta,
-      "equivalent" in (term ?? {}) ? term?.equivalent : "",
-      year?.chargedToday,
-      year?.renewal,
       year?.cta,
-      "saveLine" in (year ?? {}) ? year?.saveLine : "",
-      pro?.chargedToday,
-      pro?.renewal,
-      plus?.chargedToday,
-      plus?.renewal,
+      month?.disclosure,
+      term?.disclosure,
+      year?.disclosure,
       "includesLabel" in (plus ?? {}) ? plus?.includesLabel : "",
       ultra?.startingNote,
       "includesLabel" in (ultra ?? {}) ? ultra?.includesLabel : "",
@@ -347,8 +346,9 @@ describe("doud campus student eligibility", () => {
     expect(html).toContain("Continue to checkout · $11.11 today");
     expect(html).toContain("Continue to checkout · $30 today");
     expect(html).toContain("Continue to checkout · $120 today");
-    expect(html).toContain("Equivalent to $10/month.");
-    expect(html).toContain("Save $13.32/year compared with 12 monthly payments at the current $11.11 monthly price.");
+    expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=month"');
+    expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=term"');
+    expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=year"');
     expect(html).toContain("For everyday creative work");
     expect(html).toContain("For bigger projects and heavier use");
     expect(html).toContain("For people working in Doud all day");
@@ -358,15 +358,48 @@ describe("doud campus student eligibility", () => {
     expect(html).toContain("20x Pro project memory");
     expect(html).toContain("Starting at");
     expect(html).toContain("Starting price.");
-    expect(html).toContain("Cancel anytime in Dashboard → Billing.");
-    expect(html).toContain("Cancellation stops future renewals.");
     expect(html).toContain("Invite only");
+    expect(html).not.toContain("Student is the plan that opens checkout");
+    expect(html).not.toContain("charged today");
+    expect(html).not.toContain("Renews automatically");
+    expect(html).not.toContain("Cancel anytime");
+    expect(html).not.toContain("Cancellation stops future renewals.");
+    expect(html).not.toContain("Equivalent to $10/month.");
+    expect(html).not.toContain("Save $13.32/year");
     expect(html).not.toContain("Not open");
     expect(html).not.toContain("Customer Portal");
     expect(html).not.toContain("Email me");
-    expect(html).not.toContain("$222.99 charged today");
+    expect(html).not.toContain("$22.99");
+    expect(html).not.toContain("product=pro");
     expect(html).not.toContain("\u2014");
     expect(html.split("Version and restore your work").length - 1).toBe(4);
+
+    const checkoutHtml = (["month", "term", "year"] as const)
+      .map((id) =>
+        renderToStaticMarkup(
+          createElement(DoudCampusCheckout, {
+            planId: id,
+            userEmail: "student@example.edu",
+          }),
+        ),
+      )
+      .join("\n");
+    expect(checkoutHtml).toContain("Subscribe to Doud Campus");
+    expect(checkoutHtml).toContain("$11.11 charged today.");
+    expect(checkoutHtml).toContain("Renews automatically at $11.11 every month until canceled.");
+    expect(checkoutHtml).toContain("$30 charged today, paid in full for 3 months.");
+    expect(checkoutHtml).toContain("Renews automatically at $30 every 3 months until canceled.");
+    expect(checkoutHtml).toContain("Equivalent to $10/month.");
+    expect(checkoutHtml).toContain("$120 charged today.");
+    expect(checkoutHtml).toContain("Renews automatically at $120 each year until canceled.");
+    expect(checkoutHtml).toContain("Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal.");
+    expect(checkoutHtml).toContain("Cancellation stops future renewals.");
+    expect(checkoutHtml).toContain("including Doud Campus billing and cancellation");
+    expect(checkoutHtml).not.toContain("$22.99");
+    expect(checkoutHtml).not.toContain("admin@tryesi.com");
+    expect(checkoutHtml).not.toContain("product=pro");
+    expect(checkoutHtml).not.toContain("\u2014");
+    expect(doudCampusOwnCheckoutPath("month")).toBe("/checkout?product=doud-campus&plan=month");
   });
 
   it("opens cohorts only inside 14 to 20", () => {
