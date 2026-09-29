@@ -6,6 +6,7 @@ import {
   type ProductChainSummary,
   userEmailForId,
 } from "@/lib/db/line-product-chains";
+import { listDoudsChainSummariesForUser, type DoudsChainSummary } from "@/lib/db/douds-lounge";
 import { listTeamChainSummariesForUser, type TeamChainSummary } from "@/lib/db/line-team-chains";
 import { listVaultChainSummariesForUser, type VaultChainSummary } from "@/lib/db/vault-chat";
 import {
@@ -82,12 +83,16 @@ function withTeamFolder(row: TeamChainSummary): LineChainSummary {
   return { ...row };
 }
 
+function withDoudsFolder(row: DoudsChainSummary): LineChainSummary {
+  return { ...row };
+}
+
 export type ListLineChainsOpts = {
   /** Server-side folder isolation (Instagram-style). Omit to return all for refresh. */
   folder?: ChainInboxFolder | null;
 };
 
-/** Direct Lines, vault, groups, lounge, beta, and capability-gated Team Line. */
+/** Direct Lines, vault, groups, lounge, Douds Lounge, and capability-gated Team Line. */
 export async function listLineChainsForUser(
   userId: string,
   opts?: ListLineChainsOpts,
@@ -98,12 +103,13 @@ export async function listLineChainsForUser(
 
   const needVault = !folder || folder === "vault" || folder === "primary";
   const needLounge = !folder || folder === "lounge" || folder === "primary";
+  const needDouds = !folder || folder === "douds" || folder === "primary";
   const needTeam = !folder || folder === "team";
   const needDirect = !folder || folder === "primary" || folder === "requests";
   const needGroups =
     !folder || folder === "primary" || folder === "general" || folder === "requests";
 
-  const [dms, vaults, groups, lounges, teams] = await Promise.all([
+  const [dms, vaults, groups, lounges, douds, teams] = await Promise.all([
     needDirect ? listDmThreadsForUser(userId).catch(() => [] as EsiDmThreadSummary[]) : Promise.resolve([]),
     needVault
       ? listVaultChainSummariesForUser(userId).catch(() => [] as VaultChainSummary[])
@@ -113,6 +119,9 @@ export async function listLineChainsForUser(
       : Promise.resolve([]),
     needLounge
       ? listLoungeChainSummariesForUser(userId, email, pinned).catch(() => [] as ProductChainSummary[])
+      : Promise.resolve([]),
+    needDouds
+      ? listDoudsChainSummariesForUser(userId, email, pinned).catch(() => [] as DoudsChainSummary[])
       : Promise.resolve([]),
     needTeam
       ? listTeamChainSummariesForUser(userId, email).catch(() => [] as TeamChainSummary[])
@@ -124,6 +133,7 @@ export async function listLineChainsForUser(
     ...dms.map((row) => withDirectFolder(row, pinned)),
     ...groups.map(withGroupFolder),
     ...lounges.map(withProductFolder),
+    ...douds.map(withDoudsFolder),
     ...teams.map(withTeamFolder),
   ];
 

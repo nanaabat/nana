@@ -12,6 +12,7 @@ describe("Line privacy contract", () => {
   it("keeps E2E on Direct and shared cipher on rooms", () => {
     expect(lineCipherKind("direct")).toBe("e2e");
     expect(lineCipherKind("lounge")).toBe("shared");
+    expect(lineCipherKind("douds")).toBe("shared");
     expect(lineCipherKind("team")).toBe("shared");
     expect(lineCipherKind("group")).toBe("shared");
     expect(lineCipherKind("vault")).toBe("shared");
@@ -29,6 +30,8 @@ describe("Line privacy contract", () => {
     expect(lineDisplayBody(packed)).toBe("This has been fixed!");
     expect(linePreviewBody(packed)).toBe("This has been fixed!");
     expect(linePreviewBody(`${E2E_BODY_PREFIX}abc`)).toBe("Line");
+    expect(linePreviewBody("/api/moments/media?id=photo")).toBe("Photo");
+    expect(linePreviewBody("Look\n/api/moments/media?id=photo")).toBe("Look");
   });
 
   it("marks Direct Seen only when the peer cursor passes the Line", () => {

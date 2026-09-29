@@ -42,6 +42,9 @@ describe("Chains inbox folders", () => {
       classifyChainFolder({ kind: "beta", memberStatus: "accepted" }),
     ).toBe("lounge");
     expect(
+      classifyChainFolder({ kind: "douds", memberStatus: "accepted" }),
+    ).toBe("douds");
+    expect(
       classifyChainFolder({ kind: "team", memberStatus: "accepted" }),
     ).toBe("team");
     expect(
@@ -84,7 +87,10 @@ describe("Chains inbox folders", () => {
     expect(chainKindLabel("group")).toBe("Group chain");
     expect(chainKindLabel("lounge")).toBe("Lounge chain");
     expect(chainKindLabel("beta")).toBe("Beta chain");
+    expect(chainKindLabel("douds")).toBe("Douds chain");
     expect(chainKindLabel("team")).toBe("Team Line");
+    expect(chainKindFromThreadId("douds:campus")).toBe("douds");
+    expect(chainKindFromThreadId("team:line")).toBe("team");
     expect(chainKindBadge("vault")).toBe("Vault");
     expect(chainKindBadge("team")).toBe("Team");
     expect(parseGroupChainThreadId(groupChainThreadId("abc"))).toBe("abc");
