@@ -12,7 +12,9 @@ import {
   formatUsdFromCents,
   formatInvoiceDate,
   includedUsageRows,
+  invoiceLooksOnDemand,
   invoiceStatusView,
+  showUnpaidOnDemandBanner,
   priceCompact,
   priceWords,
   type BillingDesk,
@@ -153,6 +155,11 @@ function mapInvoice(invoice: Stripe.Invoice, planLabel: string, nowMs: number): 
     statusLabel: view.statusLabel,
     amountLabel: formatInvoiceAmount(invoice.total ?? invoice.amount_due ?? 0),
     href,
+    onDemand: invoiceLooksOnDemand({
+      billingReason: invoice.billing_reason,
+      description,
+      metadataKind: invoice.metadata?.esi_charge || invoice.metadata?.kind || null,
+    }),
   };
 }
 
@@ -208,6 +215,7 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
     complimentary,
     usageRows,
     onDemand,
+    showUnpaidOnDemand: false,
     invoices: [],
     payment: null,
     billingName: input.displayName.trim(),
@@ -248,6 +256,10 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
       !complimentary &&
       desk.interval !== "year" &&
       desk.priceLabel.startsWith("$");
+    desk.showUnpaidOnDemand = showUnpaidOnDemandBanner({
+      onDemandUsed: input.usage.mnems.onDemandUsed,
+      invoices: desk.invoices,
+    });
     return desk;
   }
 
@@ -371,5 +383,9 @@ export async function loadBillingDesk(input: LoadInput): Promise<BillingDesk> {
     desk.estimatePeriodLabel = null;
   }
 
+  desk.showUnpaidOnDemand = showUnpaidOnDemandBanner({
+    onDemandUsed: input.usage.mnems.onDemandUsed,
+    invoices: desk.invoices,
+  });
   return desk;
 }

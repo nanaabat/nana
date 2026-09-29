@@ -98,11 +98,20 @@ export async function recordMnemBurn(input: MnemBurnInput): Promise<void> {
 /** Map analytics / host events onto Mnem burns. */
 export async function recordMnemBurnFromAnalyticsEvent(params: {
   userId: string;
+  email?: string | null;
   event: string;
   props?: Record<string, unknown>;
 }): Promise<void> {
   const burn = planMnemBurnFromAnalyticsEvent(params.event, params.props);
   if (!burn) return;
+  const { decideOnDemandBurn } = await import("@/lib/db/on-demand-limits");
+  const gate = await decideOnDemandBurn({
+    userId: params.userId,
+    email: params.email,
+    channel: burn.channel,
+    mnems: burn.mnems,
+  });
+  if (!gate.allowed) return;
   await recordMnemBurn({
     userId: params.userId,
     projectId: burn.projectId,
@@ -117,6 +126,7 @@ export async function recordMnemBurnFromAnalyticsEvent(params: {
 
 export async function recordEchoMomentBurns(input: {
   userId: string;
+  email?: string | null;
   projectId?: string | null;
   moments: { recordId: string; happenedAt?: string | null; projectId?: string | null }[];
 }): Promise<number> {
@@ -132,11 +142,30 @@ export async function recordEchoMomentBurns(input: {
       .map((row) => String(row.dedupe_key || "").trim())
       .filter(Boolean),
   );
+  const { onDemandBurnContext } = await import("@/lib/db/on-demand-limits");
+  const { evaluateOnDemandBurn } = await import("@/lib/billing/on-demand-spend");
+  const ctx = await onDemandBurnContext(input.userId, input.email);
+  let echoUsed = ctx.echoUsed;
+  let orwdUsed = ctx.orwdUsed;
   let recorded = 0;
   for (const moment of input.moments) {
     if (!isBillableEchoMoment({ clientEventId: moment.recordId, eventKind: "action" })) continue;
     const dedupeKey = echoMomentDedupeKey(moment.recordId);
     if (seen.has(dedupeKey)) continue;
+    if (ctx.ready) {
+      const decision = evaluateOnDemandBurn({
+        echoUsed,
+        orwdUsed,
+        echoIncluded: ctx.echoIncluded,
+        orwdIncluded: ctx.orwdIncluded,
+        unlimited: ctx.unlimited,
+        limit: ctx.limit,
+        channel: "echo",
+        mnems: 1,
+        billedOnDemandCents: ctx.billedOnDemandCents,
+      });
+      if (!decision.allowed) continue;
+    }
     seen.add(dedupeKey);
     await recordMnemBurn({
       userId: input.userId,
@@ -148,6 +177,7 @@ export async function recordEchoMomentBurns(input: {
       createdAt: moment.happenedAt,
       props: { record_id: moment.recordId },
     });
+    echoUsed += 1;
     recorded += 1;
   }
   return recorded;
