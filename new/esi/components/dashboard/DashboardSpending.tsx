@@ -57,7 +57,6 @@ export function DashboardSpending({ usage }: Props) {
     <div className="esi-dash esi-dash--spending">
       <header className="esi-dash__head">
         <h1 className="esi-dash__title">Spending</h1>
-        <p className="esi-dash__lede">{usage.planLabel}</p>
       </header>
 
       <section className="esi-dash__card esi-dash__card--wide">
