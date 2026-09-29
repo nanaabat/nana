@@ -31,6 +31,7 @@ import {
   DOUD_CAMPUS_WELCOME_MOMENTS,
 } from "@/lib/doud-campus/welcome-copy";
 import { doudCampusExperienceOpen } from "@/lib/doud-campus/access";
+import { campusAutomaticPath, isGenericHomePath } from "@/lib/doud-campus/opening";
 import * as workspaceNav from "@/lib/workspace/nav";
 
 vi.mock("next/link", () => ({
@@ -153,6 +154,15 @@ describe("doud campus student eligibility", () => {
     expect(welcome).not.toContain("Welcome to the Doud");
     expect(welcome).not.toContain("Check Sunday");
     expect(welcome).not.toContain("\u2014");
+  });
+
+  it("opens a campus member on Doud Campus, then Vault verse", () => {
+    expect(campusAutomaticPath(false)).toBe("/doudcampus");
+    expect(campusAutomaticPath(true)).toBe("/projects?tab=verse");
+    expect(isGenericHomePath("/workspace")).toBe(true);
+    expect(isGenericHomePath("/")).toBe(true);
+    expect(isGenericHomePath("/doudcampus?checkout=success")).toBe(false);
+    expect(isGenericHomePath("/studio")).toBe(false);
   });
 
   it("opens Doud Campus as a tab inside Doud", () => {

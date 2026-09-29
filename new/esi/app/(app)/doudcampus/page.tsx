@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminDoudCampusUsage } from "@/components/admin/AdminDoudCampusUsage";
+import { MarkCampusOpening } from "@/components/doud-campus/MarkCampusOpening";
 import { DoudCampusWelcome } from "@/components/doud-campus/DoudCampusWelcome";
 import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -42,7 +43,8 @@ export default async function DoudCampusPage({
     }
   }
 
-  const paid = isAdmin || (await userPaidDoudCampus(user.id));
+  const member = await userPaidDoudCampus(user.id);
+  const paid = isAdmin || member;
   const notice =
     params.checkout === "success"
       ? "Payment received. Student Beta access is active for this period."
@@ -54,6 +56,7 @@ export default async function DoudCampusPage({
 
   return (
     <>
+      {member ? <MarkCampusOpening /> : null}
       <DoudCampusWelcome notice={notice} planHref={paid ? null : DOUD_CAMPUS_PRICING_PATH} />
       {douds ? (
         <div className="esi-admin">
