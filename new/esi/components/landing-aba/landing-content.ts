@@ -23,14 +23,11 @@ export const landing = {
     helloVersion: "II.I",
     cta: "Begin",
     ctaSignedIn: "Open",
-    /** First screen: two-line promise, then [for doud] and [for douds]. */
-    memoryLine: "You create",
-    memorySoft: "Doud remembers.",
-    memoryLede:
-      "Every change. Every direction. Every point worth returning to, carried with you as your work evolves",
+    /** Light homepage headline, then [for doud] and [for douds]. */
+    lightLine: "DOUD A rewind button for physical creation",
     forDoud: "for doud",
     forDouds: "for douds",
-    /** Dark landing only. Light keeps the two-line promise above. */
+    /** Dark landing only. Do not reuse the light headline. */
     darkLine: "DOUD. A rewind button for physical creation",
     remembers:
       "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
