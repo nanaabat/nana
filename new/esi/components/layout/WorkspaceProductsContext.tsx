@@ -5,11 +5,13 @@ import { createContext, useContext } from "react";
 export type WorkspaceProducts = {
   /** Beta, paid models, or admin: CAD installer. */
   showDood: boolean;
+  /** Campus ring is open, or this person is an admin. */
+  showDoudCampus: boolean;
   /** esi-test / local: Orwrd, Mist, Inum in the Models folder. */
-  extraDoodModels: boolean;
+  extraDoudModels: boolean;
 };
 
-const DEFAULT: WorkspaceProducts = { showDood: false, extraDoodModels: false };
+const DEFAULT: WorkspaceProducts = { showDood: false, showDoudCampus: false, extraDoodModels: false };
 
 const WorkspaceProductsContext = createContext<WorkspaceProducts>(DEFAULT);
 

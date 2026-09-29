@@ -6,13 +6,14 @@ import { RailProfileDock } from "@/components/layout/RailProfileDock";
 import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { loungeChainInboxHref } from "@/lib/projects/line";
-import { isAccountPath, isDeskFolderPath, isDoodFolderPath } from "@/lib/workspace/nav";
+import { isAccountPath, isDeskFolderPath, isDoudCampusPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
   { href: "/studio", label: "Chronicle", icon: "time", match: "studio", hint: "Time machine" },
   { href: "/projects", label: "Vault", icon: "vaults", match: "projects", hint: "Public or private vaults" },
   { href: "/dashboard", label: "II.I", icon: "portfolio", match: "dashboard", hint: "II.I feed, search, post, profile" },
   { href: "/dood", label: "Doud", icon: "models", match: "dood", hint: "CAD install" },
+  { href: "/doudcampus", label: "Doud Campus", icon: "campus", match: "campus", hint: "Hey, doud" },
   { href: "/desk", label: "Desk", icon: "desk", match: "desk", hint: "Companion app" },
   { href: "/echo", label: "Models", icon: "layers", match: "echo", hint: "Echo" },
   { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Plan and settings" },
@@ -52,6 +53,13 @@ function RailIcon({ name }: { name: string }) {
             strokeLinejoin="round"
           />
           <path d="M8 2.5v11M3 5.5l5 3 5-3" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      );
+    case "campus":
+      return (
+        <svg {...common}>
+          <path d="M3 7.5 8 3.5l5 4" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M4.5 7v5.5h7V7" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
         </svg>
       );
     case "desk":
@@ -125,7 +133,8 @@ function isActive(pathname: string, match: string): boolean {
       pathname.startsWith("/portfolio/")
     );
   }
-  if (match === "dood") return isDoodFolderPath(pathname);
+  if (match === "dood") return pathname === "/dood" || pathname.startsWith("/dood/");
+  if (match === "campus") return isDoudCampusPath(pathname);
   if (match === "desk") return isDeskFolderPath(pathname);
   if (match === "dash") return isAccountPath(pathname);
   if (match === "echo") {
@@ -170,8 +179,12 @@ export function WorkspaceRail({
     ((pathname === "/explore/line" || pathname.startsWith("/explore/line/")) &&
       (searchParams.get("folder") === "lounge" || searchParams.get("lounge") === "1"));
   const showBeta = showBetaHub || isBetaEngineer || isAdmin;
-  const { showDood } = useWorkspaceProducts();
-  const items = PRIMARY.filter((item) => (item.match === "dood" ? showDood : true));
+  const { showDood, showDoudCampus } = useWorkspaceProducts();
+  const items = PRIMARY.filter((item) => {
+    if (item.match === "dood") return showDood;
+    if (item.match === "campus") return showDoudCampus;
+    return true;
+  });
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">

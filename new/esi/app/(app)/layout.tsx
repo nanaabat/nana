@@ -15,7 +15,11 @@ import { canAccessBetaHub } from "@/lib/beta/hub-access";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { extraDoodModelsOnHost } from "@/lib/ooo/dood-host-skus";
-import { userPaidDoudCampus } from "@/lib/doud-campus/access";
+import {
+  doudCampusExperienceOpen,
+  doudCampusSurfaceOpen,
+  userPaidDoudCampus,
+} from "@/lib/doud-campus/access";
 import { userHasDoodAccess } from "@/lib/ooo/dood-access";
 import { headers } from "next/headers";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
@@ -125,7 +129,19 @@ export default async function AppLayout({
         // A campus seat is optional. The checks above still decide the rail.
       }
     }
-    if (isAdmin) showDood = true;
+    if (isAdmin) showDoud = true;
+  }
+
+  let showDoudCampus = false;
+  if (user?.email) {
+    try {
+      showDoudCampus = doudCampusExperienceOpen(
+        await doudCampusSurfaceOpen(user.email),
+        isAdmin,
+      );
+    } catch {
+      showDoudCampus = isAdmin;
+    }
   }
 
   const host = (await headers()).get("host");
@@ -144,6 +160,7 @@ export default async function AppLayout({
       isBetaEngineer={isBetaEngineer}
       showBetaHub={showBetaHub}
       showDood={showDood}
+      showDoudCampus={showDoudCampus}
       extraDoodModels={extraDoodModels}
       vaultApp={vaultApp}
     >
