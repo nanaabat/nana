@@ -62,13 +62,14 @@ const LandingNeoFeature = dynamic(
 );
 
 /**
- * One storyline: scroll film → campus stills → chapters → neo feature → closer look.
+ * One storyline: scroll film → campus stills → notes → neo feature → closer look.
  * Highlights / pillars / how-it-works removed (they repeated this arc).
  */
 export function LandingDeferredStory() {
   return (
     <>
       <LandingScrollStory />
+      <div className="esi-scroll-story-exit" aria-hidden="true" />
       <LandingFilm />
       <LandingDoudCampusStrip />
       <LandingFeatureStories />
