@@ -123,6 +123,8 @@ function YourViewProfiles() {
 
   const pub = data.public;
   const avatarSrc = sanitizeAvatarUrl(pub.avatarUrl);
+  const ii1Position = pub.avatarObjectPosition || "50% 50%";
+  const vaursPosition = "50% 50%";
   const initial = (pub.displayName || pub.handle || "?").trim().slice(0, 1).toUpperCase();
   const publicUrl = data.publicUrl ?? (pub.handle ? `/u/${pub.handle}` : "/explore/profile");
   const ownedPrivate = vaults.filter((vault) => vault.visibility === "private");
@@ -151,18 +153,17 @@ function YourViewProfiles() {
             </div>
           </header>
           <div className="esi-profile-dual__preview">
-            <div className="esi-feed__avatar esi-profile-dual__avatar">
+            <div className="esi-profile-dual__face esi-profile-dual__face--ii1">
               {avatarSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarSrc} alt="" className="esi-feed__avatar-img" />
+                <img src={avatarSrc} alt="" style={{ objectPosition: ii1Position }} />
               ) : (
-                <span className="esi-feed__avatar-fallback">{initial}</span>
+                <span>{initial}</span>
               )}
             </div>
             <div>
-              <p className="esi-profile-dual__handle">@{pub.handle || "username"}</p>
-              <p className="esi-profile-dual__name">{pub.displayName || pub.handle}</p>
-              <p className="esi-profile-dual__line">Public posts, name, and photo.</p>
+              <p className="esi-profile-dual__handle">{pub.displayName || pub.handle}</p>
+              <p className="esi-profile-dual__line">Circle, with this photo&apos;s position.</p>
             </div>
           </div>
         </article>
@@ -176,17 +177,17 @@ function YourViewProfiles() {
           </header>
           <div className="esi-profile-dual__preview esi-profile-dual__preview--stack">
             <div className="esi-profile-dual__preview-id">
-              <div className="esi-feed__avatar esi-profile-dual__avatar">
+              <div className="esi-profile-dual__face esi-profile-dual__face--vaurs">
                 {avatarSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarSrc} alt="" className="esi-feed__avatar-img" />
+                  <img src={avatarSrc} alt="" style={{ objectPosition: vaursPosition }} />
                 ) : (
-                  <span className="esi-feed__avatar-fallback">{initial}</span>
+                  <span>{initial}</span>
                 )}
               </div>
               <div>
-                <p className="esi-profile-dual__name">{pub.displayName || pub.handle}&apos;s studio</p>
-                <p className="esi-profile-dual__line">Private vaults and private chronicle stay here.</p>
+                <p className="esi-profile-dual__handle">@{pub.handle || "username"}</p>
+                <p className="esi-profile-dual__line">Square, centered on the same photo.</p>
               </div>
             </div>
 
