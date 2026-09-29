@@ -41,19 +41,6 @@ export function isMarketingLightLocked(host?: string): boolean {
   return true;
 }
 
-/**
- * Public homepage on tryesi.com stays white even when the OS is dark.
- * Other routes, including the signed-in app, still follow the OS.
- * `?esi-theme=` still wins, so localhost can preview dark.
- */
-export const TRYESI_HOMEPAGE_WHITE_HOSTS = ["tryesi.com", "www.tryesi.com"] as const;
-
-export function isTryesiHomepageWhiteLocked(host: string | undefined, pathname: string): boolean {
-  if (!host || pathname !== "/") return false;
-  const bare = host.split(":")[0].toLowerCase();
-  return (TRYESI_HOMEPAGE_WHITE_HOSTS as readonly string[]).includes(bare);
-}
-
 export function resolveEsiTheme(
   forced: string | null,
   pathname: string,
@@ -61,7 +48,6 @@ export function resolveEsiTheme(
   host?: string,
 ): EsiTheme {
   if (forced === "light" || forced === "dark") return forced;
-  if (isTryesiHomepageWhiteLocked(host, pathname)) return "light";
   if (isMarketingLightRoute(pathname) && isMarketingLightLocked(host)) return "light";
   return prefersLight ? "light" : "dark";
 }
