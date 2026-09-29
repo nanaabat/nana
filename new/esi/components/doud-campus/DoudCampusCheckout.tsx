@@ -6,6 +6,7 @@ import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
+import { DOUD_CAMPUS_OPENING_PATH } from "@/lib/doud-campus/opening";
 import {
   DOUD_CAMPUS_PRICING_PATH,
   DOUD_CAMPUS_PRIVACY,
@@ -140,7 +141,7 @@ export function DoudCampusCheckout({
                 termsAccepted={acceptedTerms}
                 intentPath="/api/doud-campus/checkout"
                 intentPayload={intentPayload}
-                successPath="/doudcampus?checkout=success"
+                successPath={`${DOUD_CAMPUS_OPENING_PATH}?checkout=success`}
                 onError={setError}
               />
             </>

@@ -16,6 +16,7 @@ import { landing, supportedFiles } from "@/components/landing/landing-content";
 import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
 import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownloadTestSiteBanner";
 import { getCurrentUser } from "@/lib/auth/session";
+import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session";
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
@@ -54,7 +55,9 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   /* esi-test + esi-main + tryesi: ABA storyline. A session on / goes to the workspace. */
   if (hostFollowsOs(host)) {
     const sessionUser = await getCurrentUser();
-    if (sessionUser) redirect("/workspace");
+    if (sessionUser) {
+      redirect((await automaticPathForCampusMember(sessionUser.id)) ?? "/workspace");
+    }
     return (
       <>
         <AbaLanding />
