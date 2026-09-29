@@ -15,7 +15,6 @@ import {
 import {
   buildCheckoutPath,
   CONTACT_SALES_PATH,
-  pricingTiers,
   type CheckoutProduct,
   type PricingTierId,
 } from "@/lib/pricing/tiers";
@@ -94,27 +93,43 @@ const TEAM_ROWS: readonly LadderRow[] = [
   },
 ];
 
+function PlanLink({
+  href,
+  title,
+  body,
+  waitlistHref,
+}: {
+  href: string;
+  title: string;
+  body: string;
+  waitlistHref?: string;
+}) {
+  return (
+    <li>
+      <Link href={href} className="esi-pricing-plans__link">
+        <strong>{title}</strong>
+        <span>{body}</span>
+      </Link>
+      {waitlistHref ? (
+        <Link href={waitlistHref} className="esi-pricing-plans__waitlist">
+          No code? Join waitlist
+        </Link>
+      ) : null}
+    </li>
+  );
+}
+
 function Ladder({ rows }: { rows: readonly LadderRow[] }) {
   return (
     <ul className="esi-pricing-plans__list">
       {rows.map((row) => (
-        <li key={row.title}>
-          <Link
-            href={buildCheckoutPath({ product: row.checkout, cycle: "monthly" })}
-            className="esi-pricing-plans__link"
-          >
-            <strong>
-              {row.title} · {row.multiple}
-            </strong>
-            <span>
-              {row.price}
-              {row.inviteOnly ? ". Invite only." : "."}
-            </span>
-          </Link>
-          <Link href={buildWaitlistPath(row.waitlist)} className="esi-pricing-plans__waitlist">
-            No code? Join waitlist
-          </Link>
-        </li>
+        <PlanLink
+          key={row.title}
+          href={buildCheckoutPath({ product: row.checkout, cycle: "monthly" })}
+          title={`${row.title} · ${row.multiple}`}
+          body={`${row.price}${row.inviteOnly ? ". Invite only." : "."}`}
+          waitlistHref={buildWaitlistPath(row.waitlist)}
+        />
       ))}
     </ul>
   );
@@ -130,27 +145,15 @@ export function PricingTiers({
     : variant === "choose" && needsOnboarding
       ? "/welcome?next=/workspace"
       : "/workspace";
-  const freeLabel = variant === "choose" ? "Continue free" : isLoggedIn ? "Open workspace" : "Get started";
 
   return (
     <div className="esi-pricing-plans">
       <ul className="esi-pricing-plans__list">
-        <li className="esi-pricing-plans__card">
-          <div>
-            <h3 className="esi-pricing-plans__title">Free</h3>
-            <p className="esi-pricing-plans__price">Free</p>
-          </div>
-          <ul className="esi-pricing-plans__features">
-            {pricingTiers.free.features.map((feature) => (
-              <li key={feature}>{feature}</li>
-            ))}
-          </ul>
-          <div className="esi-pricing-plans__actions">
-            <Link href={freeHref} className="esi-pricing-plans__cta">
-              {freeLabel}
-            </Link>
-          </div>
-        </li>
+        <PlanLink
+          href={freeHref}
+          title="Free"
+          body="Vault Verse, II.I socials, a public account, and Desk. No credit card."
+        />
       </ul>
 
       <section aria-labelledby="esi-pricing-student">
@@ -158,18 +161,11 @@ export function PricingTiers({
           Beta Student
         </h3>
         <ul className="esi-pricing-plans__list">
-          <li className="esi-pricing-plans__card">
-            <div>
-              <h3 className="esi-pricing-plans__title">Student</h3>
-              <p className="esi-pricing-plans__price">${money(DOUD_CAMPUS_STUDENT_PRICE_USD)} / month</p>
-            </div>
-            <p className="esi-pricing-plans__body">Student payment. Renews each month until you cancel.</p>
-            <div className="esi-pricing-plans__actions">
-              <Link href="/joindoudcampus" className="esi-pricing-plans__cta">
-                Get started
-              </Link>
-            </div>
-          </li>
+          <PlanLink
+            href="/joindoudcampus"
+            title={`$${money(DOUD_CAMPUS_STUDENT_PRICE_USD)} / month`}
+            body="Student payment. Renews each month until you cancel."
+          />
         </ul>
       </section>
 
@@ -194,12 +190,11 @@ export function PricingTiers({
           Enterprise
         </h3>
         <ul className="esi-pricing-plans__list">
-          <li>
-            <Link href={CONTACT_SALES_PATH} className="esi-pricing-plans__link">
-              <strong>Contact sales</strong>
-              <span>Talk with sales about your org.</span>
-            </Link>
-          </li>
+          <PlanLink
+            href={CONTACT_SALES_PATH}
+            title="Contact sales"
+            body="Talk with sales about your org."
+          />
         </ul>
       </section>
     </div>
