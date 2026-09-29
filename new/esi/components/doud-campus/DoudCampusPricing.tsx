@@ -3,8 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  DOUD_CAMPUS_CANCEL_ANYTIME,
-  DOUD_CAMPUS_CANCEL_STOPS,
   DOUD_CAMPUS_INCLUDES_LABEL,
   DOUD_CAMPUS_INDIVIDUAL_SHOWS,
   DOUD_CAMPUS_INVITE_ONLY,
@@ -16,6 +14,7 @@ import {
   DOUD_CAMPUS_ULTRA_FEATURES,
   coreDoudFeatures,
   doudCampusIncludes,
+  doudCampusOwnCheckoutPath,
   type DoudCampusCheckoutId,
 } from "@/lib/doud-campus/program";
 
@@ -35,34 +34,10 @@ export function DoudCampusPricing({
   const [individualId, setIndividualId] = useState<(typeof DOUD_CAMPUS_INDIVIDUAL_SHOWS)[number]["id"]>(
     initialIndividualId,
   );
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const student = DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.id === studentId) ?? DOUD_CAMPUS_STUDENT_CHECKOUTS[0];
   const individual =
     DOUD_CAMPUS_INDIVIDUAL_SHOWS.find((plan) => plan.id === individualId) ?? DOUD_CAMPUS_INDIVIDUAL_SHOWS[0];
-
-  async function continueStudent() {
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await fetch("/api/doud-campus/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: student.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || typeof data.url !== "string") {
-        setError(typeof data.error === "string" ? data.error : "Could not start payment.");
-        setBusy(false);
-        return;
-      }
-      window.location.assign(data.url);
-    } catch {
-      setError("Could not start payment.");
-      setBusy(false);
-    }
-  }
 
   return (
     <div className="esi-beta-program esi-beta-program--campus esi-doud-campus-pricing">
@@ -70,10 +45,6 @@ export function DoudCampusPricing({
       <h1 className="esi-careers-hero-grid__line">
         Pick a <span className="esi-doud-campus__mark">plan</span>.
       </h1>
-      <p className="esi-careers-hero-grid__body">
-        Student is the plan that opens checkout. Price, period, renewal, and how to cancel are on the card
-        before you pay. Aba, Inc dba Esi.
-      </p>
 
       <div className="esi-doud-campus-pricing__grid">
         <article className="esi-doud-campus-pricing__card is-working" aria-labelledby="campus-student-plan">
@@ -98,10 +69,6 @@ export function DoudCampusPricing({
             {money(student.usd)}
             <span>{student.period}</span>
           </p>
-          <p className="esi-doud-campus-pricing__renew">{student.chargedToday}</p>
-          {"equivalent" in student ? <p className="esi-doud-campus-pricing__renew">{student.equivalent}</p> : null}
-          <p className="esi-doud-campus-pricing__renew">{student.renewal}</p>
-          {"saveLine" in student ? <p className="esi-doud-campus-pricing__compare">{student.saveLine}</p> : null}
           <ul>
             {coreDoudFeatures.map((line) => (
               <li key={line}>{line}</li>
@@ -114,11 +81,9 @@ export function DoudCampusPricing({
             ))}
           </ul>
           <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_VERIFICATION}</p>
-          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_ANYTIME}</p>
-          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_STOPS}</p>
-          <button type="button" className="esi-doud-campus__doud" disabled={busy} onClick={() => void continueStudent()}>
-            {busy ? "Opening checkout..." : student.cta}
-          </button>
+          <Link href={doudCampusOwnCheckoutPath(student.id)} className="esi-doud-campus__doud">
+            {student.cta}
+          </Link>
         </article>
 
         <article className="esi-doud-campus-pricing__card" aria-labelledby="campus-individual-plan">
@@ -145,10 +110,6 @@ export function DoudCampusPricing({
             {money(individual.usd)}
             <span>{individual.period}</span>
           </p>
-          {"chargedToday" in individual ? (
-            <p className="esi-doud-campus-pricing__renew">{individual.chargedToday}</p>
-          ) : null}
-          {"renewal" in individual ? <p className="esi-doud-campus-pricing__renew">{individual.renewal}</p> : null}
           {"startingNote" in individual ? (
             <p className="esi-doud-campus-pricing__renew">{individual.startingNote}</p>
           ) : null}
@@ -173,8 +134,6 @@ export function DoudCampusPricing({
               </ul>
             </>
           ) : null}
-          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_ANYTIME}</p>
-          <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_CANCEL_STOPS}</p>
           <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_INVITE_ONLY}</p>
           <button type="button" className="esi-doud-campus-pricing__closed" disabled>
             {DOUD_CAMPUS_INVITE_ONLY}
@@ -182,11 +141,6 @@ export function DoudCampusPricing({
         </article>
       </div>
 
-      {error ? (
-        <p className="esi-doud-campus__error" role="alert">
-          {error}
-        </p>
-      ) : null}
       <p className="esi-doud-campus-pricing__back">
         <Link href="/doudcampus">Back to the welcome</Link>
       </p>
