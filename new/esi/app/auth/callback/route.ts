@@ -1,5 +1,7 @@
 import { migrateVaultSessionCookies } from "@/lib/auth/vault-cookie-migration";
 import { productLoginDestination } from "@/lib/auth/vault-entry";
+import { isGenericHomePath } from "@/lib/doud-campus/opening";
+import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session";
 /**
  * Auth callback for tryesi.com / ii.tryesi.com (and previews).
  * Signup creates a profile; login requires an existing signed-up profile.
@@ -366,7 +368,7 @@ async function GETImpl(request: Request) {
           );
         }
 
-        const destination =
+        let destination =
           resolvedIntent === "signup" &&
           (next === "/dashboard" ||
             next === "/workspace" ||
@@ -375,6 +377,11 @@ async function GETImpl(request: Request) {
           !isDoudCampusPostAuthPath(next)
             ? "/choose-plan"
             : next;
+
+        if (user && isGenericHomePath(destination)) {
+          const automatic = await automaticPathForCampusMember(user.id);
+          if (automatic) destination = automatic;
+        }
 
         const remembered =
           user ? (await getProfileByUserId(user.id).catch(() => null))?.handle : null;
