@@ -304,13 +304,7 @@ export function doudCampusSubscriptionPrice(plan: DoudCampusCheckoutPlan): {
         : plan.cents === 12000
           ? { interval: "year" as const, interval_count: 1 }
           : null;
-  if (
-    !expected ||
-    plan.interval !== expected.interval ||
-    plan.intervalCount !== expected.interval_count ||
-    plan.cents === 2299 ||
-    plan.cents === 3399
-  ) {
+  if (!expected || plan.interval !== expected.interval || plan.intervalCount !== expected.interval_count) {
     throw new Error("campus_amount_mismatch");
   }
   return {
