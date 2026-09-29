@@ -158,16 +158,36 @@ export function ProfileSettings({ variant = "full" }: ProfileSettingsProps) {
             <div className="esi-account-settings__row">
               <div className="esi-account-settings__row-text">
                 <p className="esi-account-settings__row-title">Profile photo</p>
-                <p className="esi-account-settings__row-desc">Same photo on both profiles.</p>
+                <p className="esi-account-settings__row-desc">
+                  Same photo. Vaurs is the square, centered. II.I is the circle, with its own position.
+                </p>
               </div>
-              <div className="esi-account-settings__row-actions">
-                <span className="esi-account-settings__avatar esi-account-settings__avatar--lg" aria-hidden>
-                  {avatarSrc ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarSrc} alt="" />
-                  ) : (
-                    initials
-                  )}
+              <div className="esi-account-settings__row-actions esi-account-settings__photo-pair">
+                <span className="esi-account-settings__photo-shot">
+                  <span className="esi-account-settings__photo-frame esi-account-settings__photo-frame--vaurs">
+                    {avatarSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatarSrc} alt="" style={{ objectPosition: "50% 50%" }} />
+                    ) : (
+                      initials
+                    )}
+                  </span>
+                  <span className="esi-account-settings__photo-label">Vaurs</span>
+                </span>
+                <span className="esi-account-settings__photo-shot">
+                  <span className="esi-account-settings__photo-frame esi-account-settings__photo-frame--ii1">
+                    {avatarSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={avatarSrc}
+                        alt=""
+                        style={{ objectPosition: publicProfile.avatarObjectPosition || "50% 50%" }}
+                      />
+                    ) : (
+                      initials
+                    )}
+                  </span>
+                  <span className="esi-account-settings__photo-label">II.I</span>
                 </span>
                 <button
                   type="button"
