@@ -80,14 +80,15 @@ export function scaleUsageLimitForPlan(
 ): OooModelUsageLimit | null {
   if (!base) return null;
   const teamId = teamsPlanFromStripeProduct(product);
-  const teamCaps = teamId ? usageCapsAtMultiple(getTeamsPlan(teamId).usageMultiple) : null;
-  const caps = teamCaps
+  const teamPlan = teamId ? getTeamsPlan(teamId) : null;
+  const teamCaps = teamPlan ? usageCapsAtMultiple(teamPlan.usageMultiple) : null;
+  const caps = teamPlan && teamCaps
     ? {
         monthly_suggest_calls: teamCaps.monthly_suggest_calls,
         monthly_land_count: teamCaps.monthly_land_count,
         monthly_explore_creates: teamCaps.monthly_explore_creates,
         max_concurrent_products: null,
-        note: `${teamId} ${getTeamsPlan(teamId).usageMultiple}x.`,
+        note: `${teamPlan.label} ${teamPlan.usageMultiple}x.`,
       }
     : usageCapsForPlan(plan);
   if (!caps) return base;
