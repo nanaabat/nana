@@ -7,6 +7,7 @@ type AccountSettingsShellProps = {
   description: string;
   /** Optional kicker above the title (defaults to Account). */
   kicker?: string;
+  className?: string;
   children: ReactNode;
 };
 
@@ -18,10 +19,11 @@ export function AccountSettingsShell({
   title,
   description,
   kicker = "Account",
+  className,
   children,
 }: AccountSettingsShellProps) {
   return (
-    <div className="esi-account-settings">
+    <div className={className ? `esi-account-settings ${className}` : "esi-account-settings"}>
       <header className="esi-account-settings__head">
         <p className="esi-account-settings__kicker">{kicker}</p>
         <h1 className="esi-account-settings__title">Settings</h1>
