@@ -56,6 +56,7 @@ export const II1_LINE_CHAINS_FOLDER_PRIMARY = "Primary";
 export const II1_LINE_CHAINS_FOLDER_GENERAL = "General";
 export const II1_LINE_CHAINS_FOLDER_VAULT = "Vault";
 export const II1_LINE_CHAINS_FOLDER_LOUNGE = "Lounge";
+export const II1_LINE_CHAINS_FOLDER_DOUDS = "Douds";
 export const II1_LINE_CHAINS_FOLDER_REQUESTS = "Hidden";
 export const II1_LINE_CHAINS_FOLDER_TEAM = "Team";
 export const II1_LINE_CHAINS_FOLDER_HINT_PRIMARY =
@@ -66,13 +67,16 @@ export const II1_LINE_CHAINS_FOLDER_HINT_VAULT =
   "Project chains stay here so vault talk never mixes with friends.";
 export const II1_LINE_CHAINS_FOLDER_HINT_LOUNGE =
   "Beta rooms. One topic each. Open a room and keep talking.";
+export const II1_LINE_CHAINS_FOLDER_HINT_DOUDS =
+  "Douds Lounge. #douds is open to every doud, and photos are welcome there. Group rooms stay with that group. Staff and admin can open every room.";
 export const II1_LINE_CHAINS_FOLDER_HINT_REQUESTS =
   "Chain requests you have not accepted yet.";
 export const II1_LINE_CHAINS_FOLDER_HINT_TEAM =
-  "Staff rooms. Only the team sees this folder.";
+  "Staff rooms. Only staff and admin. This folder is not part of Douds Lounge.";
 export const II1_LINE_CHAINS_LOUNGE_BOOK = "Book help";
 export const II1_LINE_CHAINS_LOUNGE_KIT = "Beta kit";
 export const II1_LINE_CHAINS_ROOM_LOUNGE = "Beta room";
+export const II1_LINE_CHAINS_ROOM_DOUDS = "Douds room";
 export const II1_LINE_CHAINS_ROOM_TEAM = "Staff room";
 
 export function chainFolderHint(folder: string): string {
@@ -83,6 +87,8 @@ export function chainFolderHint(folder: string): string {
       return II1_LINE_CHAINS_FOLDER_HINT_VAULT;
     case "lounge":
       return II1_LINE_CHAINS_FOLDER_HINT_LOUNGE;
+    case "douds":
+      return II1_LINE_CHAINS_FOLDER_HINT_DOUDS;
     case "requests":
       return II1_LINE_CHAINS_FOLDER_HINT_REQUESTS;
     case "team":
@@ -96,8 +102,10 @@ export function chainFolderEmptyCopy(folder: string): string {
   switch (folder) {
     case "lounge":
       return "No beta rooms yet. Lounge unlocks with beta membership.";
+    case "douds":
+      return "No Douds rooms yet. Douds Lounge opens with Doud Campus.";
     case "team":
-      return "No staff rooms. Team Line is capability-gated.";
+      return "No staff rooms. Team Line is for staff and admin only.";
     case "vault":
       return "No vault chains yet. Open a project to start one.";
     case "requests":

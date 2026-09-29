@@ -105,6 +105,10 @@ export function teamChainInboxHref(threadId?: string | null): string {
   return chainInboxHref({ folder: "team", threadId });
 }
 
+export function doudsChainInboxHref(threadId?: string | null): string {
+  return chainInboxHref({ folder: "douds", threadId });
+}
+
 export function vaultChainThreadId(projectId: string): string {
   return `${VAULT_CHAIN_THREAD_PREFIX}${String(projectId || "").trim()}`;
 }

@@ -94,6 +94,6 @@ describe("Line world deep links", () => {
   it("keeps lounge and team copy Line-native", () => {
     expect(chainFolderHint("lounge")).toBe(II1_LINE_CHAINS_FOLDER_HINT_LOUNGE);
     expect(chainFolderHint("team")).toBe(II1_LINE_CHAINS_FOLDER_HINT_TEAM);
-    expect(chainFolderEmptyCopy("team")).toMatch(/capability-gated/);
+    expect(chainFolderEmptyCopy("team")).toMatch(/staff and admin only/);
   });
 });
