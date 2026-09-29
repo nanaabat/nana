@@ -18,6 +18,11 @@ import {
   sendGroupChainMessage,
   setGroupChainMemberStatus,
 } from "@/lib/db/group-chains";
+import {
+  DoudsChainAccessError,
+  listDoudsChainMessages,
+  sendDoudsChainMessage,
+} from "@/lib/db/douds-lounge";
 import { userCanPinChainThread } from "@/lib/db/line-chains";
 import {
   createBetaLoungeFeedMessage,
@@ -27,6 +32,7 @@ import { createTeamChatMessage, fetchTeamChatFeed } from "@/lib/db/team-chat";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 import { notifyPlatformDmRecipient } from "@/lib/social/dm-notify";
 import { notifyGroupChainRecipients } from "@/lib/social/chain-notify";
+import { parseDoudsChainThreadId } from "@/lib/doud-campus/douds-chains";
 import {
   chainKindFromThreadId,
   isChainMemberStatus,
@@ -104,9 +110,28 @@ export async function GET(request: Request, context: RouteContext) {
       });
     }
 
+    const doudsRoom = parseDoudsChainThreadId(threadId);
+    if (doudsRoom || chainKindFromThreadId(threadId) === "douds") {
+      if (!doudsRoom) {
+        return jsonError(request, 404, { code: "not_found", message: "Douds room not found" });
+      }
+      const email = String(user.email || "").trim().toLowerCase();
+      const raw = await listDoudsChainMessages({ threadId, userId: user.id, email });
+      const messages = await attachLineReactions(threadId, raw, user.id);
+      return jsonOk(request, {
+        threadId,
+        kind: "douds",
+        cipher: "shared",
+        messages,
+        viewerId: user.id,
+        imagesAllowed: true,
+      });
+    }
+
     const teamChannel = parseTeamChainThreadId(threadId);
     if (teamChannel) {
       const email = String(user.email || "").trim().toLowerCase();
+      // Team Chain is internal. Doud Campus access does not apply.
       if (!(await adminHasCapability(email, "admin_console"))) {
         return jsonError(request, 403, { code: "forbidden", message: "Team Line is admin-only" });
       }
@@ -146,6 +171,9 @@ export async function GET(request: Request, context: RouteContext) {
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not load thread";
+    if (e instanceof DoudsChainAccessError) {
+      return jsonError(request, 403, { code: "forbidden", message: e.message });
+    }
     if (/forbidden/i.test(message)) {
       return jsonError(request, 403, { code: "forbidden", message: "Not a participant" });
     }
@@ -201,8 +229,23 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    const doudsRoom = parseDoudsChainThreadId(threadId);
+    if (doudsRoom || chainKindFromThreadId(threadId) === "douds") {
+      if (!doudsRoom) {
+        return jsonError(request, 404, { code: "not_found", message: "Douds room not found" });
+      }
+      const created = await sendDoudsChainMessage({
+        threadId,
+        userId: user.id,
+        email,
+        body: text,
+      });
+      return jsonOk(request, { message: created }, { status: 201 });
+    }
+
     const teamChannel = parseTeamChainThreadId(threadId);
     if (teamChannel) {
+      // Team Chain is internal. Doud Campus access does not apply.
       if (!(await adminHasCapability(email, "admin_console"))) {
         return jsonError(request, 403, { code: "forbidden", message: "Team Line is admin-only" });
       }
@@ -267,6 +310,9 @@ export async function POST(request: Request, context: RouteContext) {
     const message = e instanceof Error ? e.message : "Could not send";
     if (e instanceof ChatMessageValidationError) {
       return jsonError(request, 400, { code: "invalid_message", message });
+    }
+    if (e instanceof DoudsChainAccessError) {
+      return jsonError(request, 403, { code: "forbidden", message: e.message });
     }
     if (/forbidden|accept the chain|accept the group/i.test(message)) {
       return jsonError(request, 403, { code: "forbidden", message });

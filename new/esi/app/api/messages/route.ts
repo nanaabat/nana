@@ -5,6 +5,7 @@ import { isBetaEngineerUser } from "@/lib/beta/membership";
 import { getOrCreateDmThreadByHandle } from "@/lib/db/esi-dms";
 import { createGroupChain } from "@/lib/db/group-chains";
 import { listIi1ChainReadCursors } from "@/lib/db/ii1-chain-read";
+import { userCanOpenDoudsLounge } from "@/lib/db/douds-lounge";
 import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 import { isChainInboxFolder } from "@/lib/projects/line-inbox";
@@ -20,12 +21,13 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const folderRaw = (url.searchParams.get("folder") ?? "").trim();
     const folder = isChainInboxFolder(folderRaw) ? folderRaw : null;
-    const [threads, loungeAccess, teamAccess, readCursors] = await Promise.all([
+    const [threads, loungeAccess, teamAccess, doudsAccess, readCursors] = await Promise.all([
       listLineChainsForUser(user.id, { folder }),
       isBetaEngineerUser(user.id, user.email),
       user.email
         ? adminHasCapability(user.email, "admin_console").catch(() => false)
         : Promise.resolve(false),
+      userCanOpenDoudsLounge(user.id, user.email),
       listIi1ChainReadCursors(user.id),
     ]);
     return jsonOk(request, {
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
       folder: folder ?? "all",
       loungeAccess,
       teamAccess,
+      doudsAccess,
       readCursors,
     });
   } catch (e) {
