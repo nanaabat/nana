@@ -9,7 +9,7 @@ import { LandingSection } from "@/components/landing-aba/LandingSection";
 import { LandingTimeMachineDemo } from "@/components/landing-aba/LandingTimeMachineDemo";
 import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { landing } from "@/components/landing-aba/landing-content";
-import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
+import { DoudRememberPair } from "@/components/landing-aba/DoudRememberPair";
 import { LandingChangelog } from "@/components/landing-aba/LandingChangelog";
 import { LandingTimeTravelInvite } from "@/components/landing-aba/LandingTimeTravelInvite";
 import { LandingJoinTeam } from "@/components/landing-aba/LandingJoinTeam";
@@ -54,7 +54,7 @@ export function AbaLanding() {
 
           <LandingSection id="desktop" className="esi-landing__band--desktop">
             <div className="esi-landing__desktop-inner mx-auto max-w-6xl">
-              <DesktopDownloadCard />
+              <DoudRememberPair />
             </div>
           </LandingSection>
 
