@@ -513,6 +513,16 @@ html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__me
   padding: 1.5rem 1.25rem 4rem;
 }
 
+.esi-doud-campus-pricing .esi-careers-hero-grid__line {
+  margin: 0;
+  max-width: none;
+  font-size: clamp(1.85rem, 3vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--esi-text);
+}
+
 .esi-doud-campus-pricing__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -659,6 +669,12 @@ html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__me
   color: var(--esi-text-muted);
   font: inherit;
   cursor: not-allowed;
+}
+
+.esi-doud-campus-pricing .esi-doud-campus__doud,
+.esi-doud-campus-pricing .esi-doud-campus-pricing__closed {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .esi-doud-campus-pricing .esi-doud-campus__doud {

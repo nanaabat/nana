@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { LandingPricing } from "@/components/landing/LandingPricing";
+import { DoudCampusPricing } from "@/components/doud-campus/DoudCampusPricing";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
+import "@/app/doud-campus.css";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Pricing · Esi",
@@ -27,12 +28,7 @@ export default async function PricingPage() {
       </LandingMeProvider>
 
       <main className="esi-pricing-page__main">
-        <section
-          className="esi-auth__pricing-band esi-auth__pricing-rise"
-          aria-label="Plans and pricing"
-        >
-          <LandingPricing isLoggedIn={Boolean(user)} variant="auth" />
-        </section>
+        <DoudCampusPricing surface="public" isLoggedIn={Boolean(user)} />
       </main>
 
       <EsiSiteFooter className="esi-auth__site-footer" variant="login" />
