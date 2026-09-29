@@ -8,7 +8,14 @@
   --doud-strip-gap: 1.15rem;
   position: relative;
   padding-top: clamp(3.5rem, 8vw, 5.5rem);
-  padding-bottom: clamp(2.5rem, 6vw, 4rem);
+  /* Same black gap as the time machine line to "Whatcha douding?":
+     space under the centered film stage, caption offset, this section's top padding, campus eyebrow. */
+  padding-bottom: calc(
+    (100vh - min(84vh, 760px)) / 2
+    + clamp(0.35rem, 3.5vh, 1.75rem)
+    + clamp(3.5rem, 8vw, 5.5rem)
+    + 1.7rem
+  );
   background: #ffffff;
   color: var(--esi-text);
 }
