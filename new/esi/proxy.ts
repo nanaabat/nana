@@ -17,7 +17,6 @@ import {
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
-import { isTryesiHomepageWhiteLocked } from "@/lib/theme/resolve-esi-theme";
 import { ESI_BETA_PREVIEW_HOST, isVaultProductHost } from "@/lib/config/public-hosts";
 import { isIi1FrontDoor, ii1FrontDoorDestination } from "@/lib/auth/ii1-entry";
 import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
@@ -119,15 +118,6 @@ function applyEsiTheme(
   });
 
   requestHeaders.set("x-esi-theme", theme);
-
-  const forcedTheme = request.nextUrl.searchParams.get("esi-theme");
-  const homepageWhiteLocked =
-    forcedTheme !== "light" &&
-    forcedTheme !== "dark" &&
-    isTryesiHomepageWhiteLocked(request.nextUrl.hostname, pathname);
-  // Do not persist the homepage white lock. A light cookie would force the
-  // signed-in app light on the next route.
-  if (homepageWhiteLocked) return;
 
   response.cookies.set(THEME_COOKIE, theme, {
     path: "/",
