@@ -5,7 +5,6 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
-import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { CONTACT_SALES_HREF, productNavLinks } from "@/lib/nav/site-nav";
 
@@ -87,12 +86,12 @@ export function LandingSiteHeader() {
                   ref={closeButtonRef}
                   type="button"
                   className="esi-site-sheet__close"
+                  aria-label="Close menu"
                   onClick={closeMenu}
                 >
                   <span className="esi-site-sheet__close-x" aria-hidden>
                     ×
                   </span>
-                  Close
                 </button>
               </div>
 
@@ -200,7 +199,7 @@ export function LandingSiteHeader() {
             <span />
             <span />
           </span>
-          Menu
+          <span className="esi-site-bar__menu-label">Menu</span>
         </button>
 
         <div className="esi-site-bar__actions">
