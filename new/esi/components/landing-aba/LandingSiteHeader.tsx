@@ -1,22 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
-import { landing } from "@/components/landing-aba/landing-content";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
-import { SiteNavProductMenu } from "@/components/site/SiteNavProductMenu";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
-import { CONTACT_SALES_HREF, ESI_DESK_DOWNLOAD_HREF, primaryNavLinks } from "@/lib/nav/site-nav";
+import { CONTACT_SALES_HREF, productNavLinks } from "@/lib/nav/site-nav";
+
+const PRODUCT_LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Developers", href: "/docs" },
+  { label: "Enterprise", href: "/enterprise" },
+  { label: "About", href: "/careers" },
+] as const;
 
 /**
- * Landing title bar Product flyout + Pricing / Resources; menu drawer on phone & iPad.
+ * Marketing bar: mark-only logo, centered Menu, Meet Doud + Digital Time Travel Now.
+ * Menu opens a content-sized card (product, solutions, contact, FAQ, changelog).
  */
 export function LandingSiteHeader() {
   const { me, ready } = useLandingMe();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoSpinning, setLogoSpinning] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const menuId = useId();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const accountLabel =
     me?.displayName?.trim() ||
@@ -24,7 +36,14 @@ export function LandingSiteHeader() {
     me?.email?.split("@")[0] ||
     "Account";
 
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -39,197 +58,166 @@ export function LandingSiteHeader() {
     if (!menuOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
     return () => {
       document.body.style.overflow = prevOverflow;
     };
   }, [menuOpen]);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 900px)");
-    const onChange = () => closeMenu();
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [closeMenu]);
-
-  const desktopAuthLinks = me ? (
-    <>
-      <li className="esi-landing__header-links-item--account">
-        <Link
-          href="/workspace"
-          className="esi-landing__header-link esi-landing__header-link--account"
-          title={me.email || accountLabel}
-          onClick={closeMenu}
-        >
-          {accountLabel}
-        </Link>
-      </li>
-      <li>
-        <Link
-          href="/studio"
-          className="esi-landing__header-link esi-landing__header-link--emphasis"
-          onClick={closeMenu}
-        >
-          {landing.hero.ctaSignedIn}
-        </Link>
-      </li>
-      <li>
-        <Link
-          href={ESI_DESK_DOWNLOAD_HREF}
-          className="esi-landing__header-link esi-landing__header-link--download"
-          onClick={closeMenu}
-        >
-          Download
-        </Link>
-      </li>
-    </>
-  ) : (
-    <>
-      <li className="esi-landing__header-links-item--signin">
-        <Link href="/login" className="esi-landing__header-link" onClick={closeMenu}>
-          Sign in
-        </Link>
-      </li>
-      <li>
-        <Link
-          href={CONTACT_SALES_HREF}
-          className="esi-landing__header-link esi-landing__header-link--outline"
-          onClick={closeMenu}
-        >
-          Contact sales
-        </Link>
-      </li>
-      <li>
-        <Link
-          href={BEGIN_PATH}
-          className="esi-landing__header-link esi-landing__header-link--emphasis"
-          onClick={closeMenu}
-        >
-          {landing.hero.cta}
-        </Link>
-      </li>
-      <li>
-        <Link
-          href={ESI_DESK_DOWNLOAD_HREF}
-          className="esi-landing__header-link esi-landing__header-link--download"
-          onClick={closeMenu}
-        >
-          Download
-        </Link>
-      </li>
-    </>
-  );
-
-  const compactAuthLinks = me ? (
-    <>
-      <li className="esi-landing__header-links-item--account">
-        <Link
-          href="/workspace"
-          className="esi-landing__header-link esi-landing__header-link--account"
-          title={me.email || accountLabel}
-          onClick={closeMenu}
-        >
-          {accountLabel}
-        </Link>
-      </li>
-      <li>
-        <Link
-          href="/studio"
-          className="esi-landing__header-link esi-landing__header-link--emphasis"
-          onClick={closeMenu}
-        >
-          {landing.hero.ctaSignedIn}
-        </Link>
-      </li>
-      <li>
-        <Link
-          href={ESI_DESK_DOWNLOAD_HREF}
-          className="esi-landing__header-link esi-landing__header-link--download"
-          onClick={closeMenu}
-        >
-          Download
-        </Link>
-      </li>
-    </>
-  ) : (
-    <>
-      <li className="esi-landing__header-links-item--signin">
-        <Link href="/login" className="esi-landing__header-link" onClick={closeMenu}>
-          Sign in
-        </Link>
-      </li>
-      <li>
-        <Link
-          href={ESI_DESK_DOWNLOAD_HREF}
-          className="esi-landing__header-link esi-landing__header-link--download"
-          onClick={closeMenu}
-        >
-          Download
-        </Link>
-      </li>
-    </>
-  );
-
-  const primaryLinks = primaryNavLinks.map((link) => (
-    <li key={link.href}>
-      <Link href={link.href} className="esi-landing__header-link" onClick={closeMenu}>
-        {link.label}
-      </Link>
-    </li>
-  ));
-
-  return (
-    <header className="esi-landing__header">
-      <div className="esi-landing__header-inner">
-        <EsiHomeLink
-          className="esi-landing__logo-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
-        >
-          <EsiLogo />
-        </EsiHomeLink>
-
-        <nav className="esi-landing__header-nav" aria-label="Site">
-          {menuOpen ? (
+  const sheet =
+    menuOpen && mounted
+      ? createPortal(
+          <div className="esi-site-sheet-root">
             <button
               type="button"
-              className="esi-landing__header-backdrop"
+              className="esi-site-sheet-backdrop"
               aria-label="Close menu"
               tabIndex={-1}
               onClick={closeMenu}
             />
-          ) : null}
+            <div
+              id={menuId}
+              className="esi-site-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+            >
+              <div className="esi-site-sheet__top">
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  className="esi-site-sheet__close"
+                  onClick={closeMenu}
+                >
+                  <span className="esi-site-sheet__close-x" aria-hidden>
+                    ×
+                  </span>
+                  Close
+                </button>
+              </div>
 
-          <ul className="esi-landing__header-links esi-landing__header-links--cta">{compactAuthLinks}</ul>
+              <div className="esi-site-sheet__cols">
+                <nav className="esi-site-sheet__col" aria-label="Product">
+                  <p className="esi-site-sheet__kicker">Product</p>
+                  <ul className="esi-site-sheet__list">
+                    {PRODUCT_LINKS.map((link) => (
+                      <li key={link.href}>
+                        <Link href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
 
-          <button
-            type="button"
-            className="esi-landing__header-menu"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span className="esi-landing__header-menu-icon" aria-hidden />
-            <span className="esi-landing__header-menu-label">{menuOpen ? "Close" : "Menu"}</span>
-          </button>
+                <nav className="esi-site-sheet__col" aria-label="Solutions">
+                  <p className="esi-site-sheet__kicker">Solutions</p>
+                  <Link href="/meet-doud" className="esi-site-sheet__link" onClick={closeMenu}>
+                    Doud
+                  </Link>
+                  <ul className="esi-site-sheet__sub">
+                    {productNavLinks.map((link) => (
+                      <li key={link.href}>
+                        <Link href={link.href} className="esi-site-sheet__sublink" onClick={closeMenu}>
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
 
-          <div
-            id={menuId}
-            className={`esi-landing__header-drawer${menuOpen ? " is-open" : ""}`}
-            hidden={!menuOpen}
-          >
-            <ul className="esi-landing__header-links esi-landing__header-links--drawer">
-              <SiteNavProductMenu variant="drawer" onNavigate={closeMenu} />
-              {primaryLinks}
-              {desktopAuthLinks}
-            </ul>
-          </div>
+              <div className="esi-site-sheet__foot">
+                <div className="esi-site-sheet__social">
+                  <p className="esi-site-sheet__kicker">Social media</p>
+                  <div className="esi-site-sheet__social-row">
+                    <Link href={CONTACT_SALES_HREF} onClick={closeMenu}>
+                      Contact
+                    </Link>
+                    {me ? (
+                      <Link href="/workspace" onClick={closeMenu}>
+                        {accountLabel}
+                      </Link>
+                    ) : (
+                      <Link href="/login" onClick={closeMenu}>
+                        Sign in
+                      </Link>
+                    )}
+                  </div>
+                </div>
+                <div className="esi-site-sheet__foot-end">
+                  <Link href="/pricing#faq" onClick={closeMenu}>
+                    FAQ
+                  </Link>
+                  <Link href="/changelog" onClick={closeMenu}>
+                    Changelog
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
-          <ul className="esi-landing__header-links esi-landing__header-links--desktop">
-            <SiteNavProductMenu variant="desktop" />
-            {primaryLinks}
-            {desktopAuthLinks}
-          </ul>
-        </nav>
+  return (
+    <header className="esi-landing__header esi-site-bar">
+      <div className="esi-site-bar__inner">
+        <EsiHomeLink
+          className={`esi-site-bar__logo${logoSpinning ? " is-spinning" : ""}`}
+          aria-label="Esi"
+          onClick={(e) => {
+            const link = e.currentTarget;
+            link.classList.add("is-spinning");
+            setLogoSpinning(true);
+            const path = window.location.pathname;
+            if (path === "/" || path === "") return;
+            e.preventDefault();
+            let gone = false;
+            const go = () => {
+              if (gone) return;
+              gone = true;
+              window.location.assign("/");
+            };
+            link.addEventListener("animationend", go, { once: true });
+            window.setTimeout(go, 700);
+          }}
+          onAnimationEnd={() => setLogoSpinning(false)}
+        >
+          <EsiLogo markOnly markSize={26} />
+        </EsiHomeLink>
+
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className="esi-site-bar__menu"
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          onClick={() => setMenuOpen(true)}
+        >
+          <span className="esi-site-bar__menu-icon" aria-hidden>
+            <span />
+            <span />
+            <span />
+          </span>
+          Menu
+        </button>
+
+        <div className="esi-site-bar__actions">
+          <Link href="/meet-doud" className="esi-site-bar__demo">
+            Meet Doud
+          </Link>
+          <Link href={BEGIN_PATH} className="esi-site-bar__download">
+            Digital Time Travel Now
+          </Link>
+        </div>
       </div>
-      {!ready ? <span className="sr-only" aria-live="polite">Checking session…</span> : null}
+      {sheet}
+      {!ready ? (
+        <span className="sr-only" aria-live="polite">
+          Checking session…
+        </span>
+      ) : null}
     </header>
   );
 }
