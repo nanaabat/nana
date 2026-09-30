@@ -3,6 +3,7 @@
 import { TIME_MACHINE_BRAND } from "@/lib/copy/time-machine";
 import { TIME_MACHINE_GLYPHS, TimeMachineGlyph } from "@/components/time-machine/TimeMachineGlyphs";
 import { chronicleArc } from "@/lib/landing/scroll-story-spindle";
+import type { StoryboardSpindle } from "@/lib/landing/scroll-storyboard";
 import {
   DEG_PER_VERSION,
   SPINDLE_CX,
@@ -12,16 +13,10 @@ import {
 } from "@/lib/time-machine/spindle";
 import { TM_HUB_FILL, TM_STAMP_BG, TM_STAMP_FG, tmInk } from "@/lib/theme/svg-ink";
 
-type Props = {
-  activeIdx: number;
-  trailEndIdx: number;
-  stamp: string;
-  isLive: boolean;
-  accentArc: number;
-  activePhase: number;
-  phaseLit: number;
-  momentRot: number;
-};
+type Props = StoryboardSpindle;
+
+const BRANCH_R = SPINDLE_RING.moment - 30;
+const ACCENT = "var(--esi-ss-accent, #86868b)";
 
 /** Hero spindle scroll-driven extension for the CAD make story. */
 export function ScrollStorySpindle({
@@ -33,11 +28,22 @@ export function ScrollStorySpindle({
   activePhase,
   phaseLit,
   momentRot,
+  accentTo,
+  flashAt,
+  branchFrom,
+  branchTo,
+  pulse,
 }: Props) {
   const polar = (deg: number, r: number) => spindlePolar(SPINDLE_CX, SPINDLE_CY, deg, r);
   const ticks = Array.from({ length: 72 }, (_, i) => i);
-  const idx = Math.max(0, Math.min(11, Math.round(activeIdx)));
+  const idx = activeIdx < 0 ? -1 : Math.min(11, Math.round(activeIdx));
   const trail = Math.max(0, Math.min(11, trailEndIdx));
+  const accent = Math.max(0, Math.min(11, accentTo));
+  const branch = branchTo - branchFrom;
+  const [branchHeadX, branchHeadY] = polar(branchTo * DEG_PER_VERSION, BRANCH_R);
+  const [forkOuterX, forkOuterY] = polar(branchFrom * DEG_PER_VERSION, SPINDLE_RING.moment - 14);
+  const [forkInnerX, forkInnerY] = polar(branchFrom * DEG_PER_VERSION, BRANCH_R);
+  const pulseOn = pulse > 0 && pulse < 1;
 
   return (
     <svg viewBox="0 0 600 600" className="esi-ss-spindle-svg" aria-hidden>
@@ -98,33 +104,44 @@ export function ScrollStorySpindle({
       >
         <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.moment} fill="none" stroke={tmInk(0.24)} strokeWidth={1.1} strokeDasharray="1 6" />
 
-        {trail > 0 ? (
-          <>
-            <path
-              d={chronicleArc(0, trail)}
-              fill="none"
-              stroke={tmInk(0.32)}
-              strokeWidth={1.4}
-              strokeLinecap="round"
-              className="esi-ss-spindle-trail"
-            />
-            <path
-              d={chronicleArc(0, trail)}
-              fill="none"
-              stroke="var(--esi-ss-accent, #86868b)"
-              strokeWidth={2.6}
-              strokeLinecap="round"
-              className="esi-ss-spindle-trail-accent"
-              style={{ opacity: accentArc }}
-            />
-          </>
+        {trail > 0.02 ? (
+          <path
+            d={chronicleArc(0, trail)}
+            fill="none"
+            stroke={tmInk(0.32)}
+            strokeWidth={1.4}
+            strokeLinecap="round"
+            className="esi-ss-spindle-trail"
+          />
+        ) : null}
+        {accent > 0.02 && accentArc > 0 ? (
+          <path
+            d={chronicleArc(0, accent)}
+            fill="none"
+            stroke={ACCENT}
+            strokeWidth={2.6}
+            strokeLinecap="round"
+            className="esi-ss-spindle-trail-accent"
+            style={{ opacity: accentArc }}
+          />
+        ) : null}
+
+        {branch > 0.02 ? (
+          <g className="esi-ss-spindle-branch">
+            <line x1={forkOuterX} y1={forkOuterY} x2={forkInnerX} y2={forkInnerY} stroke={ACCENT} strokeWidth={2} strokeLinecap="round" />
+            <path d={chronicleArc(branchFrom, branchTo, BRANCH_R)} fill="none" stroke={ACCENT} strokeWidth={2.6} strokeLinecap="round" />
+            <circle cx={branchHeadX} cy={branchHeadY} r={13} fill="none" stroke={ACCENT} strokeWidth={1.6} />
+            <circle cx={branchHeadX} cy={branchHeadY} r={4.5} fill={ACCENT} />
+          </g>
         ) : null}
 
         {TIME_MACHINE_GLYPHS.map((kind, glyphIdx) => {
           const angle = glyphIdx * DEG_PER_VERSION;
           const [x, y] = polar(angle, SPINDLE_RING.moment);
           const isActive = glyphIdx === idx;
-          const passed = glyphIdx <= idx;
+          const passed = glyphIdx <= Math.max(idx, Math.floor(trail));
+          const flash =
+            flashAt >= 0 && glyphIdx > 0 ? Math.max(0, 1 - Math.abs(flashAt - glyphIdx) * 1.4) : 0;
           return (
             <g key={kind} transform={`translate(${x} ${y})`}>
               {isActive ? (
@@ -140,11 +157,26 @@ export function ScrollStorySpindle({
                   strokeWidth={1.1}
                 />
               )}
+              {flash > 0 ? (
+                <circle r={18 + flash * 9} fill="none" stroke={ACCENT} strokeWidth={2} opacity={flash} />
+              ) : null}
               <TimeMachineGlyph kind={kind} />
             </g>
           );
         })}
       </g>
+
+      {pulseOn ? (
+        <circle
+          cx={SPINDLE_CX}
+          cy={SPINDLE_CY - SPINDLE_RING.moment}
+          r={22 + pulse * 30}
+          fill="none"
+          stroke={ACCENT}
+          strokeWidth={2}
+          opacity={Math.sin(Math.PI * pulse) * 0.9}
+        />
+      ) : null}
 
       <g className="esi-ss-spindle-ring esi-ss-spindle-ring--mid">
         <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.midDash} fill="none" stroke={tmInk(0.26)} strokeWidth={1.1} strokeDasharray="5 10" />

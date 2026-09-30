@@ -17,6 +17,10 @@ const PRODUCT_LINKS = [
   { label: "About", href: "/careers" },
 ] as const;
 
+/** Laptop / desktop only: the mark expands to "mark + Esi" on click. */
+const LOGO_EXPAND_QUERY = "(min-width: 721px) and (hover: hover) and (pointer: fine)";
+const LOGO_COLLAPSE_SCROLL_PX = 4;
+
 /**
  * Marketing bar: mark-only logo, centered Menu, Meet Doud + Time Travel.
  * Phone keeps Time Travel only. Meet Doud stays in the menu and hero.
@@ -26,6 +30,7 @@ export function LandingSiteHeader() {
   const { me, ready } = useLandingMe();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoSpinning, setLogoSpinning] = useState(false);
+  const [logoOpen, setLogoOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const menuId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -45,6 +50,22 @@ export function LandingSiteHeader() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!logoOpen) return;
+    const startY = window.scrollY;
+    const mq = window.matchMedia(LOGO_EXPAND_QUERY);
+    const collapse = () => setLogoOpen(false);
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > LOGO_COLLAPSE_SCROLL_PX) collapse();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    mq.addEventListener("change", collapse);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      mq.removeEventListener("change", collapse);
+    };
+  }, [logoOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -165,9 +186,16 @@ export function LandingSiteHeader() {
     <header className="esi-landing__header esi-site-bar">
       <div className="esi-site-bar__inner">
         <EsiHomeLink
-          className={`esi-site-bar__logo${logoSpinning ? " is-spinning" : ""}`}
+          className={`esi-site-bar__logo${logoSpinning ? " is-spinning" : ""}${
+            logoOpen ? " is-open" : ""
+          }`}
           aria-label="Esi"
           onClick={(e) => {
+            if (!logoOpen && window.matchMedia(LOGO_EXPAND_QUERY).matches) {
+              e.preventDefault();
+              setLogoOpen(true);
+              return;
+            }
             const link = e.currentTarget;
             link.classList.add("is-spinning");
             setLogoSpinning(true);
@@ -186,6 +214,9 @@ export function LandingSiteHeader() {
           onAnimationEnd={() => setLogoSpinning(false)}
         >
           <EsiLogo markOnly markSize={26} />
+          <span className="esi-site-bar__logo-name" aria-hidden>
+            Esi
+          </span>
         </EsiHomeLink>
 
         <button
