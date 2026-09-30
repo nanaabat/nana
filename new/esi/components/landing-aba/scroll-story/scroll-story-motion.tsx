@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import type { StoryboardSpindle } from "@/lib/landing/scroll-storyboard";
 
 export type ScrollStoryMotion = {
   beatId: string;
@@ -10,19 +11,11 @@ export type ScrollStoryMotion = {
   model3dProgress: number;
   /** 0→1 crossfade from landing hero spindle into scroll story */
   handoff: number;
-  spindle: {
-    activeIdx: number;
-    trailEndIdx: number;
-    stamp: string;
-    isLive: boolean;
-    accentArc: number;
-    activePhase: number;
-    phaseLit: number;
-    momentRot: number;
-  };
+  spindle: StoryboardSpindle;
+  hud: { step: string; label: string };
 };
 
-const defaultSpindle = {
+export const DEFAULT_STORY_SPINDLE: StoryboardSpindle = {
   activeIdx: 0,
   trailEndIdx: 0,
   stamp: "live",
@@ -31,17 +24,25 @@ const defaultSpindle = {
   activePhase: 0,
   phaseLit: 0,
   momentRot: 0,
+  accentTo: 0,
+  flashAt: -1,
+  branchFrom: 2,
+  branchTo: 2,
+  pulse: 0,
 };
 
-const Ctx = createContext<ScrollStoryMotion>({
+export const DEFAULT_STORY_MOTION: ScrollStoryMotion = {
   beatId: "",
   localT: 0,
   focus: 0,
   sketchHandoff: 0,
   model3dProgress: 0,
   handoff: 0,
-  spindle: defaultSpindle,
-});
+  spindle: DEFAULT_STORY_SPINDLE,
+  hud: { step: "", label: "" },
+};
+
+const Ctx = createContext<ScrollStoryMotion>(DEFAULT_STORY_MOTION);
 
 export function ScrollStoryMotionProvider({
   value,

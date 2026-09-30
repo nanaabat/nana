@@ -1072,7 +1072,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 
 .esi-landing__time-machine-ring {
   transform-origin: 300px 300px;
-  transform-box: fill-box;
+  transform-box: view-box;
 }
 
 .esi-landing__time-machine-ring--outer {

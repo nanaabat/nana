@@ -35,6 +35,16 @@ export const CAR_ROOF_PANEL_D =
 export const CAR_SILL_D =
   "M 130 204 L 738 204 L 724 198 L 556 198 L 272 198 L 130 204 Z";
 
+/**
+ * "Try something different" branch from v02: same nose, wheels and sill,
+ * but a long shooting-brake roof instead of the fastback deck.
+ */
+export const CAR_BRANCH_BODY_D =
+  "M 124 204 C 100 204 84 196 84 182 C 86 150 96 106 132 86 C 160 70 200 62 250 60 L 518 52 C 578 52 622 68 662 99 L 726 138 C 748 151 760 170 762 186 C 762 196 748 204 724 204 L 688 204 C 676 186 654 174 622 174 C 590 174 568 186 556 204 L 258 204 C 246 186 224 174 194 174 C 164 174 142 186 130 204 C 128 204 126 204 124 204 Z";
+
+export const CAR_BRANCH_GLASS_D =
+  "M 172 132 C 178 106 198 86 252 80 L 516 74 C 562 74 604 88 642 114 L 668 132 Z";
+
 /** Full-width construction line draws first, then trims to the car baseline. */
 export const CAR_CONSTRUCTION_D = "M 102 204 L 748 204";
 
@@ -74,6 +84,7 @@ export const CAD_SKETCH_ORIGIN = { x: 220, y: 195 } as const;
 /**
  * Sketch frame in world units (after CAD_SKETCH_ORIGIN).
  * Body tail x304, nose x982, roof y247, tyre bottom y416.
- * Padding keeps the full coupe inside desktop and phone frames.
+ * About 10 units of margin so the coupe fills the frame without clipping strokes.
+ * CSS aspect-ratio in scroll-story.css must match w / h.
  */
-export const SKETCH_VIEWBOX = { x: 268, y: 215, w: 750, h: 230 } as const;
+export const SKETCH_VIEWBOX = { x: 294, y: 237, w: 698, h: 188 } as const;
