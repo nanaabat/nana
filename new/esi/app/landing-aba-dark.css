@@ -72,7 +72,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba {
 }
 
 /* Header slim black bar */
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header:not(.esi-site-bar) {
   border-bottom-color: rgba(255, 255, 255, 0.06);
   background: rgba(0, 0, 0, 0.72);
   backdrop-filter: saturate(180%) blur(20px);
