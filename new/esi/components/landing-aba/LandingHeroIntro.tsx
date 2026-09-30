@@ -8,7 +8,7 @@ import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 
 /**
  * First screen on the time machine.
- * Both themes: DOUD. / a rewind button for physical creation.
+ * Both themes: DOUD. / rewind and fast forward for physical creation.
  * [for doud] opens Meet Doud. [for douds] opens Doud Campus.
  * Signed-in visits to / leave for the workspace.
  */
