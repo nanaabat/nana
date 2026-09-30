@@ -3,7 +3,7 @@ import {
   SCROLL_STORY_VERSION_MARKS,
 } from "@/lib/landing/scroll-story";
 
-/** Bottom Chronicle rail connects on sync, versions wake on sketch. */
+/** Bottom Chronicle rail: links to CAD, then each saved moment lights; "here" marks the current one. */
 export function ScrollStoryRail() {
   const { chronicle, cad } = SCROLL_STORY_RAIL;
 
@@ -35,11 +35,12 @@ export function ScrollStoryRail() {
         {SCROLL_STORY_VERSION_MARKS.map((m) => (
           <div
             key={m.id}
-            className="esi-scroll-story__rail-version"
+            className={`esi-scroll-story__rail-version${m.branch ? " esi-scroll-story__rail-version--branch" : ""}`}
             data-version={m.id}
             style={{
               left: `${m.pos * 100}%`,
-              ["--dot-pos" as string]: m.pos.toFixed(3),
+              ["--lit" as string]: `var(--esi-ss-mark-${m.id}-lit, 0)`,
+              ["--here" as string]: `var(--esi-ss-mark-${m.id}-here, 0)`,
             }}
           >
             <span className="esi-scroll-story__rail-version-core" />
