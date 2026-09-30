@@ -381,22 +381,39 @@
   transition: opacity 0.18s linear;
 }
 
+/* --lit: moment saved. --here: the moment the canvas is on right now. */
 .esi-scroll-story__rail-version {
-  --reach: calc(var(--esi-ss-rail, 0) - var(--dot-pos, 0));
-  --active: clamp(0, calc(var(--reach) * 22 + 0.02), 1);
+  --lit: 0;
+  --here: 0;
 }
 
 .esi-scroll-story__rail-version-core {
   position: absolute;
   top: 13px;
   left: 50%;
-  width: calc(4px + var(--active) * 7px);
-  height: calc(4px + var(--active) * 7px);
+  width: calc(4px + var(--lit) * 4px + var(--here) * 4px);
+  height: calc(4px + var(--lit) * 4px + var(--here) * 4px);
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--esi-ss-accent) calc(var(--active) * 100%), rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.25));
-  border: 1px solid color-mix(in srgb, var(--esi-ss-accent) calc(var(--active) * 70%), transparent);
-  box-shadow: 0 0 calc(var(--active) * 14px) var(--esi-ss-accent-glow);
+  background: color-mix(in srgb, var(--esi-ss-accent) calc(var(--lit) * 100%), rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.25));
+  border: 1px solid color-mix(in srgb, var(--esi-ss-accent) calc(var(--lit) * 70%), transparent);
+  box-shadow:
+    0 0 0 calc(var(--here) * 3px) color-mix(in srgb, var(--esi-ss-accent) 30%, transparent),
+    0 0 calc(var(--here) * 14px) var(--esi-ss-accent-glow);
   transform: translate(-50%, -50%);
+}
+
+.esi-scroll-story__rail-version--branch .esi-scroll-story__rail-version-core {
+  top: 6px;
+}
+
+.esi-scroll-story__rail-version--branch::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 1px;
+  height: 7px;
+  background: color-mix(in srgb, var(--esi-ss-accent) calc(var(--lit) * 80%), transparent);
 }
 
 .esi-scroll-story__rail-version-label {
@@ -407,7 +424,7 @@
   font-family: var(--esi-font-mono);
   font-size: 0.5rem;
   letter-spacing: 0.14em;
-  color: rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), calc(0.22 + var(--active) * 0.65));
+  color: rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), calc(0.22 + var(--lit) * 0.35 + var(--here) * 0.35));
   white-space: nowrap;
 }
 
@@ -630,7 +647,7 @@
 
 .esi-ss-spindle-ring {
   transform-origin: 300px 300px;
-  transform-box: fill-box;
+  transform-box: view-box;
 }
 
 .esi-ss-spindle-ring--outer {
@@ -726,10 +743,10 @@
   top: 36%;
   bottom: 2%;
   z-index: 4;
-  width: min(96vw, 1080px);
+  width: 100vw;
   max-width: 100%;
   box-sizing: border-box;
-  padding-inline: clamp(10px, 2.4vw, 28px);
+  padding-inline: clamp(12px, 2.5vw, 40px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -750,6 +767,7 @@
   max-height: calc(100% - 3.25rem);
   flex: 0 1 auto;
   min-height: 0;
+  margin-bottom: 1.1rem;
 }
 
 .esi-ss-make-pen {
@@ -761,19 +779,24 @@
   background: color-mix(in srgb, var(--esi-ss-accent) 82%, var(--esi-ss-chrome-solid));
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--esi-ss-accent) 18%, transparent),
-    0 0 calc(4px + var(--esi-ss-draw, 0) * 8px) var(--esi-ss-accent-glow);
-  left: calc(18% + var(--esi-ss-local, 0) * 58%);
-  top: calc(72% - var(--esi-ss-local, 0) * 38%);
-  opacity: calc(var(--esi-ss-draw, 0) * (1 - min(1, var(--esi-ss-sketch-phase, 0) / 5)));
-  transform: translate(-50%, -50%) scale(calc(0.6 + var(--esi-ss-local, 0) * 0.5));
+    0 0 12px var(--esi-ss-accent-glow);
+  left: var(--esi-ss-pen-x, 50%);
+  top: var(--esi-ss-pen-y, 50%);
+  opacity: var(--esi-ss-pen-o, 0);
+  transform: translate(-50%, -50%);
 }
 
 .esi-ss-make-sketch-wrap .esi-ss-sketch-legend {
+  right: clamp(12px, 2.5vw, 40px);
   opacity: calc(clamp(0, (var(--esi-ss-draw, 0) - 0.35) * 2.5, 1));
 }
 
+/* The big rewind dial covers the HUD slot; its stamp carries the version there. */
 .esi-ss-make-sketch-wrap .esi-ss-sketch-hud {
-  opacity: calc(clamp(0, (var(--esi-ss-draw, 0) - 0.05) * 3, 1));
+  opacity: calc(
+    clamp(0, (var(--esi-ss-draw, 0) - 0.05) * 3, 1) *
+    (1 - clamp(0, (1 - var(--esi-ss-dial-shrink, 1)) * 6, 1))
+  );
 }
 
 /* ═══ BEAT: AWAKEN time machine wakes ════════════════════════════ */
@@ -1177,10 +1200,10 @@
   left: 50%;
   top: 36%;
   bottom: 2%;
-  width: min(96vw, 1080px);
+  width: 100vw;
   max-width: 100%;
   box-sizing: border-box;
-  padding-inline: clamp(10px, 2.4vw, 28px);
+  padding-inline: clamp(12px, 2.5vw, 40px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -1197,6 +1220,7 @@
   max-height: calc(100% - 3.25rem);
   flex: 0 1 auto;
   min-height: 0;
+  margin-bottom: 1.1rem;
 }
 
 .esi-ss-build-canvas {
@@ -1211,7 +1235,7 @@
   height: auto !important;
   max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 750 / 230;
+  aspect-ratio: 698 / 188;
   display: block;
 }
 
@@ -1278,110 +1302,94 @@
   color: rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.4);
 }
 
-.esi-ss-sketch-hud-num::after {
-  color: rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.85);
-}
-
 .esi-ss-sketch-hud-label {
   font-size: 0.78rem;
   letter-spacing: 0.28em;
   color: rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.88);
 }
 
-.esi-ss-sketch-hud-label::after {
-  content: "GROUND LINE";
-}
-
-.esi-scroll-story[data-ss-sketch-phase="0"] .esi-ss-sketch-hud-num::after { content: "1"; }
-.esi-scroll-story[data-ss-sketch-phase="1"] .esi-ss-sketch-hud-num::after { content: "2"; }
-.esi-scroll-story[data-ss-sketch-phase="2"] .esi-ss-sketch-hud-num::after { content: "3"; }
-.esi-scroll-story[data-ss-sketch-phase="3"] .esi-ss-sketch-hud-num::after { content: "4"; }
-.esi-scroll-story[data-ss-sketch-phase="4"] .esi-ss-sketch-hud-num::after { content: "5"; }
-.esi-scroll-story[data-ss-sketch-phase="5"] .esi-ss-sketch-hud-num::after { content: "6"; }
-
-.esi-scroll-story[data-ss-sketch-phase="1"] .esi-ss-sketch-hud-label::after { content: "ROOF ARC"; }
-.esi-scroll-story[data-ss-sketch-phase="2"] .esi-ss-sketch-hud-label::after { content: "BODY CLOSE"; }
-.esi-scroll-story[data-ss-sketch-phase="3"] .esi-ss-sketch-hud-label::after { content: "GLASS"; }
-.esi-scroll-story[data-ss-sketch-phase="4"] .esi-ss-sketch-hud-label::after { content: "WHEELS"; }
-.esi-scroll-story[data-ss-sketch-phase="5"] .esi-ss-sketch-hud-label::after { content: "2D COMPLETE"; }
-
 .esi-ss-sketch-svg {
   width: auto;
   height: auto;
   max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 750 / 230;
+  aspect-ratio: 698 / 188;
   overflow: hidden;
 }
 
+/* Stroke values come from lib/landing/scroll-storyboard.ts (0 = not drawn, 1 = drawn). */
 .esi-ss-sk-seg {
   stroke-dasharray: 1;
 }
 
+.esi-ss-make-sketch-svg {
+  opacity: var(--esi-ss-sk-dim, 1);
+}
+
 .esi-ss-sk-seg--construct {
   stroke: color-mix(in srgb, var(--esi-ss-accent) 52%, rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.42));
-  stroke-dashoffset: calc(1 - clamp(0, var(--esi-ss-local, 0) * 7, 1));
-  opacity: calc(1 - clamp(0, (var(--esi-ss-local, 0) - 0.12) * 5, 1));
+  stroke-dashoffset: calc(1 - var(--esi-ss-sk-construct, 0));
+  opacity: var(--esi-ss-sk-construct-o, 0);
 }
 
 .esi-ss-sk-seg--baseline {
   stroke: color-mix(in srgb, var(--esi-ss-accent) 58%, rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.38));
-  stroke-dashoffset: calc(1 - clamp(0, (var(--esi-ss-local, 0) - 0.05) * 5.5, 1));
-  opacity: calc(clamp(0, (var(--esi-ss-local, 0) - 0.04) * 4, 1));
+  stroke-dashoffset: calc(1 - var(--esi-ss-sk-baseline, 0));
+  opacity: clamp(0, var(--esi-ss-sk-baseline, 0) * 6, 1);
 }
 
 .esi-ss-sk-seg--roof {
-  stroke-dashoffset: calc(1 - clamp(0, (var(--esi-ss-local, 0) - 0.14) * 5.5, 1));
-  opacity: calc(clamp(0, (var(--esi-ss-local, 0) - 0.12) * 4, 1));
+  stroke-dashoffset: calc(1 - var(--esi-ss-sk-roof, 0));
+  opacity: calc(clamp(0, var(--esi-ss-sk-roof, 0) * 6, 1) * var(--esi-ss-sk-roof-o, 1));
 }
 
 .esi-ss-sk-seg--body {
-  stroke-dashoffset: calc(1 - clamp(0, (var(--esi-ss-local, 0) - 0.32) * 5, 1));
-  opacity: calc(clamp(0, (var(--esi-ss-local, 0) - 0.3) * 4, 1));
+  stroke-dashoffset: calc(1 - var(--esi-ss-sk-body, 0));
+  opacity: clamp(0, var(--esi-ss-sk-body, 0) * 6, 1);
 }
 
 .esi-ss-sk-seg--glass {
-  stroke-dashoffset: calc(1 - clamp(0, (var(--esi-ss-local, 0) - 0.5) * 5, 1));
-  opacity: calc(clamp(0, (var(--esi-ss-local, 0) - 0.48) * 4, 1));
+  stroke-dashoffset: calc(1 - var(--esi-ss-sk-glass, 0));
+  opacity: clamp(0, var(--esi-ss-sk-glass, 0) * 3, 1);
+}
+
+/* Undone work stays on the page as a faint dashed outline. */
+.esi-ss-sk-ghost {
+  opacity: calc(var(--esi-ss-sk-ghost, 0) * 0.32);
+}
+
+/* New direction draws in accent, then settles to regular ink. */
+.esi-ss-sk-branch {
+  stroke: color-mix(
+    in srgb,
+    var(--esi-ss-chrome-solid) calc(var(--esi-ss-sk-branch-ink, 0) * 100%),
+    var(--esi-ss-accent)
+  );
+}
+
+.esi-ss-sk-branch--body {
+  stroke-dashoffset: calc(1 - var(--esi-ss-sk-branch-body, 0));
+  opacity: clamp(0, var(--esi-ss-sk-branch-body, 0) * 6, 1);
+}
+
+.esi-ss-sk-branch--glass {
+  stroke-dashoffset: calc(1 - var(--esi-ss-sk-branch-glass, 0));
+  opacity: clamp(0, var(--esi-ss-sk-branch-glass, 0) * 3, 1);
 }
 
 .esi-ss-sk-wheel {
-  opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  transform: scale(0.4);
 }
 
 .esi-ss-sk-wheel--0 {
-  opacity: calc(clamp(0, (var(--esi-ss-local, 0) - 0.66) * 6, 1));
-  transform: scale(calc(0.4 + clamp(0, (var(--esi-ss-local, 0) - 0.66) * 6, 1) * 0.6));
+  opacity: var(--esi-ss-sk-wheel-0, 0);
+  transform: scale(calc(0.4 + var(--esi-ss-sk-wheel-0, 0) * 0.6));
 }
 
 .esi-ss-sk-wheel--1 {
-  opacity: calc(clamp(0, (var(--esi-ss-local, 0) - 0.74) * 6, 1));
-  transform: scale(calc(0.4 + clamp(0, (var(--esi-ss-local, 0) - 0.74) * 6, 1) * 0.6));
-}
-
-.esi-scroll-story[data-ss-sketch-phase="5"] .esi-ss-sk-seg,
-.esi-scroll-story[data-ss-sketch-phase="5"] .esi-ss-sk-wheel {
-  stroke-dashoffset: 0;
-  opacity: 1;
-  transform: scale(1);
-}
-
-.esi-scroll-story[data-ss-sketch-phase="5"] .esi-ss-sk-seg--construct {
-  opacity: 0;
-}
-
-.esi-scroll-story[data-ss-building="1"] .esi-ss-sk-seg,
-.esi-scroll-story[data-ss-building="1"] .esi-ss-sk-wheel {
-  stroke-dashoffset: 0;
-  transform: scale(1);
-}
-
-.esi-ss-sketch-stage--building .esi-ss-sk-seg,
-.esi-ss-sketch-stage--building .esi-ss-sk-wheel {
-  transition: opacity 0.35s ease-out;
+  opacity: var(--esi-ss-sk-wheel-1, 0);
+  transform: scale(calc(0.4 + var(--esi-ss-sk-wheel-1, 0) * 0.6));
 }
 
 .esi-ss-sketch-legend {
@@ -1745,7 +1753,7 @@
   height: auto !important;
   max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 750 / 230;
+  aspect-ratio: 698 / 188;
 }
 
 .esi-ss-m3d-handoff-hud {
@@ -1906,7 +1914,7 @@
   height: auto;
   max-width: min(94vw, 720px);
   max-height: 36vh;
-  aspect-ratio: 750 / 230;
+  aspect-ratio: 698 / 188;
 }
 
 /* ═══ BEAT: EVOLVE ═════════════════════════════════════════════════ */
@@ -1945,9 +1953,9 @@
 .esi-ss-ship-car {
   width: auto;
   height: auto;
-  max-width: min(94vw, 720px);
+  max-width: min(calc(94vw - 80px), 720px);
   max-height: 38vh;
-  aspect-ratio: 750 / 230;
+  aspect-ratio: 698 / 188;
   transform: translateX(calc(var(--esi-ss-local, 0) * 40px));
 }
 
@@ -2075,8 +2083,13 @@
   .esi-ss-make-sketch-wrap,
   .esi-ss-make-3d-wrap {
     top: 28%;
-    width: min(100vw, 1080px);
     padding-inline: 12px;
+  }
+
+  .esi-ss-make-sketch-wrap .esi-ss-sketch-hud {
+    position: static;
+    transform: none;
+    margin-bottom: 0.75rem;
   }
 
   .esi-ss-make-sketch-svg,
@@ -2126,131 +2139,4 @@
 .esi-ss-dim-bridge,
 .esi-ss-sketch-handoff {
   display: none !important;
-}
-
-.esi-ss-version-badge {
-  display: none;
-  position: absolute;
-  top: 0.35rem;
-  right: 0.5rem;
-  padding: 0.28rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.22);
-  font-family: var(--esi-font-mono, ui-monospace, monospace);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: rgba(var(--esi-ss-chrome-r), var(--esi-ss-chrome-g), var(--esi-ss-chrome-b), 0.88);
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.esi-ss-version-badge::before {
-  content: "";
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-version-badge {
-  display: block;
-}
-
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="0"] .esi-ss-version-badge::before { content: "v01"; }
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="1"] .esi-ss-version-badge::before { content: "v02"; }
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="2"] .esi-ss-version-badge::before { content: "v03"; }
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="3"] .esi-ss-version-badge::before { content: "v04"; }
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="4"] .esi-ss-version-badge::before,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="5"] .esi-ss-version-badge::before { content: "v05"; }
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sketch-hud-step {
-  letter-spacing: 0.22em;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sketch-hud-step::after {
-  content: "SAVED";
-  margin-left: 0.35rem;
-  font-size: 0.62rem;
-  letter-spacing: 0.2em;
-  opacity: 0.72;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sketch-hud-num::after {
-  content: none !important;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sketch-hud-label::after {
-  content: "JUMP BACK" !important;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-seg,
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-wheel {
-  stroke-dashoffset: 0;
-  transition:
-    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-seg--construct {
-  opacity: 0;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-seg--baseline {
-  opacity: 1;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-seg--roof {
-  opacity: 0;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-seg--body {
-  opacity: 0;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-seg--glass {
-  opacity: 0;
-}
-
-.esi-scroll-story[data-ss-beat="versions"] .esi-ss-sk-wheel {
-  opacity: 0;
-  transform: scale(0.5);
-}
-
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="1"] .esi-ss-sk-seg--roof,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="2"] .esi-ss-sk-seg--roof,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="3"] .esi-ss-sk-seg--roof,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="4"] .esi-ss-sk-seg--roof,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="5"] .esi-ss-sk-seg--roof {
-  opacity: 1;
-}
-
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="2"] .esi-ss-sk-seg--body,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="3"] .esi-ss-sk-seg--body,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="4"] .esi-ss-sk-seg--body,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="5"] .esi-ss-sk-seg--body {
-  opacity: 1;
-}
-
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="3"] .esi-ss-sk-seg--glass,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="4"] .esi-ss-sk-seg--glass,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="5"] .esi-ss-sk-seg--glass {
-  opacity: 1;
-}
-
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="4"] .esi-ss-sk-wheel--0,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="5"] .esi-ss-sk-wheel--0,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-sketch-phase="5"] .esi-ss-sk-wheel--1 {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.esi-scroll-story[data-ss-beat="versions"][data-ss-active-version] .esi-scroll-story__rail-version-core {
-  opacity: 0.45;
-  transform: scale(1);
-}
-
-.esi-scroll-story[data-ss-beat="versions"][data-ss-active-version="v01"] .esi-scroll-story__rail-version[data-version="v01"] .esi-scroll-story__rail-version-core,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-active-version="v02"] .esi-scroll-story__rail-version[data-version="v02"] .esi-scroll-story__rail-version-core,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-active-version="v03"] .esi-scroll-story__rail-version[data-version="v03"] .esi-scroll-story__rail-version-core,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-active-version="v04"] .esi-scroll-story__rail-version[data-version="v04"] .esi-scroll-story__rail-version-core,
-.esi-scroll-story[data-ss-beat="versions"][data-ss-active-version="v05"] .esi-scroll-story__rail-version[data-version="v05"] .esi-scroll-story__rail-version-core {
-  opacity: 1;
-  transform: scale(1.35);
-  box-shadow: 0 0 0 2px rgba(255, 87, 34, 0.45);
 }

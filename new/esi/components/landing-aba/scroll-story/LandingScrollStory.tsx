@@ -6,6 +6,7 @@ import { ScrollStoryGrid } from "@/components/landing-aba/ScrollStoryGrid";
 import { ScrollStoryBeats } from "@/components/landing-aba/scroll-story/ScrollStoryBeats";
 import { ScrollStoryRail } from "@/components/landing-aba/scroll-story/ScrollStoryRail";
 import {
+  DEFAULT_STORY_MOTION,
   ScrollStoryMotionProvider,
   type ScrollStoryMotion,
 } from "@/components/landing-aba/scroll-story/scroll-story-motion";
@@ -13,17 +14,9 @@ import {
   SCROLL_STORY_BEATS,
   SCROLL_STORY_LAYER_IDS,
   actOneMotion,
-  actOneProgress,
-  actOneSegments,
-  model3dBuildProgress,
   scrollStoryFrame,
-  scrollStoryRailState,
-  sketchPhase,
-  sketchTo3DHandoff,
-  spindleStoryState,
-  versionIdForSketchPhase,
-  versionsSketchPhase,
 } from "@/lib/landing/scroll-story";
+import { storyboardState, type StoryboardState } from "@/lib/landing/scroll-storyboard";
 import {
   SCROLL_STORY_TOTAL_VH,
   handoffBridgeOpacity,
@@ -39,16 +32,42 @@ import {
   type SmoothState,
 } from "@/lib/landing/scroll-choreography";
 
-const defaultSpindle = {
-  activeIdx: 0,
-  trailEndIdx: 0,
-  stamp: "live",
-  isLive: true,
-  accentArc: 0,
-  activePhase: 0,
-  phaseLit: 0,
-  momentRot: 0,
-};
+const SKETCH_VARS: [keyof StoryboardState["sketch"], string][] = [
+  ["construct", "--esi-ss-sk-construct"],
+  ["constructO", "--esi-ss-sk-construct-o"],
+  ["baseline", "--esi-ss-sk-baseline"],
+  ["roof", "--esi-ss-sk-roof"],
+  ["roofO", "--esi-ss-sk-roof-o"],
+  ["body", "--esi-ss-sk-body"],
+  ["glass", "--esi-ss-sk-glass"],
+  ["wheel0", "--esi-ss-sk-wheel-0"],
+  ["wheel1", "--esi-ss-sk-wheel-1"],
+  ["ghost", "--esi-ss-sk-ghost"],
+  ["branchBody", "--esi-ss-sk-branch-body"],
+  ["branchGlass", "--esi-ss-sk-branch-glass"],
+  ["branchInk", "--esi-ss-sk-branch-ink"],
+  ["dim", "--esi-ss-sk-dim"],
+];
+
+/** Put the pen tip on the stroke being drawn, in sketch-wrap pixels. */
+function placePen(root: HTMLElement, pen: StoryboardState["pen"]) {
+  const wrap = root.querySelector<HTMLElement>(".esi-ss-make-sketch-wrap");
+  if (!wrap) return;
+  const path = pen.target ? root.querySelector<SVGGeometryElement>(`[data-sk="${pen.target}"]`) : null;
+  const ctm = path?.getScreenCTM();
+  if (!path || !ctm || pen.o <= 0) {
+    wrap.style.setProperty("--esi-ss-pen-o", "0");
+    return;
+  }
+  const len = path.getTotalLength();
+  const pt = path.getPointAtLength(len * pen.t);
+  const screen = new DOMPoint(pt.x, pt.y).matrixTransform(ctm);
+  const rect = wrap.getBoundingClientRect();
+  const scale = wrap.offsetWidth > 0 ? rect.width / wrap.offsetWidth : 1;
+  wrap.style.setProperty("--esi-ss-pen-x", `${((screen.x - rect.left) / scale).toFixed(1)}px`);
+  wrap.style.setProperty("--esi-ss-pen-y", `${((screen.y - rect.top) / scale).toFixed(1)}px`);
+  wrap.style.setProperty("--esi-ss-pen-o", pen.o.toFixed(3));
+}
 
 const defaultSmooth = (): SmoothState => ({
   handoff: 0,
@@ -64,15 +83,7 @@ const defaultSmooth = (): SmoothState => ({
 export function LandingScrollStory() {
   const ref = useRef<HTMLElement>(null);
   const smoothRef = useRef<SmoothState>(defaultSmooth());
-  const [motion, setMotion] = useState<ScrollStoryMotion>({
-    beatId: "",
-    localT: 0,
-    focus: 0,
-    sketchHandoff: 0,
-    model3dProgress: 0,
-    handoff: 0,
-    spindle: defaultSpindle,
-  });
+  const [motion, setMotion] = useState<ScrollStoryMotion>(DEFAULT_STORY_MOTION);
 
   useEffect(() => {
     const el = ref.current;
@@ -85,15 +96,9 @@ export function LandingScrollStory() {
       const { handoff, storyProgress } = scrollStoryScrollMetrics(rect.top, el.offsetHeight, vh);
       const frame = scrollStoryFrame(storyProgress);
       const localEase = frame.localT * frame.localT * (3 - 2 * frame.localT);
-      const sketchPh =
-        frame.beat.id === "sketch"
-          ? sketchPhase(frame.localT)
-          : frame.beat.id === "versions"
-            ? versionsSketchPhase(frame.localT)
-            : 0;
-      const railState = scrollStoryRailState(frame.beat.id, frame.localT, sketchPh);
-      const act = actOneProgress(frame.beatIndex, frame.localT);
-      const segments = actOneSegments(act);
+      const board = storyboardState(storyProgress);
+      const { segments } = board;
+      const act = segments.act;
       const actMotion = actOneMotion(segments);
       const cinema = scrollChoreography({
         handoff,
@@ -127,29 +132,21 @@ export function LandingScrollStory() {
       const fade = handoffCrossfade(handoff);
       const postHandoff = handoffPostBlend(handoff);
 
-      const spindleBase = spindleStoryState(segments, sketchPh, frame.localT);
       const spindle =
         handoff > 0.02 && handoff < 0.999
           ? {
-              ...spindleBase,
+              ...board.spindle,
               activeIdx: 0,
               trailEndIdx: Math.min(2, Math.floor(handoff * 4)),
               stamp: "live",
               isLive: true,
-              accentArc: cinema.handoffPulse * 0.1,
-              activePhase: spindleBase.activePhase,
-              phaseLit: spindleBase.phaseLit,
+              accentArc: 0,
               momentRot: 0,
             }
-          : spindleBase;
+          : board.spindle;
 
-      const sketchHandoff = sketchTo3DHandoff(frame.beat.id, frame.localT, sketchPh, segments.extrude);
-      const model3dProgress = model3dBuildProgress(
-        frame.beat.id,
-        frame.localT,
-        sketchPh,
-        segments.extrude,
-      );
+      const sketchHandoff = 0;
+      const model3dProgress = 0;
 
       const bridge = handoffBridgeOpacity(handoff);
       const visualEl = el.querySelector<HTMLElement>(".esi-scroll-story__visual");
@@ -202,7 +199,15 @@ export function LandingScrollStory() {
       el.style.setProperty("--esi-ss-model3d", model3dProgress.toFixed(4));
       el.style.setProperty("--esi-ss-extrude-reveal", actMotion.extrudeReveal.toFixed(4));
       el.style.setProperty("--esi-ss-grid-open", actMotion.gridOpen.toFixed(4));
-      el.style.setProperty("--esi-ss-dial-shrink", actMotion.dialShrink.toFixed(4));
+      el.style.setProperty("--esi-ss-dial-shrink", board.dialShrink.toFixed(4));
+      for (const [key, name] of SKETCH_VARS) {
+        el.style.setProperty(name, board.sketch[key].toFixed(4));
+      }
+      for (const mark of board.rail.marks) {
+        el.style.setProperty(`--esi-ss-mark-${mark.id}-lit`, mark.lit.toFixed(3));
+        el.style.setProperty(`--esi-ss-mark-${mark.id}-here`, mark.here.toFixed(3));
+      }
+      placePen(el, handoff >= 0.999 ? board.pen : { target: null, t: 0, o: 0 });
       el.style.setProperty("--esi-ss-tile", s.tileSpring.toFixed(4));
       el.style.setProperty("--esi-ss-link", actMotion.link.toFixed(4));
       el.style.setProperty("--esi-ss-wake-glow", actMotion.wakeGlow.toFixed(4));
@@ -210,11 +215,11 @@ export function LandingScrollStory() {
       el.style.setProperty("--esi-ss-cursor", actMotion.cursor.toFixed(4));
       el.style.setProperty("--esi-ss-sketch-reveal", actMotion.sketchReveal.toFixed(4));
       el.style.setProperty("--esi-ss-spindle-accent", spindle.accentArc.toFixed(4));
-      el.style.setProperty("--esi-ss-rail", railState.fill.toFixed(4));
-      el.style.setProperty("--esi-ss-rail-link", railState.link.toFixed(4));
-      el.style.setProperty("--esi-ss-rail-cad", railState.cadActive.toFixed(4));
-      el.style.setProperty("--esi-ss-rail-versions", railState.versionsOpacity.toFixed(4));
-      el.dataset.ssRailMode = railState.mode;
+      el.style.setProperty("--esi-ss-rail", board.rail.fill.toFixed(4));
+      el.style.setProperty("--esi-ss-rail-link", board.rail.link.toFixed(4));
+      el.style.setProperty("--esi-ss-rail-cad", board.rail.cad.toFixed(4));
+      el.style.setProperty("--esi-ss-rail-versions", board.rail.versions.toFixed(4));
+      el.dataset.ssRailMode = board.rail.mode;
       el.dataset.ssHandoff = handoff >= 0.999 ? "done" : handoff > 0.02 ? "active" : "idle";
       el.dataset.ssHandoffMorph = layout.morph ? "1" : "0";
       el.style.setProperty("--esi-ss-beat", String(frame.beatIndex));
@@ -228,21 +233,6 @@ export function LandingScrollStory() {
 
       el.dataset.ssBeat = handoff < 0.999 ? "handoff" : frame.beat.id;
 
-      if (frame.beat.id === "sketch" && handoff >= 0.999) {
-        el.dataset.ssSketchPhase = String(sketchPh);
-        el.style.setProperty("--esi-ss-sketch-phase", String(sketchPh));
-        delete el.dataset.ssActiveVersion;
-      } else if (frame.beat.id === "versions" && handoff >= 0.999) {
-        el.dataset.ssSketchPhase = String(sketchPh);
-        el.style.setProperty("--esi-ss-sketch-phase", String(sketchPh));
-        el.dataset.ssActiveVersion = versionIdForSketchPhase(sketchPh);
-      } else {
-        delete el.dataset.ssSketchPhase;
-        delete el.dataset.ssActiveVersion;
-      }
-
-      el.dataset.ssBuilding = frame.beat.id === "versions" ? "1" : "0";
-
       setMotion({
         beatId: frame.beat.id,
         localT: localEase,
@@ -251,6 +241,7 @@ export function LandingScrollStory() {
         model3dProgress,
         handoff,
         spindle,
+        hud: board.hud,
       });
 
       const needsSmooth = SMOOTH_KEYS.some((k) => Math.abs(s[k] - target[k]) > 0.003);
@@ -325,7 +316,7 @@ export function LandingScrollStory() {
               >
                 <p className="esi-scroll-story__tag">{beat.tag}</p>
                 <h2 className="esi-scroll-story__title">{beat.title}</h2>
-                <p className="esi-scroll-story__line">{beat.line}</p>
+                {beat.line ? <p className="esi-scroll-story__line">{beat.line}</p> : null}
               </article>
             );
           })}
