@@ -1,42 +1,121 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { ScrollNoteSheet, type NoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
 
-const NOTES = [
+type Note = {
+  prompt: string;
+  title: string;
+  sheet: NoteSheet;
+};
+
+const NOTES: readonly Note[] = [
   {
-    prompt: "Doud keeps what came before",
-    title: "Doud keeps what came before.",
-    body: "The path stays with the work, so a later moment still knows how it got there.",
-    soon: false,
+    prompt: "Make the risky change",
+    title: "Make the risky change.",
+    sheet: {
+      headline: ["Make the risky change.", "The moment before it stays."],
+      hero: { kind: "video", caption: "Push the model somewhere new. The last good moment waits." },
+      tiles: [
+        { caption: "Before the change" },
+        { caption: "The risky move" },
+        { caption: "Peek back" },
+        { caption: "Compare the two" },
+        { caption: "Land the earlier moment" },
+        { caption: "Try it again" },
+        { caption: "Keep both" },
+        { caption: "Seal what worked" },
+      ],
+      pair: [{ caption: "Where you were" }, { caption: "Where you went" }],
+    },
   },
   {
-    prompt: "See one moment become the next",
-    title: "See one moment become the next.",
-    body: "Hold two states together and read the change instead of guessing at it.",
-    soon: false,
+    prompt: "Don’t lose the afternoon",
+    title: "Don’t lose the afternoon.",
+    sheet: {
+      headline: ["Don’t lose the afternoon.", "Every step is still there."],
+      hero: { kind: "video", caption: "Hours of work, kept moment by moment." },
+      tiles: [
+        { caption: "1:00 pm" },
+        { caption: "2:15 pm" },
+        { caption: "3:40 pm" },
+        { caption: "4:20 pm" },
+        { caption: "A crash" },
+        { caption: "Reopen" },
+        { caption: "Right where you were" },
+        { caption: "Keep going" },
+      ],
+      pair: [{ caption: "The afternoon" }, { caption: "The Seal at the end" }],
+    },
   },
   {
-    prompt: "Try another direction",
-    title: "Try another direction.",
-    body: "Leave this path intact and explore a second one from the same moment.",
-    soon: false,
+    prompt: "More making. Less recovering",
+    title: "More making. Less recovering.",
+    sheet: {
+      headline: ["More making.", "Less recovering."],
+      hero: { kind: "video", caption: "No saving copies. No digging through files." },
+      tiles: [
+        { caption: "No Save As" },
+        { caption: "No final_v7" },
+        { caption: "No redraw" },
+        { caption: "No lost hour" },
+        { caption: "One History" },
+        { caption: "One click back" },
+        { caption: "One Seal" },
+        { caption: "Back to making" },
+      ],
+      pair: [{ caption: "Recovering" }, { caption: "Making" }],
+    },
   },
   {
-    prompt: "Talk, sketch, or point",
-    title: "Talk, sketch, or point.",
-    body: "",
-    soon: true,
+    prompt: "Fail without starting over",
+    title: "Fail without starting over.",
+    sheet: {
+      headline: ["Fail without starting over.", "Land the moment that worked."],
+      hero: { kind: "video", caption: "A dead end is just another moment." },
+      tiles: [
+        { caption: "The idea" },
+        { caption: "The dead end" },
+        { caption: "Another dead end" },
+        { caption: "Scrub back" },
+        { caption: "Find the good one" },
+        { caption: "Land it" },
+        { caption: "Branch from there" },
+        { caption: "Try again" },
+      ],
+      pair: [{ caption: "The version that failed" }, { caption: "The one you kept" }],
+    },
   },
-] as const;
+  {
+    prompt: "Keep building",
+    title: "Keep building.",
+    sheet: {
+      headline: ["Keep building.", "From right where you are."],
+      hero: { kind: "video", caption: "Doud keeps up so you never stop." },
+      tiles: [
+        { caption: "Rhino" },
+        { caption: "Revit" },
+        { caption: "Illustrator" },
+        { caption: "Desk" },
+        { caption: "Moments" },
+        { caption: "Seals" },
+        { caption: "Chronicle" },
+        { caption: "Tomorrow" },
+      ],
+      pair: [{ caption: "Today" }, { caption: "Every day after" }],
+    },
+  },
+];
 
 /**
  * Homepage note on light and dark. Sits where the chapter laptop used to.
- * The plus opens the longer line. Coming soon stays on the last note.
+ * The plus opens a full sheet for the line on screen.
  */
 export function LandingScrollNote() {
   const runwayRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(0);
-  const [more, setMore] = useState(false);
+  const [openSheet, setOpenSheet] = useState<number | null>(null);
 
   useLayoutEffect(() => {
     const runway = runwayRef.current;
@@ -87,44 +166,46 @@ export function LandingScrollNote() {
   }, []);
 
   const note = NOTES[step];
+  const sheetNote = openSheet === null ? null : NOTES[openSheet];
 
   return (
     <section className="esi-landing-scroll-note" aria-label="Doud notes">
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (
           <article key={item.prompt} className="esi-landing-scroll-note__chapter" data-chapter="">
-            <h2>
-              {item.title}
-              {item.soon ? <span className="esi-landing-scroll-note__soon">Coming soon</span> : null}
-            </h2>
+            <h2>{item.title}</h2>
           </article>
         ))}
       </div>
 
-      <div className="esi-landing-scroll-note__dock" data-more={more ? "open" : "closed"}>
-        <div className="esi-landing-scroll-note__more" hidden={!more}>
-          <p className="esi-landing-scroll-note__more-title">{note.title}</p>
-          {note.soon ? (
-            <p className="esi-landing-scroll-note__more-body">Coming soon.</p>
-          ) : (
-            <p className="esi-landing-scroll-note__more-body">{note.body}</p>
-          )}
-        </div>
+      <div className="esi-landing-scroll-note__dock" data-more={sheetNote ? "open" : "closed"}>
         <button
+          ref={pillRef}
           type="button"
           className="esi-landing-scroll-note__pill"
-          aria-expanded={more}
-          onClick={() => setMore((open) => !open)}
+          aria-haspopup="dialog"
+          aria-expanded={sheetNote !== null}
+          onClick={() => setOpenSheet(step)}
         >
           <span className="esi-landing-scroll-note__pill-copy" key={note.prompt}>
             {note.prompt}
           </span>
-          {note.soon ? <span className="esi-landing-scroll-note__soon">Coming soon</span> : null}
           <span className="esi-landing-scroll-note__plus" aria-hidden="true">
             <span className="esi-landing-scroll-note__plus-icon" />
           </span>
         </button>
       </div>
+
+      {sheetNote ? (
+        <ScrollNoteSheet
+          key={sheetNote.prompt}
+          sheet={sheetNote.sheet}
+          onClose={() => {
+            setOpenSheet(null);
+            pillRef.current?.focus();
+          }}
+        />
+      ) : null}
     </section>
   );
 }
