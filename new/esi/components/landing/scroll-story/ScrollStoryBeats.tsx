@@ -9,6 +9,7 @@ import {
   CAR_REAR_WHEEL,
   CAR_SIDE_WHEEL_RX,
   CAR_SIDE_WHEEL_RY,
+  SKETCH_VIEWBOX,
 } from "@/lib/landing/car-side-profile";
 import { TM_HUB_FILL, TM_INK_SOLID, tmInk } from "@/lib/theme/svg-ink";
 import { MakeStage } from "@/components/landing/scroll-story/MakeStage";
@@ -41,7 +42,7 @@ export function StackBeat() {
             </div>
           ))}
         </div>
-        <svg viewBox="340 230 520 190" className="esi-ss-stack-car" aria-hidden>
+        <svg viewBox={`${SKETCH_VIEWBOX.x} ${SKETCH_VIEWBOX.y} ${SKETCH_VIEWBOX.w} ${SKETCH_VIEWBOX.h}`} preserveAspectRatio="xMidYMid meet" className="esi-ss-stack-car" aria-hidden>
           <g transform={`translate(${CAD_SKETCH_ORIGIN.x}, ${CAD_SKETCH_ORIGIN.y})`}>
             <path d={CAR_BODY_D} fill={tmInk(0.06)} stroke={tmInk(0.9)} strokeWidth={2.2} strokeLinejoin="round" />
             <path d={CAR_GLASS_D} fill="rgba(100,140,200,0.2)" stroke={tmInk(0.45)} strokeWidth={1.2} />
@@ -89,7 +90,7 @@ export function ShipBeat() {
     <BeatShell layer="ship">
       <div className="esi-ss-ship-stage">
         <span className="esi-ss-ship-stamp">v12 · SHIPPED</span>
-        <svg viewBox="340 230 520 190" className="esi-ss-ship-car" aria-hidden>
+        <svg viewBox={`${SKETCH_VIEWBOX.x} ${SKETCH_VIEWBOX.y} ${SKETCH_VIEWBOX.w} ${SKETCH_VIEWBOX.h}`} preserveAspectRatio="xMidYMid meet" className="esi-ss-ship-car" aria-hidden>
           <g transform={`translate(${CAD_SKETCH_ORIGIN.x}, ${CAD_SKETCH_ORIGIN.y})`}>
             <path d={CAR_BODY_D} fill={tmInk(0.08)} stroke={TM_INK_SOLID} strokeWidth={2.4} strokeLinejoin="round" />
           </g>

@@ -70,3 +70,10 @@ export const CAD_TILE = {
 export const CHRONICLE = { cx: 198, cy: 300, r: 72 } as const;
 
 export const CAD_SKETCH_ORIGIN = { x: 220, y: 195 } as const;
+
+/**
+ * Sketch frame in world units (after CAD_SKETCH_ORIGIN).
+ * Body tail x304, nose x982, roof y247, tyre bottom y416.
+ * Padding keeps the full coupe inside desktop and phone frames.
+ */
+export const SKETCH_VIEWBOX = { x: 268, y: 215, w: 750, h: 230 } as const;
