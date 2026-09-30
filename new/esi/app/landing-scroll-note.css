@@ -39,18 +39,6 @@
   line-height: 1.08;
 }
 
-.esi-landing-scroll-note__soon {
-  display: inline-block;
-  margin-left: 0.55rem;
-  color: var(--esi-text-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  line-height: 1;
-  text-transform: uppercase;
-  vertical-align: middle;
-}
-
 .esi-landing-scroll-note__dock {
   position: fixed;
   z-index: 30;
@@ -67,44 +55,8 @@
   transform-origin: center bottom;
 }
 
-.esi-landing-scroll-note__more,
 .esi-landing-scroll-note__pill {
   pointer-events: auto;
-}
-
-.esi-landing-scroll-note__more {
-  width: min(28rem, calc(100vw - 2rem));
-  padding: 1.05rem 1.2rem 1.1rem;
-  border-radius: 1.2rem;
-  background: var(--dock-fill);
-  color: var(--dock-ink);
-  text-align: left;
-  box-shadow: 0 18px 50px color-mix(in srgb, #000 28%, transparent);
-}
-
-.esi-landing-scroll-note__more[hidden] {
-  display: none;
-}
-
-.esi-landing-scroll-note__more-title,
-.esi-landing-scroll-note__more-body {
-  margin: 0;
-}
-
-.esi-landing-scroll-note__more-title {
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.esi-landing-scroll-note__more-body {
-  margin-top: 0.35rem;
-  color: color-mix(in srgb, var(--dock-ink) 78%, transparent);
-  font-size: 0.95rem;
-  line-height: 1.4;
-}
-
-.esi-landing-scroll-note__pill {
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
@@ -123,11 +75,6 @@
   letter-spacing: -0.02em;
   line-height: 1.2;
   cursor: pointer;
-}
-
-.esi-landing-scroll-note__pill .esi-landing-scroll-note__soon {
-  margin-left: 0;
-  color: color-mix(in srgb, var(--dock-ink) 72%, transparent);
 }
 
 .esi-landing-scroll-note__pill-copy {
@@ -190,5 +137,316 @@
     transition: none;
     animation: none;
     transform: none;
+  }
+}
+
+/* Sheet the plus opens. Always a black sheet, like a product tour, in both themes. */
+.esi-note-sheet {
+  --sheet-bg: #000;
+  --sheet-ink: #f5f5f7;
+  --sheet-muted: #86868b;
+  --sheet-frame: #161617;
+  --sheet-frame-edge: rgba(255, 255, 255, 0.08);
+  --sheet-gutter: clamp(12px, 2.75vw, 48px);
+  --sheet-radius: clamp(18px, 1.8vw, 28px);
+  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  color: var(--sheet-ink);
+  font-family: var(--esi-font-sans);
+}
+
+.esi-note-sheet__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  animation: esi-note-sheet-fade 0.32s ease both;
+}
+
+.esi-note-sheet__scroller {
+  position: fixed;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.esi-note-sheet__panel {
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--sheet-gutter) * 2);
+  margin: var(--sheet-gutter);
+  padding: clamp(56px, 6.4vw, 104px) clamp(20px, 5vw, 96px) clamp(120px, 12vw, 180px);
+  border-radius: var(--sheet-radius);
+  background: var(--sheet-bg);
+  animation: esi-note-sheet-rise 0.56s var(--sheet-ease) both;
+}
+
+.esi-note-sheet__headline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: var(--sheet-ink);
+  font-size: clamp(28px, 3.1vw, 56px);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.esi-note-sheet__caption {
+  margin: 0.9rem 0 0;
+  color: var(--sheet-muted);
+  font-size: clamp(13px, 1.05vw, 17px);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.esi-note-sheet__hero {
+  width: clamp(280px, 55vw, 1040px);
+  max-width: 100%;
+  margin: clamp(40px, 5.5vw, 96px) auto 0;
+}
+
+.esi-note-sheet__device {
+  padding: clamp(8px, 0.9vw, 14px);
+  border: 1px solid #3a3a3c;
+  border-radius: clamp(18px, 2vw, 34px);
+  background: #1d1d1f;
+}
+
+.esi-note-sheet__screen {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: clamp(10px, 1.2vw, 22px);
+  background: #0b0b0c;
+  place-items: center;
+}
+
+.esi-note-sheet__wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 48px) clamp(16px, 2.4vw, 40px);
+  margin: clamp(72px, 9vw, 160px) 0 0;
+  padding: 0 0 clamp(24px, 4vw, 64px);
+  list-style: none;
+}
+
+.esi-note-sheet__tile:nth-child(2n) {
+  transform: translateY(clamp(24px, 4vw, 64px));
+}
+
+.esi-note-sheet__frame {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--sheet-frame-edge);
+  border-radius: clamp(12px, 1.4vw, 22px);
+  background: var(--sheet-frame);
+  place-items: center;
+}
+
+.esi-note-sheet__frame--wide {
+  aspect-ratio: 16 / 10;
+}
+
+.esi-note-sheet__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 40px);
+  margin-top: clamp(80px, 9vw, 160px);
+}
+
+.esi-note-sheet__pane {
+  margin: 0;
+}
+
+.esi-note-sheet__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.esi-note-sheet__placeholder {
+  color: var(--sheet-muted);
+  font-size: clamp(12px, 0.95vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.esi-note-sheet__close {
+  position: fixed;
+  z-index: 1;
+  bottom: calc(clamp(16px, 3.2vh, 36px) + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  display: grid;
+  width: clamp(44px, 3.9vw, 56px);
+  height: clamp(44px, 3.9vw, 56px);
+  margin: 0 0 0 calc(clamp(44px, 3.9vw, 56px) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(66, 66, 69, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  color: var(--sheet-ink);
+  cursor: pointer;
+  place-items: center;
+  transition: background-color 0.2s ease;
+  animation: esi-note-sheet-pop 0.4s var(--sheet-ease) 0.18s both;
+}
+
+.esi-note-sheet__close:hover {
+  background: rgba(96, 96, 100, 0.8);
+}
+
+.esi-note-sheet__close:focus-visible {
+  outline: 2px solid var(--sheet-ink);
+  outline-offset: 3px;
+}
+
+.esi-note-sheet__close-x {
+  position: relative;
+  width: 38%;
+  height: 38%;
+}
+
+.esi-note-sheet__close-x::before,
+.esi-note-sheet__close-x::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  margin-top: -1.25px;
+  border-radius: 999px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.esi-note-sheet__close-x::after {
+  transform: rotate(-45deg);
+}
+
+.esi-note-sheet[data-state="closing"] .esi-note-sheet__backdrop {
+  animation: esi-note-sheet-fade-out 0.42s ease both;
+}
+
+.esi-note-sheet[data-state="closing"] .esi-note-sheet__panel {
+  animation: esi-note-sheet-sink 0.42s var(--sheet-ease) both;
+}
+
+.esi-note-sheet[data-state="closing"] .esi-note-sheet__close {
+  animation: esi-note-sheet-fade-out 0.2s ease both;
+}
+
+@keyframes esi-note-sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes esi-note-sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes esi-note-sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(min(14vh, 140px));
+  }
+}
+
+@keyframes esi-note-sheet-sink {
+  to {
+    opacity: 0;
+    transform: translateY(min(14vh, 140px));
+  }
+}
+
+@keyframes esi-note-sheet-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (max-width: 734px) {
+  .esi-note-sheet__panel {
+    min-height: calc(100dvh - 12px);
+    margin: 12px 0 0;
+    padding: 56px 20px 128px;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .esi-note-sheet__headline {
+    font-size: 28px;
+  }
+
+  .esi-note-sheet__caption {
+    font-size: 13px;
+  }
+
+  .esi-note-sheet__hero {
+    width: 100%;
+    margin-top: 36px;
+  }
+
+  .esi-note-sheet__wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+    margin-top: 64px;
+  }
+
+  .esi-note-sheet__tile:nth-child(2n) {
+    transform: translateY(28px);
+  }
+
+  .esi-note-sheet__pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin-top: 72px;
+  }
+
+  .esi-note-sheet__close {
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+  }
+
+  .esi-note-sheet__panel {
+    animation-name: esi-note-sheet-rise-phone;
+  }
+
+  .esi-note-sheet[data-state="closing"] .esi-note-sheet__panel {
+    animation-name: esi-note-sheet-sink-phone;
+  }
+}
+
+@keyframes esi-note-sheet-rise-phone {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes esi-note-sheet-sink-phone {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-note-sheet__backdrop,
+  .esi-note-sheet__panel,
+  .esi-note-sheet__close {
+    animation: none;
   }
 }
