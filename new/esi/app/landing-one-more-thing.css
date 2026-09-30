@@ -1,0 +1,485 @@
+/**
+ * "Oh, one more thing…" between Whatcha douding and the scroll note.
+ * Same page black/white as the campus strip, same pill as the scroll note dock.
+ * Precise linework for the design, rough pencil for the conversation.
+ * Everything is drawn on the page itself: no frames, no grid.
+ */
+
+.esi-omt {
+  --omt-bg: #ffffff;
+  --omt-ink: var(--esi-text);
+  --omt-muted: var(--esi-text-muted);
+  --omt-accent: var(--esi-signature);
+  --omt-pencil: color-mix(in srgb, var(--esi-text) 72%, var(--omt-bg));
+  --omt-dock-fill: rgba(66, 66, 69, 0.78);
+  --omt-dock-ink: #f5f5f7;
+  position: relative;
+  background: var(--omt-bg);
+  color: var(--omt-ink);
+  font-family: var(--esi-font-sans);
+}
+
+html[data-esi-theme="dark"] .esi-omt {
+  --omt-bg: #000000;
+}
+
+.esi-omt__track {
+  position: relative;
+}
+
+.esi-omt__sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+/* Big lines: the opening exchange. */
+.esi-omt__big {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.esi-omt__big-line {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 1.5rem;
+  text-align: center;
+  font-size: clamp(2.4rem, 5.4vw, 4.15rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.esi-omt__big-line.is-you {
+  color: var(--omt-muted);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.esi-omt__who {
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--omt-muted);
+}
+
+.esi-omt__big-line.is-doud .esi-omt__who {
+  color: var(--omt-accent);
+}
+
+/* The tool chain above the drawing, evenly spaced at any width. */
+.esi-omt__frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.75rem, 3vh, 2rem);
+  width: min(64rem, 94vw);
+}
+
+.esi-omt__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem clamp(1rem, 3vw, 2.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--omt-ink);
+  font-size: clamp(0.72rem, 1.6vw, 1.1rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.esi-omt__tools li {
+  white-space: nowrap;
+}
+
+/* The drawing. */
+.esi-omt__stage {
+  width: 100%;
+  max-height: 68vh;
+  overflow: visible;
+}
+
+.esi-omt__line {
+  fill: none;
+  stroke: var(--omt-ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esi-omt__line.is-thin {
+  stroke-width: 1.2;
+}
+
+.esi-omt__line.is-thick {
+  stroke-width: 4.5;
+}
+
+.esi-omt__line.is-muted {
+  stroke: var(--omt-muted);
+}
+
+.esi-omt__line.is-accent {
+  stroke: var(--omt-accent);
+  stroke-width: 2.4;
+}
+
+.esi-omt__line.is-dashed {
+  stroke-dasharray: 6 5;
+}
+
+.esi-omt__line.is-dashed-sim {
+  stroke-width: 2.6;
+  stroke-dasharray: 10 7;
+}
+
+.esi-omt__line.is-bar {
+  stroke-width: 7;
+  stroke-linecap: butt;
+}
+
+.esi-omt__line.is-glow {
+  filter: drop-shadow(0 0 3px var(--omt-accent)) drop-shadow(0 0 8px color-mix(in srgb, var(--omt-accent) 60%, transparent));
+}
+
+.esi-omt__line.is-cut {
+  stroke-width: 1.5;
+  stroke-dasharray: 10 6;
+}
+
+/* Computational markers on the precise drawing. */
+.esi-omt__node {
+  fill: var(--omt-bg);
+  stroke: var(--omt-ink);
+  stroke-width: 1.2;
+}
+
+/* Pencil talk. You sketch in graphite, Doud in the signature color. */
+.esi-omt__rough {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esi-omt__rough.is-you {
+  stroke: var(--omt-pencil);
+}
+
+.esi-omt__rough.is-doud {
+  stroke: var(--omt-accent);
+}
+
+.esi-omt__rough.is-bold {
+  stroke-width: 3;
+}
+
+.esi-omt__rough.is-echo {
+  stroke-width: 1.1;
+  opacity: 0.45;
+}
+
+.esi-omt__note {
+  font-size: 19px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.esi-omt__note.is-you {
+  fill: var(--omt-pencil);
+}
+
+.esi-omt__note.is-doud {
+  fill: var(--omt-accent);
+}
+
+.esi-omt__changed {
+  fill: color-mix(in srgb, var(--omt-accent) 16%, transparent);
+  stroke: var(--omt-accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+
+.esi-omt__dot {
+  fill: var(--omt-muted);
+}
+
+.esi-omt__dot.is-accent {
+  fill: var(--omt-accent);
+}
+
+.esi-omt__playhead {
+  fill: none;
+  stroke: var(--omt-accent);
+  stroke-width: 2;
+}
+
+.esi-omt__fill.is-tint {
+  fill: color-mix(in srgb, var(--omt-accent) 14%, transparent);
+}
+
+.esi-omt__fill.is-underside {
+  fill: color-mix(in srgb, var(--omt-ink) 20%, transparent);
+}
+
+html[data-esi-theme="dark"] .esi-omt__fill.is-tint,
+html[data-esi-theme="dark"] .esi-omt__changed {
+  fill: color-mix(in srgb, var(--omt-accent) 24%, transparent);
+}
+
+.esi-omt__shadow {
+  fill: color-mix(in srgb, var(--omt-ink) 22%, transparent);
+}
+
+.esi-omt__label {
+  fill: var(--omt-ink);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.esi-omt__label.is-muted {
+  fill: var(--omt-muted);
+}
+
+.esi-omt__label.is-accent {
+  fill: var(--omt-accent);
+  font-weight: 600;
+}
+
+.esi-omt__label.is-small {
+  font-size: 13px;
+}
+
+/* Doud, looking at the work with you. */
+.esi-omt__gaze-dot {
+  fill: var(--omt-accent);
+}
+
+.esi-omt__gaze-ring {
+  fill: none;
+  stroke: var(--omt-accent);
+  stroke-width: 1.5;
+  opacity: 0.55;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: esi-omt-gaze 2.2s ease-in-out infinite;
+}
+
+/* Same place and shape as the scroll note dock, so the voice carries on. */
+.esi-omt__dock {
+  position: absolute;
+  right: 0;
+  bottom: 1.4rem;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: clamp(0, var(--omt-pill) * 1.6, 1);
+  transform: translateY(calc((1 - var(--omt-pill)) * 5.4rem)) scale(calc(0.06 + 0.94 * var(--omt-pill)));
+  transform-origin: center bottom;
+}
+
+.esi-omt__pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 1.5rem);
+  height: 3.5rem;
+  margin: 0;
+  padding: 0.35rem 0.35rem 0.35rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--omt-dock-fill);
+  color: var(--omt-dock-ink);
+  box-shadow: 0 16px 40px color-mix(in srgb, #000 32%, transparent);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    opacity 0.4s ease,
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+/* Your lines: the circle moves to the start, like the other side of a chat. */
+.esi-omt__pill[data-awake="1"][data-speaker="you"] {
+  padding: 0.35rem 1.25rem 0.35rem 0.35rem;
+}
+
+.esi-omt__pill[data-awake="1"][data-speaker="you"] .esi-omt__pill-voice {
+  order: -1;
+}
+
+/* Asleep until Doud answers "Hey Doud!". */
+.esi-omt__pill[data-awake="0"] {
+  opacity: 0.72;
+}
+
+.esi-omt__pill::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.esi-omt__pill[data-awake="1"]::after {
+  animation: esi-omt-wake 1.2s ease-out 1;
+}
+
+.esi-omt__pill:focus-visible {
+  outline: 2px solid var(--omt-accent);
+  outline-offset: 3px;
+}
+
+.esi-omt__pill-copy {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: esi-omt-line-in 0.42s ease;
+}
+
+.esi-omt__pill-voice {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--omt-accent);
+}
+
+.esi-omt__pill[data-sound="off"] .esi-omt__pill-voice,
+.esi-omt__pill[data-awake="0"] .esi-omt__pill-voice {
+  background: color-mix(in srgb, var(--omt-dock-ink) 18%, transparent);
+}
+
+/* Doud speaks from a signature circle; you speak from a graphite ring. */
+.esi-omt__pill[data-awake="1"][data-sound="on"][data-speaker="you"] .esi-omt__pill-voice {
+  background: color-mix(in srgb, var(--omt-dock-ink) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--omt-dock-ink) 70%, transparent);
+}
+
+.esi-omt__pill-muted {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: var(--omt-dock-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esi-omt__pill-voice span {
+  width: 3px;
+  height: 0.8rem;
+  border-radius: 999px;
+  background: var(--omt-dock-ink);
+  transform: scaleY(0.45);
+}
+
+.esi-omt__pill[data-speaking="1"] .esi-omt__pill-voice span {
+  animation: esi-omt-voice 1.1s ease-in-out infinite;
+}
+
+.esi-omt__pill-voice span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.esi-omt__pill-voice span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes esi-omt-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-omt-voice {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes esi-omt-wake {
+  0% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--omt-accent) 70%, transparent);
+  }
+
+  100% {
+    opacity: 0;
+    box-shadow: 0 0 0 18px color-mix(in srgb, var(--omt-accent) 0%, transparent);
+  }
+}
+
+@keyframes esi-omt-gaze {
+  0%,
+  100% {
+    transform: scale(0.8);
+  }
+
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+@media (max-width: 640px) {
+  .esi-omt__pill {
+    font-size: 0.88rem;
+  }
+
+  .esi-omt__pill-copy {
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-omt__pill-copy,
+  .esi-omt__pill-voice span,
+  .esi-omt__gaze-ring,
+  .esi-omt__pill[data-awake="1"]::after {
+    animation: none;
+  }
+
+  .esi-omt__pill {
+    transition: none;
+  }
+}
