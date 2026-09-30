@@ -1,5 +1,5 @@
 /**
- * Marketing title bar (mark, centered Menu, Meet Doud, Digital Time Travel Now)
+ * Marketing title bar (mark, centered Menu, Meet Doud, Time Travel)
  * and a content-sized menu card. Colors come from theme tokens.
  * The bar itself is transparent so it sits on the page.
  */
@@ -365,11 +365,11 @@ html[data-esi-theme="dark"] .esi-site-sheet__close {
     border: 0;
   }
 
-  .esi-site-bar__download {
+  .esi-site-bar__demo {
     display: none;
   }
 
-  .esi-site-bar__demo {
+  .esi-site-bar__download {
     min-height: 2.65rem;
     padding: 0.45rem 1rem;
     font-size: 0.95rem;

@@ -18,7 +18,8 @@ const PRODUCT_LINKS = [
 ] as const;
 
 /**
- * Marketing bar: mark-only logo, centered Menu, Meet Doud + Digital Time Travel Now.
+ * Marketing bar: mark-only logo, centered Menu, Meet Doud + Time Travel.
+ * Phone keeps Time Travel only. Meet Doud stays in the menu and hero.
  * Menu opens a content-sized card (product, solutions, contact, FAQ, changelog).
  */
 export function LandingSiteHeader() {
@@ -208,7 +209,7 @@ export function LandingSiteHeader() {
             Meet Doud
           </Link>
           <Link href={BEGIN_PATH} className="esi-site-bar__download">
-            Digital Time Travel Now
+            Time Travel
           </Link>
         </div>
       </div>
