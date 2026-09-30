@@ -14,6 +14,7 @@ import {
   CAR_REAR_WHEEL,
   CAR_SIDE_WHEEL_RX,
   CAR_SIDE_WHEEL_RY,
+  SKETCH_VIEWBOX,
 } from "@/lib/landing/car-side-profile";
 import { TM_HUB_FILL, TM_INK_SOLID, tmInk } from "@/lib/theme/svg-ink";
 
@@ -92,7 +93,12 @@ export function MakeStage() {
           <span className="esi-ss-sketch-hud-label" />
         </div>
         <div className="esi-ss-make-pen" />
-        <svg viewBox="340 230 520 190" className="esi-ss-sketch-svg esi-ss-make-sketch-svg" aria-hidden>
+        <svg
+          viewBox={`${SKETCH_VIEWBOX.x} ${SKETCH_VIEWBOX.y} ${SKETCH_VIEWBOX.w} ${SKETCH_VIEWBOX.h}`}
+          preserveAspectRatio="xMidYMid meet"
+          className="esi-ss-sketch-svg esi-ss-make-sketch-svg"
+          aria-hidden
+        >
           <defs>
             <linearGradient id={glassId} x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor={tmInk(0.1)} />
