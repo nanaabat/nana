@@ -44,7 +44,7 @@ describe("site-metadata", () => {
   });
 
   it("exports default site copy and growth path list", () => {
-    expect(DEFAULT_SITE_TITLE).toMatch(/Esi/);
+    expect(DEFAULT_SITE_TITLE).toBe("Esi. Digital Time Machine");
     expect(DEFAULT_SITE_DESCRIPTION.length).toBeGreaterThan(20);
     expect(GROWTH_OG_PATHS).toContain("/join-beta");
     expect(GROWTH_OG_PATHS).toContain("/");
