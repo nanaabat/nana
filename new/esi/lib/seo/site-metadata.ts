@@ -3,7 +3,7 @@ import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
 export const SITE_NAME = "Esi";
 
-export const DEFAULT_SITE_TITLE = "Esi · The design time machine";
+export const DEFAULT_SITE_TITLE = "Esi. Digital Time Machine";
 
 export const DEFAULT_SITE_DESCRIPTION =
   "A design time machine for creative work. Track versions, collaborate on one timeline, and return to moments you saved.";
