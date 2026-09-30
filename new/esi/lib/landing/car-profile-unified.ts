@@ -13,6 +13,7 @@ import {
   CAR_REAR_WHEEL,
   CAR_SIDE_WHEEL_RX,
   CAR_SIDE_WHEEL_RY,
+  SKETCH_VIEWBOX,
 } from "@/lib/landing/car-side-profile";
 
 /** Wheelbase center + ground locks 2D sketch frame to 3D world. */
@@ -24,8 +25,8 @@ export const PROFILE_SCALE = 0.27 / CAR_SIDE_WHEEL_RX;
 
 export const CAR_BODY_WIDTH = 210 * PROFILE_SCALE;
 
-/** Sketch SVG viewBox 3D camera framed to match. */
-export const SKETCH_VIEWBOX = { x: 340, y: 230, w: 520, h: 190 } as const;
+/** Sketch SVG viewBox. 3D camera uses the same frame so the full coupe fits. */
+export { SKETCH_VIEWBOX };
 
 export function parsePathPoints(d: string = CAR_BODY_D, segments = 56): THREE.Vector2[] {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`;

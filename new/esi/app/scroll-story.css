@@ -727,6 +727,9 @@
   bottom: 2%;
   z-index: 4;
   width: min(96vw, 1080px);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-inline: clamp(10px, 2.4vw, 28px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -741,9 +744,10 @@
 }
 
 .esi-ss-make-sketch-svg {
-  width: 100%;
+  width: auto;
   height: auto;
-  max-height: 100%;
+  max-width: 100%;
+  max-height: calc(100% - 3.25rem);
   flex: 0 1 auto;
   min-height: 0;
 }
@@ -1174,6 +1178,9 @@
   top: 36%;
   bottom: 2%;
   width: min(96vw, 1080px);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-inline: clamp(10px, 2.4vw, 28px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -1184,9 +1191,10 @@
 }
 
 .esi-ss-make-3d-wrap .esi-ss-m3d-canvas--inline {
-  width: 100% !important;
+  width: auto !important;
   height: auto !important;
-  max-height: 100%;
+  max-width: 100%;
+  max-height: calc(100% - 3.25rem);
   flex: 0 1 auto;
   min-height: 0;
 }
@@ -1199,10 +1207,11 @@
 }
 
 .esi-ss-m3d-canvas--inline {
-  width: 100% !important;
+  width: auto !important;
   height: auto !important;
+  max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 520 / 190;
+  aspect-ratio: 750 / 230;
   display: block;
 }
 
@@ -1297,11 +1306,12 @@
 .esi-scroll-story[data-ss-sketch-phase="5"] .esi-ss-sketch-hud-label::after { content: "2D COMPLETE"; }
 
 .esi-ss-sketch-svg {
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 520 / 190;
-  overflow: visible;
+  aspect-ratio: 750 / 230;
+  overflow: hidden;
 }
 
 .esi-ss-sk-seg {
@@ -1731,10 +1741,11 @@
 }
 
 .esi-ss-m3d-viewport--handoff .esi-ss-m3d-canvas {
-  width: 100% !important;
+  width: auto !important;
   height: auto !important;
+  max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 520 / 190;
+  aspect-ratio: 750 / 230;
 }
 
 .esi-ss-m3d-handoff-hud {
@@ -1891,8 +1902,11 @@
 }
 
 .esi-ss-stack-car {
-  width: min(90vw, 720px);
+  width: auto;
+  height: auto;
+  max-width: min(94vw, 720px);
   max-height: 36vh;
+  aspect-ratio: 750 / 230;
 }
 
 /* ═══ BEAT: EVOLVE ═════════════════════════════════════════════════ */
@@ -1929,8 +1943,11 @@
 }
 
 .esi-ss-ship-car {
-  width: min(90vw, 720px);
+  width: auto;
+  height: auto;
+  max-width: min(94vw, 720px);
   max-height: 38vh;
+  aspect-ratio: 750 / 230;
   transform: translateX(calc(var(--esi-ss-local, 0) * 40px));
 }
 
@@ -2055,8 +2072,16 @@
     font-size: 1.35rem;
   }
 
-  .esi-ss-make-sketch-wrap {
-    top: 34%;
+  .esi-ss-make-sketch-wrap,
+  .esi-ss-make-3d-wrap {
+    top: 28%;
+    width: min(100vw, 1080px);
+    padding-inline: 12px;
+  }
+
+  .esi-ss-make-sketch-svg,
+  .esi-ss-make-3d-wrap .esi-ss-m3d-canvas--inline {
+    max-height: min(42svh, calc(100% - 3.25rem));
   }
 
   .esi-ss-choose-fork {
