@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   CAD_SKETCH_ORIGIN,
+  CAR_BRANCH_BODY_D,
+  CAR_BRANCH_GLASS_D,
   CAR_FRONT_WHEEL,
   CAR_REAR_WHEEL,
   CAR_SIDE_WHEEL_RX,
@@ -33,5 +35,32 @@ describe("sketch viewBox", () => {
       expect(point.y).toBeGreaterThan(SKETCH_VIEWBOX.y + 8);
       expect(point.y).toBeLessThan(bottom - 8);
     }
+  });
+
+  it("keeps the branch body and glass inside the same frame", () => {
+    const right = SKETCH_VIEWBOX.x + SKETCH_VIEWBOX.w;
+    const bottom = SKETCH_VIEWBOX.y + SKETCH_VIEWBOX.h;
+    for (const d of [CAR_BRANCH_BODY_D, CAR_BRANCH_GLASS_D]) {
+      const nums = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+      expect(nums.length % 2).toBe(0);
+      for (let i = 0; i < nums.length; i += 2) {
+        const p = world(nums[i], nums[i + 1]);
+        expect(p.x).toBeGreaterThan(SKETCH_VIEWBOX.x + 8);
+        expect(p.x).toBeLessThan(right - 8);
+        expect(p.y).toBeGreaterThan(SKETCH_VIEWBOX.y + 8);
+        expect(p.y).toBeLessThan(bottom - 8);
+      }
+    }
+  });
+
+  it("keeps margins tight so the coupe fills the frame", () => {
+    const tail = world(BODY.minX, BODY.maxY);
+    const nose = world(BODY.maxX, BODY.minY);
+    const roof = world(518, BODY.minY);
+    const tyre = world(CAR_FRONT_WHEEL.x, CAR_FRONT_WHEEL.y + CAR_SIDE_WHEEL_RY);
+    expect(tail.x - SKETCH_VIEWBOX.x).toBeLessThan(16);
+    expect(SKETCH_VIEWBOX.x + SKETCH_VIEWBOX.w - nose.x).toBeLessThan(16);
+    expect(roof.y - SKETCH_VIEWBOX.y).toBeLessThan(16);
+    expect(SKETCH_VIEWBOX.y + SKETCH_VIEWBOX.h - tyre.y).toBeLessThan(16);
   });
 });

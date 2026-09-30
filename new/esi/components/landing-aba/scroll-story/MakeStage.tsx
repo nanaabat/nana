@@ -9,6 +9,8 @@ import {
   CAR_BODY_ROOF_D,
   CAR_GLASS_D,
   CAR_BASELINE_D,
+  CAR_BRANCH_BODY_D,
+  CAR_BRANCH_GLASS_D,
   CAR_CONSTRUCTION_D,
   CAR_FRONT_WHEEL,
   CAR_REAR_WHEEL,
@@ -26,7 +28,7 @@ export function MakeStage() {
   const glassId = `esi-make-glass-${uid}`;
   const ox = CAD_SKETCH_ORIGIN.x;
   const oy = CAD_SKETCH_ORIGIN.y;
-  const { spindle } = useScrollStoryMotion();
+  const { spindle, hud } = useScrollStoryMotion();
 
   return (
     <div className="esi-ss-make-stage" aria-hidden>
@@ -80,17 +82,15 @@ export function MakeStage() {
           <line x1="12" y1="30" x2="24" y2="38" stroke="currentColor" strokeWidth={1} opacity={0.7} />
           <line x1="36" y1="30" x2="24" y2="38" stroke="currentColor" strokeWidth={1} opacity={0.7} />
         </svg>
-        <span className="esi-ss-make-tile-label">CAD SOFTWARE</span>
+        <span className="esi-ss-make-tile-label">DIGITAL CREATIVE TOOL</span>
       </div>
 
       <div className="esi-ss-make-cursor" />
 
       <div className="esi-ss-make-sketch-wrap">
         <div className="esi-ss-sketch-hud">
-          <span className="esi-ss-sketch-hud-step">
-            STEP <span className="esi-ss-sketch-hud-num" />
-          </span>
-          <span className="esi-ss-sketch-hud-label" />
+          <span className="esi-ss-sketch-hud-step">{hud.step}</span>
+          <span className="esi-ss-sketch-hud-label">{hud.label}</span>
         </div>
         <div className="esi-ss-make-pen" />
         <svg
@@ -113,7 +113,13 @@ export function MakeStage() {
             </filter>
           </defs>
           <g transform={`translate(${ox}, ${oy})`}>
+            <g className="esi-ss-sk-ghost">
+              <path d={CAR_BODY_D} fill="none" stroke={tmInk(0.9)} strokeWidth={1.6} strokeDasharray="5 7" strokeLinejoin="round" />
+              <path d={CAR_GLASS_D} fill="none" stroke={tmInk(0.7)} strokeWidth={1.2} strokeDasharray="4 6" strokeLinejoin="round" />
+            </g>
+
             <path
+              data-sk="construct"
               className="esi-ss-sk-seg esi-ss-sk-seg--construct"
               pathLength={1}
               d={CAR_CONSTRUCTION_D}
@@ -123,6 +129,7 @@ export function MakeStage() {
               strokeLinecap="round"
             />
             <path
+              data-sk="baseline"
               className="esi-ss-sk-seg esi-ss-sk-seg--baseline"
               pathLength={1}
               d={CAR_BASELINE_D}
@@ -131,9 +138,13 @@ export function MakeStage() {
               strokeWidth={2.4}
               strokeLinecap="round"
             />
-            <path className="esi-ss-sk-seg esi-ss-sk-seg--roof" pathLength={1} d={CAR_BODY_ROOF_D} fill="none" stroke={TM_INK_SOLID} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
-            <path className="esi-ss-sk-seg esi-ss-sk-seg--body" pathLength={1} d={CAR_BODY_D} fill="none" stroke={TM_INK_SOLID} strokeWidth={2.4} strokeLinejoin="round" />
-            <path className="esi-ss-sk-seg esi-ss-sk-seg--glass" pathLength={1} d={CAR_GLASS_D} fill={`url(#${glassId})`} stroke={tmInk(0.75)} strokeWidth={1.8} strokeLinejoin="round" />
+            <path data-sk="roof" className="esi-ss-sk-seg esi-ss-sk-seg--roof" pathLength={1} d={CAR_BODY_ROOF_D} fill="none" stroke={TM_INK_SOLID} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+            <path data-sk="body" className="esi-ss-sk-seg esi-ss-sk-seg--body" pathLength={1} d={CAR_BODY_D} fill="none" stroke={TM_INK_SOLID} strokeWidth={2.4} strokeLinejoin="round" />
+            <path data-sk="glass" className="esi-ss-sk-seg esi-ss-sk-seg--glass" pathLength={1} d={CAR_GLASS_D} fill={`url(#${glassId})`} stroke={tmInk(0.75)} strokeWidth={1.8} strokeLinejoin="round" />
+
+            <path data-sk="branch-body" className="esi-ss-sk-seg esi-ss-sk-branch esi-ss-sk-branch--body" pathLength={1} d={CAR_BRANCH_BODY_D} fill="none" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
+            <path data-sk="branch-glass" className="esi-ss-sk-seg esi-ss-sk-branch esi-ss-sk-branch--glass" pathLength={1} d={CAR_BRANCH_GLASS_D} fill={`url(#${glassId})`} strokeWidth={1.8} strokeLinejoin="round" />
+
             {[CAR_REAR_WHEEL, CAR_FRONT_WHEEL].map((w, i) => (
               <g key={i} className={`esi-ss-sk-wheel esi-ss-sk-wheel--${i}`}>
                 <ellipse cx={w.x} cy={w.y} rx={CAR_SIDE_WHEEL_RX} ry={CAR_SIDE_WHEEL_RY} fill="rgba(6,8,14,0.9)" stroke={TM_INK_SOLID} strokeWidth={2} />
@@ -145,7 +156,6 @@ export function MakeStage() {
         <div className="esi-ss-sketch-legend">
           <span>2D SIDE PROFILE</span>
         </div>
-        <div className="esi-ss-version-badge" aria-hidden />
       </div>
     </div>
   );
