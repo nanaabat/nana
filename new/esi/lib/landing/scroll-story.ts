@@ -4,74 +4,26 @@ export type ScrollStoryBeat = {
   id: string;
   tag: string;
   title: string;
-  line: string;
+  line?: string;
   weight: number;
 };
 
+/**
+ * The script. One line per beat; `weight` is scroll length in viewports.
+ * Picture for each beat lives in `scroll-storyboard.ts`.
+ */
 export const SCROLL_STORY_BEATS: readonly ScrollStoryBeat[] = [
-  {
-    id: "meet",
-    tag: "01 · MEET DOUD",
-    title: "Doud's got you.",
-    line: "You make the thing. Doud remembers how you got there.",
-    weight: 1.2,
-  },
-  {
-    id: "tools",
-    tag: "02 · YOUR TOOLS",
-    title: "Work like you always do.",
-    line: "Keep working in the software you already know. Doud stays with the work as it moves across the tools you use to create.",
-    weight: 1.2,
-  },
-  {
-    id: "remember",
-    tag: "03 · REMEMBER",
-    title: "Just keep making.",
-    line: "Move it. Delete it. Rebuild it. Change your mind. Doud remembers the moments worth coming back to.",
-    weight: 1.2,
-  },
-  {
-    id: "changes",
-    tag: "04 · CHANGES",
-    title: "Know what changed.",
-    line: "See what was added, removed, moved, or modified, without searching through old files.",
-    weight: 1.2,
-  },
-  {
-    id: "back",
-    tag: "05 · GO BACK",
-    title: "Changed your mind? Go back.",
-    line: "Return to an earlier point without rebuilding what you already made.",
-    weight: 1.2,
-  },
-  {
-    id: "again",
-    tag: "06 · TRY AGAIN",
-    title: "Try another way.",
-    line: "Take an earlier idea somewhere new without losing where you are now.",
-    weight: 1.2,
-  },
-  {
-    id: "going",
-    tag: "07 · KEEP GOING",
-    title: "Nothing gets left behind.",
-    line: "Your past stays there as your work keeps moving forward.",
-    weight: 1.2,
-  },
-  {
-    id: "pickup",
-    tag: "08 · PICK IT BACK UP",
-    title: "Come back like you never left.",
-    line: "Yesterday, last week, six months ago. Keeps the thread of how your work became what it is.",
-    weight: 1.2,
-  },
-  {
-    id: "dou",
-    tag: "09 · DO U",
-    title: "You create. Doud remembers.",
-    line: "Go fast. Get messy. Change your mind. Try things.",
-    weight: 1.2,
-  },
+  { id: "meet", tag: "01 · MEET DOUD", title: "Hi, I’m Doud. Let’s make something.", weight: 1 },
+  { id: "tools", tag: "02 · YOUR TOOLS", title: "Open whatever tool you use.", weight: 1.1 },
+  { id: "line", tag: "03 · FIRST LINE", title: "Go ahead. Draw your first line.", weight: 0.95 },
+  { id: "shape", tag: "04 · SHAPE", title: "Nice. Now turn it into shape.", weight: 0.95 },
+  { id: "form", tag: "05 · FORM", title: "Keep going. Build out the form.", weight: 0.95 },
+  { id: "detail", tag: "06 · DETAIL", title: "Add windows. Add some detail.", weight: 1 },
+  { id: "track", tag: "07 · EVERY MOMENT", title: "I’m keeping track of everything.", weight: 1.25 },
+  { id: "back", tag: "08 · GO BACK", title: "Changed your mind? Go back.", weight: 1.1 },
+  { id: "there", tag: "09 · RIGHT THERE", title: "Yep. Right back to there.", weight: 0.85 },
+  { id: "different", tag: "10 · NEW DIRECTION", title: "Try something different from here.", weight: 1.15 },
+  { id: "forward", tag: "11 · KEEP GOING", title: "Good. Now keep going.", weight: 1.05 },
 ] as const;
 
 /** Beat scroll length only use SCROLL_STORY_TOTAL_VH from hero-handoff for full section. */
@@ -86,27 +38,19 @@ export const SCROLL_STORY_RAIL = {
   cad: 0.2,
 } as const;
 
+/** v01 to v04 are the first build; v05 and v06 branch off v02 after going back. */
 export const SCROLL_STORY_VERSION_MARKS = [
-  { id: "v01", label: "v01", pos: 0.32 },
-  { id: "v02", label: "v02", pos: 0.46 },
-  { id: "v03", label: "v03", pos: 0.58 },
-  { id: "v04", label: "v04", pos: 0.72 },
-  { id: "v05", label: "v05", pos: 0.86 },
+  { id: "v01", label: "v01", pos: 0.32, branch: false },
+  { id: "v02", label: "v02", pos: 0.44, branch: false },
+  { id: "v03", label: "v03", pos: 0.56, branch: false },
+  { id: "v04", label: "v04", pos: 0.68, branch: false },
+  { id: "v05", label: "v05", pos: 0.8, branch: true },
+  { id: "v06", label: "v06", pos: 0.92, branch: true },
 ] as const;
 
 export type ScrollStoryRailMode = "dormant" | "connect" | "create";
 
-export const SCROLL_STORY_LAYER_IDS = [
-  "meet",
-  "tools",
-  "remember",
-  "changes",
-  "back",
-  "again",
-  "going",
-  "pickup",
-  "dou",
-] as const;
+export const SCROLL_STORY_LAYER_IDS: readonly string[] = SCROLL_STORY_BEATS.map((b) => b.id);
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
