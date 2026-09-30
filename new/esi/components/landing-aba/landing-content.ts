@@ -25,7 +25,7 @@ export const landing = {
     ctaSignedIn: "Open",
     /** Shared homepage headline, light and dark. */
     memoryLine: "DOUD.",
-    memorySoft: "a rewind button for physical creation.",
+    memorySoft: "rewind and fast forward for physical creation.",
     forDoud: "for doud",
     forDouds: "for douds",
     remembers:
