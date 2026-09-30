@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { LandingDoudCampusStrip } from "@/components/landing-aba/LandingDoudCampusStrip";
 import { LandingSectionPlaceholder } from "@/components/landing-aba/LandingSectionPlaceholder";
 import { SCROLL_STORY_TOTAL_VH } from "@/lib/landing/hero-handoff";
+import { ONE_MORE_THING_TRACK_VH } from "@/lib/landing/one-more-thing";
 
 const LandingCloserLook = dynamic(
   () =>
@@ -39,6 +40,19 @@ const LandingFilm = dynamic(
   }
 );
 
+const LandingOneMoreThing = dynamic(
+  () =>
+    import("@/components/landing-aba/LandingOneMoreThing").then((m) => ({
+      default: m.LandingOneMoreThing,
+    })),
+  {
+    loading: () => (
+      <LandingSectionPlaceholder label="One more thing" minHeightVh={ONE_MORE_THING_TRACK_VH} />
+    ),
+    ssr: false,
+  }
+);
+
 const LandingFeatureStories = dynamic(
   () =>
     import("@/components/landing-aba/LandingFeatureStories").then((m) => ({
@@ -62,7 +76,7 @@ const LandingNeoFeature = dynamic(
 );
 
 /**
- * One storyline: scroll film → campus stills → notes → neo feature → closer look.
+ * One storyline: scroll film → campus stills → one more thing → chapters → neo feature → closer look.
  * Highlights / pillars / how-it-works removed (they repeated this arc).
  */
 export function LandingDeferredStory() {
@@ -72,6 +86,7 @@ export function LandingDeferredStory() {
       <div className="esi-scroll-story-exit" aria-hidden="true" />
       <LandingFilm />
       <LandingDoudCampusStrip />
+      <LandingOneMoreThing />
       <LandingFeatureStories />
       <LandingNeoFeature />
       <LandingCloserLook />
