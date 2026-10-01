@@ -39,6 +39,8 @@ export function planSlugFromProduct(raw: string | null | undefined): PlanSlug {
   if (key === "temp_engineer") return "beta";
   // Volunteer engineer: Pro Beta caps, never Staff / Admin OS.
   if (key === "volunteer_engineer" || key === "volunteer-engineer") return "beta";
+  // Doud Campus student seat, paid or waived. Same vault and model caps as Pro Beta.
+  if (key === "doud_campus_student" || key === "doud-campus") return "beta";
   const individual = individualPlanFromStripeProduct(raw);
   if (individual === "pro") return "pro";
   if (individual === "pro-beta") return "beta";

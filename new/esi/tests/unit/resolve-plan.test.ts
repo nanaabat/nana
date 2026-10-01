@@ -53,6 +53,10 @@ describe("resolve-plan limits", () => {
     expect(isVolunteerEngineerProduct("pro-beta")).toBe(false);
   });
 
+  it("maps a Doud Campus seat to Pro Beta caps", () => {
+    expect(planSlugFromProduct("doud_campus_student")).toBe("beta");
+  });
+
   it("blocks free users at 5 vaults", () => {
     const existing = Array.from({ length: planLimits.free.projects }, () => mockProject());
     expect(canAddProject("free", existing)).toBe(false);
