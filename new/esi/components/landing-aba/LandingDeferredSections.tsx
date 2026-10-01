@@ -64,6 +64,17 @@ const LandingFeatureStories = dynamic(
   }
 );
 
+const LandingOooReveal = dynamic(
+  () =>
+    import("@/components/landing-aba/LandingOooReveal").then((m) => ({
+      default: m.LandingOooReveal,
+    })),
+  {
+    loading: () => <LandingSectionPlaceholder label="OOO" minHeightVh={460} />,
+    ssr: false,
+  }
+);
+
 const LandingNeoFeature = dynamic(
   () =>
     import("@/components/landing-aba/LandingNeoFeature").then((m) => ({
@@ -75,8 +86,20 @@ const LandingNeoFeature = dynamic(
   }
 );
 
+const LandingCompareWays = dynamic(
+  () =>
+    import("@/components/landing-aba/LandingCompareWays").then((m) => ({
+      default: m.LandingCompareWays,
+    })),
+  {
+    loading: () => <LandingSectionPlaceholder label="Old way, Doud way" minHeightVh={320} />,
+    ssr: false,
+  }
+);
+
 /**
- * One storyline: scroll film → campus stills → one more thing → chapters → neo feature → closer look.
+ * One storyline: scroll film → campus stills → one more thing → chapters → OOO.
+ * The Chronicle follows in AbaLanding, then LandingDeferredAfterChronicle.
  * Highlights / pillars / how-it-works removed (they repeated this arc).
  */
 export function LandingDeferredStory() {
@@ -88,6 +111,16 @@ export function LandingDeferredStory() {
       <LandingDoudCampusStrip />
       <LandingOneMoreThing />
       <LandingFeatureStories />
+      <LandingOooReveal />
+    </>
+  );
+}
+
+/** After the Chronicle: old way vs Doud way → neo feature → closer look. */
+export function LandingDeferredAfterChronicle() {
+  return (
+    <>
+      <LandingCompareWays />
       <LandingNeoFeature />
       <LandingCloserLook />
     </>
