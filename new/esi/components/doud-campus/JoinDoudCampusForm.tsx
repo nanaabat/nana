@@ -24,6 +24,17 @@ import {
 } from "@/lib/doud-campus/welcome-copy";
 import { isValidPhoneParts } from "@/lib/phone/country-codes";
 
+type CampusStep = "contact" | "school" | "tools" | "time" | "consent";
+type MissingItem = { step: CampusStep; message: string };
+
+const CAMPUS_STEP_LABELS: Record<CampusStep, string> = {
+  contact: "Your contact",
+  school: "Your school",
+  tools: "Your design tools",
+  time: "When you can meet",
+  consent: "Terms and age",
+};
+
 function toggle<T extends string>(list: T[], id: T): T[] {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 }
@@ -129,21 +140,55 @@ export function JoinDoudCampusForm({
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [nudged, setNudged] = useState(false);
 
   const contactReady = name.trim().length > 0 && Boolean(finishEduEmail(email)) && isValidPhoneParts(phoneCountry, phoneNational);
   const schoolReady = Boolean(level && schoolId && major.trim());
   const toolsReady = cad.length > 0 && ai.length > 0 && versioning.length > 0;
   const timeReady = Boolean(dayPair && timeOfDay);
-  const formReady = contactReady && schoolReady && toolsReady && timeReady;
   const docsRead = termsRead && privacyRead;
-  const consentsReady = age18 && acceptedTerms && docsRead;
   const closeSheet = useCallback(() => setSheet(null), []);
   const markTermsRead = useCallback(() => setTermsRead(true), []);
   const markPrivacyRead = useCallback(() => setPrivacyRead(true), []);
 
+  const missing: MissingItem[] = [];
+  if (!name.trim()) missing.push({ step: "contact", message: "Enter your name." });
+  if (!finishEduEmail(email)) missing.push({ step: "contact", message: "Enter your school email. We add .edu." });
+  if (!isValidPhoneParts(phoneCountry, phoneNational)) {
+    missing.push({ step: "contact", message: "Enter a valid mobile number." });
+  }
+  if (!level) missing.push({ step: "school", message: "Choose undergraduate or graduate." });
+  if (!schoolId) missing.push({ step: "school", message: "Choose your school." });
+  if (!major.trim()) missing.push({ step: "school", message: "Enter your major." });
+  if (!cad.length) missing.push({ step: "tools", message: "Choose the design software you use." });
+  if (!versioning.length) missing.push({ step: "tools", message: "Choose how you version files, or None." });
+  if (!ai.length) missing.push({ step: "tools", message: "Choose the AI tools you use, or None." });
+  if (!dayPair) missing.push({ step: "time", message: "Choose Tue + Thu, or Mon + Wed." });
+  if (!timeOfDay) missing.push({ step: "time", message: "Choose a meeting hour." });
+  if (!docsRead) {
+    missing.push({
+      step: "consent",
+      message: "Open the Terms and the Privacy Policy and scroll each one to the end.",
+    });
+  }
+  if (!age18) missing.push({ step: "consent", message: "Confirm that you are 18 or older." });
+  if (docsRead && !acceptedTerms) {
+    missing.push({ step: "consent", message: "Tick the box to agree to the Terms and Privacy." });
+  }
+  const missingSteps = Array.from(new Set(missing.map((item) => item.step)));
+  const shownError = nudged && missing[0] ? missing[0].message : error;
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    const first = missing[0];
+    if (first) {
+      setNudged(true);
+      document
+        .getElementById(`campus-step-${first.step}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     const finished = finishEduEmail(email);
     if (!finished) {
       setError("Enter your school email. We add .edu.");
@@ -221,8 +266,11 @@ export function JoinDoudCampusForm({
         <h2 id="campus-apply-heading" className="esi-careers-roles__title">
           Application
         </h2>
-        <form onSubmit={submit} className="esi-beta-program__form">
-          <section className={`esi-beta-program__step${contactReady ? " is-complete" : " is-active"}`}>
+        <form onSubmit={submit} className="esi-beta-program__form" noValidate>
+          <section
+            id="campus-step-contact"
+            className={`esi-beta-program__step${contactReady ? " is-complete" : " is-active"}`}
+          >
             <div className="esi-beta-program__step-head">
               <span className="esi-beta-program__step-num" aria-hidden>
                 {contactReady ? "✓" : "1"}
@@ -270,7 +318,10 @@ export function JoinDoudCampusForm({
             </div>
           </section>
 
-          <section className={`esi-beta-program__step${schoolReady ? " is-complete" : " is-active"}`}>
+          <section
+            id="campus-step-school"
+            className={`esi-beta-program__step${schoolReady ? " is-complete" : " is-active"}`}
+          >
             <div className="esi-beta-program__step-head">
               <span className="esi-beta-program__step-num" aria-hidden>
                 {schoolReady ? "✓" : "2"}
@@ -325,7 +376,10 @@ export function JoinDoudCampusForm({
             </div>
           </section>
 
-          <section className={`esi-beta-program__step${toolsReady ? " is-complete" : " is-active"}`}>
+          <section
+            id="campus-step-tools"
+            className={`esi-beta-program__step${toolsReady ? " is-complete" : " is-active"}`}
+          >
             <div className="esi-beta-program__step-head">
               <span className="esi-beta-program__step-num" aria-hidden>
                 {toolsReady ? "✓" : "3"}
@@ -370,7 +424,10 @@ export function JoinDoudCampusForm({
             </div>
           </section>
 
-          <section className={`esi-beta-program__step${timeReady ? " is-complete" : " is-active"}`}>
+          <section
+            id="campus-step-time"
+            className={`esi-beta-program__step${timeReady ? " is-complete" : " is-active"}`}
+          >
             <div className="esi-beta-program__step-head">
               <span className="esi-beta-program__step-num" aria-hidden>
                 {timeReady ? "✓" : "4"}
@@ -484,7 +541,7 @@ export function JoinDoudCampusForm({
             </div>
           </section>
 
-          <div className="esi-beta-program__submit-wrap">
+          <div id="campus-step-consent" className="esi-beta-program__submit-wrap">
             <p className="esi-doud-campus__price-note">Paid student plan. Price at checkout.</p>
             <p className="esi-doud-campus__agree">
               Open the Terms and the Privacy Policy. Scroll each one to the end. Then tick both boxes.
@@ -516,10 +573,18 @@ export function JoinDoudCampusForm({
                 </button>
               </span>
             </label>
-            <button className="esi-careers-submit" type="submit" disabled={busy || !consentsReady || !formReady}>
+            <button className="esi-careers-submit" type="submit" disabled={busy}>
               {busy ? "Opening sign up..." : "Continue with Google"}
             </button>
-            {error ? <p className="esi-careers-apply__error">{error}</p> : null}
+            {shownError ? (
+              <p className="esi-careers-apply__error" role="alert">
+                {shownError}
+              </p>
+            ) : missingSteps.length ? (
+              <p className="esi-beta-program__hint">
+                Still needed: {missingSteps.map((step) => CAMPUS_STEP_LABELS[step]).join(", ")}.
+              </p>
+            ) : null}
           </div>
         </form>
       </section>
