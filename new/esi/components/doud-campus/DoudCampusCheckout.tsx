@@ -8,6 +8,7 @@ import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { DOUD_CAMPUS_OPENING_PATH } from "@/lib/doud-campus/opening";
 import {
+  DOUD_CAMPUS_CHECKOUT_CANCEL,
   DOUD_CAMPUS_PRICING_PATH,
   DOUD_CAMPUS_PRIVACY,
   DOUD_CAMPUS_TERMS,
@@ -23,9 +24,12 @@ function formatUsd(amount: number): string {
 export function DoudCampusCheckout({
   planId,
   userEmail,
+  firstMonthFree = false,
 }: {
   planId: DoudCampusCheckoutId | null;
   userEmail?: string | null;
+  /** Staff waived the first month. $0 today, then this plan's price. */
+  firstMonthFree?: boolean;
 }) {
   const plan = doudCampusCheckoutPlan(planId);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -64,8 +68,12 @@ export function DoudCampusCheckout({
           <p className="esi-checkout-split__kicker">Subscribe to Doud Campus</p>
 
           <p className="esi-checkout-split__hero-total">
-            <span className="esi-checkout-split__hero-amount">${formatUsd(plan.usd)}</span>
-            <span className="esi-checkout-split__hero-period">{plan.period}</span>
+            <span className="esi-checkout-split__hero-amount">
+              ${formatUsd(firstMonthFree ? 0 : plan.usd)}
+            </span>
+            <span className="esi-checkout-split__hero-period">
+              {firstMonthFree ? "today" : plan.period}
+            </span>
           </p>
 
           <div className="esi-checkout-split__product-card">
@@ -74,9 +82,15 @@ export function DoudCampusCheckout({
                 <EsiLogoMark size={18} />
                 <span>Doud Campus</span>
               </div>
-              <span className="esi-checkout-split__product-price">${formatUsd(plan.usd)}</span>
+              <span className="esi-checkout-split__product-price">
+                ${formatUsd(firstMonthFree ? 0 : plan.usd)}
+              </span>
             </div>
-            <p className="esi-checkout-split__product-desc">{plan.disclosure}</p>
+            <p className="esi-checkout-split__product-desc">
+              {firstMonthFree
+                ? `First month waived. $0.00 today. Then $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
+                : plan.disclosure}
+            </p>
             <p className="esi-checkout-split__product-meta">{plan.billed}</p>
             {"equivalent" in plan ? <p className="esi-checkout-split__product-meta">{plan.equivalent}</p> : null}
           </div>
@@ -84,15 +98,21 @@ export function DoudCampusCheckout({
           <dl className="esi-checkout-split__breakdown">
             <div>
               <dt>Subtotal</dt>
-              <dd>${formatUsd(plan.usd)}</dd>
+              <dd>${formatUsd(firstMonthFree ? 0 : plan.usd)}</dd>
             </div>
+            {firstMonthFree ? (
+              <div>
+                <dt>First month waived</dt>
+                <dd>$0.00</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Taxes & fees</dt>
               <dd>$0.00</dd>
             </div>
             <div className="esi-checkout-split__breakdown-total">
               <dt>Total due today</dt>
-              <dd>${formatUsd(plan.usd)}</dd>
+              <dd>${formatUsd(firstMonthFree ? 0 : plan.usd)}</dd>
             </div>
           </dl>
         </div>
@@ -139,6 +159,7 @@ export function DoudCampusCheckout({
                 region=""
                 userEmail={userEmail}
                 termsAccepted={acceptedTerms}
+                firstMonthFree={firstMonthFree}
                 intentPath="/api/doud-campus/checkout"
                 intentPayload={intentPayload}
                 successPath={`${DOUD_CAMPUS_OPENING_PATH}?checkout=success`}

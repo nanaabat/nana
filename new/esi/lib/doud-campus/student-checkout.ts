@@ -3,6 +3,8 @@ import { isMissingStripeCustomerError } from "@/lib/billing/checkout-guards";
 import { mapStripeSubscriptionStatus } from "@/lib/billing/reconcile-stripe-subscriptions";
 import { getStripe, isStripeConfigured } from "@/lib/billing/stripe";
 import { fetchUserSubscription, upsertUserSubscription } from "@/lib/db/subscriptions";
+import { FIRST_MONTH_FREE_TRIAL_DAYS } from "@/lib/billing/first-month-free";
+import { userPaidDoudCampus } from "@/lib/doud-campus/access";
 import {
   DOUD_CAMPUS_STRIPE_PRODUCT,
   doudCampusCheckoutPlan,
@@ -48,6 +50,12 @@ function readClientSecret(subscription: Stripe.Subscription): string | null {
   return paymentIntent.client_secret ?? null;
 }
 
+function readSetupSecret(subscription: Stripe.Subscription): string | null {
+  const setup = subscription.pending_setup_intent;
+  if (!setup || typeof setup === "string") return null;
+  return setup.client_secret ?? null;
+}
+
 /**
  * Payment Element subscription for the campus plan they picked.
  * Confirms the Stripe price unit_amount matches 1111, 3000, or 12000 before returning a secret.
@@ -56,11 +64,22 @@ export async function createDoudCampusSubscriptionIntent(params: {
   userId: string;
   email: string;
   planId: DoudCampusCheckoutId;
-}): Promise<{ clientSecret: string; subscriptionId: string; amountCents: number; amountUsd: number }> {
+  /** Staff waived the first month. Card is saved. $0 today, then the plan price. */
+  firstMonthFree?: boolean;
+}): Promise<{
+  clientSecret: string;
+  subscriptionId: string;
+  amountCents: number;
+  amountUsd: number;
+  collectionMode: "payment" | "setup";
+  firstMonthFree: boolean;
+}> {
   const plan = doudCampusCheckoutPlan(params.planId);
   if (!plan) throw new Error("invalid_campus_plan");
+  if (await userPaidDoudCampus(params.userId)) throw new Error("campus_already_open");
   if (!isStripeConfigured()) throw new Error("stripe_not_configured");
 
+  const firstMonthFree = Boolean(params.firstMonthFree);
   const price = doudCampusSubscriptionPrice(plan);
   const stripe = getStripe();
   const productId = await resolveCampusProductId(stripe);
@@ -121,7 +140,17 @@ export async function createDoudCampusSubscriptionIntent(params: {
       save_default_payment_method: "on_subscription",
       payment_method_types: ["card"],
     },
-    expand: ["latest_invoice.payment_intent"],
+    ...(firstMonthFree
+      ? {
+          trial_period_days: FIRST_MONTH_FREE_TRIAL_DAYS,
+          trial_settings: {
+            end_behavior: { missing_payment_method: "cancel" as const },
+          },
+          expand: ["pending_setup_intent" as const, "latest_invoice.payment_intent" as const],
+        }
+      : {
+          expand: ["latest_invoice.payment_intent" as const],
+        }),
     metadata: {
       user_id: params.userId,
       product: DOUD_CAMPUS_STRIPE_PRODUCT,
@@ -129,11 +158,13 @@ export async function createDoudCampusSubscriptionIntent(params: {
       esi_plan: plan.id,
       billing_cycle: plan.interval === "year" ? "yearly" : plan.intervalCount === 3 ? "quarterly" : "monthly",
       amount_cents: String(plan.cents),
+      first_month_free: firstMonthFree ? "1" : "",
     },
   });
 
   const unitAmount = readUnitAmount(subscription);
-  const clientSecret = readClientSecret(subscription);
+  const setupSecret = firstMonthFree ? readSetupSecret(subscription) : null;
+  const clientSecret = setupSecret ?? readClientSecret(subscription);
   if (unitAmount !== plan.cents || !clientSecret) {
     await stripe.subscriptions.cancel(subscription.id).catch(() => null);
     throw new Error(unitAmount !== plan.cents ? "campus_amount_mismatch" : "subscription_missing_client_secret");
@@ -151,6 +182,8 @@ export async function createDoudCampusSubscriptionIntent(params: {
     clientSecret,
     subscriptionId: subscription.id,
     amountCents: plan.cents,
-    amountUsd: plan.usd,
+    amountUsd: firstMonthFree ? 0 : plan.usd,
+    collectionMode: setupSecret ? "setup" : "payment",
+    firstMonthFree,
   };
 }
