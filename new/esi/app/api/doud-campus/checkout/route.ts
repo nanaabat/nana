@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
-import { doudCampusCheckoutPlan } from "@/lib/doud-campus/program";
+import { DOUD_CAMPUS_FIRST_MONTH_FREE, doudCampusCheckoutPlan } from "@/lib/doud-campus/program";
 import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
 import { createDoudCampusSubscriptionIntent } from "@/lib/doud-campus/student-checkout";
 
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       userId: user.id,
       email,
       planId: plan.id,
+      firstMonthFree: DOUD_CAMPUS_FIRST_MONTH_FREE || Boolean(signup.firstMonthWaivedAt),
     });
     if (intent.amountCents !== plan.cents) {
       throw new Error("campus_amount_mismatch");
@@ -48,13 +49,19 @@ export async function POST(request: Request) {
       subscription_id: intent.subscriptionId,
       amount_cents: intent.amountCents,
       amount_usd: intent.amountUsd,
-      collection_mode: "payment",
+      collection_mode: intent.collectionMode,
       product: "doud-campus",
       plan: plan.id,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     console.error("[doud-campus/checkout]", message);
+    if (message === "campus_already_open") {
+      return NextResponse.json(
+        { error: "This account already has Doud Campus access. No payment is due." },
+        { status: 409 },
+      );
+    }
     if (message === "stripe_not_configured") {
       return NextResponse.json({ error: "Payment is not available right now." }, { status: 503 });
     }

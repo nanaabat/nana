@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminDoudCampusGroups } from "@/components/admin/AdminDoudCampusGroups";
+import { AdminDoudCampusWaive } from "@/components/admin/AdminDoudCampusWaive";
 import { AdminDoudCampusUsage } from "@/components/admin/AdminDoudCampusUsage";
 import { MarkCampusOpening } from "@/components/doud-campus/MarkCampusOpening";
 import { DoudCampusWelcome } from "@/components/doud-campus/DoudCampusWelcome";
@@ -67,6 +68,7 @@ export default async function DoudCampusPage({
       {douds ? (
         <div className="esi-admin">
           <AdminDoudCampusUsage data={douds} />
+          <AdminDoudCampusWaive />
           <AdminDoudCampusGroups />
         </div>
       ) : null}
