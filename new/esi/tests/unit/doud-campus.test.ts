@@ -19,6 +19,7 @@ import {
   doudCampusCheckoutPlan,
   doudCampusOwnCheckoutPath,
   doudCampusSubscriptionPrice,
+  doudCampusWaiveEndsAt,
   finishEduEmail,
   isDoudCampusStudentProduct,
   isEduEmail,
@@ -30,7 +31,7 @@ import {
   DOUD_CAMPUS_WELCOME_HEADLINE,
   DOUD_CAMPUS_WELCOME_MOMENTS,
 } from "@/lib/doud-campus/welcome-copy";
-import { doudCampusExperienceOpen } from "@/lib/doud-campus/access";
+import { doudCampusExperienceOpen, doudCampusSeatOpen } from "@/lib/doud-campus/access";
 import { campusAutomaticPath, isGenericHomePath } from "@/lib/doud-campus/opening";
 import * as workspaceNav from "@/lib/workspace/nav";
 
@@ -353,9 +354,10 @@ describe("doud campus student eligibility", () => {
     expect(html).toContain("Same Doud access as Pro, at student pricing.");
     expect(html).toContain("Cross-school crews, live twice a week");
     expect(html).toContain("Student verification required");
-    expect(html).toContain("Continue to checkout · $11.11 today");
-    expect(html).toContain("Continue to checkout · $30 today");
-    expect(html).toContain("Continue to checkout · $120 today");
+    expect(html).toContain("Continue to checkout · first month free");
+    expect(html).toContain("First month free. Then $11.11 per month.");
+    expect(html).toContain("First month free. Then $30 every 3 months.");
+    expect(html).toContain("First month free. Then $120 per year.");
     expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=month"');
     expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=term"');
     expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=year"');
@@ -412,6 +414,75 @@ describe("doud campus student eligibility", () => {
     expect(checkoutHtml).not.toContain("product=pro");
     expect(checkoutHtml).not.toContain("\u2014");
     expect(doudCampusOwnCheckoutPath("month")).toBe("/checkout?product=doud-campus&plan=month");
+  });
+
+  it("shows $0 today when the first month is waived", () => {
+    const html = renderToStaticMarkup(
+      createElement(DoudCampusCheckout, {
+        planId: "month",
+        userEmail: "student@example.edu",
+        firstMonthFree: true,
+      }),
+    );
+    expect(html).toContain("First month waived");
+    expect(html).toContain("$0.00");
+    expect(html).toContain("Then $11.11 per month.");
+    expect(html).not.toContain("$11.11 charged today");
+  });
+
+  it("opens a waived campus seat without Stripe, and closes it when the period ends", () => {
+    const now = Date.parse("2026-06-01T12:00:00.000Z");
+    expect(
+      doudCampusSeatOpen(
+        {
+          product: "doud_campus_student",
+          status: "active",
+          stripe_subscription_id: null,
+          current_period_end: "2026-09-01T12:00:00.000Z",
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      doudCampusSeatOpen(
+        {
+          product: "doud_campus_student",
+          status: "active",
+          stripe_subscription_id: "sub_123",
+          current_period_end: "2026-04-01T12:00:00.000Z",
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      doudCampusSeatOpen(
+        {
+          product: "doud_campus_student",
+          status: "active",
+          stripe_subscription_id: null,
+          current_period_end: "2026-05-01T12:00:00.000Z",
+        },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      doudCampusSeatOpen(
+        {
+          product: "pro-beta",
+          status: "active",
+          stripe_subscription_id: null,
+          current_period_end: "2026-09-01T12:00:00.000Z",
+        },
+        now,
+      ),
+    ).toBe(false);
+  });
+
+  it("matches a waived seat to the paid plan length", () => {
+    const from = new Date("2026-03-15T12:00:00.000Z");
+    expect(doudCampusWaiveEndsAt("month", from)).toBe("2026-04-15T12:00:00.000Z");
+    expect(doudCampusWaiveEndsAt("term", from)).toBe("2026-06-15T12:00:00.000Z");
+    expect(doudCampusWaiveEndsAt("year", from)).toBe("2027-03-15T12:00:00.000Z");
   });
 
   it("opens cohorts only inside 14 to 20", () => {

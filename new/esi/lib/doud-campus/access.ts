@@ -1,15 +1,31 @@
-import { hasActiveStripeSeat } from "@/lib/billing/require-subscription";
+import { isSubscriptionRowActive } from "@/lib/billing/require-subscription";
 import { isDoudCampusStudentProduct } from "@/lib/doud-campus/program";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isFeatureEnabled } from "@/lib/features/flags";
+import type { UserSubscriptionRow } from "@/types/billing";
 
 export const DOUD_CAMPUS_FLAG = "doud_campus_beta";
 
-/** Paid Student Beta. Version pins stay on the installer, not on the page. */
+/**
+ * Student Beta is open for a paid Stripe seat or a waived seat (no Stripe id)
+ * while the period is still open.
+ */
+export function doudCampusSeatOpen(
+  row:
+    | Pick<UserSubscriptionRow, "status" | "stripe_subscription_id" | "current_period_end" | "product">
+    | null
+    | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!isDoudCampusStudentProduct(row?.product)) return false;
+  return isSubscriptionRowActive(row, nowMs);
+}
+
+/** Paid or waived Student Beta. Version pins stay on the installer, not on the page. */
 export async function userPaidDoudCampus(userId: string | null | undefined): Promise<boolean> {
   if (!userId) return false;
   const row = await fetchUserSubscription(userId).catch(() => null);
-  return hasActiveStripeSeat(row) && isDoudCampusStudentProduct(row?.product);
+  return doudCampusSeatOpen(row);
 }
 
 /** Admins always see the campus page. Everyone else follows the feature ring. */

@@ -13,6 +13,7 @@ import { nextProgramEndFromStripe } from "@/lib/billing/beta-program-period";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { upsertUserSubscription } from "@/lib/db/subscriptions";
 import { findAuthUserIdByEmail } from "@/lib/db/vault-collaborator-invites";
+import { isDoudCampusStudentProduct } from "@/lib/doud-campus/program";
 import { BETA_PROGRAM_MONTH_DAYS } from "@/lib/issues/types";
 import type { SubscriptionStatus } from "@/types/billing";
 
@@ -515,6 +516,11 @@ export async function maybeHealComplimentarySeatFromProgram(params: {
     .select("status, stripe_subscription_id, stripe_customer_id, current_period_end, product")
     .eq("user_id", params.userId)
     .maybeSingle();
+
+  // A waived or paid campus seat is not a tester complimentary row.
+  if (isDoudCampusStudentProduct(existing?.product != null ? String(existing.product) : null)) {
+    return null;
+  }
 
   if (hasActiveStripeSeat(existing)) {
     return null;

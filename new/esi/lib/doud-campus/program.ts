@@ -31,6 +31,12 @@ export function finishEduEmail(raw: string): string | null {
   return isEduEmail(email) ? email : null;
 }
 
+/**
+ * For now, every Doud Campus student checkout waives the first month.
+ * Card is still saved. $0 today, then the plan they picked.
+ */
+export const DOUD_CAMPUS_FIRST_MONTH_FREE = true;
+
 export const DOUD_CAMPUS_STUDENT_PRICE_USD = 11.11;
 export const DOUD_CAMPUS_STUDENT_PRICE_CENTS = 1111;
 export const DOUD_CAMPUS_STRIPE_PRODUCT = "doud_campus_student";
@@ -284,6 +290,19 @@ export type DoudCampusCheckoutPlan = (typeof DOUD_CAMPUS_STUDENT_CHECKOUTS)[numb
 
 export function doudCampusCheckoutPlan(id: string | null | undefined): DoudCampusCheckoutPlan | null {
   return DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.id === id) ?? null;
+}
+
+/** End of a waived campus seat. Same length as the paid plan, with no Stripe renewal. */
+export function doudCampusWaiveEndsAt(planId: DoudCampusCheckoutId, from: Date = new Date()): string {
+  const plan = doudCampusCheckoutPlan(planId);
+  if (!plan) throw new Error("invalid_campus_plan");
+  const end = new Date(from.getTime());
+  if (plan.interval === "year") {
+    end.setUTCFullYear(end.getUTCFullYear() + plan.intervalCount);
+  } else {
+    end.setUTCMonth(end.getUTCMonth() + plan.intervalCount);
+  }
+  return end.toISOString();
 }
 
 /**
