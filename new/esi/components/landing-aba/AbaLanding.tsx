@@ -1,7 +1,10 @@
 import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { LandingHeroIntro } from "@/components/landing-aba/LandingHeroIntro";
-import { LandingDeferredStory } from "@/components/landing-aba/LandingDeferredSections";
+import {
+  LandingDeferredAfterChronicle,
+  LandingDeferredStory,
+} from "@/components/landing-aba/LandingDeferredSections";
 import { LandingHomeScroll } from "@/components/landing-aba/LandingHomeScroll";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
@@ -43,13 +46,12 @@ export function AbaLanding() {
 
           <LandingSection id="workspace" className="esi-landing__band--chronicle esi-landing__workspace">
             <div className="esi-landing__section-intro">
-              <LandingAppleLead
-                strong="The Chronicle."
-                soft="Scrub the spindle. Watch inherit, rejoin, and fork happen on the line."
-              />
+              <LandingAppleLead strong="Chronicle." soft="Time travel through what Doud captures." />
             </div>
             <LandingTimeMachineDemo />
           </LandingSection>
+
+          <LandingDeferredAfterChronicle />
 
           <LandingSection id="desktop" className="esi-landing__band--desktop">
             <div className="esi-landing__desktop-inner mx-auto max-w-6xl">

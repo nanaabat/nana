@@ -1,0 +1,296 @@
+/* OOO reveal: the layer under Doud. Quiet, sticky, scroll-driven. */
+.esi-ooo {
+  --ooo-size: clamp(6rem, 21vw, 17rem);
+  --ooo-final: 0.62;
+  --ooo-memory: 0;
+  --ooo-became: 0;
+  --ooo-learn: 0;
+  position: relative;
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  font-family: var(--esi-font-sans);
+}
+
+.esi-ooo__track {
+  position: relative;
+  height: 460vh;
+}
+
+.esi-ooo__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--esi-bg);
+}
+
+.esi-ooo__compose {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 0 1.5rem;
+  text-align: center;
+}
+
+.esi-ooo__slot {
+  position: relative;
+  width: 100%;
+  height: calc(var(--ooo-size) * var(--ooo-final));
+}
+
+.esi-ooo__mark {
+  --spread: 0em;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  font-size: var(--ooo-size);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate3d(-50%, -50%, 0);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+.esi-ooo__mark--live {
+  z-index: 2;
+  color: var(--esi-text);
+}
+
+.esi-ooo__mark--trace {
+  z-index: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--esi-text);
+  opacity: 0;
+}
+
+html[data-esi-theme="light"] .esi-ooo__mark--trace {
+  -webkit-text-stroke-color: color-mix(in srgb, var(--esi-text) 55%, transparent);
+}
+
+.esi-ooo__o {
+  --dir: 0;
+  display: inline-block;
+  transform: translateX(calc(var(--spread) * var(--dir)));
+}
+
+.esi-ooo__o + .esi-ooo__o {
+  margin-left: -0.035em;
+}
+
+.esi-ooo__o:nth-child(1) {
+  --dir: -1;
+}
+
+.esi-ooo__o:nth-child(3) {
+  --dir: 1;
+}
+
+.esi-ooo__glyph {
+  position: relative;
+  display: inline-block;
+}
+
+.esi-ooo__dot {
+  position: absolute;
+  top: 0;
+  left: calc(100% - 0.02em);
+}
+
+/* Very slow breath: the outer O's part and meet, the middle one barely lifts. */
+.esi-ooo__mark--live .esi-ooo__o:nth-child(1) .esi-ooo__glyph {
+  animation: esi-ooo-breathe-out 19s ease-in-out infinite alternate;
+}
+
+.esi-ooo__mark--live .esi-ooo__o:nth-child(2) .esi-ooo__glyph {
+  animation: esi-ooo-breathe-lift 23s ease-in-out infinite alternate;
+}
+
+.esi-ooo__mark--live .esi-ooo__o:nth-child(3) .esi-ooo__glyph {
+  animation: esi-ooo-breathe-out 19s ease-in-out infinite alternate-reverse;
+}
+
+.esi-ooo[data-live="off"] .esi-ooo__glyph {
+  animation-play-state: paused;
+}
+
+@keyframes esi-ooo-breathe-out {
+  from {
+    transform: translateX(0.018em);
+  }
+
+  to {
+    transform: translateX(-0.018em);
+  }
+}
+
+@keyframes esi-ooo-breathe-lift {
+  from {
+    transform: translateY(0.008em);
+  }
+
+  to {
+    transform: translateY(-0.008em);
+  }
+}
+
+.esi-ooo__line {
+  --reveal: 0;
+  margin: 0;
+  text-wrap: balance;
+  opacity: var(--reveal);
+  transform: translateY(calc((1 - var(--reveal)) * 0.6rem));
+}
+
+.esi-ooo__line--memory {
+  --reveal: var(--ooo-memory);
+  margin-top: clamp(1.25rem, 3.6vh, 2.5rem);
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.esi-ooo__line--became {
+  --reveal: var(--ooo-became);
+  max-width: 36rem;
+  margin-top: 0.8rem;
+  color: var(--esi-text-muted);
+  font-size: clamp(1.1rem, 1.75vw, 1.55rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+
+.esi-ooo__learn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.5rem;
+  margin: clamp(1.75rem, 4.2vh, 2.75rem) 0 0;
+  padding: 0 0.3rem 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  opacity: var(--ooo-learn);
+  transform: translateY(calc((1 - var(--ooo-learn)) * 0.5rem));
+  transition: background-color 0.2s ease;
+}
+
+.esi-ooo[data-learn="off"] .esi-ooo__learn {
+  pointer-events: none;
+}
+
+.esi-ooo__learn:hover {
+  background: color-mix(in srgb, var(--esi-text) 16%, transparent);
+}
+
+.esi-ooo__learn:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--esi-text);
+  outline-offset: 3px;
+  pointer-events: auto;
+}
+
+.esi-ooo__learn-plus {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 14%, transparent);
+  place-items: center;
+}
+
+.esi-ooo__learn-plus-icon {
+  position: relative;
+  width: 0.7rem;
+  height: 1.5px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.esi-ooo__learn-plus-icon::before {
+  content: "";
+  position: absolute;
+  top: calc(-0.35rem + 0.75px);
+  left: calc(0.35rem - 0.75px);
+  width: 1.5px;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.esi-ooo__learn[aria-expanded="true"] .esi-ooo__learn-plus-icon {
+  transform: rotate(45deg);
+}
+
+/* The traces flatten onto this line, then hand off to the Chronicle. */
+.esi-ooo__trace-line {
+  position: absolute;
+  top: 86%;
+  left: 50%;
+  width: min(72vw, 56rem);
+  height: 1px;
+  background: color-mix(in srgb, var(--esi-text) 38%, transparent);
+  opacity: 0;
+  transform: translateX(-50%) scaleX(0);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+@media (max-width: 734px) {
+  .esi-ooo {
+    --ooo-size: clamp(4.5rem, 26vw, 7.5rem);
+    --ooo-final: 0.7;
+  }
+
+  .esi-ooo__track {
+    height: 400vh;
+  }
+
+  .esi-ooo__mark--trace {
+    -webkit-text-stroke-width: 1.25px;
+  }
+
+  .esi-ooo__mark--trace[data-trace="2"] {
+    display: none;
+  }
+
+  .esi-ooo__mark--live .esi-ooo__glyph {
+    animation: none;
+  }
+
+  .esi-ooo__line--became {
+    max-width: 20rem;
+  }
+
+  .esi-ooo__trace-line {
+    width: 80vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-ooo__mark--live .esi-ooo__glyph {
+    animation: none;
+  }
+
+  .esi-ooo__line,
+  .esi-ooo__learn {
+    transform: none;
+  }
+}
