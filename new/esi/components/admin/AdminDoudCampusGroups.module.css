@@ -4,6 +4,7 @@
 }
 
 .desk h3,
+.desk h4,
 .desk strong {
   color: var(--esi-text);
 }
@@ -41,6 +42,18 @@
 .desk button:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+.desk button.ghost {
+  color: var(--esi-text);
+  background: var(--esi-surface);
+  border: 1px solid var(--esi-border-subtle);
+}
+
+.desk button.ghost[aria-pressed="true"] {
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
 }
 
 .row {
@@ -86,4 +99,97 @@
 
 .status {
   color: var(--esi-text);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.filters label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--esi-text-muted);
+  font-size: 0.92rem;
+}
+
+.town {
+  margin-top: 1.35rem;
+}
+
+.school {
+  margin-top: 0.85rem;
+}
+
+.cluster {
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.6rem;
+  padding: 0.7rem 0.85rem 0.35rem;
+  background: var(--esi-surface);
+  margin-top: 0.55rem;
+}
+
+.clusterHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.clusterHead p,
+.meta,
+.ranks {
+  margin: 0.15rem 0 0;
+  color: var(--esi-text-muted);
+}
+
+.person {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--esi-border-subtle);
+}
+
+.personHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  align-items: center;
+}
+
+.personHead select {
+  min-width: 12rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--esi-text-muted);
+}
+
+.monthPicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.monthPicks label {
+  display: grid;
+  gap: 0.15rem;
+  color: var(--esi-text-muted);
+  font-size: 0.78rem;
+}
+
+.monthPicks select {
+  min-width: 10rem;
 }
