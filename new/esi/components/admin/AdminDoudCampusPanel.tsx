@@ -1,6 +1,8 @@
+import { AdminDoudCampusDesk } from "@/components/admin/AdminDoudCampusDesk";
 import { AdminDoudCampusGroups } from "@/components/admin/AdminDoudCampusGroups";
 import { AdminDoudCampusWaive } from "@/components/admin/AdminDoudCampusWaive";
 import { listDoudCampusSignups } from "@/lib/db/doud-campus-signups";
+import { toCampusRosterPerson } from "@/lib/doud-campus/roster";
 import { labelForSlot, planCohorts } from "@/lib/doud-campus/program";
 import {
   DOUD_CAMPUS_SCHOOLS,
@@ -48,6 +50,7 @@ export async function AdminDoudCampusPanel() {
         {rows.length} signed up. Soft cap {totalCap}. Caps are not shown to students. Student Beta only,
         .edu required.
       </p>
+      <AdminDoudCampusDesk people={rows.map(toCampusRosterPerson)} />
       <AdminDoudCampusWaive />
       {DOUD_CAMPUS_TOWNS.map((town) => {
         const schools = DOUD_CAMPUS_SCHOOLS.filter((school) => school.town === town.id);
