@@ -5,9 +5,12 @@
   color: var(--esi-text);
 }
 
-.esi-doud-campus--dash,
-.esi-doud-campus--admin {
+.esi-doud-campus--dash {
   max-width: 52rem;
+}
+
+.esi-doud-campus--admin {
+  max-width: none;
 }
 
 .esi-doud-campus__email {

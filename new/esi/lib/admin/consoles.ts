@@ -198,7 +198,7 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "doud_campus",
     path: "/admin/doud-campus",
     label: "Doud Campus",
-    blurb: "How campus students use Doud and Esi. No names. Geometry index for later training.",
+    blurb: "Campus signups by school and meeting time, lounge groups, and unnamed usage.",
     capability: "app_analytics",
     status: "live",
     category: "product",
