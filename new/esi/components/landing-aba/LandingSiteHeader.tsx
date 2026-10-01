@@ -7,7 +7,7 @@ import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
-import { CONTACT_SALES_HREF, productNavLinks } from "@/lib/nav/site-nav";
+import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 
 const PRODUCT_LINKS = [
   { label: "Home", href: "/" },
@@ -24,7 +24,7 @@ const LOGO_COLLAPSE_SCROLL_PX = 4;
 /**
  * Marketing bar: mark-only logo, centered Menu, Meet Doud + Time Travel.
  * Phone keeps Time Travel only. Meet Doud stays in the menu and hero.
- * Menu opens a content-sized card (product, solutions, contact, FAQ, changelog).
+ * Menu opens a content-sized card (product, explore Esi, contact, FAQ, changelog).
  */
 export function LandingSiteHeader() {
   const { me, ready } = useLandingMe();
@@ -132,20 +132,11 @@ export function LandingSiteHeader() {
                   </ul>
                 </nav>
 
-                <nav className="esi-site-sheet__col" aria-label="Solutions">
-                  <p className="esi-site-sheet__kicker">Solutions</p>
+                <nav className="esi-site-sheet__col" aria-label="Explore Esi">
+                  <p className="esi-site-sheet__kicker">Explore Esi</p>
                   <Link href="/meet-doud" className="esi-site-sheet__link" onClick={closeMenu}>
                     Doud
                   </Link>
-                  <ul className="esi-site-sheet__sub">
-                    {productNavLinks.map((link) => (
-                      <li key={link.href}>
-                        <Link href={link.href} className="esi-site-sheet__sublink" onClick={closeMenu}>
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
                 </nav>
               </div>
 
