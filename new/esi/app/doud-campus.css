@@ -45,6 +45,10 @@ html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__footer 
   color: var(--campus-muted);
 }
 
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-apply__error {
+  color: #b42318;
+}
+
 .esi-doud-campus__mark {
   color: #e85d04;
   font-weight: 700;
