@@ -42,6 +42,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const gate = await requireEditor(request);
   if (!gate.ok) return gate.response;
+  const adminEmail = gate.admin.email?.trim() ?? "";
+  if (!adminEmail) {
+    return jsonError(request, 403, { code: "forbidden", message: "Staff only" });
+  }
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -63,7 +67,7 @@ export async function POST(request: Request) {
       if (month !== 1 && month !== 2 && month !== 3) {
         return jsonError(request, 400, { code: "invalid_cohort", message: "Choose month 1, 2, or 3" });
       }
-      const result = await shuffleCampusMonth({ month, adminEmail: gate.admin.email });
+      const result = await shuffleCampusMonth({ month, adminEmail });
       return jsonOk(request, result);
     }
     if (action === "place" || action === "unplace" || action === "lock" || action === "note") {
@@ -79,7 +83,7 @@ export async function POST(request: Request) {
         await placeCampusSignup({
           cohortId,
           signupId,
-          adminEmail: gate.admin.email,
+          adminEmail,
           force: body.force === true,
         });
         return jsonOk(request, { ok: true });
@@ -100,7 +104,7 @@ export async function POST(request: Request) {
         signupId,
         signal: parsed.value.signal,
         body: parsed.value.body,
-        adminEmail: gate.admin.email,
+        adminEmail,
       });
       return jsonOk(request, { ok: true });
     }
