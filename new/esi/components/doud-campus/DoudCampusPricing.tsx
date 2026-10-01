@@ -13,6 +13,7 @@ import {
   DOUD_CAMPUS_STUDENT_VERIFICATION,
   DOUD_CAMPUS_ULTRA_FEATURES,
   coreDoudFeatures,
+  DOUD_CAMPUS_FIRST_MONTH_FREE,
   doudCampusIncludes,
   doudCampusOwnCheckoutPath,
   type DoudCampusCheckoutId,
@@ -111,9 +112,14 @@ export function DoudCampusPricing({
           </div>
           <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_ACCESS}</p>
           <p className={`esi-doud-campus-pricing__amount${student.id === "month" ? " is-highlight" : ""}`}>
-            {money(student.usd)}
-            <span>{student.period}</span>
+            {DOUD_CAMPUS_FIRST_MONTH_FREE ? "$0" : money(student.usd)}
+            <span>{DOUD_CAMPUS_FIRST_MONTH_FREE ? "today" : student.period}</span>
           </p>
+          {DOUD_CAMPUS_FIRST_MONTH_FREE ? (
+            <p className="esi-doud-campus-pricing__note">
+              First month free. Then {money(student.usd)} {student.period}.
+            </p>
+          ) : null}
           <ul>
             {coreDoudFeatures.map((line) => (
               <li key={line}>{line}</li>
@@ -127,7 +133,7 @@ export function DoudCampusPricing({
           </ul>
           <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_VERIFICATION}</p>
           <Link href={doudCampusOwnCheckoutPath(student.id)} className="esi-doud-campus__doud">
-            {student.cta}
+            {DOUD_CAMPUS_FIRST_MONTH_FREE ? "Continue to checkout · first month free" : student.cta}
           </Link>
         </article>
 

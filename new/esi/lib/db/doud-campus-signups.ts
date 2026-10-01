@@ -25,6 +25,7 @@ export type DoudCampusSignupRow = {
   tiktok: string;
   userId: string | null;
   googleEmail: string | null;
+  firstMonthWaivedAt: string | null;
   createdAt: string;
 };
 
@@ -48,6 +49,7 @@ type DbRow = {
   tiktok: string | null;
   user_id: string | null;
   google_email?: string | null;
+  first_month_waived_at?: string | null;
   created_at: string;
 };
 
@@ -82,6 +84,7 @@ function mapRow(row: DbRow): DoudCampusSignupRow {
     tiktok: row.tiktok ?? "",
     userId: row.user_id,
     googleEmail: row.google_email?.trim().toLowerCase() || null,
+    firstMonthWaivedAt: row.first_month_waived_at ?? null,
     createdAt: row.created_at,
   };
 }
@@ -105,6 +108,56 @@ export async function getDoudCampusSignupByEmail(
     throw new Error(error.message);
   }
   return data ? mapRow(data as DbRow) : null;
+}
+
+/** School email first, then the Google email stored after sign-in. */
+export async function findDoudCampusSignupByContactEmail(
+  email: string,
+): Promise<DoudCampusSignupRow | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized.includes("@")) return null;
+  const bySchool = await getDoudCampusSignupByEmail(normalized);
+  if (bySchool) return bySchool;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("doud_campus_signups")
+    .select("*")
+    .eq("google_email", normalized)
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  if (error) {
+    if (missingTable(error.message) || /google_email/i.test(error.message)) return null;
+    throw new Error(error.message);
+  }
+  const row = data?.[0];
+  return row ? mapRow(row as DbRow) : null;
+}
+
+/** Staff waived the first month. Checkout charges $0 today, then the plan they pick. */
+export async function markDoudCampusFirstMonthWaived(input: {
+  email: string;
+  adminEmail: string;
+}): Promise<DoudCampusSignupRow | "missing" | "failed"> {
+  const signup = await findDoudCampusSignupByContactEmail(input.email);
+  if (!signup) return "missing";
+  if (signup.firstMonthWaivedAt) return signup;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return "failed";
+  const { data, error } = await admin
+    .from("doud_campus_signups")
+    .update({
+      first_month_waived_at: new Date().toISOString(),
+      first_month_waived_by: input.adminEmail.trim().toLowerCase(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", signup.id)
+    .select("*")
+    .maybeSingle();
+  if (error || !data) return "failed";
+  return mapRow(data as DbRow);
 }
 
 export async function getDoudCampusSignupByUserId(
