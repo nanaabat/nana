@@ -6526,6 +6526,11 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   padding: clamp(2.5rem, 5vw, 4rem) clamp(1.5rem, 4vw, 2.5rem) clamp(2.75rem, 5vw, 4rem);
   background: #000000;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
+  /* Black band stays black in both themes, so ink stays light. */
+  --esi-pop-bg: #000000;
+  --esi-on-pop: #ffffff;
+  --esi-on-pop-muted: rgba(255, 255, 255, 0.55);
+  --esi-on-pop-link: rgba(255, 255, 255, 0.72);
 }
 
 .esi-site-footer__inner {
