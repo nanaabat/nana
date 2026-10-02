@@ -227,6 +227,25 @@
   place-items: center;
 }
 
+/* Video proof: the picture is the frame. No device bezel or stroke. */
+.esi-note-sheet__hero[data-frame="plain"] .esi-note-sheet__device {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.esi-note-sheet__hero[data-frame="plain"] .esi-note-sheet__screen {
+  aspect-ratio: auto;
+  border-radius: clamp(16px, 1.6vw, 22px);
+  background: transparent;
+}
+
+.esi-note-sheet__hero[data-frame="plain"] .esi-note-sheet__media {
+  height: auto;
+  border-radius: inherit;
+  object-fit: contain;
+}
+
 .esi-note-sheet__wall {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
