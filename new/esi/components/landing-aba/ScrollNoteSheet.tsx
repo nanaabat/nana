@@ -84,6 +84,7 @@ export function ScrollNoteSheet({ sheet, onClose }: { sheet: NoteSheet; onClose:
   if (!mounted) return null;
 
   const [lineOne, lineTwo] = sheet.headline;
+  const plainHero = Boolean(sheet.hero.src && sheet.hero.kind === "video");
 
   return createPortal(
     <div className="esi-note-sheet" data-state={closing ? "closing" : "open"} ref={rootRef}>
@@ -105,7 +106,7 @@ export function ScrollNoteSheet({ sheet, onClose }: { sheet: NoteSheet; onClose:
             {lineTwo ? <span>{lineTwo}</span> : null}
           </h2>
 
-          <figure className="esi-note-sheet__hero">
+          <figure className="esi-note-sheet__hero" data-frame={plainHero ? "plain" : undefined}>
             <div className="esi-note-sheet__device">
               <div className="esi-note-sheet__screen">
                 <SheetMedia media={sheet.hero} />
