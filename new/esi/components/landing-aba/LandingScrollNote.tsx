@@ -53,7 +53,11 @@ const NOTES: readonly Note[] = [
     title: "More making. Less recovering.",
     sheet: {
       headline: ["More making.", "Less recovering."],
-      hero: { kind: "video", caption: "No saving copies. No digging through files." },
+      hero: {
+        kind: "video",
+        src: "/video-of-doud.mp4",
+        caption: "No saving copies. No digging through files.",
+      },
       tiles: [
         { caption: "No Save As" },
         { caption: "No final_v7" },
