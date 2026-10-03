@@ -108,6 +108,12 @@ type ChronicleMachineDisplayProps = {
   /** Open Seal → Moments drill (vault Chronicle Seals / Seal CAD). */
   onOpenSealMoments?: (frame: PublicChronicleFrame) => void;
   openSealMomentsLabel?: string;
+  /**
+   * Write a clamped index back to the parent. Vault Chronicle mounts several
+   * machines on one index; only the visible one may write, or an empty hidden
+   * list snaps the scrubber back to the first moment.
+   */
+  syncSharedIndex?: boolean;
 };
 
 function FrameThumb({ frame }: { frame: PublicChronicleFrame }) {
@@ -271,6 +277,7 @@ export function ChronicleMachineDisplay({
   experienceToggle = false,
   onOpenSealMoments,
   openSealMomentsLabel = "Open moments for this Seal",
+  syncSharedIndex = true,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
@@ -415,8 +422,9 @@ export function ChronicleMachineDisplay({
   }, [count]);
 
   useEffect(() => {
+    if (!syncSharedIndex) return;
     if (index !== safeIndex) onIndexChange(safeIndex);
-  }, [index, safeIndex, onIndexChange]);
+  }, [index, safeIndex, onIndexChange, syncSharedIndex]);
 
   useEffect(() => {
     const strip = filmstripRef.current;

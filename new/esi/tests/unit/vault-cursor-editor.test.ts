@@ -92,7 +92,10 @@ describe("vault Cursor IDE editor", () => {
     expect(momentsBlock).toContain("esi-vault-editor__bubble");
     expect(momentsBlock).toContain("ChronicleMachineDisplay");
     expect(momentsBlock).toContain("quietChrome");
+    expect(momentsBlock).toContain('syncSharedIndex={viewMode === "moments"}');
     expect(momentsBlock).not.toContain("VaultChronicleStillsGrid");
+    expect(src).toContain('syncSharedIndex={viewMode === "seals"}');
+    expect(src).toContain("syncSharedIndex={false}");
   });
 
   it("ChronicleMachineDisplay quietChrome hides the icon dock and keeps Download", () => {
@@ -106,6 +109,7 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain("esi-tm-machine__readout--quiet");
     expect(src).toMatch(/quietChrome \? \(/);
     expect(src).toContain("frame.sealNote && frame.isSealTip && !quietChrome");
+    expect(src).toContain("if (!syncSharedIndex) return;");
   });
 
   it("ChronicleMachineDisplay quiet screen: black field fallback is one dim line, no branch chips", () => {
