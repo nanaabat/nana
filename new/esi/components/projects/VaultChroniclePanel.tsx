@@ -608,6 +608,7 @@ export function VaultChroniclePanel({
                 <ChronicleMachineDisplay
                   {...machineProps}
                   frames={depthByMode.stills ?? stillList}
+                  syncSharedIndex={viewMode === "stills"}
                   onOpenSealMoments={openSealFromFrame}
                 />
               ) : null}
@@ -627,6 +628,7 @@ export function VaultChroniclePanel({
                 {...machineProps}
                 quietChrome
                 frames={depthByMode.seals ?? []}
+                syncSharedIndex={viewMode === "seals"}
                 emptyTitle={sheetParam || "Seals"}
                 emptyCopy="No Seals yet. Seal in Doud, then Refresh."
                 loading={
@@ -653,6 +655,7 @@ export function VaultChroniclePanel({
                 {...machineProps}
                 quietChrome
                 frames={depthByMode.moments ?? []}
+                syncSharedIndex={viewMode === "moments"}
                 emptyTitle={sealDrill ? sealLabel || "Seal" : "Moments"}
                 emptyCopy="No moments yet. Model in Doud, pause, then Refresh."
                 loading={
@@ -675,6 +678,7 @@ export function VaultChroniclePanel({
             <ChronicleMachineDisplay
               {...machineProps}
               frames={depthByMode.seal3d ?? []}
+              syncSharedIndex={viewMode === "seal3d"}
               emptyTitle="Seal CAD"
               emptyCopy="No CAD"
               loading={
@@ -692,6 +696,7 @@ export function VaultChroniclePanel({
       <VaultExperiencePortal>
         <ChronicleMachineDisplay
           {...machineProps}
+          syncSharedIndex={false}
           frames={
             viewMode === "seals"
               ? (depthByMode.seals ?? [])
