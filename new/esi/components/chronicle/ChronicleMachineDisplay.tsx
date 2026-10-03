@@ -834,7 +834,6 @@ export function ChronicleMachineDisplay({
                 projectId,
                 stateId: frame.stateId,
                 title: frame.label || "Moment",
-                kind: frame.isSealTip ? "seal" : "moment",
               });
               e.dataTransfer.effectAllowed = "copy";
               e.dataTransfer.setData(CHRONICLE_MOMENT_DRAG_TYPE, payload);
@@ -937,7 +936,6 @@ export function ChronicleMachineDisplay({
                   projectId,
                   stateId: f.stateId,
                   title: f.label || "Moment",
-                  kind: f.isSealTip ? "seal" : "moment",
                 });
                 e.dataTransfer.effectAllowed = "copy";
                 e.dataTransfer.setData(CHRONICLE_MOMENT_DRAG_TYPE, payload);
