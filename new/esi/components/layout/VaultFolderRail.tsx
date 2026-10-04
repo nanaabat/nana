@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { FolderRail, type FolderNavGroup } from "@/components/layout/FolderRail";
 import {
   isAllVaultsNavActive,
@@ -17,31 +17,25 @@ type VaultFolderRailProps = {
   isAdmin?: boolean;
 };
 
-type SheetRow = { sheet_key?: string; main_tip_at?: string | null };
+type RailSheet = { sheet_key: string };
 
-/** Filename of the sheet, not the auto work-vault title. */
-export function sheetRailLabel(sheetKey: string): string {
-  const base = sheetKey.trim().replace(/\\/g, "/").split("/").filter(Boolean).pop() || "";
-  if (!base || base.toLowerCase().startsWith("unsaved:")) return "Unsaved sheet";
-  return base;
+function sheetFileName(sheetKey: string): string {
+  return sheetKey.split(/[/\\]/).pop() || sheetKey;
 }
 
-/** URL sheet wins. One sheet uses that file. Several sheets use the latest tip. */
-export function pickSheetRailKey(sheets: SheetRow[], query: string): string | null {
-  const q = query.trim();
-  if (q) return q;
-  const rows = sheets.filter((s) => String(s.sheet_key || "").trim());
-  if (rows.length === 0) return null;
-  if (rows.length === 1) return String(rows[0].sheet_key).trim();
-  const ranked = [...rows].sort((a, b) =>
-    String(b.main_tip_at || "").localeCompare(String(a.main_tip_at || "")),
-  );
-  return String(ranked[0]?.sheet_key || "").trim() || null;
+function sheetRailLabel(sheetKey: string, keys: string[]): string {
+  const file = sheetFileName(sheetKey);
+  const bare = file.replace(/\.[^.]+$/, "").trim() || file;
+  const sameBare = keys.filter((key) => {
+    const other = sheetFileName(key);
+    return (other.replace(/\.[^.]+$/, "").trim() || other) === bare;
+  });
+  return sameBare.length > 1 ? file : bare;
 }
 
 /**
  * Vault folder rail: same Dashboard rhyme (Back, named pages, profile dock).
- * On a vault desk the sheet name heads Moments and Seals.
+ * On a vault desk the project name is the active item, not a content crumb.
  */
 export function VaultFolderRail({
   userName,
@@ -51,48 +45,54 @@ export function VaultFolderRail({
   isAdmin = false,
 }: VaultFolderRailProps) {
   const pathname = usePathname() ?? "/";
-  const searchParams = useSearchParams();
-  const sheetQuery = searchParams?.get("sheet")?.trim() || "";
   const vaultId = vaultDetailIdFromPath(pathname);
   const [vaultTitle, setVaultTitle] = useState<string | null>(null);
-  const [sheets, setSheets] = useState<SheetRow[]>([]);
-  const [sheetsReady, setSheetsReady] = useState(false);
+  const [sheets, setSheets] = useState<RailSheet[]>([]);
 
   useEffect(() => {
     if (!vaultId) {
       setVaultTitle(null);
-      setSheets([]);
-      setSheetsReady(false);
       return;
     }
     let cancelled = false;
-    setSheetsReady(false);
     void (async () => {
       try {
-        const [projectRes, sheetsRes] = await Promise.all([
-          fetch(`/api/projects/${encodeURIComponent(vaultId)}`, { cache: "no-store" }),
-          fetch(`/api/projects/${encodeURIComponent(vaultId)}/sheets`, { cache: "no-store" }),
-        ]);
-        if (cancelled) return;
-        if (projectRes.ok) {
-          const data = (await projectRes.json()) as { title?: string };
-          setVaultTitle(String(data.title || "").trim() || "Vault");
-        } else {
-          setVaultTitle("Vault");
-        }
-        if (sheetsRes.ok) {
-          const data = (await sheetsRes.json()) as { sheets?: SheetRow[] };
-          setSheets(Array.isArray(data.sheets) ? data.sheets : []);
-        } else {
-          setSheets([]);
-        }
+        const res = await fetch(`/api/projects/${encodeURIComponent(vaultId)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { title?: string };
+        const title = String(data.title || "").trim();
+        if (!cancelled) setVaultTitle(title || "Vault");
       } catch {
-        if (!cancelled) {
-          setVaultTitle((cur) => cur || "Vault");
-          setSheets([]);
-        }
-      } finally {
-        if (!cancelled) setSheetsReady(true);
+        if (!cancelled) setVaultTitle("Vault");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [vaultId]);
+
+  useEffect(() => {
+    if (!vaultId) {
+      setSheets([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(vaultId)}/sheets`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { sheets?: { sheet_key?: string }[] };
+        const next = (Array.isArray(data.sheets) ? data.sheets : [])
+          .map((row) => String(row.sheet_key || "").trim())
+          .filter(Boolean)
+          .map((sheet_key) => ({ sheet_key }));
+        if (!cancelled) setSheets(next);
+      } catch {
+        if (!cancelled) setSheets([]);
       }
     })();
     return () => {
@@ -121,43 +121,25 @@ export function VaultFolderRail({
 
   if (vaultId) {
     const base = `/projects/${encodeURIComponent(vaultId)}`;
-    const sheetQs = sheetQuery ? `&sheet=${encodeURIComponent(sheetQuery)}` : "";
-    const momentsHref = `${base}?tab=chronicle&view=moments${sheetQs}`;
-    const sealsHref = `${base}?tab=chronicle&view=seals${sheetQs}`;
-    const sheetKey = pickSheetRailKey(sheets, sheetQuery);
-    const heading = sheetKey
-      ? sheetRailLabel(sheetKey)
-      : sheetsReady
-        ? vaultTitle || "Vault"
-        : null;
+    const keys = sheets.map((sheet) => sheet.sheet_key);
     groups.push({
-      label: heading || undefined,
-      items: [
-        {
-          href: momentsHref,
-          label: "Moments",
-          hint: "Open Moments in the editor",
-          isActive: (p, s) => {
+      label: vaultTitle || "Vault",
+      items: sheets.map((sheet) => {
+        const href = `${base}?tab=chronicle&view=moments&sheet=${encodeURIComponent(sheet.sheet_key)}`;
+        return {
+          href,
+          label: sheetRailLabel(sheet.sheet_key, keys),
+          isActive: (p: string, s?: string) => {
             if (vaultDetailIdFromPath(p) !== vaultId) return false;
             const q = new URLSearchParams(s || "");
-            const view = (q.get("view") || "moments").toLowerCase();
             const tab = (q.get("tab") || "chronicle").toLowerCase();
-            return tab === "chronicle" && view !== "seals";
+            if (tab !== "chronicle") return false;
+            const current = q.get("sheet") || "";
+            if (current) return current === sheet.sheet_key;
+            return keys.length === 1;
           },
-        },
-        {
-          href: sealsHref,
-          label: "Seals",
-          hint: "Open Seals in the editor",
-          isActive: (p, s) => {
-            if (vaultDetailIdFromPath(p) !== vaultId) return false;
-            const q = new URLSearchParams(s || "");
-            const view = (q.get("view") || "").toLowerCase();
-            const tab = (q.get("tab") || "chronicle").toLowerCase();
-            return tab === "chronicle" && view === "seals";
-          },
-        },
-      ],
+        };
+      }),
     });
   }
 
