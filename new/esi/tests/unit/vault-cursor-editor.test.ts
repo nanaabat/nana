@@ -144,6 +144,9 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain('label: "Seals"');
     expect(src).toContain("view=moments");
     expect(src).toContain("view=seals");
+    expect(src).toContain("sheetRailLabel");
+    expect(src).toContain("/sheets");
+    expect(src).toContain("pickSheetRailKey");
   });
 
   it("vault-hub CSS matches the vault-home feed column width and quiet center", () => {
