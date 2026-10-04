@@ -5483,7 +5483,7 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
 /* 3D fills a filleted stage. The canvas is the surface, so there is no letterbox. */
 .esi-vault-details.esi-vault-details--cursor
   .esi-vault-editor__bubble
-  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--model
+  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--model.esi-tm-machine--mesh
   .esi-tm-machine__screen {
   aspect-ratio: 16 / 10;
   max-height: min(56vh, 34rem) !important;
@@ -5496,6 +5496,27 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--model
   .esi-tm-model {
   border-radius: 0.875rem;
+}
+
+/* 3D without a mesh orbits the still itself, still filleted, no letterbox. */
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--model:not(.esi-tm-machine--mesh)
+  :is(.esi-tm-orbit, .esi-tm-orbit__stage) {
+  height: auto;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--model:not(.esi-tm-machine--mesh)
+  .esi-tm-orbit__img {
+  width: 100%;
+  height: auto;
+  max-height: min(56vh, 34rem);
+  object-fit: contain;
+  background: transparent;
+  border-radius: 0.875rem;
+  animation: none;
 }
 
 /* No-still fallback: one dim centered line, nothing else */
@@ -5566,7 +5587,7 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   position: absolute;
   top: 0.7rem;
   right: 0.85rem;
-  z-index: 4;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
