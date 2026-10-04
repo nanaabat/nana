@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 type Props = {
   src: string;
@@ -16,12 +16,37 @@ export function ChronicleOrbitPreview({ src, alt, onError }: Props) {
   const [yaw, setYaw] = useState(12);
   const [pitch, setPitch] = useState(-6);
   const [dragging, setDragging] = useState(false);
+  const [paintSrc, setPaintSrc] = useState(src);
   const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
 
   useEffect(() => {
     setYaw(12);
     setPitch(-6);
   }, [src]);
+
+  useLayoutEffect(() => {
+    if (!src || src === paintSrc) return;
+    let dead = false;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    const finish = () => {
+      if (!dead) setPaintSrc(src);
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      finish();
+      return;
+    }
+    if (typeof img.decode === "function") {
+      void img.decode().then(finish).catch(finish);
+    } else {
+      img.onload = finish;
+      img.onerror = finish;
+    }
+    return () => {
+      dead = true;
+    };
+  }, [src, paintSrc]);
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -68,7 +93,7 @@ export function ChronicleOrbitPreview({ src, alt, onError }: Props) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
+          src={paintSrc}
           alt=""
           className="esi-tm-machine__project-img esi-tm-orbit__img"
           draggable={false}
