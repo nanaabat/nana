@@ -23,6 +23,7 @@ Legacy `/admin?tab=…` URLs redirect into the matching console (see `lib/admin/
 | Issues | `/admin/issues` | `issue_care` | Live — bug queue |
 | Growth | `/admin/growth` | `beta_program` | Live — Head Leads, payouts, invites |
 | Legal | `/admin/legal` | `beta_program` | Live — agreements & acceptances |
+| Trust | `/admin/trust` | any admin | Live: control registry, evidence, exceptions, policies, vendors |
 | Landing | `/admin/landing` | analytics / publish | Live — analytics, changelog, blog |
 | Products | `/admin/products` | `beta_program` | Shell — grants live under Growth for now |
 | R&D | `/admin/rd` | any admin | Live — experiments & research tracks |
@@ -40,6 +41,7 @@ Legacy `/admin?tab=…` URLs redirect into the matching console (see `lib/admin/
 - Issues ≠ Testers
 - HR ≠ People (hire creates a People row)
 - Legal ≠ Growth (Growth may deep-link; Legal is the home)
+- Trust is the control program. Legal stays contracts and acceptances.
 - R&D ≠ Products (early tracks vs shipped surfaces)
 - Performance ≠ People directory (reviews live here; employment SoR stays People)
 - Tester discount entitlements ≠ live Stripe coupons until offered in writing
