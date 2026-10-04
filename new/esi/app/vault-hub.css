@@ -6016,10 +6016,13 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
 
 .esi-workspace--vault-detail .esi-workspace__rail--folder .esi-workspace__rail-group-label {
   margin: 0.85rem 0.5rem 0.25rem;
+  overflow: hidden;
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--esi-text-muted);
 }
 

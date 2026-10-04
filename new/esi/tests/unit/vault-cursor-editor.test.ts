@@ -138,12 +138,14 @@ describe("vault Cursor IDE editor", () => {
     expect(mainBeforeScreen).not.toContain('type="search"');
   });
 
-  it("Vault folder rail opens Moments and Seals as explorer files", () => {
+  it("Vault folder rail lists sheet names under the vault", () => {
     const src = readFileSync(join(root, "components/layout/VaultFolderRail.tsx"), "utf8");
-    expect(src).toContain('label: "Moments"');
-    expect(src).toContain('label: "Seals"');
-    expect(src).toContain("view=moments");
-    expect(src).toContain("view=seals");
+    expect(src).toContain("/sheets");
+    expect(src).toContain("sheet_key");
+    expect(src).toContain("view=moments&sheet=");
+    expect(src).not.toContain('label: "Moments"');
+    expect(src).not.toContain('label: "Seals"');
+    expect(src).not.toContain("Open Moments in the editor");
   });
 
   it("vault-hub CSS matches the vault-home feed column width and quiet center", () => {
