@@ -14,6 +14,7 @@ export type AdminConsoleId =
   | "products"
   | "access"
   | "legal"
+  | "trust"
   | "rd"
   | "ai"
   | "doud_campus"
@@ -155,6 +156,16 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     accent: "#c4b5fd",
   },
   {
+    id: "trust",
+    path: "/admin/trust",
+    label: "Trust",
+    blurb: "SOC 2 control registry, evidence, exceptions, policies, and vendors",
+    capability: null,
+    status: "live",
+    category: "company",
+    accent: "#34d399",
+  },
+  {
     id: "landing",
     path: "/admin/landing",
     label: "Landing",
@@ -256,6 +267,7 @@ export function redirectPathForLegacyTab(
   if (tab === "beta_testers") return "/admin/testers";
   if (tab === "issue_care") return "/admin/issues";
   if (tab === "legal") return "/admin/legal";
+  if (tab === "trust") return "/admin/trust";
   if (tab === "rd" || tab === "research") return "/admin/rd";
   if (tab === "ai" || tab === "doud_ai") return "/admin/ai";
   if (tab === "doud_campus" || tab === "douds") return "/admin/doud-campus";
