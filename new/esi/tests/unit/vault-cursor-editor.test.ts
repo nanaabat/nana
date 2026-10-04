@@ -110,6 +110,9 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toMatch(/quietChrome \? \(/);
     expect(src).toContain("frame.sealNote && frame.isSealTip && !quietChrome");
     expect(src).toContain("if (!syncSharedIndex) return;");
+    expect(src).toContain("esi-tm-machine__stage-switch");
+    expect(src).toMatch(/>\s*Still\s*</);
+    expect(src).toMatch(/>\s*3D\s*</);
   });
 
   it("ChronicleMachineDisplay quiet screen: black field fallback is one dim line, no branch chips", () => {

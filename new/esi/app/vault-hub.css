@@ -5383,7 +5383,7 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
  * Final vault-details center. These selectors intentionally outrank the
  * shared Time Machine sheet that loads later. Studio and public Chronicle do
  * not have the vault-details cursor ancestor.
- * Screen: black field, 14px radius. Meta: 13px title, 12px muted right side.
+ * Screen: the still is the shape (fillet on the image). Meta: 13px title, 12px muted right side.
  * Filmstrip: 72x44 thumbs, 6px radius, 6px gap, accent ring on active.
  * Scrubber: one 2px track, small dot, 24px ghost play. No second bar.
  */
@@ -5418,6 +5418,7 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   :is(.esi-tm-machine__body, .esi-tm-machine__stage, .esi-tm-machine__viewport) {
   min-height: 0 !important;
   max-height: none !important;
+  aspect-ratio: auto !important;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -5432,15 +5433,14 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   > .esi-tm-machine.esi-tm-machine--quiet
   .esi-tm-machine__screen {
   width: 100%;
-  min-height: 20rem !important;
-  max-height: min(56vh, 34rem) !important;
-  aspect-ratio: 16 / 10;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto;
   border: 0;
-  border-radius: 0.875rem;
-  /* The viewport is a screen, not themed ink: pure black in light and dark. */
-  background: #000;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
-  overflow: hidden;
+  overflow: visible;
   animation: none;
 }
 
@@ -5453,13 +5453,49 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
 
 .esi-vault-details.esi-vault-details--cursor
   .esi-vault-editor__bubble
-  > .esi-tm-machine.esi-tm-machine--quiet
-  .esi-tm-machine__project-img {
+  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--still
+  :is(.esi-tm-machine__project-img, .esi-tm-machine__screen > video) {
+  display: block;
   width: 100%;
-  height: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: min(56vh, 34rem);
+  margin-inline: auto;
   object-fit: contain;
-  background: #000;
+  object-position: center;
+  background: transparent;
+  border-radius: 0.875rem;
   animation: none;
+}
+
+/* Compare keeps a sized stage. The single still does not. */
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet.is-looking
+  .esi-tm-machine__screen {
+  aspect-ratio: 16 / 10;
+  min-height: 12rem !important;
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+}
+
+/* 3D fills a filleted stage. The canvas is the surface, so there is no letterbox. */
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--model
+  .esi-tm-machine__screen {
+  aspect-ratio: 16 / 10;
+  max-height: min(56vh, 34rem) !important;
+  border-radius: 0.875rem;
+  overflow: hidden;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--model
+  .esi-tm-model {
+  border-radius: 0.875rem;
 }
 
 /* No-still fallback: one dim centered line, nothing else */
@@ -5489,7 +5525,16 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   font-size: 0.75rem;
   font-weight: 400;
   letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--esi-text-muted);
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet.esi-tm-machine--still
+  .esi-tm-machine__screen:has(.esi-tm-machine__project-file--quiet) {
+  min-height: 12rem !important;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
 }
 
 .esi-vault-details.esi-vault-details--cursor
@@ -5502,13 +5547,69 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   top: 0.7rem;
   left: 0.85rem;
   gap: 0.08rem;
+  padding: 0.28rem 0.45rem;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--esi-bg) 78%, transparent);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.6875rem;
   line-height: 1.2;
   letter-spacing: 0.03em;
   text-transform: lowercase;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--esi-text);
   text-shadow: none;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__stage-switch {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.85rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-bg) 78%, transparent);
+  color: var(--esi-text);
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__stage-switch-btn {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__stage-switch-btn:hover,
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__stage-switch-btn.is-active {
+  color: var(--esi-text);
+}
+
+.esi-vault-details.esi-vault-details--cursor
+  .esi-vault-editor__bubble
+  > .esi-tm-machine.esi-tm-machine--quiet
+  .esi-tm-machine__stage-switch-btn.is-active {
+  font-weight: 600;
 }
 
 .esi-vault-details.esi-vault-details--cursor
@@ -5519,7 +5620,7 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--esi-text);
   text-shadow: none;
 }
 
@@ -5529,6 +5630,7 @@ html:has(.esi-workspace) .esi-vault-details--cursor .esi-tm-machine__screen,
   .esi-tm-machine__hud-frac {
   font-size: 0.625rem;
   font-weight: 400;
+  color: var(--esi-text-muted);
 }
 
 /* Meta row under the screen: one line, title 13px medium, right 12px muted */
