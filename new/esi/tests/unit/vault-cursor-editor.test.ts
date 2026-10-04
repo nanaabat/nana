@@ -113,6 +113,10 @@ describe("vault Cursor IDE editor", () => {
     expect(src).toContain("esi-tm-machine__stage-switch");
     expect(src).toMatch(/>\s*Still\s*</);
     expect(src).toMatch(/>\s*3D\s*</);
+    expect(src).toContain("function HeldStill");
+    expect(src).toContain("ChronicleOrbitPreview");
+    expect(src).toContain('surface === "model" && previewSrc');
+    expect(src).toContain('<div className="esi-tm-machine__screen">');
   });
 
   it("ChronicleMachineDisplay quiet screen: black field fallback is one dim line, no branch chips", () => {
