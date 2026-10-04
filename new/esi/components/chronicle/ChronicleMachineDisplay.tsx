@@ -143,17 +143,24 @@ function FrameThumb({ frame }: { frame: PublicChronicleFrame }) {
   );
 }
 
+function frameHasMesh(frame: PublicChronicleFrame): boolean {
+  return Boolean(frame.modelRefs?.length || frame.modelUrl);
+}
+
 function ViewportContent({
   frame,
   versionLabel,
   compact = false,
   quiet = false,
+  surface = "auto",
 }: {
   frame: PublicChronicleFrame;
   versionLabel: string;
   compact?: boolean;
-  /** Vault details black field: no-still fallback is one dim centered line. */
+  /** Vault details: no-still fallback is one dim centered line. */
   quiet?: boolean;
+  /** auto keeps mesh-when-present. still is the capture. model is the orbit. */
+  surface?: "auto" | "still" | "model";
 }) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
@@ -162,7 +169,10 @@ function ViewportContent({
     setPreviewFailed(false);
   }, [frame.previewUrl, frame.stateId]);
 
-  if (previewSrc && frame.previewKind === "video") {
+  const hasMesh = frameHasMesh(frame);
+  const showMesh = surface !== "still" && hasMesh && (surface === "model" || frame.previewKind !== "video");
+
+  if (!showMesh && previewSrc && frame.previewKind === "video") {
     return (
       <video
         key={frame.stateId}
@@ -176,7 +186,7 @@ function ViewportContent({
     );
   }
 
-  if (frame.modelRefs?.length || frame.modelUrl) {
+  if (showMesh) {
     return (
       <ChronicleModelOrbit
         key={`${frame.stateId}-mesh`}
@@ -294,6 +304,7 @@ export function ChronicleMachineDisplay({
   const [assignSide, setAssignSide] = useState<"a" | "b">("b");
   const [colorDiff, setColorDiff] = useState(false);
   const [experienceOpen, setExperienceOpen] = useState(false);
+  const [stageKind, setStageKind] = useState<"still" | "model">("still");
   const isFeed = variant === "feed";
   const [travelFlash, setTravelFlash] = useState(0);
 
@@ -394,7 +405,10 @@ export function ChronicleMachineDisplay({
   const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
   const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
   const experienceActive = experienceToggle && experienceOpen;
-  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}${experienceToggle ? " esi-tm-machine--experience" : ""}${experienceActive ? " esi-tm-machine--experience-open" : ""}${quietChrome ? " esi-tm-machine--quiet" : ""}`;
+  const quietModel =
+    quietChrome && stageKind === "model" && Boolean(frame && frameHasMesh(frame)) && !lookingDiff;
+  const quietStill = quietChrome && !quietModel && !lookingDiff;
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}${experienceToggle ? " esi-tm-machine--experience" : ""}${experienceActive ? " esi-tm-machine--experience-open" : ""}${quietChrome ? " esi-tm-machine--quiet" : ""}${quietModel ? " esi-tm-machine--model" : ""}${quietStill ? " esi-tm-machine--still" : ""}`;
 
   function setScrubIndex(next: number) {
     const clamped = Math.min(Math.max(0, next), Math.max(0, count - 1));
@@ -717,6 +731,26 @@ export function ChronicleMachineDisplay({
               </span>
             </div>
           ) : null}
+          {quietChrome && !lookingDiff ? (
+            <div className="esi-tm-machine__stage-switch" role="group" aria-label="Still or 3D">
+              <button
+                type="button"
+                className={`esi-tm-machine__stage-switch-btn${stageKind === "still" ? " is-active" : ""}`}
+                aria-pressed={stageKind === "still"}
+                onClick={() => setStageKind("still")}
+              >
+                Still
+              </button>
+              <button
+                type="button"
+                className={`esi-tm-machine__stage-switch-btn${stageKind === "model" ? " is-active" : ""}`}
+                aria-pressed={stageKind === "model"}
+                onClick={() => setStageKind("model")}
+              >
+                3D
+              </button>
+            </div>
+          ) : null}
           {!lookingDiff ? (
             <div key={travelFlash} className="esi-tm-machine__travel-flash" aria-hidden />
           ) : null}
@@ -820,6 +854,7 @@ export function ChronicleMachineDisplay({
                 versionLabel={versionLabel}
                 compact={iconActions}
                 quiet={quietChrome}
+                surface={quietChrome ? stageKind : "auto"}
               />
             </div>
           )}
