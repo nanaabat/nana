@@ -78,7 +78,9 @@ export function FolderRail({
           >
             {gi > 0 ? <div className="esi-workspace__rail-divider" aria-hidden /> : null}
             {group.label ? (
-              <p className="esi-workspace__rail-group-label">{group.label}</p>
+              <p className="esi-workspace__rail-group-label" title={group.label}>
+                {group.label}
+              </p>
             ) : null}
             {group.items.map((item) => {
               const active = itemActive(pathname, search, item);

@@ -17,6 +17,22 @@ type VaultFolderRailProps = {
   isAdmin?: boolean;
 };
 
+type RailSheet = { sheet_key: string };
+
+function sheetFileName(sheetKey: string): string {
+  return sheetKey.split(/[/\\]/).pop() || sheetKey;
+}
+
+function sheetRailLabel(sheetKey: string, keys: string[]): string {
+  const file = sheetFileName(sheetKey);
+  const bare = file.replace(/\.[^.]+$/, "").trim() || file;
+  const sameBare = keys.filter((key) => {
+    const other = sheetFileName(key);
+    return (other.replace(/\.[^.]+$/, "").trim() || other) === bare;
+  });
+  return sameBare.length > 1 ? file : bare;
+}
+
 /**
  * Vault folder rail: same Dashboard rhyme (Back, named pages, profile dock).
  * On a vault desk the project name is the active item, not a content crumb.
@@ -31,6 +47,7 @@ export function VaultFolderRail({
   const pathname = usePathname() ?? "/";
   const vaultId = vaultDetailIdFromPath(pathname);
   const [vaultTitle, setVaultTitle] = useState<string | null>(null);
+  const [sheets, setSheets] = useState<RailSheet[]>([]);
 
   useEffect(() => {
     if (!vaultId) {
@@ -49,6 +66,33 @@ export function VaultFolderRail({
         if (!cancelled) setVaultTitle(title || "Vault");
       } catch {
         if (!cancelled) setVaultTitle("Vault");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [vaultId]);
+
+  useEffect(() => {
+    if (!vaultId) {
+      setSheets([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(vaultId)}/sheets`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { sheets?: { sheet_key?: string }[] };
+        const next = (Array.isArray(data.sheets) ? data.sheets : [])
+          .map((row) => String(row.sheet_key || "").trim())
+          .filter(Boolean)
+          .map((sheet_key) => ({ sheet_key }));
+        if (!cancelled) setSheets(next);
+      } catch {
+        if (!cancelled) setSheets([]);
       }
     })();
     return () => {
@@ -77,36 +121,25 @@ export function VaultFolderRail({
 
   if (vaultId) {
     const base = `/projects/${encodeURIComponent(vaultId)}`;
-    const momentsHref = `${base}?tab=chronicle&view=moments`;
-    const sealsHref = `${base}?tab=chronicle&view=seals`;
+    const keys = sheets.map((sheet) => sheet.sheet_key);
     groups.push({
       label: vaultTitle || "Vault",
-      items: [
-        {
-          href: momentsHref,
-          label: "Moments",
-          hint: "Open Moments in the editor",
-          isActive: (p, s) => {
+      items: sheets.map((sheet) => {
+        const href = `${base}?tab=chronicle&view=moments&sheet=${encodeURIComponent(sheet.sheet_key)}`;
+        return {
+          href,
+          label: sheetRailLabel(sheet.sheet_key, keys),
+          isActive: (p: string, s?: string) => {
             if (vaultDetailIdFromPath(p) !== vaultId) return false;
             const q = new URLSearchParams(s || "");
-            const view = (q.get("view") || "moments").toLowerCase();
             const tab = (q.get("tab") || "chronicle").toLowerCase();
-            return tab === "chronicle" && view !== "seals";
+            if (tab !== "chronicle") return false;
+            const current = q.get("sheet") || "";
+            if (current) return current === sheet.sheet_key;
+            return keys.length === 1;
           },
-        },
-        {
-          href: sealsHref,
-          label: "Seals",
-          hint: "Open Seals in the editor",
-          isActive: (p, s) => {
-            if (vaultDetailIdFromPath(p) !== vaultId) return false;
-            const q = new URLSearchParams(s || "");
-            const view = (q.get("view") || "").toLowerCase();
-            const tab = (q.get("tab") || "chronicle").toLowerCase();
-            return tab === "chronicle" && view === "seals";
-          },
-        },
-      ],
+        };
+      }),
     });
   }
 
