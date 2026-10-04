@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleModelOrbit } from "@/components/chronicle/ChronicleModelOrbit";
+import { ChronicleOrbitPreview } from "@/components/chronicle/ChronicleOrbitPreview";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
@@ -147,6 +148,54 @@ function frameHasMesh(frame: PublicChronicleFrame): boolean {
   return Boolean(frame.modelRefs?.length || frame.modelUrl);
 }
 
+/** Keep the painted still until the next capture is decoded, so the frame does not collapse. */
+function HeldStill({
+  src,
+  alt,
+  onError,
+}: {
+  src: string;
+  alt: string;
+  onError?: () => void;
+}) {
+  const [paintSrc, setPaintSrc] = useState(src);
+
+  useLayoutEffect(() => {
+    if (!src || src === paintSrc) return;
+    let dead = false;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    const finish = () => {
+      if (!dead) setPaintSrc(src);
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      finish();
+      return;
+    }
+    if (typeof img.decode === "function") {
+      void img.decode().then(finish).catch(finish);
+    } else {
+      img.onload = finish;
+      img.onerror = finish;
+    }
+    return () => {
+      dead = true;
+    };
+  }, [src, paintSrc]);
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={paintSrc}
+      alt={alt}
+      className="esi-tm-machine__project-img"
+      draggable={false}
+      onError={onError}
+    />
+  );
+}
+
 function ViewportContent({
   frame,
   versionLabel,
@@ -198,15 +247,21 @@ function ViewportContent({
     );
   }
 
-  if (previewSrc && frame.previewKind !== "video") {
+  if (surface === "model" && previewSrc) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        key={frame.stateId}
+      <ChronicleOrbitPreview
         src={previewSrc}
         alt={frame.label}
-        className="esi-tm-machine__project-img"
-        draggable={false}
+        onError={() => setPreviewFailed(true)}
+      />
+    );
+  }
+
+  if (previewSrc && frame.previewKind !== "video") {
+    return (
+      <HeldStill
+        src={previewSrc}
+        alt={frame.label}
         onError={() => setPreviewFailed(true)}
       />
     );
@@ -405,10 +460,10 @@ export function ChronicleMachineDisplay({
   const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
   const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
   const experienceActive = experienceToggle && experienceOpen;
-  const quietModel =
-    quietChrome && stageKind === "model" && Boolean(frame && frameHasMesh(frame)) && !lookingDiff;
+  const quietModel = quietChrome && stageKind === "model" && !lookingDiff;
+  const quietMesh = quietModel && Boolean(frame && frameHasMesh(frame));
   const quietStill = quietChrome && !quietModel && !lookingDiff;
-  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}${experienceToggle ? " esi-tm-machine--experience" : ""}${experienceActive ? " esi-tm-machine--experience-open" : ""}${quietChrome ? " esi-tm-machine--quiet" : ""}${quietModel ? " esi-tm-machine--model" : ""}${quietStill ? " esi-tm-machine--still" : ""}`;
+  const machineClass = `esi-tm-machine esi-tm-machine--chrono${isFeed ? " esi-tm-machine--feed" : ""}${stageMode ? " esi-tm-machine--stage" : ""}${loading ? " esi-tm-machine--loading" : ""}${lookingDiff ? " is-looking" : ""}${lookingDiff && colorDiff ? " is-color-diff" : ""}${experienceToggle ? " esi-tm-machine--experience" : ""}${experienceActive ? " esi-tm-machine--experience-open" : ""}${quietChrome ? " esi-tm-machine--quiet" : ""}${quietModel ? " esi-tm-machine--model" : ""}${quietMesh ? " esi-tm-machine--mesh" : ""}${quietStill ? " esi-tm-machine--still" : ""}`;
 
   function setScrubIndex(next: number) {
     const clamped = Math.min(Math.max(0, next), Math.max(0, count - 1));
@@ -463,6 +518,14 @@ export function ChronicleMachineDisplay({
       safeIndex,
       { radius: 4 },
     );
+    for (let i = safeIndex - 2; i <= safeIndex + 4; i++) {
+      const url = visibleFrames[i]?.previewUrl;
+      if (!url) continue;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+      if (typeof img.decode === "function") void img.decode().catch(() => undefined);
+    }
   }, [visibleFrames, safeIndex]);
 
   if (loading) {
@@ -751,7 +814,7 @@ export function ChronicleMachineDisplay({
               </button>
             </div>
           ) : null}
-          {!lookingDiff ? (
+          {!lookingDiff && !quietChrome ? (
             <div key={travelFlash} className="esi-tm-machine__travel-flash" aria-hidden />
           ) : null}
 
@@ -848,7 +911,7 @@ export function ChronicleMachineDisplay({
               ) : null}
             </div>
           ) : (
-            <div className="esi-tm-machine__screen" key={frame.stateId}>
+            <div className="esi-tm-machine__screen">
               <ViewportContent
                 frame={frame}
                 versionLabel={versionLabel}
