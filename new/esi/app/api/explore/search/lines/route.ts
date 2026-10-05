@@ -3,6 +3,7 @@ import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit"
 import { getCurrentUser } from "@/lib/auth/session";
 import { searchPublicLinesForExplore } from "@/lib/db/ii1-lines";
 import { flattenLinesToSearchTiles } from "@/lib/explore/search-flatten";
+import { isImplementationProbeQuery } from "@/lib/security/ai-crawlers";
 
 export async function GET(request: Request) {
   if (!assertPublicIntakeRateLimit({ request, kind: "explore-search-lines", ipMaxPerMinute: 90 })) {
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = String(url.searchParams.get("q") || "").trim();
-  if (!q) {
+  if (!q || isImplementationProbeQuery(q)) {
     return jsonOk(request, {
       tiles: [],
       pins: [],
