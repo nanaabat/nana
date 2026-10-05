@@ -27,11 +27,11 @@ import {
   prefetchProjectChronicle,
   scheduleChronicleIdle,
   vaultChronicleWarmScope,
+  warmChronicleWindow,
 } from "@/lib/media/prefetch-project-chronicle";
 import {
   getWarmManifest,
   setWarmManifest,
-  warmAround,
 } from "@/lib/media/warm-cache";
 import type { EchoSeal } from "@/types/ooo-echo-seal";
 import type { OooMoment } from "@/types/ooo-moment";
@@ -194,10 +194,7 @@ export function VaultChroniclePanel({
             atTipRef.current = true;
           }
 
-          warmAround(
-            nextFrames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
-            nextFrames.length > 0 ? nextFrames.length - 1 : 0,
-          );
+          warmChronicleWindow(nextFrames, nextFrames.length > 0 ? nextFrames.length - 1 : 0);
         }
 
         if (sheetsRes.ok) {
@@ -227,10 +224,7 @@ export function VaultChroniclePanel({
       setIndex(Math.max(0, cached.frames.length - 1));
       prevCountRef.current = cached.frames.length;
       setLoading(false);
-      warmAround(
-        cached.frames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
-        cached.frames.length - 1,
-      );
+      warmChronicleWindow(cached.frames, cached.frames.length - 1);
     } else {
       prevCountRef.current = 0;
       setLoading(true);
@@ -383,6 +377,9 @@ export function VaultChroniclePanel({
       const { frames, label } = await resolveDepthFrames(viewMode);
       if (request !== depthRequestRef.current) return;
       setDepthByMode((prev) => ({ ...prev, [viewMode]: frames }));
+      if (frames.length) {
+        warmChronicleWindow(frames, Math.max(0, frames.length - 1));
+      }
       // Preserve scrub index when we already have frames (quiet poll / compare).
       setIndex((prev) => {
         if (hasCached && frames.length > 0) {
@@ -410,12 +407,7 @@ export function VaultChroniclePanel({
       const { frames } = await resolveDepthFrames(mode);
       setDepthByMode((prev) => (prev[mode]?.length ? prev : { ...prev, [mode]: frames }));
       setVisitedModes((prev) => (prev[mode] ? prev : { ...prev, [mode]: true }));
-      if (frames.length) {
-        warmAround(
-          frames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
-          frames.length - 1,
-        );
-      }
+      if (frames.length) warmChronicleWindow(frames, frames.length - 1);
     },
     [resolveDepthFrames],
   );
@@ -426,6 +418,20 @@ export function VaultChroniclePanel({
   );
 
   const depthFrames = depthByMode[viewMode] ?? [];
+  const paintedSeals =
+    depthByMode.seals && depthByMode.seals.length > 0
+      ? depthByMode.seals
+      : sealTipFrames(allFrames, sheetParam || null);
+  const paintedMoments =
+    depthByMode.moments && depthByMode.moments.length > 0
+      ? depthByMode.moments
+      : sealDrill
+        ? []
+        : momentFrames(allFrames, sheetParam || null);
+  const paintedSeal3d =
+    depthByMode.seal3d && depthByMode.seal3d.length > 0
+      ? depthByMode.seal3d
+      : sealTipFrames(allFrames, sheetParam || null);
 
   function onIndexChange(next: number) {
     setIndex(next);
@@ -627,7 +633,7 @@ export function VaultChroniclePanel({
               <ChronicleMachineDisplay
                 {...machineProps}
                 quietChrome
-                frames={depthByMode.seals ?? []}
+                frames={paintedSeals}
                 syncSharedIndex={viewMode === "seals"}
                 emptyTitle={sheetParam || "Seals"}
                 emptyCopy="No Seals yet. Seal in Doud, then Refresh."
@@ -654,7 +660,7 @@ export function VaultChroniclePanel({
               <ChronicleMachineDisplay
                 {...machineProps}
                 quietChrome
-                frames={depthByMode.moments ?? []}
+                frames={paintedMoments}
                 syncSharedIndex={viewMode === "moments"}
                 emptyTitle={sealDrill ? sealLabel || "Seal" : "Moments"}
                 emptyCopy="No moments yet. Model in Doud, pause, then Refresh."
@@ -677,7 +683,7 @@ export function VaultChroniclePanel({
           >
             <ChronicleMachineDisplay
               {...machineProps}
-              frames={depthByMode.seal3d ?? []}
+              frames={paintedSeal3d}
               syncSharedIndex={viewMode === "seal3d"}
               emptyTitle="Seal CAD"
               emptyCopy="No CAD"

@@ -1,3 +1,5 @@
+import { warmChronicleMeshes } from "@/lib/chronicle/chronicle-mesh-cache";
+
 /**
  * Amazon-style warm stack for vault / Chronicle / Session:
  * client speculative fetch (+/- N) + browser HTTP cache on path-stable preview URLs.
@@ -7,6 +9,8 @@
 export type WarmManifestEntry = {
   id: string;
   previewUrl?: string | null;
+  /** Display-mesh URLs. Parsed once and shared by Moments and Seals. */
+  modelUrls?: Array<string | null | undefined> | null;
 };
 
 type ManifestRecord = {
@@ -64,6 +68,22 @@ export function getWarmManifest<T>(scope: string, maxAgeMs = MANIFEST_TTL_MS): T
   }
 }
 
+/** Decode a still into the browser image cache so a later <img> does not start blank. */
+function warmImageElement(url: string): Promise<void> {
+  if (typeof Image === "undefined") return Promise.resolve();
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    const done = () => resolve();
+    img.onload = () => {
+      if (typeof img.decode === "function") void img.decode().then(done).catch(done);
+      else done();
+    };
+    img.onerror = done;
+    img.src = url;
+  });
+}
+
 /** Fire-and-forget GET so the browser HTTP cache holds the bytes. */
 export function warmUrl(url: string | null | undefined): Promise<void> {
   const trimmed = typeof url === "string" ? url.trim() : "";
@@ -72,6 +92,7 @@ export function warmUrl(url: string | null | undefined): Promise<void> {
   if (existing) return existing;
 
   const work = (async () => {
+    const decoded = warmImageElement(trimmed);
     try {
       await fetch(trimmed, {
         method: "GET",
@@ -80,16 +101,9 @@ export function warmUrl(url: string | null | undefined): Promise<void> {
         mode: "cors",
       });
     } catch {
-      /* offline / opaque CORS - Image fallback below */
-      if (typeof Image !== "undefined") {
-        await new Promise<void>((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-          img.src = trimmed;
-        });
-      }
+      /* offline / opaque CORS. The image element above still fills the cache when it can. */
     } finally {
+      await decoded;
       inFlightBytes.delete(trimmed);
     }
   })();
@@ -125,11 +139,16 @@ export function warmAround(
   const radius = opts?.radius ?? DEFAULT_RADIUS;
   const safe = Math.max(0, Math.min(index, entries.length - 1));
   const urls: string[] = [];
+  const models: string[] = [];
   for (let i = Math.max(0, safe - radius); i <= Math.min(entries.length - 1, safe + radius); i++) {
     const url = entries[i]?.previewUrl;
     if (url) urls.push(url);
+    for (const model of entries[i]?.modelUrls ?? []) {
+      if (model) models.push(model);
+    }
   }
   void warmUrls(urls, { concurrency: opts?.concurrency });
+  warmChronicleMeshes(models);
 }
 
 /** Span of moments that led to a seal tip (exclusive previous tip → inclusive tip). */
