@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+import { loadChronicleMesh, peekChronicleMesh } from "@/lib/chronicle/chronicle-mesh-cache";
+import type { OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
 import {
   addChronicleCreases,
   chronicleContactGround,
@@ -35,27 +36,6 @@ type Props = {
   /** Survives scrubbing to the next moment or seal so the orbit does not snap back. */
   poseRef?: { current: ChronicleOrbitPose | null };
 };
-
-const meshCache = new Map<string, OooDisplayMesh>();
-
-function rememberMesh(url: string, mesh: OooDisplayMesh) {
-  if (meshCache.size > 80) {
-    const oldest = meshCache.keys().next().value;
-    if (oldest) meshCache.delete(oldest);
-  }
-  meshCache.set(url, mesh);
-}
-
-async function loadMesh(url: string): Promise<OooDisplayMesh | null> {
-  const hit = meshCache.get(url);
-  if (hit) return hit;
-  const res = await fetch(url, { credentials: "include", cache: "force-cache" });
-  if (!res.ok) return null;
-  const parsed = parseOooDisplayMesh(new Uint8Array(await res.arrayBuffer()));
-  if (!parsed) return null;
-  rememberMesh(url, parsed);
-  return parsed;
-}
 
 function dropModel(scene: THREE.Scene) {
   const old = scene.getObjectByName("chronicle-model");
@@ -97,7 +77,7 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
       : [];
   const sourceKey = sources.map((ref) => `${ref.url}:${(ref.matrix ?? []).join(",")}`).join("|");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     const scene = new THREE.Scene();
@@ -146,18 +126,14 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scene = sceneRef.current;
     const orbit = orbitRef.current;
     if (!scene || !orbit || sources.length === 0) return;
     let dead = false;
 
-    void (async () => {
-      try {
-        const loaded = await Promise.all(sources.map((ref) => loadMesh(ref.url)));
-        if (dead) return;
-        if (loaded.some((mesh) => !mesh)) throw new Error("mesh missing");
-
+    const place = (loaded: Array<OooDisplayMesh | null>) => {
+      if (loaded.some((mesh) => !mesh)) throw new Error("mesh missing");
         dropModel(scene);
         const material = new THREE.MeshStandardMaterial({
           color: CHRONICLE_ORBIT_VIEW.mesh,
@@ -204,6 +180,29 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
         if (camera) rigRef.current = { camera, applyView: (name) => orbit.applyView(name) };
         setFailed(false);
         setReady(true);
+    };
+
+    const peeked = sources.map((ref) => peekChronicleMesh(ref.url));
+    if (peeked.every((mesh) => mesh)) {
+      try {
+        place(peeked);
+      } catch {
+        if (!dead) setFailed(true);
+      }
+      return () => {
+        dead = true;
+        if (framedRef.current && orbitRef.current) {
+          poseStoreRef.current.current = orbitRef.current.pose();
+        }
+      };
+    }
+
+    setReady(false);
+    void (async () => {
+      try {
+        const loaded = await Promise.all(sources.map((ref) => loadChronicleMesh(ref.url)));
+        if (dead) return;
+        place(loaded);
       } catch {
         if (!dead) setFailed(true);
       }

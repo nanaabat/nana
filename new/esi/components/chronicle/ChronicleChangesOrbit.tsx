@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+import { loadChronicleMesh } from "@/lib/chronicle/chronicle-mesh-cache";
 import {
   addChronicleCreases,
   armChronicleKeyShadow,
@@ -46,27 +46,6 @@ const MAT = {
   removed: { color: "#8b9199", roughness: 0.72, metalness: 0.02, opacity: 0.38 },
   moved: { color: "#c4a574", roughness: 0.6, metalness: 0.06, opacity: 0.92 },
 } as const;
-
-const meshCache = new Map<string, OooDisplayMesh>();
-
-function rememberMesh(url: string, mesh: OooDisplayMesh) {
-  if (meshCache.size > 80) {
-    const oldest = meshCache.keys().next().value;
-    if (oldest) meshCache.delete(oldest);
-  }
-  meshCache.set(url, mesh);
-}
-
-async function loadMesh(url: string): Promise<OooDisplayMesh | null> {
-  const hit = meshCache.get(url);
-  if (hit) return hit;
-  const res = await fetch(url, { credentials: "include", cache: "force-cache" });
-  if (!res.ok) return null;
-  const parsed = parseOooDisplayMesh(new Uint8Array(await res.arrayBuffer()));
-  if (!parsed) return null;
-  rememberMesh(url, parsed);
-  return parsed;
-}
 
 function fitChangesLights(scene: THREE.Scene, span: number) {
   for (const child of [...scene.children]) {
@@ -243,7 +222,7 @@ export function ChronicleChangesOrbit({
 
     void (async () => {
       try {
-        const loaded = await Promise.all(pieces.map((ref) => loadMesh(ref.url)));
+        const loaded = await Promise.all(pieces.map((ref) => loadChronicleMesh(ref.url)));
         if (dead) return;
         if (loaded.every((mesh) => !mesh)) throw new Error("mesh missing");
 
