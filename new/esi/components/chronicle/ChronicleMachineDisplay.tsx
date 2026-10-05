@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleModelOrbit } from "@/components/chronicle/ChronicleModelOrbit";
+import type { ChronicleOrbitPose } from "@/lib/chronicle/chronicle-orbit-rig";
 import { ChronicleOrbitPreview } from "@/components/chronicle/ChronicleOrbitPreview";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
@@ -212,6 +213,7 @@ function ViewportContent({
   surface?: "auto" | "still" | "model";
 }) {
   const [previewFailed, setPreviewFailed] = useState(false);
+  const orbitPoseRef = useRef<ChronicleOrbitPose | null>(null);
   const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
 
   useEffect(() => {
@@ -238,11 +240,11 @@ function ViewportContent({
   if (showMesh) {
     return (
       <ChronicleModelOrbit
-        key={`${frame.stateId}-mesh`}
         modelUrl={frame.modelUrl}
         modelRefs={frame.modelRefs}
         stillSrc={previewSrc}
         alt={frame.label}
+        poseRef={orbitPoseRef}
       />
     );
   }
