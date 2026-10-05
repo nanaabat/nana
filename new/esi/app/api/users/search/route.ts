@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { searchProfilesByHandlePrefix } from "@/lib/db/profiles";
+import { isImplementationProbeQuery } from "@/lib/security/ai-crawlers";
 
 /** Authenticated handle typeahead for vault collaborator invite. */
 export async function GET(request: Request) {
@@ -9,7 +10,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = String(url.searchParams.get("q") || "").trim();
-  if (q.length < 1) {
+  if (q.length < 1 || isImplementationProbeQuery(q)) {
     return NextResponse.json({ ok: true, users: [] });
   }
 

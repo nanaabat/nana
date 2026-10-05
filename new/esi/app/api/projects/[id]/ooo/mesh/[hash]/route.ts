@@ -59,6 +59,7 @@ export async function GET(request: Request, context: RouteContext) {
       "Content-Type": "application/octet-stream",
       "Cache-Control": CACHE,
       ETag: etag,
+      "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet, noai, noimageai",
     },
   });
 }

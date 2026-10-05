@@ -7,6 +7,7 @@ import {
   searchVaultverse,
 } from "@/lib/vaultverse/search";
 import { normalizeVaultWorld, VAULT_WORLD_IDS } from "@/lib/projects/vault-engagement";
+import { isImplementationProbeQuery } from "@/lib/security/ai-crawlers";
 
 /** Vous: search people + public vaults, or trending / verse feeds when q empty. */
 export async function GET(request: Request) {
@@ -25,6 +26,9 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = String(url.searchParams.get("q") || "").trim();
+  if (isImplementationProbeQuery(q)) {
+    return jsonOk(request, { ok: true, users: [], vaults: [], mode: "search", world: "all" });
+  }
   const mode = String(url.searchParams.get("mode") || "search").trim();
   const worldRaw = String(url.searchParams.get("world") || "all").trim().toLowerCase();
   const world =
