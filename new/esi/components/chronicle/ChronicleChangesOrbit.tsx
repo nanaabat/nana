@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
 import {
-  configureChronicleOrbitControls,
+  createChronicleCadOrbit,
   createChronicleOrbitRenderer,
+  type ChronicleCadOrbit,
+  type ChronicleOrbitPose,
 } from "@/lib/chronicle/chronicle-orbit-rig";
 import {
   ChronicleOrbitAxesHud,
@@ -57,6 +58,40 @@ async function loadMesh(url: string): Promise<OooDisplayMesh | null> {
   if (!parsed) return null;
   rememberMesh(url, parsed);
   return parsed;
+}
+
+function fitChangesLights(scene: THREE.Scene, span: number) {
+  for (const child of [...scene.children]) {
+    if (child.userData.chronicleChangesLight) scene.remove(child);
+  }
+  const add = (light: THREE.Light) => {
+    light.userData.chronicleChangesLight = true;
+    scene.add(light);
+  };
+  add(new THREE.AmbientLight("#fff8f0", 0.78));
+  const key = new THREE.DirectionalLight("#ffffff", 1.05);
+  key.position.set(span * 0.7, -span * 0.45, span * 1.25);
+  add(key);
+  const fill = new THREE.DirectionalLight("#c8d0d8", 0.35);
+  fill.position.set(-span * 0.65, span * 0.4, span * 0.3);
+  add(fill);
+}
+
+function dropModel(scene: THREE.Scene) {
+  const old = scene.getObjectByName("chronicle-changes");
+  if (!old) return;
+  scene.remove(old);
+  const seen = new Set<THREE.Material>();
+  old.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    mesh.geometry?.dispose();
+    const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+    for (const material of mats) {
+      if (seen.has(material)) continue;
+      seen.add(material);
+      material.dispose();
+    }
+  });
 }
 
 function refsFrom(frame: {
@@ -118,6 +153,10 @@ export function ChronicleChangesOrbit({
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const rigRef = useRef<ChronicleOrbitRig | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const orbitRef = useRef<ChronicleCadOrbit | null>(null);
+  const framedRef = useRef(false);
+  const poseRef = useRef<ChronicleOrbitPose | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -136,29 +175,58 @@ export function ChronicleChangesOrbit({
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || pieces.length === 0) return;
-    setReady(false);
-    setFailed(false);
-    let dead = false;
-    let renderer: THREE.WebGLRenderer | null = null;
-    let controls: OrbitControls | null = null;
-    let observer: ResizeObserver | null = null;
-    let frame = 0;
-    const geos: THREE.BufferGeometry[] = [];
-    const materials: THREE.Material[] = [];
+    if (!host) return;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(CHANGES_BG);
+    sceneRef.current = scene;
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+    camera.up.set(0, 0, 1);
+    const renderer = createChronicleOrbitRenderer(host);
+    const orbit = createChronicleCadOrbit(camera, renderer.domElement);
+    orbitRef.current = orbit;
+    rigRef.current = { camera, applyView: (name) => orbit.applyView(name) };
 
-    const stop = () => {
+    const resize = () => {
+      const w = host.clientWidth || 1;
+      const h = host.clientHeight || 1;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(host);
+
+    let dead = false;
+    let frame = 0;
+    const tick = () => {
+      if (dead) return;
+      orbit.update();
+      renderer.render(scene, camera);
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+
+    return () => {
       dead = true;
       cancelAnimationFrame(frame);
-      observer?.disconnect();
+      if (framedRef.current) poseRef.current = orbit.pose();
+      observer.disconnect();
+      orbit.dispose();
+      dropModel(scene);
       rigRef.current = null;
-      controls?.dispose();
-      for (const geo of geos) geo.dispose();
-      for (const material of materials) material.dispose();
-      renderer?.domElement.remove();
-      renderer?.dispose();
-      renderer = null;
+      orbitRef.current = null;
+      sceneRef.current = null;
+      renderer.domElement.remove();
+      renderer.dispose();
     };
+  }, []);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const orbit = orbitRef.current;
+    if (!scene || !orbit || pieces.length === 0) return;
+    let dead = false;
 
     void (async () => {
       try {
@@ -166,13 +234,13 @@ export function ChronicleChangesOrbit({
         if (dead) return;
         if (loaded.every((mesh) => !mesh)) throw new Error("mesh missing");
 
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(CHANGES_BG);
+        dropModel(scene);
         const group = new THREE.Group();
+        group.name = "chronicle-changes";
 
         const matFor = (role: Role) => {
           const spec = MAT[role];
-          const material = new THREE.MeshStandardMaterial({
+          return new THREE.MeshStandardMaterial({
             color: spec.color,
             roughness: spec.roughness,
             metalness: spec.metalness,
@@ -181,8 +249,6 @@ export function ChronicleChangesOrbit({
             depthWrite: spec.opacity >= 1,
             side: THREE.DoubleSide,
           });
-          materials.push(material);
-          return material;
         };
 
         loaded.forEach((mesh, index) => {
@@ -192,14 +258,12 @@ export function ChronicleChangesOrbit({
           geo.setAttribute("position", new THREE.BufferAttribute(mesh.positions.slice(), 3));
           geo.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
           geo.computeVertexNormals();
-          geos.push(geo);
           const solid = new THREE.Mesh(geo, matFor(piece.role));
           const matrix = piece.matrix;
           if (matrix && matrix.length === 16) {
             solid.matrix.fromArray(matrix);
             solid.matrixAutoUpdate = false;
           }
-          // Draw removes after solids so the ghost reads through.
           if (piece.role === "removed") solid.renderOrder = 2;
           group.add(solid);
         });
@@ -209,49 +273,27 @@ export function ChronicleChangesOrbit({
         const center = box.getCenter(new THREE.Vector3());
         const span = box.getSize(new THREE.Vector3()).length() || 1;
         group.position.sub(center);
+        fitChangesLights(scene, span);
 
-        scene.add(new THREE.AmbientLight("#fff8f0", 0.78));
-        const key = new THREE.DirectionalLight("#ffffff", 1.05);
-        key.position.set(span, span * 1.35, span * 0.85);
-        scene.add(key);
-        const fill = new THREE.DirectionalLight("#c8d0d8", 0.35);
-        fill.position.set(-span * 0.6, span * 0.3, -span * 0.5);
-        scene.add(fill);
-        const camera = new THREE.PerspectiveCamera(32, 1, span / 100, span * 20);
-        camera.position.set(span * 0.72, span * 0.48, span * 0.86);
-        camera.lookAt(0, 0, 0);
-
-        renderer = createChronicleOrbitRenderer(host);
-
-        controls = new OrbitControls(camera, renderer.domElement);
-        configureChronicleOrbitControls(controls, span);
-        rigRef.current = { camera, controls, span };
-
-        const resize = () => {
-          const w = host.clientWidth || 1;
-          const h = host.clientHeight || 1;
-          camera.aspect = w / h;
-          camera.updateProjectionMatrix();
-          renderer?.setSize(w, h, false);
-        };
-        resize();
-        observer = new ResizeObserver(resize);
-        observer.observe(host);
-
-        const tick = () => {
-          if (dead) return;
-          controls?.update();
-          renderer?.render(scene, camera);
-          frame = requestAnimationFrame(tick);
-        };
+        const saved = framedRef.current ? orbit.pose() : poseRef.current;
+        orbit.setSpan(span);
+        if (saved) orbit.restore(saved);
+        else orbit.applyView("perspective", false);
+        framedRef.current = true;
+        poseRef.current = orbit.pose();
+        const camera = rigRef.current?.camera;
+        if (camera) rigRef.current = { camera, applyView: (name) => orbit.applyView(name) };
+        setFailed(false);
         setReady(true);
-        tick();
       } catch {
         if (!dead) setFailed(true);
       }
     })();
 
-    return stop;
+    return () => {
+      dead = true;
+      if (framedRef.current && orbitRef.current) poseRef.current = orbitRef.current.pose();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceKey]);
 
@@ -259,34 +301,27 @@ export function ChronicleChangesOrbit({
     return null;
   }
 
-  if (failed && stillSrc) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={stillSrc} alt={alt} className="esi-tm-machine__project-img" draggable={false} />
-    );
-  }
-
-  if (failed) {
-    return (
-      <p className="esi-tm-looking-diff__color-empty">
-        Could not load display meshes for Changes. Stills map may still work below.
-      </p>
-    );
-  }
-
   return (
     <div
-      className="esi-tm-model esi-tm-changes-orbit"
+      className={`esi-tm-model esi-tm-changes-orbit${failed ? " is-fallback" : ""}`}
       ref={hostRef}
       role="img"
       aria-label={`${alt}. Drag to orbit Changes.`}
     >
-      {!ready && stillSrc ? (
+      {failed && !stillSrc ? (
+        <p className="esi-tm-looking-diff__color-empty">
+          Could not load display meshes for Changes. Stills map may still work below.
+        </p>
+      ) : null}
+      {failed && stillSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={stillSrc} alt={alt} className="esi-tm-machine__project-img" draggable={false} />
+      ) : !ready && stillSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={stillSrc} alt="" className="esi-tm-machine__project-img" draggable={false} />
       ) : null}
-      <ChronicleOrbitAxesHud rigRef={rigRef} />
-      <p className="esi-tm-orbit__hint">Drag to orbit</p>
+      {failed ? null : <ChronicleOrbitAxesHud rigRef={rigRef} />}
+      {failed ? null : <p className="esi-tm-orbit__hint">Drag to orbit</p>}
     </div>
   );
 }
