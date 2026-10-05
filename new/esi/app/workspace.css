@@ -2214,6 +2214,17 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   cursor: grabbing;
 }
 
+.esi-tm-model.is-fallback > canvas {
+  visibility: hidden;
+}
+
+.esi-tm-model > .esi-tm-machine__project-img,
+.esi-tm-model.is-fallback > .esi-tm-looking-diff__color-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
 .esi-tm-model canvas {
   position: absolute;
   inset: 0;
