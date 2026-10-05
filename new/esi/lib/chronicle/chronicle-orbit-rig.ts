@@ -57,14 +57,25 @@ export function createChronicleOrbitRenderer(host: HTMLElement): THREE.WebGLRend
   return renderer;
 }
 
-/** Standard CAD looks. Z is up, matching Rhino and Blender. */
-export type ChronicleOrbitViewName = "perspective" | "top" | "front" | "back" | "right";
+/**
+ * Standard looks shared by Rhino, AutoCAD, and Revit. Z is up.
+ * Each ortho view places the camera on that side, looking at the origin, with Z up
+ * except Top, where screen-up is world Y so the plan reads X right and Y up.
+ */
+export type ChronicleOrbitViewName =
+  | "perspective"
+  | "top"
+  | "front"
+  | "back"
+  | "left"
+  | "right";
 
 export const CHRONICLE_ORBIT_VIEWS: { id: ChronicleOrbitViewName; label: string }[] = [
   { id: "perspective", label: "Perspective" },
   { id: "top", label: "Top" },
   { id: "front", label: "Front" },
   { id: "back", label: "Back" },
+  { id: "left", label: "Left" },
   { id: "right", label: "Right" },
 ];
 
@@ -80,6 +91,8 @@ export function chronicleOrbitViewPose(
       return { position: [0, -d, 0], up: [0, 0, 1] };
     case "back":
       return { position: [0, d, 0], up: [0, 0, 1] };
+    case "left":
+      return { position: [-d, 0, 0], up: [0, 0, 1] };
     case "right":
       return { position: [d, 0, 0], up: [0, 0, 1] };
     default:
