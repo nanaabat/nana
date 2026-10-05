@@ -1,6 +1,7 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { searchExploreProfiles } from "@/lib/db/profiles";
+import { isImplementationProbeQuery } from "@/lib/security/ai-crawlers";
 
 /** Public profile typeahead for II.I Search (people + work). */
 export async function GET(request: Request) {
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = String(url.searchParams.get("q") || "").trim();
-  if (q.length < 1) {
+  if (q.length < 1 || isImplementationProbeQuery(q)) {
     return jsonOk(request, { ok: true, users: [] });
   }
 

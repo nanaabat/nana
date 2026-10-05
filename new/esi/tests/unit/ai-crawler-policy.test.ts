@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   isAiTrainingCrawler,
   isBlockedProductSourcePath,
+  isHarvestableClientSourcePath,
+  isImplementationProbeQuery,
   isNonProductionIndexHost,
   isSharePreviewCrawler,
   pathNeedsNoIndex,
@@ -14,6 +16,8 @@ describe("ai crawler policy", () => {
     expect(isAiTrainingCrawler("Google-Extended")).toBe(true);
     expect(isAiTrainingCrawler("CCBot/2.0")).toBe(true);
     expect(isAiTrainingCrawler("Mozilla/5.0 (compatible; Googlebot/2.1)")).toBe(false);
+    expect(isAiTrainingCrawler("Mozilla/5.0 (compatible; GoogleOther)")).toBe(true);
+    expect(isAiTrainingCrawler("Claude-SearchBot")).toBe(true);
     expect(isAiTrainingCrawler("Mozilla/5.0 Chrome/120")).toBe(false);
   });
 
@@ -51,6 +55,17 @@ describe("ai crawler policy", () => {
     expect(pathNeedsNoIndex("/m/")).toBe(false);
     expect(pathNeedsNoIndex("/explore/line/l/abc-123")).toBe(false);
     expect(pathNeedsNoIndex("/explore/line")).toBe(true);
+    expect(pathNeedsNoIndex("/_next/static/chunks/app.js")).toBe(true);
+  });
+
+  it("hides source maps and refuses implementation searches", () => {
+    expect(isHarvestableClientSourcePath("/chronicle-orbit-rig.ts")).toBe(true);
+    expect(isHarvestableClientSourcePath("/_next/static/chunks/app.js.map")).toBe(true);
+    expect(isHarvestableClientSourcePath("/ii1-sw.js")).toBe(false);
+    expect(isImplementationProbeQuery("chronicle-orbit-rig.ts")).toBe(true);
+    expect(isImplementationProbeQuery("/api/projects/vault/ooo/mesh/abc")).toBe(true);
+    expect(isImplementationProbeQuery("bridge")).toBe(false);
+    expect(isImplementationProbeQuery("")).toBe(false);
   });
 
   it("treats non-production hosts as noindex", () => {
