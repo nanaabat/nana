@@ -1,25 +1,6 @@
+import { sanitizeAnalyticsProps } from "@/lib/doud-campus/geometry-index";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-
-const BLOCKED_PROP_KEYS = new Set([
-  "mesh",
-  "geometry",
-  "record_body",
-  "pool_bytes",
-  "entities",
-  "configuration",
-]);
-
-function sanitizeProps(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(props)) {
-    const key = k.toLowerCase();
-    if (BLOCKED_PROP_KEYS.has(key)) continue;
-    if (typeof v === "string" && v.length > 2048) continue;
-    out[k] = v;
-  }
-  return out;
-}
 
 export type AnalyticsEventInput = {
   user_id: string;
@@ -31,12 +12,14 @@ export type AnalyticsEventInput = {
   connector?: string | null;
 };
 
-export async function insertAnalyticsEvent(input: AnalyticsEventInput): Promise<void> {
+export async function insertAnalyticsEvent(input: AnalyticsEventInput): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
+  const id = crypto.randomUUID();
   const { error } = await supabase.from("analytics_events").insert({
+    id,
     user_id: input.user_id,
     event: input.event.slice(0, 128),
-    props: sanitizeProps(input.props ?? {}),
+    props: sanitizeAnalyticsProps(input.props ?? {}),
     cohort_id: input.cohort_id ?? null,
     invite_code_id: input.invite_code_id ?? null,
     subscription_status: input.subscription_status ?? null,
@@ -44,23 +27,25 @@ export async function insertAnalyticsEvent(input: AnalyticsEventInput): Promise<
   });
 
   if (error) {
-    if (/analytics_events|relation|does not exist/i.test(error.message)) return;
+    if (/analytics_events|relation|does not exist/i.test(error.message)) return null;
     throw new Error(error.message);
   }
+  return id;
 }
 
 /** Server/webhook path bypasses RLS when no user session (Stripe webhooks). */
-export async function insertAnalyticsEventAdmin(input: AnalyticsEventInput): Promise<void> {
+export async function insertAnalyticsEventAdmin(input: AnalyticsEventInput): Promise<string | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) {
-    await insertAnalyticsEvent(input);
-    return;
+    return insertAnalyticsEvent(input);
   }
 
+  const id = crypto.randomUUID();
   const { error } = await admin.from("analytics_events").insert({
+    id,
     user_id: input.user_id,
     event: input.event.slice(0, 128),
-    props: sanitizeProps(input.props ?? {}),
+    props: sanitizeAnalyticsProps(input.props ?? {}),
     cohort_id: input.cohort_id ?? null,
     invite_code_id: input.invite_code_id ?? null,
     subscription_status: input.subscription_status ?? null,
@@ -68,9 +53,10 @@ export async function insertAnalyticsEventAdmin(input: AnalyticsEventInput): Pro
   });
 
   if (error) {
-    if (/analytics_events|relation|does not exist/i.test(error.message)) return;
+    if (/analytics_events|relation|does not exist/i.test(error.message)) return null;
     throw new Error(error.message);
   }
+  return id;
 }
 
 export type BetaMetricsSummary = {

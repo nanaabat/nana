@@ -36,6 +36,7 @@ export type ChronicleMomentDrag = {
   projectId: string;
   stateId: string;
   title: string;
+  kind?: "moment" | "seal";
 };
 
 const VAULT_CHAIN_THREAD_PREFIX = "vault:";
@@ -176,10 +177,12 @@ export function parseChronicleMomentChip(body: string): { stateId: string; title
 }
 
 export function chronicleMomentDragPayload(input: ChronicleMomentDrag): string {
+  const kind = input.kind === "seal" ? "seal" : input.kind === "moment" ? "moment" : undefined;
   return JSON.stringify({
     projectId: String(input.projectId || "").trim(),
     stateId: String(input.stateId || "").trim(),
     title: String(input.title || "Moment").trim() || "Moment",
+    ...(kind ? { kind } : {}),
   });
 }
 
@@ -191,10 +194,12 @@ export function parseChronicleMomentDrag(raw: string | null | undefined): Chroni
     const projectId = String(parsed.projectId || "").trim();
     const stateId = String(parsed.stateId || "").trim();
     if (!projectId || !stateId) return null;
+    const kind = parsed.kind === "seal" ? "seal" : parsed.kind === "moment" ? "moment" : undefined;
     return {
       projectId,
       stateId,
       title: String(parsed.title || "Moment").trim() || "Moment",
+      ...(kind ? { kind } : {}),
     };
   } catch {
     return null;

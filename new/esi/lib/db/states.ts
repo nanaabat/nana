@@ -1362,9 +1362,17 @@ export async function createCommitState(
       if (!missing) throw new Error(`Failed to write OOO event: ${msg}`);
     }
 
-    const storageBytes =
-      Number(project.storage_bytes ?? 0) +
-      filesToInsert.reduce((sum, f) => sum + f.file_size_bytes, 0);
+    const addedBytes = filesToInsert.reduce((sum, f) => sum + f.file_size_bytes, 0);
+    const { recordSeatMemory } = await import("@/lib/db/seat-memory");
+    const memory = await recordSeatMemory({
+      userId: user.id,
+      surface: "vault",
+      action: "push",
+      projectId: input.projectId,
+      byteSize: addedBytes,
+    });
+    if (!memory.ok) throw new Error(memory.message);
+    const storageBytes = Number(project.storage_bytes ?? 0) + addedBytes;
     const stateCount = Number(project.state_count ?? 0) + 1;
     const { error: updateProjectError } = await supabase
       .from("projects")

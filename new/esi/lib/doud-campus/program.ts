@@ -104,16 +104,16 @@ export const DOUD_CAMPUS_TERMS = {
   slug: "doud-campus-beta",
   href: "/legal/doud-campus-beta",
   title: "Doud Campus Terms",
-  version: "2026-09-28",
-  lastUpdated: "September 28, 2026",
+  version: "2026-10-05",
+  lastUpdated: "October 5, 2026",
 } as const;
 
 export const DOUD_CAMPUS_PRIVACY = {
   slug: "doud-campus-privacy",
   href: "/legal/doud-campus-privacy",
   title: "Doud Campus Privacy",
-  version: "2026-09-28",
-  lastUpdated: "September 28, 2026",
+  version: "2026-10-05",
+  lastUpdated: "October 5, 2026",
 } as const;
 
 export const DOUD_CAMPUS_SUPPORT_EMAIL = "admin@tryesi.com";

@@ -220,6 +220,14 @@ export async function createPinup(
   void import("@/lib/db/office-hours-checks").then(({ seedOfficeHoursChecks }) =>
     seedOfficeHoursChecks(created.id, sheetKey).catch(() => null)
   );
+  void import("@/lib/db/seat-memory").then(({ recordSeatMemory }) =>
+    recordSeatMemory({
+      userId: user.id,
+      surface: "office_hours",
+      action: "open",
+      projectId: input.projectId,
+    }).catch(() => undefined)
+  );
   const { data: proj } = await supabase
     .from("projects")
     .select("owner_id, title")
@@ -446,6 +454,14 @@ export async function foldPinup(
       pinupTitle: pinup.title,
       pinupAuthorId: pinup.created_by,
     })
+  );
+  void import("@/lib/db/seat-memory").then(({ recordSeatMemory }) =>
+    recordSeatMemory({
+      userId: user.id,
+      surface: "office_hours",
+      action: "fold",
+      projectId: input.projectId,
+    }).catch(() => undefined)
   );
 
   void import("@/lib/db/vault-chat").then(({ createVaultChatMessage }) =>
