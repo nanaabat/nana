@@ -1,19 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { PerspectiveCamera } from "three";
 import { Quaternion, Vector3 } from "three";
 import {
-  applyChronicleOrbitView,
   CHRONICLE_ORBIT_VIEWS,
   type ChronicleOrbitViewName,
 } from "@/lib/chronicle/chronicle-orbit-rig";
 
 export type ChronicleOrbitRig = {
   camera: PerspectiveCamera;
-  controls: OrbitControls;
-  span: number;
+  applyView: (name: ChronicleOrbitViewName) => void;
 };
 
 type Props = {
@@ -25,8 +22,8 @@ const GIZMO_H = 112;
 
 const AXIS = [
   { id: "right" as const, dir: new Vector3(1, 0, 0), color: "#e85555", label: "X" },
-  { id: "top" as const, dir: new Vector3(0, 1, 0), color: "#42c76a", label: "Y" },
-  { id: "front" as const, dir: new Vector3(0, 0, 1), color: "#4a9ae8", label: "Z" },
+  { id: "back" as const, dir: new Vector3(0, 1, 0), color: "#42c76a", label: "Y" },
+  { id: "top" as const, dir: new Vector3(0, 0, 1), color: "#4a9ae8", label: "Z" },
 ];
 
 function drawAxisLabel(
@@ -44,7 +41,7 @@ function drawAxisLabel(
   ctx.fillText(text, x, y);
 }
 
-/** Corner XYZ triad. Click an axis or a named look to match Rhino's standard views. */
+/** Corner XYZ triad. Z is up, matching Rhino and Blender. Click an axis or a named look. */
 export function ChronicleOrbitAxesHud({ rigRef }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<ChronicleOrbitViewName>("perspective");
@@ -104,7 +101,7 @@ export function ChronicleOrbitAxesHud({ rigRef }: Props) {
   function choose(name: ChronicleOrbitViewName) {
     const rig = rigRef.current;
     if (!rig) return;
-    applyChronicleOrbitView(rig.camera, rig.controls, rig.span, name);
+    rig.applyView(name);
     setView(name);
   }
 
@@ -141,7 +138,7 @@ export function ChronicleOrbitAxesHud({ rigRef }: Props) {
         className="esi-tm-orbit__axes-gizmo"
         width={GIZMO_W}
         height={GIZMO_H}
-        aria-label="World axes. Click X for Right, Y for Top, Z for Front."
+        aria-label="World axes, Z up. Click X for Right, Y for Back, Z for Top."
         onClick={onCanvasClick}
       />
       <p className="esi-tm-orbit__axes-legend" aria-hidden>
