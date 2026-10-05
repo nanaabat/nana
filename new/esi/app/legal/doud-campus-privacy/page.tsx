@@ -30,8 +30,6 @@ export function DoudCampusPrivacyArticle() {
         <h1 className="esi-careers-role__title">Privacy Policy: Doud Campus</h1>
         <p className="esi-careers-role__meta">
           Effective {DOUD_CAMPUS_PRIVACY.lastUpdated}. Operator: {OPERATOR} (&quot;Aba,&quot; &quot;we,&quot; &quot;us&quot;).
-          This page is a draft for counsel. It is not a legal opinion. A lawyer should review it before the
-          first charge.
         </p>
       </header>
       <div className="esi-careers-role__prose">
@@ -44,7 +42,6 @@ export function DoudCampusPrivacyArticle() {
           Scroll to the end of this policy before you tick the privacy box. The box stays off until the end
           marker is on screen. Do the same for the Terms.
         </p>
-        <p>This text is a draft for counsel. It is not a legal opinion.</p>
 
         <Section title="1. Who this covers">
           <p>This policy covers people who visit Doud Campus.</p>
@@ -98,7 +95,7 @@ export function DoudCampusPrivacyArticle() {
           <p>Tools: so we know what you already use. Rhino and Illustrator come first in the product. More tools may follow.</p>
           <p>Day pair and hour: so we can try to place you. Month 1 groups the same city. Month 2 groups different cities. Month 3 follows what those two teach.</p>
           <p>Age check: so we do not enroll someone under 18.</p>
-          <p>The agree checks: so we know you opened the drafts and scrolled to each end.</p>
+          <p>The agree checks: so we know you opened the Terms and Privacy and scrolled to each end.</p>
         </Section>
 
         <Section title="5. Google sign-in">
@@ -166,16 +163,16 @@ export function DoudCampusPrivacyArticle() {
           <p>That means without Meta, Google Ads, TikTok, and similar ad pixels.</p>
           <p>If any such pixel is live, we will say so here and provide a Do Not Sell or Share link.</p>
           <p>Saying we do not sell for money is not enough if data is shared for ads. We do not intend that share on this student path.</p>
-          <p>This is a draft for counsel. Ad laws change. A lawyer should check the live page before the first charge.</p>
         </Section>
 
         <Section title="11. AI and model training">
-          <p>Signing the Terms and this policy is the yes.</p>
-          <p>Doud Setup does not ask again.</p>
-          <p>We store how you use Doud and Esi: Chronicle, vaults, and the other product experiences.</p>
-          <p>We store an index of geometry you build: hashes, counts, commands, and vault refs.</p>
-          <p>We may use that to train models that improve Doud.</p>
-          <p>Mesh bytes stay out of analytics events. The geometry itself stays in your vault.</p>
+          <p>Signing the Terms and this policy covers the record of how you build.</p>
+          <p>That record is commands, whether a build is 2D or 3D, and counts.</p>
+          <p>Copying the shape for training needs a separate yes.</p>
+          <p>You give that yes on the Team page, after you scroll this policy.</p>
+          <p>If you sit on a company seat, the company must say yes too.</p>
+          <p>Until then, the geometry stays in your vault.</p>
+          <p>Mesh bytes stay out of analytics events.</p>
           <p>We do not sell this.</p>
           <p>We do not use your private voice or stored screenshots for that training.</p>
           <p>We do not use this to train general-purpose models for unrelated products.</p>
@@ -187,7 +184,6 @@ export function DoudCampusPrivacyArticle() {
           <p>Legitimate interests: security and improving the beta.</p>
           <p>Consent: where we ask, such as certain cookies.</p>
           <p>Legal obligation: where the law tells us to keep or share a record.</p>
-          <p>This list is a draft for counsel. It is not a ruling about your country.</p>
           <p>If you are not in a region that uses these labels, we still use the data only for the purposes above.</p>
         </Section>
 
@@ -277,14 +273,13 @@ export function DoudCampusPrivacyArticle() {
           <p>We may process data in the United States.</p>
           <p>If you access from elsewhere, you understand that processing happens in the U.S.</p>
           <p>We use safeguards the applicable law requires.</p>
-          <p>This sentence is a draft for counsel. It is not a transfer opinion for every country.</p>
           <p>Your school being outside the U.S. does not move this product into that school&apos;s record system.</p>
         </Section>
 
         <Section title="21. Changes">
           <p>We may update this policy by posting a new version with a new effective date.</p>
           <p>Material changes may also be emailed to account holders.</p>
-          <p>The version date on this draft is the effective date shown at the top.</p>
+          <p>The version date on this page is the effective date shown at the top.</p>
           <p>Read the new version if we post one. The join flow can ask you to scroll it again when the version changes.</p>
         </Section>
 
@@ -302,8 +297,8 @@ export function DoudCampusPrivacyArticle() {
           <p>School endorsement: none.</p>
           <p>Card numbers: Stripe holds them. We do not store the full number.</p>
           <p>Sale for money: no.</p>
-          <p>Unrelated products: no. Models that improve Doud, from how you use the product and a geometry index: yes, because you signed.</p>
-          <p>This recap is still a draft for counsel, not a legal opinion.</p>
+          <p>How you build: we keep it, because you signed.</p>
+          <p>The shape copy: only after a separate yes.</p>
         </Section>
 
         <Section title="23. Contact">

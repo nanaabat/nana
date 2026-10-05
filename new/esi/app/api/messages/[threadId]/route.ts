@@ -28,6 +28,7 @@ import {
   createBetaLoungeFeedMessage,
   fetchBetaLoungeFeed,
 } from "@/lib/db/beta-lounge-chat";
+import { listStudioLineMessages, sendStudioLineMessage } from "@/lib/db/customer-team-lines";
 import { createTeamChatMessage, fetchTeamChatFeed } from "@/lib/db/team-chat";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 import { notifyPlatformDmRecipient } from "@/lib/social/dm-notify";
@@ -38,6 +39,7 @@ import {
   isChainMemberStatus,
   parseGroupChainThreadId,
   parseLoungeChainThreadId,
+  parseStudioChainThreadId,
   parseTeamChainThreadId,
 } from "@/lib/projects/line-inbox";
 import { parseChainReply } from "@/lib/projects/chain-reply";
@@ -125,6 +127,20 @@ export async function GET(request: Request, context: RouteContext) {
         messages,
         viewerId: user.id,
         imagesAllowed: true,
+      });
+    }
+
+    const studioLineId = parseStudioChainThreadId(threadId);
+    if (studioLineId) {
+      const email = String(user.email || "").trim().toLowerCase();
+      const raw = await listStudioLineMessages({ userId: user.id, email, lineId: studioLineId });
+      const messages = await attachLineReactions(threadId, raw, user.id);
+      return jsonOk(request, {
+        threadId,
+        kind: "studio",
+        cipher: "shared",
+        messages,
+        viewerId: user.id,
       });
     }
 
@@ -238,6 +254,17 @@ export async function POST(request: Request, context: RouteContext) {
         threadId,
         userId: user.id,
         email,
+        body: text,
+      });
+      return jsonOk(request, { message: created }, { status: 201 });
+    }
+
+    const studioLineId = parseStudioChainThreadId(threadId);
+    if (studioLineId) {
+      const created = await sendStudioLineMessage({
+        userId: user.id,
+        email,
+        lineId: studioLineId,
         body: text,
       });
       return jsonOk(request, { message: created }, { status: 201 });

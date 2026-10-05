@@ -8,6 +8,7 @@ import {
 } from "@/lib/db/line-product-chains";
 import { listDoudsChainSummariesForUser, type DoudsChainSummary } from "@/lib/db/douds-lounge";
 import { listTeamChainSummariesForUser, type TeamChainSummary } from "@/lib/db/line-team-chains";
+import { listStudioChainSummariesForUser, type StudioChainSummary } from "@/lib/db/customer-team-lines";
 import { listVaultChainSummariesForUser, type VaultChainSummary } from "@/lib/db/vault-chat";
 import {
   classifyChainFolder,
@@ -83,6 +84,10 @@ function withTeamFolder(row: TeamChainSummary): LineChainSummary {
   return { ...row };
 }
 
+function withStudioFolder(row: StudioChainSummary): LineChainSummary {
+  return { ...row };
+}
+
 function withDoudsFolder(row: DoudsChainSummary): LineChainSummary {
   return { ...row };
 }
@@ -109,7 +114,7 @@ export async function listLineChainsForUser(
   const needGroups =
     !folder || folder === "primary" || folder === "general" || folder === "requests";
 
-  const [dms, vaults, groups, lounges, douds, teams] = await Promise.all([
+  const [dms, vaults, groups, lounges, douds, teams, studios] = await Promise.all([
     needDirect ? listDmThreadsForUser(userId).catch(() => [] as EsiDmThreadSummary[]) : Promise.resolve([]),
     needVault
       ? listVaultChainSummariesForUser(userId).catch(() => [] as VaultChainSummary[])
@@ -126,6 +131,9 @@ export async function listLineChainsForUser(
     needTeam
       ? listTeamChainSummariesForUser(userId, email).catch(() => [] as TeamChainSummary[])
       : Promise.resolve([]),
+    needTeam
+      ? listStudioChainSummariesForUser(userId).catch(() => [] as StudioChainSummary[])
+      : Promise.resolve([]),
   ]);
 
   let rows: LineChainSummary[] = [
@@ -135,6 +143,7 @@ export async function listLineChainsForUser(
     ...lounges.map(withProductFolder),
     ...douds.map(withDoudsFolder),
     ...teams.map(withTeamFolder),
+    ...studios.map(withStudioFolder),
   ];
 
   if (folder) {
