@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import {
+  armChronicleKeyShadow,
+  chronicleHemisphere,
+  enableChronicleShade,
+} from "@/lib/chronicle/chronicle-orbit-shade";
 
 /**
  * Vault / Chronicle display mesh orbit.
@@ -24,20 +29,25 @@ const _q = new THREE.Quaternion();
 
 export function fitChronicleOrbitLights(scene: THREE.Scene, span: number): void {
   for (const child of [...scene.children]) {
-    if (child.userData.chronicleOrbitLight) scene.remove(child);
+    if (!child.userData.chronicleOrbitLight) continue;
+    const light = child as THREE.DirectionalLight;
+    light.shadow?.map?.dispose();
+    scene.remove(child);
   }
   const add = (light: THREE.Light) => {
     light.userData.chronicleOrbitLight = true;
     scene.add(light);
   };
-  add(new THREE.AmbientLight("#eef1f5", 0.38));
-  const key = new THREE.DirectionalLight("#ffffff", 1.42);
-  key.position.set(span * 0.55, -span * 0.35, span * 1.2);
+  add(new THREE.AmbientLight("#eef1f5", 0.22));
+  add(chronicleHemisphere(0.55));
+  const key = new THREE.DirectionalLight("#ffffff", 1.65);
+  key.position.set(span * 0.62, -span * 0.42, span * 1.35);
+  armChronicleKeyShadow(key, span);
   add(key);
-  const fill = new THREE.DirectionalLight("#c8d4e4", 0.52);
+  const fill = new THREE.DirectionalLight("#c8d4e4", 0.34);
   fill.position.set(-span * 0.7, span * 0.45, span * 0.28);
   add(fill);
-  const rim = new THREE.DirectionalLight("#ffffff", 0.48);
+  const rim = new THREE.DirectionalLight("#ffffff", 0.36);
   rim.position.set(span * 0.15, -span * 0.95, span * 0.45);
   add(rim);
 }
@@ -49,6 +59,7 @@ export function createChronicleOrbitRenderer(host: HTMLElement): THREE.WebGLRend
     powerPreference: "high-performance",
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  enableChronicleShade(renderer);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
