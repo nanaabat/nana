@@ -22,7 +22,7 @@ import { formatRelativeTime } from "@/lib/utils/format";
 import { lookingDiffIndices } from "@/lib/projects/looking-diff";
 import { LOOKING_DIFF_COPY } from "@/lib/projects/studio-field-practices";
 import { buildShipLineAboutHref } from "@/lib/ii1/line-work-ref";
-import { warmAround } from "@/lib/media/warm-cache";
+import { warmChronicleWindow } from "@/lib/media/prefetch-project-chronicle";
 import {
   CHRONICLE_MOMENT_DRAG_TYPE,
   chronicleMomentDragPayload,
@@ -512,22 +512,7 @@ export function ChronicleMachineDisplay({
   }, [safeIndex, frame?.stateId]);
 
   useEffect(() => {
-    warmAround(
-      visibleFrames.map((f) => ({
-        id: f.oooEventId ?? f.stateId,
-        previewUrl: f.previewUrl,
-      })),
-      safeIndex,
-      { radius: 4 },
-    );
-    for (let i = safeIndex - 2; i <= safeIndex + 4; i++) {
-      const url = visibleFrames[i]?.previewUrl;
-      if (!url) continue;
-      const img = new Image();
-      img.decoding = "async";
-      img.src = url;
-      if (typeof img.decode === "function") void img.decode().catch(() => undefined);
-    }
+    warmChronicleWindow(visibleFrames, safeIndex);
   }, [visibleFrames, safeIndex]);
 
   if (loading) {
