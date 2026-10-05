@@ -241,6 +241,8 @@ export function framesFromSealMoments(input: {
       tipCadBlockedReason: prior?.tipCadBlockedReason,
       canOpenInCad: prior?.canOpenInCad,
       openInCadLabel: prior?.openInCadLabel,
+      modelUrl: prior?.modelUrl ?? null,
+      modelRefs: prior?.modelRefs ?? null,
     });
   }
 
@@ -298,6 +300,8 @@ export function sealsToChronicleFrames(input: {
       tipCadBlockedReason: prior?.tipCadBlockedReason,
       canOpenInCad: prior?.canOpenInCad,
       openInCadLabel: prior?.openInCadLabel,
+      modelUrl: prior?.modelUrl ?? null,
+      modelRefs: prior?.modelRefs ?? null,
     };
   });
 }
