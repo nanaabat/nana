@@ -153,15 +153,26 @@ describe("vault-chronicle-depths", () => {
       note: "A",
       sheet_path: "C:/models/tower.3dm",
     });
+    const withMesh = frames.map((item) =>
+      item.oooEventId === "s1" || item.oooEventId === "m1"
+        ? {
+            ...item,
+            modelUrl: `/mesh/${item.oooEventId}`,
+            modelRefs: [{ url: `/mesh/${item.oooEventId}`, matrix: [1] }],
+          }
+        : item,
+    );
     const seals = sealsToChronicleFrames({
       projectId: "proj",
       seals: [tip],
-      existingFrames: frames,
+      existingFrames: withMesh,
     });
     expect(seals[0].isSealTip).toBe(true);
     expect(seals[0].oooEventId).toBe("s1");
     expect(seals[0].previewUrl).toBe("/p/s1.studio.png");
     expect(seals[0].filename).toBe("tower.3dm");
+    expect(seals[0].modelUrl).toBe("/mesh/s1");
+    expect(seals[0].modelRefs?.[0]?.url).toBe("/mesh/s1");
 
     const span = framesFromSealMoments({
       projectId: "proj",
@@ -170,9 +181,11 @@ describe("vault-chronicle-depths", () => {
         moment({ record_id: "s1", recorded_at: "2026-09-05T12:00:00.000Z", label: "Seal A" }),
       ],
       seal: tip,
-      existingFrames: frames,
+      existingFrames: withMesh,
     });
     expect(span.map((f) => f.oooEventId)).toEqual(["m1", "s1"]);
+    expect(span[0].modelUrl).toBe("/mesh/m1");
+    expect(span[1].modelRefs?.[0]?.url).toBe("/mesh/s1");
     expect(span[1].isSealTip).toBe(true);
   });
 
