@@ -4,6 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
 import {
+  addChronicleCreases,
+  chronicleContactGround,
+  chronicleEdgeMaterial,
+  prepareChronicleSurface,
+} from "@/lib/chronicle/chronicle-orbit-shade";
+import {
   CHRONICLE_ORBIT_VIEW,
   createChronicleCadOrbit,
   createChronicleOrbitRenderer,
@@ -158,6 +164,8 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
           roughness: CHRONICLE_ORBIT_VIEW.meshRoughness,
           metalness: CHRONICLE_ORBIT_VIEW.meshMetalness,
         });
+        prepareChronicleSurface(material);
+        const edges = chronicleEdgeMaterial();
         const group = new THREE.Group();
         group.name = "chronicle-model";
 
@@ -168,6 +176,7 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
           geo.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
           geo.computeVertexNormals();
           const solid = new THREE.Mesh(geo, material);
+          addChronicleCreases(solid, edges);
           const matrix = sources[index]?.matrix;
           if (matrix && matrix.length === 16) {
             solid.matrix.fromArray(matrix);
@@ -179,8 +188,10 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
         scene.add(group);
         const box = new THREE.Box3().setFromObject(group);
         const center = box.getCenter(new THREE.Vector3());
-        const span = box.getSize(new THREE.Vector3()).length() || 1;
+        const size = box.getSize(new THREE.Vector3());
+        const span = size.length() || 1;
         group.position.sub(center);
+        group.add(chronicleContactGround(span, box.min.z - span * 0.012));
         fitChronicleOrbitLights(scene, span);
 
         const saved = framedRef.current ? orbit.pose() : poseStoreRef.current.current;

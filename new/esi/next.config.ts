@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 import { ESI_II1_BRAND_PATHS } from "./lib/config/public-hosts";
 
 const nextConfig: NextConfig = {
+  productionBrowserSourceMaps: false,
   /** Keep Turbopack inside new/esi (parent nana/pnpm-lock.yaml otherwise becomes the watch root). */
   turbopack: {
     root: path.join(__dirname),
@@ -70,6 +71,12 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noai, noimageai" },
           { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noai, noimageai" },
         ],
       },
       {
