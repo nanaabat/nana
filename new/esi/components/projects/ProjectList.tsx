@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { markVaultOpenedFrom } from "@/lib/navigation/vault-return";
+import { readVerseReturn, saveVerseReturn } from "@/lib/projects/verse-return-state";
 import { ProjectCard } from "./ProjectCard";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultFaceMedia } from "./VaultFaceMedia";
@@ -173,6 +175,7 @@ function VaultCardPill({
         href={href}
         className={`esi-vv-card-pill esi-vv-card-pill--h${h}${focused ? " is-on" : ""}`}
         aria-label={title}
+        onClick={markVaultOpenedFrom}
         onFocus={onFocus}
         onMouseEnter={onFocus}
       >
@@ -234,13 +237,77 @@ export function ProjectList({
     () => typeof window !== "undefined" && isVaultProductHost(window.location.hostname),
   );
 
+  const restoredVerse = useRef(false);
+  const pendingScroll = useRef<number | null>(null);
+  const scrollTopRef = useRef(0);
+  const returnRef = useRef({ tab, versePosts, nextOffset, query, vvMode, vvWorld });
+  returnRef.current = { tab, versePosts, nextOffset, query, vvMode, vvWorld };
+
   useEffect(() => {
     setVaultAppHost(isVaultProductHost(window.location.hostname));
-    setTab(defaultSurface());
+    const surface = defaultSurface();
+    setTab(surface);
+    const back = readVerseReturn<VerseFeedCard, VaultverseMode, VaultWorldId | "all">(surface);
+    if (back) {
+      if (surface === "verse" && back.posts.length) {
+        restoredVerse.current = true;
+        setVersePosts(back.posts);
+        setNextOffset(back.nextOffset);
+      }
+      if (surface === "vaultverse") {
+        setQuery(back.query || "");
+        setVvMode(back.mode);
+        setVvWorld(back.world);
+      }
+      pendingScroll.current = back.scrollTop || 0;
+    }
     const syncTab = () => setTab(defaultSurface());
     window.addEventListener("popstate", syncTab);
-    return () => window.removeEventListener("popstate", syncTab);
+
+    const scroller = document.querySelector(".esi-workspace__content");
+    const onScroll = () => {
+      scrollTopRef.current = scroller?.scrollTop || window.scrollY || 0;
+    };
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const persist = () => {
+      const s = returnRef.current;
+      if (s.tab !== "verse" && s.tab !== "vaultverse") return;
+      saveVerseReturn({
+        tab: s.tab,
+        posts: s.tab === "verse" ? s.versePosts : [],
+        nextOffset: s.nextOffset,
+        query: s.query,
+        mode: s.vvMode,
+        world: s.vvWorld,
+        scrollTop: scrollTopRef.current,
+      });
+    };
+    window.addEventListener("pagehide", persist);
+    return () => {
+      persist();
+      window.removeEventListener("popstate", syncTab);
+      window.removeEventListener("pagehide", persist);
+      scroller?.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
+
+  useLayoutEffect(() => {
+    const top = pendingScroll.current;
+    if (top == null) return;
+    if (tab === "verse" && versePosts.length === 0) return;
+    if (tab === "vaultverse" && (vvLoading || (vvVaults.length === 0 && vvUsers.length === 0))) return;
+    pendingScroll.current = null;
+    const restore = () => {
+      const scroller = document.querySelector(".esi-workspace__content");
+      if (scroller && scroller.scrollHeight > scroller.clientHeight) scroller.scrollTop = top;
+      else window.scrollTo({ top });
+      scrollTopRef.current = top;
+    };
+    restore();
+    requestAnimationFrame(restore);
+  }, [tab, versePosts.length, vvLoading, vvVaults.length, vvUsers.length]);
 
   const { owned, shared } = partitionVaultMembership(projects);
   const hasRoles = projects.some((p) => p.membership_role);
@@ -415,6 +482,7 @@ export function ProjectList({
   }, []);
 
   const selectTab = useCallback((next: VaultsDockSurface) => {
+    pendingScroll.current = null;
     setTab(next);
     if (typeof window === "undefined") return;
     document.querySelector(".esi-workspace__content")?.scrollTo({ top: 0 });
@@ -500,6 +568,10 @@ export function ProjectList({
     requestVersion.current += 1;
     setFeedError(null);
     if (tab === "verse") {
+      if (restoredVerse.current) {
+        restoredVerse.current = false;
+        return;
+      }
       void loadVaultverse("", "verse");
       return;
     }
@@ -979,7 +1051,7 @@ export function ProjectList({
             </div>
           ) : null}
           {versePosts.length > 0 ? (
-            <div className="esi-verse__feed" aria-label="Verse feed">
+            <div className="esi-verse__feed" aria-label="Verse feed" onClickCapture={markVaultOpenedFrom}>
               {versePosts.map((post, i) => (
                 <div
                   key={post.id}
