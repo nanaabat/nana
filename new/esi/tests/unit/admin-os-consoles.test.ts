@@ -20,6 +20,7 @@ describe("Admin OS consoles registry", () => {
       "issues",
       "growth",
       "legal",
+      "trust",
       "landing",
       "products",
       "rd",
@@ -34,6 +35,9 @@ describe("Admin OS consoles registry", () => {
     expect(getConsole("beta").blurb.toLowerCase()).toContain("submissions");
     expect(getConsole("performance").path).toBe("/admin/performance");
     expect(getConsole("legal").path).toBe("/admin/legal");
+    expect(getConsole("trust").path).toBe("/admin/trust");
+    expect(getConsole("trust").capability).toBeNull();
+    expect(getConsole("trust").category).toBe("company");
     expect(getConsole("rd").path).toBe("/admin/rd");
     expect(getConsole("ai").path).toBe("/admin/ai");
     expect(getConsole("ai").capability).toBe("app_analytics");
@@ -72,6 +76,7 @@ describe("Admin OS consoles registry", () => {
     expect(redirectPathForLegacyTab("team")).toBe("/admin/access");
     expect(redirectPathForLegacyTab("finance")).toBe("/admin/finance");
     expect(redirectPathForLegacyTab("legal")).toBe("/admin/legal");
+    expect(redirectPathForLegacyTab("trust")).toBe("/admin/trust");
     expect(redirectPathForLegacyTab("rd")).toBe("/admin/rd");
     expect(redirectPathForLegacyTab("performance")).toBe("/admin/performance");
     expect(redirectPathForLegacyTab("doud_campus")).toBe("/admin/doud-campus");
