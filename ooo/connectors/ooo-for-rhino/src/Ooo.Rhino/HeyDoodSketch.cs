@@ -107,7 +107,7 @@ internal static class HeyDoodSketch
     public static IReadOnlyList<PointF> PeekInk()
     {
         if (_strokes.Count == 0) return Array.Empty<PointF>();
-        return _strokes[^1].Points;
+        return _strokes[_strokes.Count - 1].Points;
     }
 
     /// <summary>pointer, idea, closed, or empty. View space only.</summary>
@@ -270,7 +270,7 @@ internal static class HeyDoodSketch
         _strokes.Clear();
         if (_undo.Count > 0)
         {
-            foreach (var stroke in _undo[^1]) _strokes.Add(CloneStroke(stroke));
+            foreach (var stroke in _undo[_undo.Count - 1]) _strokes.Add(CloneStroke(stroke));
         }
         RebuildNote();
         ShowInk(ViewBounds());
