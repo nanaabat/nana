@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Ooo.Client;
 using Xunit;
 
@@ -140,7 +142,161 @@ public sealed class HeyDoodCoachTests
         Assert.False(lesson!.ExecutesGeometry);
         Assert.Equal(1, lesson.Draw!.Nx);
         Assert.Equal(0, lesson.Draw.Ny);
+        Assert.Null(lesson.Suggest);
         Assert.Null(HeyDoodCoach.ParseVision("rhino", "{}"));
+        var suggested = HeyDoodCoach.ParseVision("rhino", """
+            {"speak":"What if we lift this side?","suggest":{"label":"Lift this side","stroke":[[0.2,0.6],[1.4,-0.2],[0.8,0.35]]},"executes_geometry":true}
+            """);
+        Assert.NotNull(suggested);
+        Assert.False(suggested!.ExecutesGeometry);
+        Assert.Equal("Lift this side", suggested.Suggest!.Label);
+        Assert.Equal(3, suggested.Suggest.Stroke.Count);
+        Assert.Equal(1, suggested.Suggest.Stroke[1].Nx);
+        Assert.Equal(0, suggested.Suggest.Stroke[1].Ny);
+        Assert.Null(HeyDoodCoach.ParseVision("rhino", """{"speak":"No shape.","suggest":{"stroke":[[0.5,0.5]]}}""")!.Suggest);
+        Assert.Equal("next", lesson.Job);
+        var stuck = HeyDoodCoach.ParseVision("rhino", """{"speak":"Try a deeper curve.","job":"stuck"}""");
+        Assert.Equal("stuck", stuck!.Job);
+    }
+
+    [Fact]
+    public void History_and_stroke_make_a_guess_without_a_mesh()
+    {
+        var pointer = HeyDoodCoach.ClassifyStroke(new[]
+        {
+            new HeyDoodCoach.SketchPoint { Nx = 0.40, Ny = 0.40 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.43, Ny = 0.44 },
+        });
+        var idea = HeyDoodCoach.ClassifyStroke(new[]
+        {
+            new HeyDoodCoach.SketchPoint { Nx = 0.10, Ny = 0.20 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.40, Ny = 0.70 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.80, Ny = 0.30 },
+        });
+        Assert.Equal("pointer", pointer);
+        Assert.Equal("idea", idea);
+        var doing = HeyDoodCoach.GuessDoing(
+            "On the canvas: 4 curves. Selected: 1 curve.",
+            new[] { "Extrude 2 curves", "Move 1 object" },
+            "Roof pitch",
+            idea);
+        Assert.Contains("Roof pitch", doing);
+        Assert.Contains("Extrude 2 curves", doing);
+        Assert.Contains("open idea", doing);
+        Assert.Equal("accept", HeyDoodCoach.IdeaReply("dude, yes"));
+        Assert.Equal("reject", HeyDoodCoach.IdeaReply("nope"));
+        Assert.Equal("", HeyDoodCoach.IdeaReply("extrude"));
+        Assert.Equal("stuck", HeyDoodCoach.ResolveJob("make", "idea", "what if we lift it"));
+        Assert.Equal("make", HeyDoodCoach.ResolveJob("next", "pointer", "this"));
+        Assert.Contains("Roof pitch", HeyDoodCoach.SpeakWithGuess("Try this.", doing, "stuck"));
+        Assert.Equal("ggml-small.bin", HeyDoodCoach.PickEarModel(true, true, true));
+        Assert.Equal("ggml-base.en.bin", HeyDoodCoach.PickEarModel(false, true, true));
+        Assert.Equal("", HeyDoodCoach.PickEarModel(false, false, false));
+        var spoken = HeyDoodCoach.SplitForSpeech(
+            "Draw that idea yourself on the canvas so we can see the form. " +
+            "The curve stays yours, and I will not change the file while we figure this out together. " +
+            "When the shape looks right, seal that moment on the sheet.");
+        Assert.True(spoken.Count >= 2);
+        Assert.StartsWith("Draw that idea", spoken[0]);
+        Assert.Single(HeyDoodCoach.SplitForSpeech("Yes."));
+        Assert.False(HeyDoodCoach.HandoffLesson("rhino").ExecutesGeometry);
+    }
+
+    [Fact]
+    public void Pointer_tool_streamline_and_eraser_stay_on_chrome()
+    {
+        var longStroke = new[]
+        {
+            new HeyDoodCoach.SketchPoint { Nx = 0.10, Ny = 0.10 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.40, Ny = 0.20 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.70, Ny = 0.55 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.90, Ny = 0.80 },
+        };
+        Assert.Equal("idea", HeyDoodCoach.ClassifyStroke(longStroke));
+        Assert.Equal("idea", HeyDoodCoach.ClassifyStroke(longStroke, "pen"));
+        Assert.Equal("pointer", HeyDoodCoach.ClassifyStroke(longStroke, "pointer"));
+        Assert.Equal("", HeyDoodCoach.ClassifyStroke(longStroke, "eraser"));
+        var closed = new[]
+        {
+            new HeyDoodCoach.SketchPoint { Nx = 0.20, Ny = 0.20 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.80, Ny = 0.20 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.80, Ny = 0.80 },
+            new HeyDoodCoach.SketchPoint { Nx = 0.22, Ny = 0.22 },
+        };
+        Assert.Equal("closed", HeyDoodCoach.ClassifyStroke(closed, "pen"));
+        Assert.Equal("idea", HeyDoodCoach.ClassifyTurn(new[]
+        {
+            new HeyDoodCoach.ChromeMark { Points = longStroke.ToList(), Tool = "pen" },
+            new HeyDoodCoach.ChromeMark
+            {
+                Points = new List<HeyDoodCoach.SketchPoint>
+                {
+                    new() { Nx = 0.50, Ny = 0.50 },
+                    new() { Nx = 0.90, Ny = 0.90 },
+                },
+                Tool = "pointer",
+            },
+        }));
+        Assert.Equal("pointer", HeyDoodCoach.ClassifyTurn(new[]
+        {
+            new HeyDoodCoach.ChromeMark { Points = longStroke.ToList(), Tool = "pointer" },
+        }));
+        Assert.Equal("make", HeyDoodCoach.ResolveJob("stuck", HeyDoodCoach.ClassifyStroke(longStroke, "pointer"), "this"));
+        Assert.Equal("stuck", HeyDoodCoach.ResolveJob("make", HeyDoodCoach.ClassifyStroke(longStroke, "pen"), "look"));
+
+        var zig = HeyDoodCoach.Streamline(new[]
+        {
+            new HeyDoodCoach.SketchPoint { Nx = 0, Ny = 0 },
+            new HeyDoodCoach.SketchPoint { Nx = 1, Ny = 1 },
+            new HeyDoodCoach.SketchPoint { Nx = 0, Ny = 0 },
+            new HeyDoodCoach.SketchPoint { Nx = 1, Ny = 1 },
+        }, 1);
+        Assert.Equal(0, zig[0].Nx);
+        Assert.Equal(1, zig[^1].Ny);
+        Assert.True(zig[1].Ny < 1);
+
+        var suggestion = new List<HeyDoodCoach.SketchPoint>
+        {
+            new() { Nx = 40, Ny = 0 },
+            new() { Nx = 50, Ny = 10 },
+        };
+        var erased = HeyDoodCoach.EraseStrokes(new[]
+        {
+            new HeyDoodCoach.ChromeMark
+            {
+                Tool = "pen",
+                Width = 4,
+                Points = new List<HeyDoodCoach.SketchPoint>
+                {
+                    new() { Nx = 100, Ny = 100 },
+                    new() { Nx = 140, Ny = 100 },
+                },
+            },
+            new HeyDoodCoach.ChromeMark
+            {
+                Tool = "pointer",
+                Width = 8,
+                Points = new List<HeyDoodCoach.SketchPoint>
+                {
+                    new() { Nx = 0, Ny = 0 },
+                    new() { Nx = 10, Ny = 0 },
+                    new() { Nx = 20, Ny = 0 },
+                    new() { Nx = 30, Ny = 0 },
+                    new() { Nx = 40, Ny = 0 },
+                    new() { Nx = 50, Ny = 0 },
+                    new() { Nx = 60, Ny = 0 },
+                    new() { Nx = 70, Ny = 0 },
+                    new() { Nx = 80, Ny = 0 },
+                },
+            },
+        }, new[] { new HeyDoodCoach.SketchPoint { Nx = 40, Ny = 0 } }, 3);
+        Assert.Equal(3, erased.Count);
+        Assert.Equal(2, erased[0].Points.Count);
+        Assert.Equal("pen", erased[0].Tool);
+        Assert.Equal("pointer", erased[1].Tool);
+        Assert.Equal(2, suggestion.Count);
+        Assert.Equal(40, suggestion[0].Nx);
+        Assert.False(HeyDoodCoach.HandoffLesson("illustrator").ExecutesGeometry);
     }
 
     [Fact]
@@ -260,5 +416,77 @@ public sealed class HeyDoodCoachTests
         Assert.Equal("Ctrl+Alt+H", HeyDoodPttChord.MigrateStoredChord("Ctrl+Alt+H"));
         Assert.True(HeyDoodPttChord.ShouldResetFallbacks(new[] { "Win+Shift+D", "Ctrl+Shift+D" }));
         Assert.False(HeyDoodPttChord.ShouldResetFallbacks(new[] { "Ctrl+Alt+H" }));
+    }
+
+    [Fact]
+    public void How_to_shows_one_step_and_the_learner_stays_local()
+    {
+        var full = HeyDoodCoach.Coach("rhino", "hey dood how do I extrude");
+        full.ExecutesGeometry = true;
+        var first = HeyDoodCoach.PresentHowTo(full, null, "hey dood how do I extrude");
+        Assert.Single(first.Lesson.Steps);
+        Assert.False(first.Lesson.ExecutesGeometry);
+        Assert.NotNull(first.Lesson.Draw);
+        Assert.Equal("arrow", first.Lesson.Draw!.Kind);
+        Assert.Contains("There is a next step", first.Lesson.Speak);
+        Assert.DoesNotContain("BothSides", first.Lesson.Speak);
+        Assert.Contains("ExtrudeCrv", first.Lesson.Next);
+        Assert.DoesNotContain("\u2014", first.Lesson.Speak);
+
+        var again = HeyDoodCoach.PresentHowTo(full, first.Note, "again");
+        Assert.Equal(1, again.Note.Step);
+        Assert.Equal("again", again.Note.Outcome);
+        Assert.Contains("ExtrudeCrv", again.Lesson.Speak);
+        Assert.Contains("Last how-to:", again.Line);
+        Assert.Contains("they asked again", again.Line);
+        Assert.Contains("Extrude", again.Line);
+        Assert.False(again.Lesson.ExecutesGeometry);
+        Assert.True(again.Line.Length <= HeyDoodCoach.HowToLineMax);
+
+        var mid = HeyDoodCoach.PresentHowTo(full, again.Note, "again");
+        var last = HeyDoodCoach.PresentHowTo(full, mid.Note, "again");
+        Assert.Equal(mid.Note.Step, last.Note.Step);
+        Assert.Contains("Same step", last.Lesson.Speak);
+        Assert.Contains("last step", last.Lesson.Speak);
+
+        var wrong = HeyDoodCoach.PresentHowTo(full, first.Note, "wrong");
+        Assert.Equal(0, wrong.Note.Step);
+        Assert.Equal("wrong", wrong.Note.Outcome);
+        Assert.Contains("Same step", wrong.Lesson.Speak);
+        Assert.DoesNotContain("BothSides", wrong.Lesson.Speak);
+        Assert.False(wrong.Lesson.ExecutesGeometry);
+
+        var note = first.Note;
+        for (var i = 0; i < 12; i++)
+            note = HeyDoodCoach.PresentHowTo(full, note, "wrong").Note;
+        Assert.Equal(HeyDoodCoach.HowToCountCap, note.Count);
+
+        var stored = HeyDoodCoach.WriteHowTo(new HeyDoodCoach.HowToNote
+        {
+            Command = "ExtrudeCrv",
+            Id = "rhino-extrude-crv",
+            Step = 1,
+            Outcome = "again",
+            Count = 99,
+        });
+        Assert.DoesNotContain("speech", stored);
+        Assert.DoesNotContain("mesh", stored);
+        Assert.DoesNotContain("screenshot", stored);
+        Assert.Equal(HeyDoodCoach.HowToCountCap, HeyDoodCoach.ReadHowTo(stored).Count);
+        var wide = HeyDoodCoach.HowToLine(new HeyDoodCoach.HowToNote
+        {
+            Command = new string('A', 80),
+            Outcome = "again",
+        });
+        Assert.True(wide.Length <= HeyDoodCoach.HowToLineMax);
+        Assert.DoesNotContain(new string('A', 41), wide);
+
+        var pen = HeyDoodCoach.PresentHowTo(
+            HeyDoodCoach.Coach("illustrator", "dood show me how to use the pen"),
+            null,
+            "dood show me how to use the pen");
+        Assert.Single(pen.Lesson.Steps);
+        Assert.False(pen.Lesson.ExecutesGeometry);
+        Assert.Equal("Pen tool", pen.Lesson.Draw!.Label);
     }
 }

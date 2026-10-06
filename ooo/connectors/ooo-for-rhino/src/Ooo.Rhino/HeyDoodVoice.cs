@@ -101,19 +101,48 @@ internal static class HeyDoodVoice
             return;
         }
 
-        var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
-        var text = transcribe.Text;
-        if (!HeyDoodSttMessages.ShouldDispatchTranscript(_pttPeak, text))
+        DispatchHeard(wav, _pttPeak);
+    }
+
+    /// <summary>
+    /// Screenshot and Whisper run together. A quiet or empty clip asks once to repeat
+    /// and never starts a lesson.
+    /// </summary>
+    static void DispatchHeard(string wav, int peak)
+    {
+        byte[]? jpeg = null;
+        var captureDone = new ManualResetEventSlim(false);
+        try
         {
-            MaybeListenHint(HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, _pttPeak));
+            global::Rhino.RhinoApp.InvokeOnUiThread(new Action(() =>
+            {
+                try { jpeg = HeyDoodCapture.TryJpeg(global::Rhino.RhinoDoc.ActiveDoc); }
+                catch { jpeg = null; }
+                captureDone.Set();
+            }));
+        }
+        catch
+        {
+            captureDone.Set();
+        }
+
+        var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
+        captureDone.Wait(TimeSpan.FromSeconds(4));
+        captureDone.Dispose();
+
+        var text = transcribe.Text;
+        if (!HeyDoodSttMessages.ShouldDispatchTranscript(peak, text))
+        {
+            MaybeListenHint(HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, peak));
             return;
         }
 
+        HeyDoodCapture.Stash(jpeg);
         var handler = PhraseHandler;
         if (handler is null) return;
         global::Rhino.RhinoApp.InvokeOnUiThread(new Action(() =>
         {
-            try { handler(text); } catch { /* teacher must not throw into Rhino */ }
+            try { handler(text!); } catch { /* teacher must not throw into Rhino */ }
         }));
     }
 
@@ -138,19 +167,8 @@ internal static class HeyDoodVoice
                         Thread.Sleep(500);
                         continue;
                     }
-                    var transcribe = HeyDoodWhisper.TranscribeWavDetailed(wav);
-                    var text = transcribe.Text;
-                    if (!HeyDoodSttMessages.ShouldDispatchTranscript(peak, text) || StopPump.IsSet)
-                    {
-                        MaybeListenHint(HeyDoodSttMessages.DescribeFailure(transcribe.ExitCode, peak));
-                        continue;
-                    }
-                    var handler = PhraseHandler;
-                    if (handler is null) continue;
-                    global::Rhino.RhinoApp.InvokeOnUiThread(new Action(() =>
-                    {
-                        try { handler(text); } catch { /* teacher must not throw into Rhino */ }
-                    }));
+                    if (StopPump.IsSet) continue;
+                    DispatchHeard(wav, peak);
                 }
             }
             catch (Exception ex)
@@ -191,6 +209,7 @@ internal static class HeyDoodVoice
         _thread = null;
         try { _synth?.Dispose(); } catch { /* ignore */ }
         _synth = null;
+        HeyDoodWhisper.Shutdown();
     }
 
     static void MaybeListenHint(string line)
@@ -199,36 +218,51 @@ internal static class HeyDoodVoice
         if (now - _lastListenHintTicks < 15000) return;
         _lastListenHintTicks = now;
         OooLog.Line(line);
+        Speak(line);
     }
 
     public static void Speak(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
         var gen = Interlocked.Increment(ref _speakGen);
-        var display = text;
+        var parts = HeyDoodCoach.SplitForSpeech(text);
         _ = System.Threading.Tasks.Task.Run(async () =>
         {
-            byte[]? wav = null;
-            try { wav = await HeyDoodSpeech.TryWavAsync(display).ConfigureAwait(false); }
-            catch { wav = null; }
+            var jobs = new System.Threading.Tasks.Task<byte[]?>[parts.Count];
+            for (var i = 0; i < parts.Count; i++)
+                jobs[i] = HeyDoodSpeech.TryWavAsync(parts[i]);
+            var played = false;
+            for (var i = 0; i < jobs.Length; i++)
+            {
+                byte[]? wav = null;
+                try { wav = await jobs[i].ConfigureAwait(false); } catch { wav = null; }
+                if (gen != Volatile.Read(ref _speakGen)) return;
+                if (wav is not null && PlayWavWindows(wav)) played = true;
+                else if (!played) break;
+            }
             if (gen != Volatile.Read(ref _speakGen)) return;
-            if (wav is not null && PlayWavWindows(wav)) return;
-            if (gen != Volatile.Read(ref _speakGen)) return;
-            SpeakSapi(display, blocking: false);
+            if (!played) SpeakSapi(text, blocking: false);
         });
     }
 
-    /// <summary>Mic test and boot prompts: must be audible (sync, STA thread). Neural first, SAPI if that fails.</summary>
+    /// <summary>Mic test and boot prompts: must be audible (sync, STA thread). Neural first, natural voice if that fails.</summary>
     public static void SpeakBlocking(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
         var gen = Interlocked.Increment(ref _speakGen);
-        byte[]? wav = null;
-        try { wav = HeyDoodSpeech.TryWavAsync(text).GetAwaiter().GetResult(); }
-        catch { wav = null; }
+        var parts = HeyDoodCoach.SplitForSpeech(text);
+        var played = false;
+        for (var i = 0; i < parts.Count; i++)
+        {
+            byte[]? wav = null;
+            try { wav = HeyDoodSpeech.TryWavAsync(parts[i]).GetAwaiter().GetResult(); }
+            catch { wav = null; }
+            if (gen != Volatile.Read(ref _speakGen)) return;
+            if (wav is not null && PlayWavWindows(wav)) played = true;
+            else if (!played) break;
+        }
         if (gen != Volatile.Read(ref _speakGen)) return;
-        if (wav is not null && PlayWavWindows(wav)) return;
-        SpeakSapi(text, blocking: true);
+        if (!played) SpeakSapi(text, blocking: true);
     }
 
     /// <summary>Fallback voice. The string spoken here is the pronounce rewrite, not the command-line spelling.</summary>
@@ -236,6 +270,7 @@ internal static class HeyDoodVoice
     {
         var spoken = HeyDoodCoach.PronounceForSpeech(displayText);
         if (spoken.Length == 0) return;
+        if (TrySpeakOneCore(spoken, blocking)) return;
         try
         {
             _synth ??= CreateSynth();
@@ -283,6 +318,65 @@ internal static class HeyDoodVoice
         finally
         {
             pin.Free();
+        }
+    }
+
+    /// <summary>
+    /// Windows OneCore natural voices (Aria, Jenny) before the classic desktop SAPI voice.
+    /// </summary>
+    static bool TrySpeakOneCore(string spoken, bool blocking)
+    {
+        try
+        {
+            var synthType = Type.GetTypeFromProgID("SAPI.SpVoice");
+            var catType = Type.GetTypeFromProgID("SAPI.SpObjectTokenCategory");
+            if (synthType is null || catType is null) return false;
+            var cat = Activator.CreateInstance(catType);
+            if (cat is null) return false;
+            catType.InvokeMember(
+                "SetId",
+                BindingFlags.InvokeMethod,
+                null,
+                cat,
+                new object[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Voices", false });
+            var voices = catType.InvokeMember(
+                "EnumerateTokens",
+                BindingFlags.InvokeMethod,
+                null,
+                cat,
+                new object[] { "Language=409", "" });
+            if (voices is null) return false;
+            var count = (int)(voices.GetType().InvokeMember("Count", BindingFlags.GetProperty, null, voices, null) ?? 0);
+            object? chosen = null;
+            for (var i = 0; i < count; i++)
+            {
+                var item = voices.GetType().InvokeMember("Item", BindingFlags.InvokeMethod, null, voices, new object[] { i });
+                var desc = item?.GetType().InvokeMember("GetDescription", BindingFlags.InvokeMethod, null, item, null) as string ?? "";
+                var natural = desc.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Aria", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Jenny", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Guy", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!natural) continue;
+                chosen = item;
+                if (desc.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0
+                    || desc.IndexOf("Aria", StringComparison.OrdinalIgnoreCase) >= 0)
+                    break;
+            }
+            if (chosen is null) return false;
+            var voice = Activator.CreateInstance(synthType);
+            if (voice is null) return false;
+            synthType.InvokeMember("Voice", BindingFlags.SetProperty, null, voice, new object[] { chosen });
+            synthType.InvokeMember(
+                "Speak",
+                BindingFlags.InvokeMethod,
+                null,
+                voice,
+                new object[] { spoken, blocking ? 0 : 1 });
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 

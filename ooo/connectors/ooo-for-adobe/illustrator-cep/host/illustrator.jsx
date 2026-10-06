@@ -1242,6 +1242,70 @@ function doodSelectKeys(payloadJson) {
   }
 }
 
+/* ---------- What is on the artboard (no path points, no file edits) ---------- */
+
+function doodGeometryNote() {
+  try {
+    if (!app.documents.length) return doodJson({ note: "No document is open." });
+    var doc = app.activeDocument;
+    var paths = 0;
+    var text = 0;
+    var other = 0;
+    var closed = 0;
+    var openPaths = 0;
+    var items = doc.pageItems;
+    var seen = 0;
+    var limit = Math.min(items.length, 400);
+    for (var i = 0; i < limit; i++) {
+      var item = items[i];
+      if (doodIsPreviewItem(item)) continue;
+      seen++;
+      var type = item.typename;
+      if (type === "PathItem") {
+        paths++;
+        try {
+          if (item.closed) closed++;
+          else openPaths++;
+        } catch (eClosed) {}
+      } else if (type === "CompoundPathItem") {
+        paths++;
+      } else if (type === "TextFrame") {
+        text++;
+      } else {
+        other++;
+      }
+    }
+    var sel = doc.selection;
+    var selN = sel && sel.length ? sel.length : 0;
+    var selBits = [];
+    var selLimit = Math.min(selN, 6);
+    for (var s = 0; s < selLimit; s++) {
+      try { selBits.push(doodDefaultLabel(sel[s])); } catch (eSel) {}
+    }
+    var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
+    var rect = ab.artboardRect;
+    var w = Math.round(Math.abs(rect[2] - rect[0]));
+    var h = Math.round(Math.abs(rect[1] - rect[3]));
+    var bits = [];
+    if (paths) bits.push(paths + (paths === 1 ? " path" : " paths"));
+    if (text) bits.push(text + (text === 1 ? " text frame" : " text frames"));
+    if (other) bits.push(other + (other === 1 ? " other object" : " other objects"));
+    var note = bits.length ? "On the artboard: " + bits.join(", ") + "." : "The artboard is empty.";
+    if (closed || openPaths) note += " " + closed + " closed, " + openPaths + " open.";
+    if (selN) {
+      note += " Selected: " + selN;
+      if (selBits.length) note += " (" + selBits.join(", ") + (selN > selBits.length ? ", more" : "") + ")";
+      note += ".";
+    }
+    note += " Artboard " + ab.name + " is about " + w + " by " + h + ".";
+    if (items.length > limit) note += " Count stopped at " + limit + ".";
+    if (note.length > 480) note = note.substring(0, 480);
+    return doodJson({ note: note });
+  } catch (e) {
+    return doodErr(e);
+  }
+}
+
 /* ---------- Chronicle still ---------- */
 
 function doodCaptureChroniclePng() {
@@ -1276,6 +1340,9 @@ function doodHostSelfTest() {
     if (!n || n.key !== "k1" || n.uuid !== "u1") errors.push("note parse");
     if (doodParseNote({ note: "hello" }) !== null) errors.push("non-note ignored");
     if (doodParseNote({ note: DOOD_NOTE_PREFIX + "legacy" }).uuid !== null) errors.push("legacy note has no uuid");
+    var geo = doodParse(doodGeometryNote());
+    if (!geo || !geo.note) errors.push("geometry note");
+    else if (!app.documents.length && geo.note.indexOf("No document") === -1) errors.push("geometry empty");
   } catch (e) {
     errors.push(String(e));
   }

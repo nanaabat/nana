@@ -113,7 +113,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model,
         temperature: 0.2,
-        max_tokens: 400,
+        max_tokens: 700,
         messages: [{ role: "user", content }],
       }),
     });

@@ -2194,7 +2194,7 @@
     var since = last ? momentsInSpan(truth.timelineHead).filter(function (e) {
       return e.record_id !== last.record_id;
     }) : (state.historyEntries || []);
-    var recent = since.slice(-3).map(function (e) {
+    var recent = since.slice(-8).map(function (e) {
       return e.label || "";
     }).filter(Boolean);
     return {
@@ -2209,6 +2209,13 @@
 
   window.DoodPanelContext = {
     work: doudWorkContext,
+    geometry: function () {
+      return evalHostJson("doodGeometryNote").then(function (raw) {
+        return raw && raw.note ? String(raw.note) : "";
+      }).catch(function () {
+        return "";
+      });
+    },
     captureBase64: function () {
       return evalHostJson("doodCaptureChroniclePng").then(function (shot) {
         var fs = nodeRequire("fs");
