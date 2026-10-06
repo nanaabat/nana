@@ -15,6 +15,7 @@ import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 import { resolveEchoSourceTool } from "@/lib/ooo/cad-host";
+import { chronicleBackupUpdates } from "@/lib/ooo/chronicle-backup";
 import { scopeTagsFromPayload } from "@/lib/ooo/scope-payload";
 import { inlinePreviewFromStateFiles } from "@/lib/chronicle/chronicle-frame-previews";
 import { designFileKind } from "@/lib/utils/file-kind";
@@ -501,6 +502,43 @@ export async function getOooConnectSummary(projectId: string) {
   };
 }
 
+/** A repeat sync fills sheet and Seal identity onto the row already stored for this record. */
+async function fillExistingChronicleBackup(
+  admin: NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>,
+  projectId: string,
+  row: OooHistoryIngestRow,
+): Promise<void> {
+  const { data, error } = await admin
+    .from("ooo_events")
+    .select("event_kind, event_name, change_unit_label, payload")
+    .eq("project_id", projectId)
+    .eq("client_event_id", row.client_event_id)
+    .maybeSingle();
+  if (error || !data) return;
+
+  const payload =
+    data.payload && typeof data.payload === "object"
+      ? (data.payload as Record<string, unknown>)
+      : null;
+  const updates = chronicleBackupUpdates(
+    {
+      event_kind: data.event_kind != null ? String(data.event_kind) : null,
+      event_name: data.event_name != null ? String(data.event_name) : null,
+      change_unit_label:
+        data.change_unit_label != null ? String(data.change_unit_label) : null,
+      payload,
+    },
+    row,
+  );
+  if (!updates) return;
+
+  await admin
+    .from("ooo_events")
+    .update(updates)
+    .eq("project_id", projectId)
+    .eq("client_event_id", row.client_event_id);
+}
+
 export async function ingestOooHistoryRows(input: {
   projectId: string;
   userId: string;
@@ -548,14 +586,7 @@ export async function ingestOooHistoryRows(input: {
   for (const row of input.rows) {
     if (existing.has(row.client_event_id)) {
       skipped += 1;
-      if (row.change_unit_label?.trim()) {
-        await admin
-          .from("ooo_events")
-          .update({ change_unit_label: row.change_unit_label.trim().slice(0, 500) })
-          .eq("project_id", input.projectId)
-          .eq("client_event_id", row.client_event_id)
-          .is("change_unit_label", null);
-      }
+      await fillExistingChronicleBackup(admin, input.projectId, row);
       continue;
     }
 

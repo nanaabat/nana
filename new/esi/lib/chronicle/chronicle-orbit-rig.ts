@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import {
+  armChronicleKeyShadow,
+  chronicleHemisphere,
+  enableChronicleShade,
+} from "@/lib/chronicle/chronicle-orbit-shade";
 
 /**
  * Vault / Chronicle display mesh orbit.
@@ -24,20 +29,25 @@ const _q = new THREE.Quaternion();
 
 export function fitChronicleOrbitLights(scene: THREE.Scene, span: number): void {
   for (const child of [...scene.children]) {
-    if (child.userData.chronicleOrbitLight) scene.remove(child);
+    if (!child.userData.chronicleOrbitLight) continue;
+    const light = child as THREE.DirectionalLight;
+    light.shadow?.map?.dispose();
+    scene.remove(child);
   }
   const add = (light: THREE.Light) => {
     light.userData.chronicleOrbitLight = true;
     scene.add(light);
   };
-  add(new THREE.AmbientLight("#eef1f5", 0.38));
-  const key = new THREE.DirectionalLight("#ffffff", 1.42);
-  key.position.set(span * 0.55, -span * 0.35, span * 1.2);
+  add(new THREE.AmbientLight("#eef1f5", 0.22));
+  add(chronicleHemisphere(0.55));
+  const key = new THREE.DirectionalLight("#ffffff", 1.65);
+  key.position.set(span * 0.62, -span * 0.42, span * 1.35);
+  armChronicleKeyShadow(key, span);
   add(key);
-  const fill = new THREE.DirectionalLight("#c8d4e4", 0.52);
+  const fill = new THREE.DirectionalLight("#c8d4e4", 0.34);
   fill.position.set(-span * 0.7, span * 0.45, span * 0.28);
   add(fill);
-  const rim = new THREE.DirectionalLight("#ffffff", 0.48);
+  const rim = new THREE.DirectionalLight("#ffffff", 0.36);
   rim.position.set(span * 0.15, -span * 0.95, span * 0.45);
   add(rim);
 }
@@ -49,6 +59,7 @@ export function createChronicleOrbitRenderer(host: HTMLElement): THREE.WebGLRend
     powerPreference: "high-performance",
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  enableChronicleShade(renderer);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
@@ -57,14 +68,25 @@ export function createChronicleOrbitRenderer(host: HTMLElement): THREE.WebGLRend
   return renderer;
 }
 
-/** Standard CAD looks. Z is up, matching Rhino and Blender. */
-export type ChronicleOrbitViewName = "perspective" | "top" | "front" | "back" | "right";
+/**
+ * Standard looks shared by Rhino, AutoCAD, and Revit. Z is up.
+ * Each ortho view places the camera on that side, looking at the origin, with Z up
+ * except Top, where screen-up is world Y so the plan reads X right and Y up.
+ */
+export type ChronicleOrbitViewName =
+  | "perspective"
+  | "top"
+  | "front"
+  | "back"
+  | "left"
+  | "right";
 
 export const CHRONICLE_ORBIT_VIEWS: { id: ChronicleOrbitViewName; label: string }[] = [
   { id: "perspective", label: "Perspective" },
   { id: "top", label: "Top" },
   { id: "front", label: "Front" },
   { id: "back", label: "Back" },
+  { id: "left", label: "Left" },
   { id: "right", label: "Right" },
 ];
 
@@ -80,6 +102,8 @@ export function chronicleOrbitViewPose(
       return { position: [0, -d, 0], up: [0, 0, 1] };
     case "back":
       return { position: [0, d, 0], up: [0, 0, 1] };
+    case "left":
+      return { position: [-d, 0, 0], up: [0, 0, 1] };
     case "right":
       return { position: [d, 0, 0], up: [0, 0, 1] };
     default:
@@ -168,6 +192,7 @@ export type ChronicleCadOrbit = {
 export function createChronicleCadOrbit(
   camera: THREE.PerspectiveCamera,
   element: HTMLElement,
+  opts?: { onManipulate?: () => void },
 ): ChronicleCadOrbit {
   let span = 1;
   let minD = 0.38;
@@ -275,6 +300,7 @@ export function createChronicleCadOrbit(
     if (dx === 0 && dy === 0) return;
     const height = element.clientHeight || 1;
     chronicleTrackballStep(camera, dx, dy, (2 * Math.PI * TURNS_PER_HEIGHT) / height);
+    opts?.onManipulate?.();
   };
 
   const onPointerUp = (event: PointerEvent) => {
@@ -292,6 +318,7 @@ export function createChronicleCadOrbit(
     if (event.deltaMode === 1) dy *= 16;
     else if (event.deltaMode === 2) dy *= element.clientHeight || 1;
     setDistance(camera.position.length() * Math.exp(dy * 0.0014));
+    opts?.onManipulate?.();
   };
 
   element.addEventListener("pointerdown", onPointerDown);

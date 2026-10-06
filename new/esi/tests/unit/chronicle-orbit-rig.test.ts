@@ -27,6 +27,7 @@ describe("Chronicle orbit rig", () => {
     const top = chronicleOrbitViewPose("top", span);
     const front = chronicleOrbitViewPose("front", span);
     const back = chronicleOrbitViewPose("back", span);
+    const left = chronicleOrbitViewPose("left", span);
     const right = chronicleOrbitViewPose("right", span);
     const perspective = chronicleOrbitViewPose("perspective", span);
 
@@ -34,9 +35,11 @@ describe("Chronicle orbit rig", () => {
     expect(top.up).toEqual([0, 1, 0]);
     expect(front.position).toEqual([0, -d, 0]);
     expect(back.position).toEqual([0, d, 0]);
+    expect(left.position).toEqual([-d, 0, 0]);
     expect(right.position).toEqual([d, 0, 0]);
     expect(front.up).toEqual([0, 0, 1]);
     expect(back.up).toEqual([0, 0, 1]);
+    expect(left.up).toEqual([0, 0, 1]);
     expect(right.up).toEqual([0, 0, 1]);
     expect(perspective.position[0]).toBeGreaterThan(0);
     expect(perspective.position[1]).toBeLessThan(0);
@@ -61,6 +64,12 @@ describe("Chronicle orbit rig", () => {
     expect(rightAxes.look.x).toBeLessThan(-0.99);
     expect(rightAxes.up.z).toBeGreaterThan(0.99);
     expect(rightAxes.right.y).toBeGreaterThan(0.99);
+
+    applyChronicleOrbitView(camera, span, "left");
+    const leftAxes = screenAxes(camera);
+    expect(leftAxes.look.x).toBeGreaterThan(0.99);
+    expect(leftAxes.up.z).toBeGreaterThan(0.99);
+    expect(leftAxes.right.y).toBeLessThan(-0.99);
   });
 
   it("orbits continuously over the top instead of flipping", () => {

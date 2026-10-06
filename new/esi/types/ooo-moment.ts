@@ -10,9 +10,11 @@ export type OooMoment = {
   command: string | null;
   branch_label: string | null;
   recorded_at: string;
-  /** Not a table column. Carried into the chronicle event payload on write. */
+  /** CAD host. Stored on ooo_moments so the vault backup survives a reload. */
   host_tool?: string | null;
+  /** Sheet filename or unsaved sheet id. Stored on ooo_moments. */
   sheet_key?: string | null;
+  /** Same sheet name, used when mirroring into a chronicle event payload. */
   filename?: string | null;
 };
 
@@ -30,4 +32,5 @@ export type OooVaultLink = {
   fork_parent_vault_id?: string | null;
   /** Human title from the linked Esi project (filename stem when synced from Rhino). */
   title?: string | null;
+  membership_role?: string | null;
 };

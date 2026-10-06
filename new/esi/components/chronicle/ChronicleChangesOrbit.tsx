@@ -2,7 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+import { loadChronicleMesh } from "@/lib/chronicle/chronicle-mesh-cache";
+import {
+  addChronicleCreases,
+  armChronicleKeyShadow,
+  chronicleContactGround,
+  chronicleEdgeMaterial,
+  chronicleHemisphere,
+  prepareChronicleSurface,
+} from "@/lib/chronicle/chronicle-orbit-shade";
 import {
   createChronicleCadOrbit,
   createChronicleOrbitRenderer,
@@ -39,40 +47,24 @@ const MAT = {
   moved: { color: "#c4a574", roughness: 0.6, metalness: 0.06, opacity: 0.92 },
 } as const;
 
-const meshCache = new Map<string, OooDisplayMesh>();
-
-function rememberMesh(url: string, mesh: OooDisplayMesh) {
-  if (meshCache.size > 80) {
-    const oldest = meshCache.keys().next().value;
-    if (oldest) meshCache.delete(oldest);
-  }
-  meshCache.set(url, mesh);
-}
-
-async function loadMesh(url: string): Promise<OooDisplayMesh | null> {
-  const hit = meshCache.get(url);
-  if (hit) return hit;
-  const res = await fetch(url, { credentials: "include", cache: "force-cache" });
-  if (!res.ok) return null;
-  const parsed = parseOooDisplayMesh(new Uint8Array(await res.arrayBuffer()));
-  if (!parsed) return null;
-  rememberMesh(url, parsed);
-  return parsed;
-}
-
 function fitChangesLights(scene: THREE.Scene, span: number) {
   for (const child of [...scene.children]) {
-    if (child.userData.chronicleChangesLight) scene.remove(child);
+    if (!child.userData.chronicleChangesLight) continue;
+    const light = child as THREE.DirectionalLight;
+    light.shadow?.map?.dispose();
+    scene.remove(child);
   }
   const add = (light: THREE.Light) => {
     light.userData.chronicleChangesLight = true;
     scene.add(light);
   };
-  add(new THREE.AmbientLight("#fff8f0", 0.78));
-  const key = new THREE.DirectionalLight("#ffffff", 1.05);
-  key.position.set(span * 0.7, -span * 0.45, span * 1.25);
+  add(new THREE.AmbientLight("#fff8f0", 0.32));
+  add(chronicleHemisphere(0.42));
+  const key = new THREE.DirectionalLight("#ffffff", 1.28);
+  key.position.set(span * 0.7, -span * 0.45, span * 1.35);
+  armChronicleKeyShadow(key, span);
   add(key);
-  const fill = new THREE.DirectionalLight("#c8d0d8", 0.35);
+  const fill = new THREE.DirectionalLight("#c8d0d8", 0.28);
   fill.position.set(-span * 0.65, span * 0.4, span * 0.3);
   add(fill);
 }
@@ -230,7 +222,7 @@ export function ChronicleChangesOrbit({
 
     void (async () => {
       try {
-        const loaded = await Promise.all(pieces.map((ref) => loadMesh(ref.url)));
+        const loaded = await Promise.all(pieces.map((ref) => loadChronicleMesh(ref.url)));
         if (dead) return;
         if (loaded.every((mesh) => !mesh)) throw new Error("mesh missing");
 
@@ -238,9 +230,10 @@ export function ChronicleChangesOrbit({
         const group = new THREE.Group();
         group.name = "chronicle-changes";
 
+        const edges = chronicleEdgeMaterial();
         const matFor = (role: Role) => {
           const spec = MAT[role];
-          return new THREE.MeshStandardMaterial({
+          const material = new THREE.MeshStandardMaterial({
             color: spec.color,
             roughness: spec.roughness,
             metalness: spec.metalness,
@@ -249,6 +242,8 @@ export function ChronicleChangesOrbit({
             depthWrite: spec.opacity >= 1,
             side: THREE.DoubleSide,
           });
+          prepareChronicleSurface(material);
+          return material;
         };
 
         loaded.forEach((mesh, index) => {
@@ -259,6 +254,7 @@ export function ChronicleChangesOrbit({
           geo.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
           geo.computeVertexNormals();
           const solid = new THREE.Mesh(geo, matFor(piece.role));
+          addChronicleCreases(solid, edges, piece.role !== "removed");
           const matrix = piece.matrix;
           if (matrix && matrix.length === 16) {
             solid.matrix.fromArray(matrix);
@@ -271,8 +267,10 @@ export function ChronicleChangesOrbit({
         scene.add(group);
         const box = new THREE.Box3().setFromObject(group);
         const center = box.getCenter(new THREE.Vector3());
-        const span = box.getSize(new THREE.Vector3()).length() || 1;
+        const size = box.getSize(new THREE.Vector3());
+        const span = size.length() || 1;
         group.position.sub(center);
+        group.add(chronicleContactGround(span, box.min.z - span * 0.012));
         fitChangesLights(scene, span);
 
         const saved = framedRef.current ? orbit.pose() : poseRef.current;

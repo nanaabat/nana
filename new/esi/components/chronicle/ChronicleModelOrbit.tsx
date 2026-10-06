@@ -1,8 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { parseOooDisplayMesh, type OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+import {
+  loadChronicleMesh,
+  peekChronicleMesh,
+  peekChronicleMeshBounds,
+} from "@/lib/chronicle/chronicle-mesh-cache";
+import {
+  chronicleRefsBox,
+  growChronicleOrbitFrame,
+  readChronicleOrbitPose,
+  rememberChronicleOrbitPose,
+} from "@/lib/chronicle/chronicle-orbit-memory";
+import type { OooDisplayMesh } from "@/lib/chronicle/ooo-display-mesh";
+import {
+  addChronicleCreases,
+  chronicleContactGround,
+  chronicleEdgeMaterial,
+  prepareChronicleSurface,
+} from "@/lib/chronicle/chronicle-orbit-shade";
 import {
   CHRONICLE_ORBIT_VIEW,
   createChronicleCadOrbit,
@@ -26,30 +43,13 @@ type Props = {
   modelRefs?: ChronicleModelRef[] | null;
   stillSrc?: string | null;
   alt: string;
-  /** Survives scrubbing to the next moment or seal so the orbit does not snap back. */
-  poseRef?: { current: ChronicleOrbitPose | null };
+  /** Sheet camera shared by vault and Chronicle. Without it, the orbit frames this moment alone. */
+  scope?: string | null;
+  /** Every moment on this sheet, so the frame holds the whole story from first to last. */
+  timelineRefs?: ChronicleModelRef[][] | null;
 };
 
-const meshCache = new Map<string, OooDisplayMesh>();
-
-function rememberMesh(url: string, mesh: OooDisplayMesh) {
-  if (meshCache.size > 80) {
-    const oldest = meshCache.keys().next().value;
-    if (oldest) meshCache.delete(oldest);
-  }
-  meshCache.set(url, mesh);
-}
-
-async function loadMesh(url: string): Promise<OooDisplayMesh | null> {
-  const hit = meshCache.get(url);
-  if (hit) return hit;
-  const res = await fetch(url, { credentials: "include", cache: "force-cache" });
-  if (!res.ok) return null;
-  const parsed = parseOooDisplayMesh(new Uint8Array(await res.arrayBuffer()));
-  if (!parsed) return null;
-  rememberMesh(url, parsed);
-  return parsed;
-}
+const VIEW_SETTLE_MS = 320;
 
 function dropModel(scene: THREE.Scene) {
   const old = scene.getObjectByName("chronicle-model");
@@ -72,16 +72,27 @@ function dropModel(scene: THREE.Scene) {
  * Orbit the Seal/moment display mesh. Pieces are content-addressed, so a shape
  * already on screen is drawn from memory. Dragging stays on the GPU.
  * Vertices stay in Rhino's Z-up frame. The placement matrix is column-major.
+ * The frame and camera belong to the sheet, not the moment, so time travel reads
+ * as one fixed camera until someone moves it.
  */
-export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRef }: Props) {
+export function ChronicleModelOrbit({
+  modelUrl,
+  modelRefs,
+  stillSrc,
+  alt,
+  scope,
+  timelineRefs,
+}: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const rigRef = useRef<ChronicleOrbitRig | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const orbitRef = useRef<ChronicleCadOrbit | null>(null);
-  const framedRef = useRef(false);
+  const scopeKey = scope?.trim() || null;
+  const scopeRef = useRef(scopeKey);
+  scopeRef.current = scopeKey;
+  const timelineRef = useRef(timelineRefs ?? null);
+  timelineRef.current = timelineRefs ?? null;
   const localPose = useRef<ChronicleOrbitPose | null>(null);
-  const poseStoreRef = useRef(poseRef ?? localPose);
-  poseStoreRef.current = poseRef ?? localPose;
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const sources: ChronicleModelRef[] = modelRefs?.length
@@ -91,7 +102,14 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
       : [];
   const sourceKey = sources.map((ref) => `${ref.url}:${(ref.matrix ?? []).join(",")}`).join("|");
 
-  useEffect(() => {
+  const readPose = () =>
+    scopeRef.current ? readChronicleOrbitPose(scopeRef.current) : localPose.current;
+  const savePose = (pose: ChronicleOrbitPose) => {
+    if (scopeRef.current) rememberChronicleOrbitPose(scopeRef.current, pose);
+    else localPose.current = pose;
+  };
+
+  useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     const scene = new THREE.Scene();
@@ -100,9 +118,17 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
     const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
     camera.up.set(0, 0, 1);
     const renderer = createChronicleOrbitRenderer(host);
-    const orbit = createChronicleCadOrbit(camera, renderer.domElement);
+    let settle = 0;
+    const orbit = createChronicleCadOrbit(camera, renderer.domElement, {
+      onManipulate: () => savePose(orbit.pose()),
+    });
     orbitRef.current = orbit;
-    rigRef.current = { camera, applyView: (name) => orbit.applyView(name) };
+    const applyView: ChronicleOrbitRig["applyView"] = (name) => {
+      orbit.applyView(name);
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => savePose(orbit.pose()), VIEW_SETTLE_MS);
+    };
+    rigRef.current = { camera, applyView };
 
     const resize = () => {
       const w = host.clientWidth || 1;
@@ -128,7 +154,7 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
     return () => {
       dead = true;
       cancelAnimationFrame(frame);
-      if (framedRef.current) poseStoreRef.current.current = orbit.pose();
+      window.clearTimeout(settle);
       observer.disconnect();
       orbit.dispose();
       dropModel(scene);
@@ -138,75 +164,104 @@ export function ChronicleModelOrbit({ modelUrl, modelRefs, stillSrc, alt, poseRe
       renderer.domElement.remove();
       renderer.dispose();
     };
+    // savePose reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scene = sceneRef.current;
     const orbit = orbitRef.current;
     if (!scene || !orbit || sources.length === 0) return;
     let dead = false;
+    const timeline = timelineRef.current ?? [];
+    const anchors = [timeline[0], timeline[timeline.length - 1]]
+      .flatMap((refs) => refs ?? [])
+      .filter((ref) => ref?.url);
 
+    const place = (loaded: Array<OooDisplayMesh | null>) => {
+      if (loaded.some((mesh) => !mesh)) throw new Error("mesh missing");
+      dropModel(scene);
+      const material = new THREE.MeshStandardMaterial({
+        color: CHRONICLE_ORBIT_VIEW.mesh,
+        roughness: CHRONICLE_ORBIT_VIEW.meshRoughness,
+        metalness: CHRONICLE_ORBIT_VIEW.meshMetalness,
+      });
+      prepareChronicleSurface(material);
+      const edges = chronicleEdgeMaterial();
+      const group = new THREE.Group();
+      group.name = "chronicle-model";
+
+      loaded.forEach((mesh, index) => {
+        if (!mesh) return;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(mesh.positions.slice(), 3));
+        geo.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
+        geo.computeVertexNormals();
+        const solid = new THREE.Mesh(geo, material);
+        addChronicleCreases(solid, edges);
+        const matrix = sources[index]?.matrix;
+        if (matrix && matrix.length === 16) {
+          solid.matrix.fromArray(matrix);
+          solid.matrixAutoUpdate = false;
+        }
+        group.add(solid);
+      });
+
+      scene.add(group);
+      const own = new THREE.Box3().setFromObject(group);
+      const story = chronicleRefsBox(
+        (timelineRef.current ?? []).flat(),
+        peekChronicleMeshBounds,
+      );
+      if (story) own.union(story);
+      const frameBox = growChronicleOrbitFrame(scopeRef.current, own);
+      const center = frameBox.getCenter(new THREE.Vector3());
+      const span = frameBox.getSize(new THREE.Vector3()).length() || 1;
+      group.position.copy(center).negate();
+      group.add(chronicleContactGround(span, frameBox.min.z - span * 0.012));
+      fitChronicleOrbitLights(scene, span);
+
+      orbit.setSpan(span);
+      const saved = readPose();
+      if (saved) orbit.restore(saved);
+      else orbit.applyView("perspective", false);
+      setFailed(false);
+      setReady(true);
+    };
+
+    const cleanup = () => {
+      dead = true;
+    };
+
+    const peeked = sources.map((ref) => peekChronicleMesh(ref.url));
+    const anchorsKnown = anchors.every((ref) => peekChronicleMeshBounds(ref.url));
+    if (peeked.every((mesh) => mesh) && anchorsKnown) {
+      try {
+        place(peeked);
+      } catch {
+        setFailed(true);
+      }
+      return cleanup;
+    }
+
+    setReady(false);
     void (async () => {
       try {
-        const loaded = await Promise.all(sources.map((ref) => loadMesh(ref.url)));
+        const [loaded] = await Promise.all([
+          Promise.all(sources.map((ref) => loadChronicleMesh(ref.url))),
+          Promise.allSettled(anchors.map((ref) => loadChronicleMesh(ref.url))),
+        ]);
         if (dead) return;
-        if (loaded.some((mesh) => !mesh)) throw new Error("mesh missing");
-
-        dropModel(scene);
-        const material = new THREE.MeshStandardMaterial({
-          color: CHRONICLE_ORBIT_VIEW.mesh,
-          roughness: CHRONICLE_ORBIT_VIEW.meshRoughness,
-          metalness: CHRONICLE_ORBIT_VIEW.meshMetalness,
-        });
-        const group = new THREE.Group();
-        group.name = "chronicle-model";
-
-        loaded.forEach((mesh, index) => {
-          if (!mesh) return;
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute("position", new THREE.BufferAttribute(mesh.positions.slice(), 3));
-          geo.setIndex(new THREE.BufferAttribute(mesh.indices.slice(), 1));
-          geo.computeVertexNormals();
-          const solid = new THREE.Mesh(geo, material);
-          const matrix = sources[index]?.matrix;
-          if (matrix && matrix.length === 16) {
-            solid.matrix.fromArray(matrix);
-            solid.matrixAutoUpdate = false;
-          }
-          group.add(solid);
-        });
-
-        scene.add(group);
-        const box = new THREE.Box3().setFromObject(group);
-        const center = box.getCenter(new THREE.Vector3());
-        const span = box.getSize(new THREE.Vector3()).length() || 1;
-        group.position.sub(center);
-        fitChronicleOrbitLights(scene, span);
-
-        const saved = framedRef.current ? orbit.pose() : poseStoreRef.current.current;
-        orbit.setSpan(span);
-        if (saved) orbit.restore(saved);
-        else orbit.applyView("perspective", false);
-        framedRef.current = true;
-        poseStoreRef.current.current = orbit.pose();
-        const camera = rigRef.current?.camera;
-        if (camera) rigRef.current = { camera, applyView: (name) => orbit.applyView(name) };
-        setFailed(false);
-        setReady(true);
+        place(loaded);
       } catch {
         if (!dead) setFailed(true);
       }
     })();
 
-    return () => {
-      dead = true;
-      if (framedRef.current && orbitRef.current) {
-        poseStoreRef.current.current = orbitRef.current.pose();
-      }
-    };
+    return cleanup;
     // sources is rebuilt each render; sourceKey is the stable identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceKey]);
+  }, [sourceKey, scopeKey]);
 
   return (
     <div

@@ -3,15 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  PINUP_PROGRESS_COPY,
   isFoldedPinupStatus,
   isOpenPinupStatus,
 } from "@/lib/projects/vault-process";
 import { threadLineHref } from "@/lib/projects/line";
 import { craftFromSheetKey, craftLabel } from "@/lib/projects/studio-craft";
-import { PULL_FIRST_COPY } from "@/lib/projects/studio-field-practices";
 import { pullFirstBanner } from "@/lib/projects/pull-first";
 import { filterByVaultSearch } from "@/lib/projects/vault-search";
+import { VaultPinupWall } from "@/components/projects/VaultPinupWall";
 
 type SessionRow = {
   id: string;
@@ -26,6 +25,7 @@ type SessionRow = {
 type Props = {
   projectId: string;
   searchQuery?: string;
+  role?: string | null;
   onOpenOfficeHours: () => void;
   onOpenChecks: () => void;
 };
@@ -43,6 +43,7 @@ function folderKey(row: SessionRow): string {
 export function VaultPinupProgressPanel({
   projectId,
   searchQuery = "",
+  role = null,
   onOpenOfficeHours,
   onOpenChecks,
 }: Props) {
@@ -133,8 +134,6 @@ export function VaultPinupProgressPanel({
       <div className="esi-vault-desk__card-head">
         <div>
           <p className="esi-vault-desk__kicker">Pinup</p>
-          <p className="esi-vault-desk__lede">{PINUP_PROGRESS_COPY}</p>
-          <p className="esi-vault-desk__hint">{PULL_FIRST_COPY}</p>
         </div>
         <div className="esi-vault-desk__head-actions">
           <button type="button" className="esi-vault-desk__chip" onClick={onOpenOfficeHours}>
@@ -147,7 +146,22 @@ export function VaultPinupProgressPanel({
       </div>
 
       {error ? <p className="esi-vault-hub__warn">{error}</p> : null}
-      {loading ? <p className="esi-vault-desk__lede">Loading Pinup…</p> : null}
+
+      <VaultPinupWall
+        projectId={projectId}
+        role={role}
+        boards={
+          folders.length > 0
+            ? folders.map(([folder, items]) => ({
+                sheetKey: folder,
+                pinupId: items[0]?.id ?? null,
+                craft: craftFromSheetKey(folder),
+              }))
+            : searchQuery.trim()
+              ? []
+              : [{ sheetKey: "wall", pinupId: null, craft: "mixed" }]
+        }
+      />
 
       <div className="esi-vault-look">
         <p className="esi-vault-desk__kicker">Folders</p>
