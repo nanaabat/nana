@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
-import { ChronicleModelOrbit } from "@/components/chronicle/ChronicleModelOrbit";
-import type { ChronicleOrbitPose } from "@/lib/chronicle/chronicle-orbit-rig";
+import {
+  ChronicleModelOrbit,
+  type ChronicleModelRef,
+} from "@/components/chronicle/ChronicleModelOrbit";
+import { chronicleOrbitScope } from "@/lib/chronicle/chronicle-orbit-memory";
 import { ChronicleOrbitPreview } from "@/components/chronicle/ChronicleOrbitPreview";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
@@ -22,7 +25,7 @@ import { formatRelativeTime } from "@/lib/utils/format";
 import { lookingDiffIndices } from "@/lib/projects/looking-diff";
 import { LOOKING_DIFF_COPY } from "@/lib/projects/studio-field-practices";
 import { buildShipLineAboutHref } from "@/lib/ii1/line-work-ref";
-import { warmAround } from "@/lib/media/warm-cache";
+import { warmChronicleWindow } from "@/lib/media/prefetch-project-chronicle";
 import {
   CHRONICLE_MOMENT_DRAG_TYPE,
   chronicleMomentDragPayload,
@@ -145,6 +148,31 @@ function FrameThumb({ frame }: { frame: PublicChronicleFrame }) {
   );
 }
 
+const CHRONICLE_STAGE_KEY = "esi-chronicle-stage";
+const stageListeners = new Set<(kind: "still" | "model") => void>();
+let stageMemory: "still" | "model" | null = null;
+
+function readChronicleStage(): "still" | "model" {
+  if (stageMemory) return stageMemory;
+  if (typeof window === "undefined") return "still";
+  try {
+    stageMemory = sessionStorage.getItem(CHRONICLE_STAGE_KEY) === "model" ? "model" : "still";
+  } catch {
+    stageMemory = "still";
+  }
+  return stageMemory;
+}
+
+function publishChronicleStage(kind: "still" | "model") {
+  stageMemory = kind;
+  try {
+    sessionStorage.setItem(CHRONICLE_STAGE_KEY, kind);
+  } catch {
+    /* private mode */
+  }
+  for (const listener of stageListeners) listener(kind);
+}
+
 function frameHasMesh(frame: PublicChronicleFrame): boolean {
   return Boolean(frame.modelRefs?.length || frame.modelUrl);
 }
@@ -203,6 +231,8 @@ function ViewportContent({
   compact = false,
   quiet = false,
   surface = "auto",
+  orbitScope,
+  timelineRefs,
 }: {
   frame: PublicChronicleFrame;
   versionLabel: string;
@@ -211,9 +241,10 @@ function ViewportContent({
   quiet?: boolean;
   /** auto keeps mesh-when-present. still is the capture. model is the orbit. */
   surface?: "auto" | "still" | "model";
+  orbitScope?: string | null;
+  timelineRefs?: ChronicleModelRef[][] | null;
 }) {
   const [previewFailed, setPreviewFailed] = useState(false);
-  const orbitPoseRef = useRef<ChronicleOrbitPose | null>(null);
   const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
 
   useEffect(() => {
@@ -244,7 +275,8 @@ function ViewportContent({
         modelRefs={frame.modelRefs}
         stillSrc={previewSrc}
         alt={frame.label}
-        poseRef={orbitPoseRef}
+        scope={orbitScope}
+        timelineRefs={timelineRefs}
       />
     );
   }
@@ -361,7 +393,11 @@ export function ChronicleMachineDisplay({
   const [assignSide, setAssignSide] = useState<"a" | "b">("b");
   const [colorDiff, setColorDiff] = useState(false);
   const [experienceOpen, setExperienceOpen] = useState(false);
-  const [stageKind, setStageKind] = useState<"still" | "model">("still");
+  const [stageKind, setStageKindState] = useState<"still" | "model">("still");
+  const setStageKind = (kind: "still" | "model") => {
+    setStageKindState(kind);
+    publishChronicleStage(kind);
+  };
   const isFeed = variant === "feed";
   const [travelFlash, setTravelFlash] = useState(0);
 
@@ -441,6 +477,30 @@ export function ChronicleMachineDisplay({
     return list;
   }, [frames, sheetFilter, focusMode, onHistoryModeChange]);
 
+  const sheetTimelines = useMemo(() => {
+    const bySheet = new Map<string, ChronicleModelRef[][]>();
+    for (const f of visibleFrames) {
+      const refs: ChronicleModelRef[] = f.modelRefs?.length
+        ? f.modelRefs
+        : f.modelUrl
+          ? [{ url: f.modelUrl }]
+          : [];
+      if (refs.length === 0) continue;
+      const sheet = frameSheetName(f);
+      const list = bySheet.get(sheet);
+      if (list) list.push(refs);
+      else bySheet.set(sheet, [refs]);
+    }
+    return bySheet;
+  }, [visibleFrames]);
+  const orbitPropsFor = (f: PublicChronicleFrame | undefined) =>
+    f
+      ? {
+          orbitScope: chronicleOrbitScope(projectId, frameSheetName(f)),
+          timelineRefs: sheetTimelines.get(frameSheetName(f)) ?? null,
+        }
+      : {};
+
   const safeIndex = Math.min(index, Math.max(0, visibleFrames.length - 1));
   const frame = visibleFrames[safeIndex];
   const count = visibleFrames.length;
@@ -462,6 +522,15 @@ export function ChronicleMachineDisplay({
   const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
   const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
   const experienceActive = experienceToggle && experienceOpen;
+  useEffect(() => {
+    setStageKindState(readChronicleStage());
+    const listener = (kind: "still" | "model") => setStageKindState(kind);
+    stageListeners.add(listener);
+    return () => {
+      stageListeners.delete(listener);
+    };
+  }, []);
+
   const quietModel = quietChrome && stageKind === "model" && !lookingDiff;
   const quietMesh = quietModel && Boolean(frame && frameHasMesh(frame));
   const quietStill = quietChrome && !quietModel && !lookingDiff;
@@ -512,22 +581,7 @@ export function ChronicleMachineDisplay({
   }, [safeIndex, frame?.stateId]);
 
   useEffect(() => {
-    warmAround(
-      visibleFrames.map((f) => ({
-        id: f.oooEventId ?? f.stateId,
-        previewUrl: f.previewUrl,
-      })),
-      safeIndex,
-      { radius: 4 },
-    );
-    for (let i = safeIndex - 2; i <= safeIndex + 4; i++) {
-      const url = visibleFrames[i]?.previewUrl;
-      if (!url) continue;
-      const img = new Image();
-      img.decoding = "async";
-      img.src = url;
-      if (typeof img.decode === "function") void img.decode().catch(() => undefined);
-    }
+    warmChronicleWindow(visibleFrames, safeIndex);
   }, [visibleFrames, safeIndex]);
 
   if (loading) {
@@ -796,8 +850,13 @@ export function ChronicleMachineDisplay({
               </span>
             </div>
           ) : null}
-          {quietChrome && !lookingDiff ? (
-            <div className="esi-tm-machine__stage-switch" role="group" aria-label="Still or 3D">
+          {!lookingDiff ? (
+            <div
+              className="esi-tm-machine__stage-switch"
+              role="group"
+              aria-label="Still or 3D"
+              onClick={(e) => e.stopPropagation()}
+            >
               <button
                 type="button"
                 className={`esi-tm-machine__stage-switch-btn${stageKind === "still" ? " is-active" : ""}`}
@@ -843,6 +902,7 @@ export function ChronicleMachineDisplay({
                     frame={leftFrame}
                     versionLabel={leftVer}
                     compact={iconActions}
+                    {...orbitPropsFor(leftFrame)}
                   />
                 </div>
                 <p className="esi-tm-looking-diff__label" title={leftFrame.label}>
@@ -867,6 +927,7 @@ export function ChronicleMachineDisplay({
                     frame={rightFrame}
                     versionLabel={rightVer}
                     compact={iconActions}
+                    {...orbitPropsFor(rightFrame)}
                   />
                 </div>
                 <p className="esi-tm-looking-diff__label" title={rightFrame.label}>
@@ -919,7 +980,8 @@ export function ChronicleMachineDisplay({
                 versionLabel={versionLabel}
                 compact={iconActions}
                 quiet={quietChrome}
-                surface={quietChrome ? stageKind : "auto"}
+                surface={stageKind}
+                {...orbitPropsFor(frame)}
               />
             </div>
           )}

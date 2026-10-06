@@ -7,10 +7,20 @@ export type StudioCraft =
   | "fashion"
   | "engineer_cad"
   | "engineer_docs"
+  | "industrial"
   | "mixed";
 
 export function craftFromSheetKey(sheetKey: string | null | undefined): StudioCraft {
   const k = String(sheetKey || "").toLowerCase();
+  if (
+    k.includes("station") ||
+    k.includes("layout") ||
+    k.includes("process") ||
+    k.includes("cell") ||
+    k.endsWith(".dxf")
+  ) {
+    return "industrial";
+  }
   if (k.includes("massing") || (k.endsWith(".3dm") && k.includes("china"))) return "architect";
   if (k.endsWith(".3dm") && (k.includes("struct") || k.includes("steel"))) return "engineer_cad";
   if (k.endsWith(".ai") || k.includes("runway") || k.includes("look")) return "fashion";
@@ -30,6 +40,8 @@ export function craftLabel(craft: StudioCraft): string {
       return "Engineer CAD";
     case "engineer_docs":
       return "Engineer docs";
+    case "industrial":
+      return "Industrial";
     default:
       return "Studio";
   }
@@ -45,6 +57,8 @@ export function craftTraceHint(craft: StudioCraft): string {
       return "Trace structure Seals. Mark load paths. Clash Check red blocks Fold.";
     case "engineer_docs":
       return "Trace specs. Mark page notes that must land with Fold. Pull first after Fold.";
+    case "industrial":
+      return "Trace the cell. Mark station, cycle, flow. Time stays on the wall.";
     default:
       return "Trace on Chronicle or open Office Hours. Marks stay off geometry.";
   }

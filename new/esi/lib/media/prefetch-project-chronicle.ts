@@ -35,12 +35,30 @@ export function publicChronicleWarmScope(projectId: string, branch = "main"): st
   });
 }
 
-function warmTipFrames(frames: PublicChronicleFrame[]) {
+function frameModelUrls(frame: PublicChronicleFrame): string[] {
+  if (frame.modelRefs?.length) {
+    return frame.modelRefs.map((ref) => ref.url).filter((url) => Boolean(url));
+  }
+  return frame.modelUrl ? [frame.modelUrl] : [];
+}
+
+/** Decode stills and display meshes for the scrub window before the viewport asks. */
+export function warmChronicleWindow(frames: PublicChronicleFrame[], index: number): void {
   if (frames.length === 0) return;
+  const radius = frames.length <= 16 ? frames.length : 8;
   warmAround(
-    frames.map((f) => ({ id: f.oooEventId ?? f.stateId, previewUrl: f.previewUrl })),
-    frames.length - 1,
+    frames.map((frame) => ({
+      id: frame.oooEventId ?? frame.stateId,
+      previewUrl: frame.previewUrl,
+      modelUrls: frameModelUrls(frame),
+    })),
+    index,
+    { radius },
   );
+}
+
+function warmTipFrames(frames: PublicChronicleFrame[]) {
+  warmChronicleWindow(frames, frames.length - 1);
 }
 
 function cacheKey(url: string): string {
