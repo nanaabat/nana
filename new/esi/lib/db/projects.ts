@@ -447,6 +447,10 @@ export async function deleteProject(projectId: string, ownerId: string): Promise
     .delete()
     .eq("id", projectId)
     .eq("owner_id", ownerId);
+  if (!error) {
+    const { deleteShapeCopiesForProject } = await import("@/lib/db/geometry-training");
+    await deleteShapeCopiesForProject(projectId);
+  }
 
   return !error;
 }

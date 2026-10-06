@@ -1,227 +1,213 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { ESI_LEGAL } from "@/lib/legal/esi-legal";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Esi",
-  description: "Terms of Service for Esi, including Echo beta and subscription.",
+  description: "Terms of Service for Esi, including Doud and subscription.",
 };
 
-const LAST_UPDATED = "July 12, 2026";
-const SUPPORT_EMAIL = "support@esi.design";
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
 
-export default function TermsPage() {
+export function EsiTermsArticle() {
   return (
     <article className="esi-legal-article">
       <header className="esi-careers-role__header">
         <h1 className="esi-careers-role__title">Terms of Service</h1>
-        <p className="esi-careers-role__meta">Last updated: {LAST_UPDATED}</p>
+        <p className="esi-careers-role__meta">
+          Effective {ESI_LEGAL.lastUpdated}. Operator: {ESI_LEGAL.operator} (&quot;Esi,&quot; &quot;we,&quot; &quot;us&quot;).
+        </p>
       </header>
-
       <div className="esi-careers-role__prose">
         <p>
-          These Terms govern your use of Esi websites, APIs, and applications (including Desk and Echo for
-          Rhino) offered by Aba, Inc doing business as Esi (&quot;Esi&quot;, &quot;we&quot;, &quot;us&quot;). By
-          creating an account, using Esi, or subscribing, you agree to these Terms and our{" "}
-          <Link href="/legal/privacy">Privacy Policy</Link>. If you do not agree, do not use the service.
+          These Terms cover Esi websites, APIs, Desk, and Doud. They sit with the{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>.
         </p>
+        <p>The words are short on purpose. The rules are still real.</p>
+        <p>Scroll to the end before you tick a box that asks you to agree.</p>
 
-        <section id="eligibility">
-          <h2>Eligibility</h2>
+        <Section title="1. You agree if you use Esi">
+          <p>You agree if you create an account.</p>
+          <p>You agree if you subscribe.</p>
+          <p>You agree if you use the service.</p>
+          <p>If you do not agree, do not use the service.</p>
+          <p>You must be 18 or the age of majority where you live.</p>
+          <p>You must be able to form a contract.</p>
+          <p>If you use Esi for an organization, you say you can bind that organization.</p>
+          <p>Some features also need an invite or a program acceptance.</p>
+        </Section>
+
+        <Section title="2. The service">
+          <p>Esi is design portfolio, collaboration, and geometric memory.</p>
+          <p>It is still pre-release.</p>
+          <p>Features may change, be limited, or be withdrawn.</p>
+          <p>We may suspend access for abuse, non-payment, security risk, or a break of these Terms.</p>
           <p>
-            You must be at least 18 years old (or the age of majority where you live) and able to form a binding
-            contract. If you use Esi on behalf of an organization, you represent that you have authority to bind that
-            organization. Product access may additionally require a valid invite or program acceptance.
+            Plan capacity is in <Link href="/legal/usage-limits">Usage limits</Link>.
           </p>
-        </section>
+        </Section>
 
-        <section id="service">
-          <h2>Service</h2>
+        <Section title="3. Doud">
+          <p>Doud (say dude) is the CAD adapter.</p>
+          <p>It runs inside Rhino, Revit, and Illustrator.</p>
+          <p>Echo, ORWD, Mist, Inum, and Trace are models inside Doud.</p>
+          <p>They are not separate installs.</p>
+          <p>Windows supports Rhino 7 and 8.</p>
+          <p>macOS supports Rhino 8.</p>
+          <p>Install Doud once on each computer you use.</p>
+          <p>Doud depends on Esi web and OOO cloud.</p>
+          <p>An outage may pause recording or sync.</p>
+          <p>Keep your usual .3dm saves.</p>
+          <p>Doud is not affiliated with McNeel &amp; Associates.</p>
+          <p>Rhinoceros is a trademark of McNeel.</p>
+          <p>You must follow your Rhino license.</p>
+        </Section>
+
+        <Section title="4. Billing">
+          <p>Paid plans are billed through Stripe.</p>
+          <p>The price is the one shown at checkout.</p>
+          <p>Taxes may be added there.</p>
+          <p>You can cancel in Billing, then Manage billing.</p>
+          <p>Cancel stops future charges.</p>
+          <p>Cancel does not by itself delete your account or your vaults.</p>
+          <p>When a subscription ends, Doud in Rhino disconnects within about 15 minutes.</p>
+          <p>It will not reconnect until you subscribe again.</p>
+          <p>New plugin downloads and cloud sync stop.</p>
+          <p>Timeline data already on Esi generally stays, under your plan and our retention.</p>
+          <p>Live capture stops right away.</p>
+          <p>Fees are not refunded after a billing period starts, unless the law or the checkout page says so.</p>
           <p>
-            Esi provides design portfolio, collaboration, and geometric memory tools on an invite-gated, pre-release
-            basis. Features may change, be limited, or be withdrawn during beta. We may suspend access for abuse,
-            non-payment, security risk, lack of authorization, or violation of these Terms. Plan-specific capacity is
-            described in <Link href="/legal/usage-limits">Usage limits</Link>.
+            Billing questions: <a href={`mailto:${ESI_LEGAL.supportEmail}`}>{ESI_LEGAL.supportEmail}</a>.
           </p>
-        </section>
+        </Section>
 
-        <section id="echo">
-          <h2>Doud (CAD adapter)</h2>
-          <ul>
-            <li>
-              Doud (say dude) is the CAD adapter inside Rhino, Revit, and Illustrator. Echo, ORWD,
-              Mist, Inum, and Trace are models inside Doud, not separate installs. Windows supports
-              Rhino 7 and 8; macOS supports Rhino 8. Install Doud once on each computer you use.
-            </li>
-            <li>
-              Install from <Link href="/echo">/echo</Link> or{" "}
-              <Link href="/models/ooo">/models/ooo</Link> while signed in (Windows{" "}
-              <code>.cmd</code>). The parking permit (device lease) is the PC session after first
-              link. Manual install: drag <code>Ooo.Rhino.rhp</code> into Rhino.
-            </li>
-            <li>
-              Doud depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause recording
-              or sync without liability for lost work in Rhino. Keep your usual .3dm saves.
-            </li>
-            <li>
-              Doud is not affiliated with McNeel &amp; Associates. Rhinoceros is a trademark of McNeel.
-              You must comply with your Rhino license.
-            </li>
-          </ul>
-        </section>
+        <Section title="5. Your work">
+          <p>You keep the rights to models and content you upload.</p>
+          <p>You give us a worldwide, non-exclusive license to host, process, transmit, and display that content.</p>
+          <p>That license is only to provide and secure the service.</p>
+          <p>That includes team timelines and Doud sync.</p>
+          <p>You say you have the rights to upload and share that content.</p>
+          <p>Do not upload unlawful content.</p>
+          <p>Do not upload someone else&apos;s work without permission.</p>
+        </Section>
 
-        <section id="subscription">
-          <h2>Subscription, billing &amp; cancellation</h2>
-          <ul>
-            <li>
-              Paid beta is billed through Stripe (monthly or as shown at checkout). Prices may include applicable taxes
-              at checkout.
-            </li>
-            <li>
-              Cancel anytime: Billing → Manage billing (Stripe Customer Portal) → cancel. Cancellation stops future
-              charges; it does not automatically delete your account or project data.
-            </li>
-            <li>
-              When subscription ends: Echo in Rhino disconnects within about 15 minutes and will not reconnect until you
-              resubscribe. New plugin downloads and cloud sync are blocked. Existing timeline data on Esi generally
-              remains accessible according to your plan and retention settings, but live Echo capture stops immediately.
-            </li>
-            <li>
-              Optional local cleanup: delete <code>%USERPROFILE%\.esi\config.json</code> and remove the plugin in Rhino
-              → Tools → Plug-in Manager.
-            </li>
-            <li>
-              Refunds: unless required by law or stated at checkout, fees are non-refundable after the billing period
-              begins. Contact us for billing disputes.
-            </li>
-          </ul>
-        </section>
+        <Section title="6. Your work and training">
+          <p>We keep how you build.</p>
+          <p>That means commands, whether a build is 2D or 3D, and counts.</p>
+          <p>We use that record to run Doud and to improve it.</p>
+          <p>We do not copy the shape for training until you say yes.</p>
+          <p>If you sit on a team or a company seat, your company must say yes too.</p>
+          <p>A company admin can say no for the whole company.</p>
+          <p>Your company&apos;s shapes never train another company&apos;s results.</p>
+          <p>If you say no later, we delete those shape copies.</p>
+          <p>The same if you leave a seat or delete a vault.</p>
+          <p>Encrypted Lines are never read for this.</p>
+          <p>We do not sell this.</p>
+          <p>We do not use your files to train public third-party foundation models.</p>
+          <p>The Privacy Policy says the same rules in more detail.</p>
+        </Section>
 
-        <section id="data">
-          <h2>Your content</h2>
+        <Section title="7. Acceptable use">
+          <p>Do not break the law.</p>
+          <p>Do not infringe other people&apos;s rights.</p>
+          <p>Do not try to get in without permission.</p>
+          <p>Do not scrape, overload, or disrupt the service.</p>
+          <p>Do not resell access or share accounts.</p>
+          <p>Do not misuse invite codes.</p>
+          <p>Do not reverse engineer the service, except where the law forbids that limit.</p>
           <p>
-            You retain rights to models and content you upload. You grant Esi a worldwide, non-exclusive license to
-            host, process, transmit, and display that content solely to provide and secure the service (including team
-            timelines and Echo sync). You represent that you have the rights needed to upload and share that content.
-            Do not upload unlawful content or others&apos; work without permission.
+            Follow <Link href="/legal/usage-limits">Usage limits</Link>.
           </p>
-        </section>
+        </Section>
 
-        <section id="acceptable-use">
-          <h2>Acceptable use</h2>
-          <ul>
-            <li>Do not break the law, infringe others&apos; rights, or upload unlawful or unauthorized content.</li>
-            <li>Do not attempt unauthorized access, probe, scrape, overload, or disrupt the service or other users.</li>
-            <li>Do not resell access, share accounts, or misuse invite codes.</li>
-            <li>Do not reverse engineer the service except where applicable law forbids that restriction.</li>
-            <li>Follow fair-use and capacity rules in <Link href="/legal/usage-limits">Usage limits</Link>.</li>
-          </ul>
-        </section>
+        <Section title="8. Beta">
+          <p>tryesi.com may be visible on the public internet.</p>
+          <p>That does not make Esi a generally available public service.</p>
+          <p>Paid features, cloud sync, and vaults need an invite or an approval.</p>
+          <p>Pre-release software can break, lose data, change, or stop.</p>
+          <p>You use the beta at your own risk.</p>
+          <p>Keep local backups of your design files.</p>
+          <p>Browsing public pages does not give you a right to product access.</p>
+        </Section>
 
-        <section id="beta-programs">
-          <h2>Beta &amp; program agreements</h2>
-          <p>
-            Paid beta participants and Head Beta Leads may also be bound by separate program agreements we send
-            privately (sign-to-accept). Those documents are not published on the public legal hub. Where those
-            agreements conflict with these Terms on confidentiality, Feedback IP, or contractor pay, the more specific
-            agreement controls. We keep a record of each person&apos;s acceptance when they submit.
-          </p>
-        </section>
+        <Section title="9. Program agreements">
+          <p>Some paid beta and Head Beta Lead programs use a separate agreement we send privately.</p>
+          <p>Those papers are not on the public legal hub.</p>
+          <p>If one of those papers conflicts with these Terms on confidentiality, feedback, or contractor pay, the more specific paper controls.</p>
+          <p>We keep a record when you accept.</p>
+        </Section>
 
-        <section id="invite-only">
-          <h2>Invite-only beta (not public GA)</h2>
-          <p>
-            tryesi.com and related Esi surfaces may be publicly reachable for information, but the product is not a
-            generally available public service yet. Paid features, Echo cloud sync, Studio vaults, and similar
-            capabilities require an authorized invite or approval. Pre-release software can break, lose data, change, or
-            stop without notice. If you use Esi during beta, you do so at your own risk, subject to these Terms
-            (including the AS IS disclaimer and liability limits below).
-          </p>
-          <p>
-            The website at tryesi.com (and related hosts) may be visible on the public internet for marketing,
-            documentation, and account flows. That does not mean Esi is offered for unrestricted public use. Access to
-            paid beta, Echo cloud sync, private timelines, and other product features is limited to people we invite or
-            approve (for example via invite code, beta agreement, or Head Lead attribution). We may refuse, revoke, or
-            limit access at any time. Browsing public pages does not create a right to product access, uptime, or
-            support beyond what these Terms and your plan expressly provide.
-          </p>
-          <p>
-            Use at your own risk. During beta you acknowledge that the service is experimental, may be unreliable, and
-            may result in loss of work or data. Keep local backups of your design files (including usual .3dm and other
-            CAD saves). Our liability remains limited as stated in the Disclaimer section below.
-          </p>
-        </section>
+        <Section title="10. No warranty">
+          <p>The service and Doud are provided as is and as available.</p>
+          <p>We give no warranties of any kind, where the law lets us say that.</p>
+          <p>That includes merchantability, fitness for a particular purpose, and non-infringement.</p>
+          <p>Some places do not allow this limit. There, it applies only as far as the law allows.</p>
+        </Section>
 
-        <section id="disclaimer">
-          <h2>Disclaimer &amp; limitation of liability</h2>
+        <Section title="11. How much we can owe">
+          <p>To the maximum extent the law allows, we are not liable for indirect, incidental, special, consequential, or punitive damages.</p>
+          <p>The same for lost profits, data, or goodwill.</p>
+          <p>Our total liability for a claim is what you paid us in the twelve months before the claim.</p>
+          <p>If you paid nothing, that cap is 100 US dollars, where the law allows a cap.</p>
+          <p>Some places do not allow these limits. There, our liability is limited to the fullest extent the law permits.</p>
+        </Section>
+
+        <Section title="12. If a claim comes from you">
+          <p>You will defend and indemnify Aba, Inc and its affiliates against claims from your content, where the law allows.</p>
+          <p>The same if the claim comes from your misuse.</p>
+          <p>The same if the claim comes from your break of these Terms or the law.</p>
+          <p>That includes reasonable attorneys&apos; fees.</p>
+        </Section>
+
+        <Section title="13. Changes">
+          <p>We may update these Terms.</p>
+          <p>We will post the new version here and change the effective date.</p>
+          <p>For a material change we may also email you or show a notice in the product.</p>
+          <p>If you keep using the service after that date, you accept the update, except where the law requires a different yes.</p>
+          <p>If you disagree, cancel and stop using the service.</p>
+        </Section>
+
+        <Section title="14. Which law">
+          <p>These Terms are governed by the laws of the State of Delaware, USA.</p>
+          <p>Conflict-of-law rules are excluded.</p>
+          <p>That does not override a mandatory consumer protection law where you live.</p>
+          <p>Venue is the state or federal courts in Delaware, except where that is prohibited.</p>
+          <p>You consent to personal jurisdiction there, subject to those mandatory protections.</p>
+        </Section>
+
+        <Section title="15. General">
+          <p>If one line cannot be enforced, the rest still stands.</p>
+          <p>If we do not enforce a line, that is not a waiver.</p>
+          <p>You may not assign these Terms without our consent.</p>
+          <p>We may assign them in a corporate transaction.</p>
+          <p>These Terms, the Privacy Policy, Usage limits, and any program agreement you accepted are the whole agreement.</p>
+        </Section>
+
+        <Section title="16. Contact">
           <p>
-            THE SERVICE AND ECHO ARE PROVIDED &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; WITHOUT WARRANTIES OF ANY
-            KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
-            TO THE MAXIMUM EXTENT PERMITTED BY LAW, ESI IS NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL,
-            OR PUNITIVE DAMAGES, OR LOST PROFITS, DATA, OR GOODWILL, ARISING FROM USE OF THE SERVICE OR ECHO. OUR TOTAL
-            LIABILITY FOR ANY CLAIM IN THE TWELVE MONTHS BEFORE THE CLAIM IS LIMITED TO THE AMOUNT YOU PAID US IN THAT
-            PERIOD (OR USD $100 IF YOU PAID NOTHING).
+            Questions: <a href={`mailto:${ESI_LEGAL.supportEmail}`}>{ESI_LEGAL.supportEmail}</a>.
           </p>
           <p>
-            Some jurisdictions do not allow certain warranty disclaimers or liability limits. In those places, our
-            liability is limited to the maximum extent permitted by applicable law.
+            Billing: <Link href="/billing">/billing</Link>. Legal hub: <Link href="/legal">/legal</Link>.
           </p>
-        </section>
-
-        <section id="indemnity">
-          <h2>Indemnity</h2>
-          <p>
-            To the maximum extent permitted by law, you will defend and indemnify Aba, Inc and its affiliates against
-            claims, damages, and expenses (including reasonable attorneys&apos; fees) arising from your content, your
-            misuse of the service, or your violation of these Terms or applicable law.
-          </p>
-        </section>
-
-        <section id="changes">
-          <h2>Changes</h2>
-          <p>
-            We may update these Terms. We will post the revised Terms on this page and update the &quot;Last
-            updated&quot; date. For material changes, we may also notify you by email or in-product notice. If you
-            continue using the service after the effective date, you accept the updated Terms, except where applicable
-            law requires a different form of consent. If you disagree, cancel your subscription and stop using the
-            service.
-          </p>
-        </section>
-
-        <section id="law">
-          <h2>Governing law &amp; venue</h2>
-          <p>
-            These Terms are governed by the laws of the State of Delaware, USA, excluding conflict-of-law rules,
-            except where mandatory consumer protection laws in your country of residence require otherwise. Subject to
-            those mandatory protections, exclusive venue for disputes arising out of these Terms lies in the state or
-            federal courts located in Delaware, and you consent to personal jurisdiction there.
-          </p>
-        </section>
-
-        <section id="general">
-          <h2>General</h2>
-          <ul>
-            <li>If a provision is unenforceable, the rest remains in effect.</li>
-            <li>Failure to enforce a provision is not a waiver.</li>
-            <li>
-              You may not assign these Terms without our consent; we may assign them in connection with a corporate
-              transaction.
-            </li>
-            <li>
-              These Terms, the Privacy Policy, Usage limits, and any applicable program agreement are the entire
-              agreement between you and us regarding the service.
-            </li>
-          </ul>
-        </section>
-
-        <section id="contact">
-          <h2>Contact</h2>
-          <p>
-            Legal or billing questions: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Billing portal:{" "}
-            <Link href="/billing">/billing</Link>. Legal hub: <Link href="/legal">/legal</Link>.
-          </p>
-        </section>
+        </Section>
       </div>
+    </article>
+  );
+}
 
+export default function TermsPage() {
+  return (
+    <>
+      <EsiTermsArticle />
       <footer className="esi-careers-role__footer">
         <Link href="/legal/installer-agreement" className="esi-changelog-index__link">
           Installer license
@@ -236,6 +222,6 @@ export default function TermsPage() {
           <span aria-hidden> →</span>
         </Link>
       </footer>
-    </article>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import "./landing-anime-stories.css";
 import "./landing-chapters.css";
 import "./landing-chronicle-demo.css";
 import "./landing-fashion-collab.css";
+import "./landing-verse-film.css";
 import "./landing-doud-strip.css";
 import "./landing-neo-feature.css";
 import "./landing-desktop-showcase.css";

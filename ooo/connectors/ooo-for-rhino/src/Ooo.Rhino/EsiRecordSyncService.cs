@@ -57,6 +57,16 @@ internal static class EsiRecordSyncService
         var capturedChannels = channels;
         var capturedLayers = affectedLayers;
 
+        string? sheetKey = null;
+        try
+        {
+            sheetKey = EchoSheetScope.ResolveSheetId(doc, session);
+        }
+        catch
+        {
+            sheetKey = null;
+        }
+
         var entry = new HistoryEntry
         {
             RecordId = capturedRecordId,
@@ -66,6 +76,7 @@ internal static class EsiRecordSyncService
             Actor = actor,
             Tool = command,
             HostTool = CadHostTool.Rhino,
+            SheetKey = sheetKey,
             ChangeClasses = capturedClasses,
             Channels = capturedChannels,
             AffectedLayers = capturedLayers,
@@ -112,24 +123,19 @@ internal static class EsiRecordSyncService
                         branchLabel)
                     .ConfigureAwait(false);
 
-                EsiChronicleOutbox.Remove(vaultId, capturedRecordId);
+                await EsiPlatformClient.SyncMomentAsync(
+                        vaultId,
+                        capturedRecordId,
+                        timelineId,
+                        label,
+                        actor,
+                        command,
+                        branchLabel,
+                        CadHostTool.Rhino,
+                        sheetKey)
+                    .ConfigureAwait(false);
 
-                try
-                {
-                    await EsiPlatformClient.SyncMomentAsync(
-                            vaultId,
-                            capturedRecordId,
-                            timelineId,
-                            label,
-                            actor,
-                            command,
-                            branchLabel)
-                        .ConfigureAwait(false);
-                }
-                catch (Exception momentEx)
-                {
-                    OooLog.Debug($"OOO: Esi moment mirror skipped - {momentEx.Message}");
-                }
+                EsiChronicleOutbox.Remove(vaultId, capturedRecordId);
 
                 // Tip CAD mirror is Seal/Save only (never after each Extrude / History row).
                 OooLog.Debug($"OOO: Esi history synced ({capturedRecordId})");

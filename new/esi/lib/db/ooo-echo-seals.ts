@@ -197,6 +197,8 @@ export async function upsertEchoSeal(input: UpsertEchoSealInput): Promise<EchoSe
   }
 
   if (input.mirror_moment !== false) {
+    const { sheetKeyFromSeal } = await import("@/lib/ooo/chronicle-backup");
+    const sheetKey = sheetKeyFromSeal(input.sheet_id, input.sheet_path);
     await upsertOooMoment({
       user_id: input.user_id,
       vault_id: input.vault_id,
@@ -206,6 +208,8 @@ export async function upsertEchoSeal(input: UpsertEchoSealInput): Promise<EchoSe
       actor: input.actor ?? null,
       command: "OooSeal",
       branch_label: null,
+      sheet_key: sheetKey,
+      filename: sheetKey,
     }).catch(() => {});
   }
 

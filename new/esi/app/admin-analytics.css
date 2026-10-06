@@ -2294,3 +2294,162 @@
   color: var(--admin-text);
   font-size: 0.86rem;
 }
+
+.esi-books__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.esi-books__lede {
+  margin: 0.35rem 0 0;
+}
+
+.esi-books__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin: 0.9rem 0 0.75rem;
+}
+
+.esi-books__field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--admin-muted);
+}
+
+.esi-books__month {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  padding: 0.4rem 0.55rem;
+  font-size: 0.82rem;
+}
+
+.esi-books__basis,
+.esi-books__meta {
+  margin: 0.35rem 0 0.6rem;
+  color: var(--admin-muted);
+  font-size: 0.78rem;
+}
+
+.esi-books__stats {
+  margin-top: 0.75rem;
+}
+
+.esi-books__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.esi-books__title {
+  margin: 1rem 0 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--admin-text);
+}
+
+.esi-books__scroll {
+  overflow-x: auto;
+}
+
+.esi-books__table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--admin-text);
+  font-size: 0.8rem;
+}
+
+.esi-books__table th {
+  padding: 0.35rem 0.45rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--admin-muted);
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.esi-books__table td {
+  padding: 0.45rem;
+  border-top: 1px solid var(--admin-border);
+  vertical-align: top;
+}
+
+.esi-books__table tfoot td {
+  font-weight: 600;
+  color: var(--admin-text);
+}
+
+.esi-books__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.esi-books__sub {
+  color: var(--admin-muted);
+  font-size: 0.72rem;
+}
+
+.esi-books__table a {
+  color: var(--admin-text);
+}
+
+.esi-books__checks,
+.esi-books__funds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-books__checks li,
+.esi-books__funds li {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--admin-border);
+  color: var(--admin-text);
+  font-size: 0.8rem;
+}
+
+.esi-books__pill {
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.esi-books__pill--tied {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-books__journal {
+  margin-top: 1rem;
+  color: var(--admin-text);
+}
+
+.esi-books__journal summary {
+  cursor: pointer;
+  color: var(--admin-text);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 900px) {
+  .esi-books__split {
+    grid-template-columns: 1fr;
+  }
+}
+

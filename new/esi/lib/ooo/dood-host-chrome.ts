@@ -1,3 +1,7 @@
+import { DOUD_COLLAB_COPY } from "@/lib/ooo/doud-collab-branch";
+
+export { DOUD_COLLAB_COPY };
+
 /**
  * Shared Dood chrome for every CAD host. Labels and list rules stay the same
  * whether the panel is Rhino Eto, Illustrator CEP, or a later host.
@@ -8,6 +12,7 @@
  * This Seal appears only after Open / double-click / → (child place, not a peer tab).
  * Options holds Setup, Tools, Echo, Latest, Branch, Live, Explore.
  * Land is travel: show it only while looking at the past. Echo is a model, not a verb.
+ * Looking at another person's branch is Here overlay. It never Lands.
  */
 
 export const DOOD_HOST_CHROME = {
@@ -151,35 +156,42 @@ export function chronicleEventFromRecord(input: {
   timelineId?: string;
   changeClasses?: string[];
   channels?: string[];
+  hostTool?: string;
+  branchName?: string;
+  actorLabel?: string;
+  branchKind?: "main" | "branch";
 }): {
   client_event_id: string;
   event_kind: "action";
   event_name: string;
   change_unit_label: string;
   branch_name: string;
-  source_tool: "illustrator";
+  source_tool: string;
   actor_type: "human";
   happened_at: string;
   payload: Record<string, unknown>;
 } {
   const changeClasses = input.changeClasses ?? [];
   const channels = input.channels ?? [];
+  const hostTool = input.hostTool || "illustrator";
+  const branchName = input.branchName || "main";
+  const branchKind = input.branchKind || (branchName === "main" ? "main" : "branch");
   const payload: Record<string, unknown> = {
-    actor_label: "Owner",
+    actor_label: input.actorLabel || "Owner",
     record_id: input.recordId,
     timeline_id: input.timelineId || "tl_main",
-    host_tool: "illustrator",
-    branch_kind: "main",
+    host_tool: hostTool,
+    branch_kind: branchKind,
   };
   if (changeClasses.length) payload.change_classes = changeClasses;
   if (channels.length) payload.channels = channels;
   return {
     client_event_id: input.recordId,
     event_kind: "action",
-    event_name: "illustrator_action",
+    event_name: `${hostTool}_action`,
     change_unit_label: input.label,
-    branch_name: "main",
-    source_tool: "illustrator",
+    branch_name: branchName,
+    source_tool: hostTool,
     actor_type: "human",
     happened_at: input.timestamp,
     payload,

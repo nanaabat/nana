@@ -7,11 +7,16 @@ function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
 }
 
+type Props = {
+  trackId?: string;
+  titleId?: string;
+};
+
 /**
  * Fashion film sketch → desktop; then James's laptop joins from the left.
  * Progress is scroll-driven through the full film track (no hash skip).
  */
-export function LandingFilm() {
+export function LandingFilm({ trackId = "story-flow", titleId = "film-title" }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
@@ -40,10 +45,10 @@ export function LandingFilm() {
   }, [updateProgress]);
 
   return (
-    <section className="esi-landing__film esi-landing__film--fashion" aria-labelledby="film-title">
-      <div ref={trackRef} className="esi-landing__film-track esi-landing__film-track--fashion" id="story-flow">
+    <section className="esi-landing__film esi-landing__film--fashion" aria-labelledby={titleId}>
+      <div ref={trackRef} className="esi-landing__film-track esi-landing__film-track--fashion" id={trackId}>
         <div className="esi-landing__film-sticky">
-          <h2 id="film-title" className="sr-only">
+          <h2 id={titleId} className="sr-only">
             You sketch the dresses. James sketches the shoes. ESI merges two timelines into one collection.
           </h2>
           <FashionCollabStage progress={ready ? progress : 0} />
