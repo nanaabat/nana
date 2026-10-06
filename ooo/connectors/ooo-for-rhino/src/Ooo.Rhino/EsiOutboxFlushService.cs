@@ -118,23 +118,38 @@ internal static class EsiOutboxFlushService
                             item.BranchLabel)
                         .ConfigureAwait(false);
 
-                    try
+                    if (IsSealBackup(entry))
                     {
-                        await EsiPlatformClient.SyncMomentAsync(
-                                item.VaultId,
-                                resolvedId,
-                                entry.TimelineId ?? "tl_main",
-                                entry.Label,
-                                entry.Actor,
-                                entry.Tool,
-                                item.BranchLabel)
-                            .ConfigureAwait(false);
+                        var sealName = SealNameFromLabel(entry.Label);
+                        if (!string.IsNullOrWhiteSpace(sealName))
+                        {
+                            await EsiPlatformClient.SyncSealAsync(
+                                    item.VaultId,
+                                    resolvedId,
+                                    entry.TimelineId ?? "tl_main",
+                                    sealName,
+                                    "manual",
+                                    "named_tip",
+                                    entry.SheetKey,
+                                    sheetPath: null,
+                                    entry.Actor,
+                                    "esi_only",
+                                    coreMarkerId: null)
+                                .ConfigureAwait(false);
+                        }
                     }
-                    catch (Exception momentEx)
-                    {
-                        OooLog.Debug(
-                            $"OOO: Esi moment mirror skipped after outbox - {momentEx.Message}");
-                    }
+
+                    await EsiPlatformClient.SyncMomentAsync(
+                            item.VaultId,
+                            resolvedId,
+                            entry.TimelineId ?? "tl_main",
+                            entry.Label,
+                            entry.Actor,
+                            entry.Tool,
+                            item.BranchLabel,
+                            entry.HostTool,
+                            entry.SheetKey)
+                        .ConfigureAwait(false);
 
                     EsiChronicleOutbox.Remove(item.VaultId, item.Entry.RecordId);
                     if (!string.Equals(item.Entry.RecordId, resolvedId, StringComparison.Ordinal))
@@ -197,6 +212,22 @@ internal static class EsiOutboxFlushService
         {
             Interlocked.Exchange(ref _running, 0);
         }
+    }
+
+    private static bool IsSealBackup(HistoryEntry entry)
+    {
+        if (string.Equals(entry.Tool, "OooSeal", StringComparison.OrdinalIgnoreCase))
+            return true;
+        var label = entry.Label ?? "";
+        return label.StartsWith("[seal]", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string SealNameFromLabel(string? label)
+    {
+        var raw = (label ?? "").Trim();
+        if (raw.StartsWith("[seal]", StringComparison.OrdinalIgnoreCase))
+            raw = raw.Substring("[seal]".Length).Trim();
+        return raw;
     }
 
     private static TimeSpan BackoffFor(int attempts)

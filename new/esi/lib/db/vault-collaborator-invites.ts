@@ -3,6 +3,11 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
 import { env } from "@/config/env";
 import { sha256Hex } from "@/lib/security/bearer-token-limits";
+import { buildVaultBindPayload, type VaultBindPayload } from "@/lib/ooo/vault-bind";
+import {
+  actorHandleFromIdentity,
+  resolveWriteLane,
+} from "@/lib/ooo/doud-collab-branch";
 
 export const VAULT_COLLAB_ROLES = ["maintainer", "reviewer", "contributor", "viewer"] as const;
 export type VaultCollabRole = (typeof VAULT_COLLAB_ROLES)[number];
@@ -29,6 +34,9 @@ export type VaultFirstClonePackage = {
   role: VaultCollabRole | "owner";
   vault_id: string | null;
   esi_project_url: string;
+  /** Same sidecar a team download gets, so a person you invited can Connect. */
+  vault_bind: VaultBindPayload | null;
+  working_branch: string | null;
   open_paths: {
     web_project: string;
     web_time_machine: string;
@@ -311,6 +319,9 @@ export async function upsertProjectCollaborator(input: {
 export async function buildVaultFirstClonePackage(input: {
   projectId: string;
   role: VaultCollabRole | "owner";
+  userId?: string | null;
+  email?: string | null;
+  actorHandle?: string | null;
 }): Promise<VaultFirstClonePackage> {
   const admin = createSupabaseServiceRoleClient();
   let title = "Vault";
@@ -323,7 +334,7 @@ export async function buildVaultFirstClonePackage(input: {
       .maybeSingle();
     if (project?.title) title = String(project.title);
 
-    // Owners-only RLS on ooo_vault_links — use service role for invitee cold-start.
+    // Owners-only RLS on ooo_vault_links. Use service role for invitee cold-start.
     const { data: link } = await admin
       .from("ooo_vault_links")
       .select("vault_id")
@@ -338,6 +349,27 @@ export async function buildVaultFirstClonePackage(input: {
   const base = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
   const webProject = `/projects/${input.projectId}`;
   const webTimeMachine = `/projects/${input.projectId}`;
+  const handle = actorHandleFromIdentity({
+    actorHandle: input.actorHandle,
+    email: input.email,
+    userId: input.userId,
+  });
+  const lane = resolveWriteLane({
+    role: input.role,
+    userId: input.userId,
+    actorHandle: handle,
+    email: input.email,
+  });
+  const vault_bind = vaultId
+    ? buildVaultBindPayload({
+        vaultId,
+        esiProjectId: input.projectId,
+        membershipRole: input.role,
+        workingBranch: lane.branchName,
+        timelineId: lane.timelineId,
+        actorHandle: handle,
+      })
+    : null;
 
   return {
     project_id: input.projectId,
@@ -345,17 +377,19 @@ export async function buildVaultFirstClonePackage(input: {
     role: input.role,
     vault_id: vaultId,
     esi_project_url: `${base}${webProject}`,
+    vault_bind,
+    working_branch: lane.branchName,
     open_paths: {
       web_project: webProject,
       web_time_machine: webTimeMachine,
     },
     tips: {
-      desk: "Refresh Desk vaults — this vault now appears in your list with shared access.",
+      desk: "Refresh Desk vaults. This vault now appears in your list with shared access.",
       echo: vaultId
-        ? "Open Echo/Rhino and sign in — Mist vault grants refresh on the next session token."
-        : "Ask the owner to bind Echo to this vault so CAD history and Mist grants attach.",
+        ? "Download the sheet plus the .ooo.json beside it, then Connect in Doud. Your work lands on your branch."
+        : "Ask the owner to Connect this vault on Esi so CAD history and Doud grants attach.",
       gos: vaultId
-        ? "Pull or clone this vault_id for GOS tip history; Zip/Seal follow your collaborator role."
+        ? "Pull or clone this vault_id for GOS tip history. Zip/Seal follow your collaborator role."
         : "GOS tip history attaches once the vault is linked to Echo Core.",
     },
   };
@@ -375,6 +409,8 @@ export async function acceptVaultInvite(input: {
     const first_clone = await buildVaultFirstClonePackage({
       projectId: invite.project_id,
       role: invite.role,
+      userId: input.userId,
+      email: input.userEmail,
     });
     return { invite, first_clone };
   }
@@ -423,6 +459,8 @@ export async function acceptVaultInvite(input: {
   const first_clone = await buildVaultFirstClonePackage({
     projectId: invite.project_id,
     role: invite.role,
+    userId: input.userId,
+    email: input.userEmail,
   });
 
   return { invite: accepted, first_clone };

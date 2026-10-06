@@ -11,9 +11,22 @@ import {
   type VaultBindPayload,
 } from "@/lib/ooo/vault-bind";
 import type { ForkPackage } from "@/lib/ooo/fork-package";
+import { getProjectRole } from "@/lib/db/project-access";
+import {
+  actorHandleFromIdentity,
+  resolveWriteLane,
+} from "@/lib/ooo/doud-collab-branch";
 
 export async function resolveVaultBindForProject(
   projectId: string,
+  opts?: {
+    userId?: string | null;
+    email?: string | null;
+    sheetKey?: string | null;
+    actorHandle?: string | null;
+    /** Known role from getProjectForMember; used when getProjectRole is empty. */
+    membershipRole?: string | null;
+  },
 ): Promise<VaultBindPayload | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
@@ -51,6 +64,32 @@ export async function resolveVaultBindForProject(
 
   const forkRebind = Boolean(project.fork_parent_id || pkg?.vault_anchor?.fork_rebind);
 
+  let membershipRole: string | null = null;
+  let workingBranch: string | null = "main";
+  let timelineId: string | null = "tl_main";
+  const handle = actorHandleFromIdentity({
+    actorHandle: opts?.actorHandle,
+    email: opts?.email,
+    userId: opts?.userId,
+  });
+  if (opts?.userId) {
+    membershipRole = await getProjectRole(projectId, opts.userId).catch(() => null);
+    if (!membershipRole) membershipRole = opts.membershipRole ?? null;
+    if (!membershipRole && link?.owner_id === opts.userId) membershipRole = "owner";
+    else if (!membershipRole && link?.owner_id && link.owner_id !== opts.userId) {
+      // Person-to-person share: never stamp the invitee as owner of someone else's vault.
+      membershipRole = "contributor";
+    }
+    const lane = resolveWriteLane({
+      role: membershipRole,
+      userId: opts.userId,
+      actorHandle: handle,
+      email: opts.email,
+    });
+    workingBranch = lane.branchName;
+    timelineId = lane.timelineId;
+  }
+
   return buildVaultBindPayload({
     vaultId,
     esiProjectId: projectId,
@@ -61,5 +100,10 @@ export async function resolveVaultBindForProject(
     forkRebind,
     tipRecordId: pkg?.tip_record_id ?? null,
     hostTool: pkg?.host_tool ?? null,
+    sheetKey: opts?.sheetKey ?? null,
+    membershipRole,
+    workingBranch,
+    timelineId,
+    actorHandle: handle,
   });
 }
