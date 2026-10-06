@@ -840,154 +840,54 @@ export function ChronicleMachineDisplay({
               Close
             </button>
           ) : null}
-          {!lookingDiff ? (
-            <div className="esi-tm-machine__hud" aria-hidden>
-              <span className="esi-tm-machine__hud-ver">{versionLabel}</span>
-              <span className="esi-tm-machine__hud-frac">
-                {quietChrome
-                  ? `${safeIndex + 1} / ${count}`
-                  : `${safeIndex + 1} · ${count}`}
-              </span>
-            </div>
-          ) : null}
-          {!lookingDiff ? (
-            <div
-              className="esi-tm-machine__stage-switch"
-              role="group"
-              aria-label="Still or 3D"
-              onClick={(e) => e.stopPropagation()}
+          <div className="esi-tm-machine__hud" aria-hidden>
+            <span className="esi-tm-machine__hud-ver">{versionLabel}</span>
+            <span className="esi-tm-machine__hud-frac">
+              {quietChrome
+                ? `${safeIndex + 1} / ${count}`
+                : `${safeIndex + 1} · ${count}`}
+            </span>
+          </div>
+          <div
+            className="esi-tm-machine__stage-switch"
+            role="group"
+            aria-label="Still or 3D"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className={`esi-tm-machine__stage-switch-btn${stageKind === "still" ? " is-active" : ""}`}
+              aria-pressed={stageKind === "still"}
+              onClick={() => setStageKind("still")}
             >
-              <button
-                type="button"
-                className={`esi-tm-machine__stage-switch-btn${stageKind === "still" ? " is-active" : ""}`}
-                aria-pressed={stageKind === "still"}
-                onClick={() => setStageKind("still")}
-              >
-                Still
-              </button>
-              <button
-                type="button"
-                className={`esi-tm-machine__stage-switch-btn${stageKind === "model" ? " is-active" : ""}`}
-                aria-pressed={stageKind === "model"}
-                onClick={() => setStageKind("model")}
-              >
-                3D
-              </button>
-            </div>
-          ) : null}
-          {!lookingDiff && !quietChrome ? (
+              Still
+            </button>
+            <button
+              type="button"
+              className={`esi-tm-machine__stage-switch-btn${stageKind === "model" ? " is-active" : ""}`}
+              aria-pressed={stageKind === "model"}
+              onClick={() => setStageKind("model")}
+            >
+              3D
+            </button>
+          </div>
+          {!quietChrome ? (
             <div key={travelFlash} className="esi-tm-machine__travel-flash" aria-hidden />
           ) : null}
 
-          {lookingDiff && leftFrame && rightFrame ? (
-            <div
-              className={`esi-tm-looking-diff${colorDiff ? " esi-tm-looking-diff--color" : ""}`}
-              aria-label="Looking Diff"
-            >
-              <div
-                className={`esi-tm-looking-diff__pane${assignSide === "a" ? " is-assign" : ""}`}
-                onClick={() => setAssignSide("a")}
-              >
-                <div className="esi-tm-looking-diff__head">
-                  <span className="esi-tm-looking-diff__tag">A</span>
-                  <span className="esi-tm-looking-diff__ver">
-                    {leftFrame.isSealTip ? "SEAL" : leftVer}
-                  </span>
-                  <span className="esi-tm-looking-diff__hint">
-                    {assignSide === "a" ? "Selecting" : "Pinned"}
-                  </span>
-                </div>
-                <div className="esi-tm-machine__screen">
-                  <ViewportContent
-                    frame={leftFrame}
-                    versionLabel={leftVer}
-                    compact={iconActions}
-                    {...orbitPropsFor(leftFrame)}
-                  />
-                </div>
-                <p className="esi-tm-looking-diff__label" title={leftFrame.label}>
-                  {leftFrame.label}
-                </p>
-              </div>
-              <div
-                className={`esi-tm-looking-diff__pane esi-tm-looking-diff__pane--live${assignSide === "b" ? " is-assign" : ""}`}
-                onClick={() => setAssignSide("b")}
-              >
-                <div className="esi-tm-looking-diff__head">
-                  <span className="esi-tm-looking-diff__tag">B</span>
-                  <span className="esi-tm-looking-diff__ver">
-                    {rightFrame.isSealTip ? "SEAL" : rightVer}
-                  </span>
-                  <span className="esi-tm-looking-diff__hint">
-                    {assignSide === "b" ? "Selecting" : "Pinned"}
-                  </span>
-                </div>
-                <div className="esi-tm-machine__screen">
-                  <ViewportContent
-                    frame={rightFrame}
-                    versionLabel={rightVer}
-                    compact={iconActions}
-                    {...orbitPropsFor(rightFrame)}
-                  />
-                </div>
-                <p className="esi-tm-looking-diff__label" title={rightFrame.label}>
-                  {rightFrame.label}
-                </p>
-              </div>
-              {colorDiff ? (
-                <div className="esi-tm-looking-diff__color" aria-label="Color changes A to B">
-                  <div className="esi-tm-looking-diff__color-head">
-                    <span className="esi-tm-looking-diff__color-title">Changes</span>
-                    <span className="esi-tm-looking-diff__legend">
-                      <i className="is-add" /> Added
-                      <i className="is-del" /> Removed
-                      <i className="is-same" /> Same
-                      <i className="is-chg" /> Moved
-                    </span>
-                  </div>
-                  {colorDiffMeshReady && leftFrame && rightFrame ? (
-                    <div className="esi-tm-looking-diff__orbit">
-                      <ChronicleChangesOrbit
-                        pastRefs={leftFrame.modelRefs}
-                        presentRefs={rightFrame.modelRefs}
-                        pastModelUrl={leftFrame.modelUrl}
-                        presentModelUrl={rightFrame.modelUrl}
-                        stillSrc={rightStill}
-                        alt={`Changes from ${leftFrame.label} to ${rightFrame.label}`}
-                      />
-                    </div>
-                  ) : colorDiffStillReady && leftStill && rightStill ? (
-                    <ComparePastPresentDiff
-                      pastUrl={leftStill}
-                      presentUrl={rightStill}
-                      fill
-                      maxWidth={1100}
-                      canvasClassName="esi-tm-looking-diff__map-canvas"
-                    />
-                  ) : (
-                    <p className="esi-tm-looking-diff__color-empty">
-                      Need display meshes or two different viewport stills. Scrub to moments that
-                      have captures, or Seal / pause in Doud so stills sync.
-                    </p>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="esi-tm-machine__screen">
-              <ViewportContent
-                frame={frame}
-                versionLabel={versionLabel}
-                compact={iconActions}
-                quiet={quietChrome}
-                surface={stageKind}
-                {...orbitPropsFor(frame)}
-              />
-            </div>
-          )}
+          <div className="esi-tm-machine__screen">
+            <ViewportContent
+              frame={frame}
+              versionLabel={versionLabel}
+              compact={iconActions}
+              quiet={quietChrome}
+              surface={stageKind}
+              {...orbitPropsFor(frame)}
+            />
+          </div>
 
           <div
-            className={`esi-tm-machine__screen-meta${lookingDiff ? " esi-tm-machine__screen-meta--compare" : ""}`}
+            className="esi-tm-machine__screen-meta"
             draggable={!demoMode}
             title={demoMode ? undefined : "Drag this moment onto Vault chain"}
             onDragStart={(e: DragEvent) => {
@@ -1002,8 +902,47 @@ export function ChronicleMachineDisplay({
               e.dataTransfer.setData("text/plain", payload);
             }}
           >
-            {lookingDiff && leftFrame && rightFrame ? (
-              <>
+            <p className="esi-tm-machine__moment-title">
+              {frame.isSealTip ? `◆ ${frame.label}` : frame.label}
+            </p>
+            {frame.sealNote && frame.isSealTip && !quietChrome ? (
+              <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
+            ) : null}
+            <p className="esi-tm-machine__moment-time">
+              {frame.actorLabel ? `${frame.actorLabel} · ` : ""}
+              {formatRelativeTime(frame.createdAt)}
+            </p>
+            {quietChrome && !demoMode ? (
+              <button
+                type="button"
+                className="esi-tm-machine__quiet-dl"
+                disabled={!frame.canDownload || downloadBusy}
+                title={
+                  frame.canDownload
+                    ? frame.isSealTip
+                      ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
+                      : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
+                    : "Seal or Save in Doud while connected, then Refresh"
+                }
+                onClick={() => void onDownloadExact()}
+              >
+                {downloadBusy ? "…" : "Download"}
+              </button>
+            ) : null}
+          </div>
+          </div>
+          <div
+            className="esi-tm-machine__progress"
+            aria-hidden
+            style={{
+              ["--esi-tm-progress" as string]: count > 1 ? `${(safeIndex / (count - 1)) * 100}%` : "0%",
+            }}
+          />
+        </div>
+
+          {lookingDiff && leftFrame && rightFrame ? (
+            <section className="esi-tm-machine__compare-below" aria-label="Compare">
+              <div className="esi-tm-machine__screen-meta esi-tm-machine__screen-meta--compare">
                 <p className="esi-tm-machine__moment-title esi-tm-machine__moment-title--compare">
                   <span className="esi-tm-machine__compare-side">
                     <em>A</em> {leftFrame.isSealTip ? "SEAL" : leftVer}
@@ -1018,51 +957,105 @@ export function ChronicleMachineDisplay({
                 <p className="esi-tm-machine__moment-time">
                   Click A or B, then pick a moment or seal on the strip
                   {colorDiff ? " · Changes on" : ""}
-                  {frame.actorLabel ? ` · ${frame.actorLabel}` : ""}
-                  {` · ${formatRelativeTime(frame.createdAt)}`}
                 </p>
-              </>
-            ) : (
-              <>
-                <p className="esi-tm-machine__moment-title">
-                  {frame.isSealTip ? `◆ ${frame.label}` : frame.label}
-                </p>
-                {frame.sealNote && frame.isSealTip && !quietChrome ? (
-                  <p className="esi-tm-machine__moment-time">Seal note · {frame.sealNote}</p>
+              </div>
+              <div
+                className={`esi-tm-looking-diff${colorDiff ? " esi-tm-looking-diff--color" : ""}`}
+                aria-label="Looking Diff"
+              >
+                <div
+                  className={`esi-tm-looking-diff__pane${assignSide === "a" ? " is-assign" : ""}`}
+                  onClick={() => setAssignSide("a")}
+                >
+                  <div className="esi-tm-looking-diff__head">
+                    <span className="esi-tm-looking-diff__tag">A</span>
+                    <span className="esi-tm-looking-diff__ver">
+                      {leftFrame.isSealTip ? "SEAL" : leftVer}
+                    </span>
+                    <span className="esi-tm-looking-diff__hint">
+                      {assignSide === "a" ? "Selecting" : "Pinned"}
+                    </span>
+                  </div>
+                  <div className="esi-tm-machine__screen">
+                    <ViewportContent
+                      frame={leftFrame}
+                      versionLabel={leftVer}
+                      compact={iconActions}
+                      surface={stageKind}
+                      {...orbitPropsFor(leftFrame)}
+                    />
+                  </div>
+                  <p className="esi-tm-looking-diff__label" title={leftFrame.label}>
+                    {leftFrame.label}
+                  </p>
+                </div>
+                <div
+                  className={`esi-tm-looking-diff__pane esi-tm-looking-diff__pane--live${assignSide === "b" ? " is-assign" : ""}`}
+                  onClick={() => setAssignSide("b")}
+                >
+                  <div className="esi-tm-looking-diff__head">
+                    <span className="esi-tm-looking-diff__tag">B</span>
+                    <span className="esi-tm-looking-diff__ver">
+                      {rightFrame.isSealTip ? "SEAL" : rightVer}
+                    </span>
+                    <span className="esi-tm-looking-diff__hint">
+                      {assignSide === "b" ? "Selecting" : "Pinned"}
+                    </span>
+                  </div>
+                  <div className="esi-tm-machine__screen">
+                    <ViewportContent
+                      frame={rightFrame}
+                      versionLabel={rightVer}
+                      compact={iconActions}
+                      surface={stageKind}
+                      {...orbitPropsFor(rightFrame)}
+                    />
+                  </div>
+                  <p className="esi-tm-looking-diff__label" title={rightFrame.label}>
+                    {rightFrame.label}
+                  </p>
+                </div>
+                {colorDiff ? (
+                  <div className="esi-tm-looking-diff__color" aria-label="Color changes A to B">
+                    <div className="esi-tm-looking-diff__color-head">
+                      <span className="esi-tm-looking-diff__color-title">Changes</span>
+                      <span className="esi-tm-looking-diff__legend">
+                        <i className="is-add" /> Added
+                        <i className="is-del" /> Removed
+                        <i className="is-same" /> Same
+                        <i className="is-chg" /> Moved
+                      </span>
+                    </div>
+                    {colorDiffMeshReady ? (
+                      <div className="esi-tm-looking-diff__orbit">
+                        <ChronicleChangesOrbit
+                          pastRefs={leftFrame.modelRefs}
+                          presentRefs={rightFrame.modelRefs}
+                          pastModelUrl={leftFrame.modelUrl}
+                          presentModelUrl={rightFrame.modelUrl}
+                          stillSrc={rightStill}
+                          alt={`Changes from ${leftFrame.label} to ${rightFrame.label}`}
+                        />
+                      </div>
+                    ) : colorDiffStillReady && leftStill && rightStill ? (
+                      <ComparePastPresentDiff
+                        pastUrl={leftStill}
+                        presentUrl={rightStill}
+                        fill
+                        maxWidth={1100}
+                        canvasClassName="esi-tm-looking-diff__map-canvas"
+                      />
+                    ) : (
+                      <p className="esi-tm-looking-diff__color-empty">
+                        Need display meshes or two different viewport stills. Scrub to moments that
+                        have captures, or Seal / pause in Doud so stills sync.
+                      </p>
+                    )}
+                  </div>
                 ) : null}
-                <p className="esi-tm-machine__moment-time">
-                  {frame.actorLabel ? `${frame.actorLabel} · ` : ""}
-                  {formatRelativeTime(frame.createdAt)}
-                </p>
-                {quietChrome && !demoMode ? (
-                  <button
-                    type="button"
-                    className="esi-tm-machine__quiet-dl"
-                    disabled={!frame.canDownload || downloadBusy}
-                    title={
-                      frame.canDownload
-                        ? frame.isSealTip
-                          ? `Save CAD up to this Seal (${frame.downloadFilename ?? "CAD"})`
-                          : `Save exact CAD (${frame.downloadFilename ?? "CAD"})`
-                        : "Seal or Save in Doud while connected, then Refresh"
-                    }
-                    onClick={() => void onDownloadExact()}
-                  >
-                    {downloadBusy ? "…" : "Download"}
-                  </button>
-                ) : null}
-              </>
-            )}
-          </div>
-          </div>
-          <div
-            className="esi-tm-machine__progress"
-            aria-hidden
-            style={{
-              ["--esi-tm-progress" as string]: count > 1 ? `${(safeIndex / (count - 1)) * 100}%` : "0%",
-            }}
-          />
-        </div>
+              </div>
+            </section>
+          ) : null}
       </div>
 
       <div className="esi-tm-machine__reel">
@@ -1257,6 +1250,23 @@ export function ChronicleMachineDisplay({
             <TimeMachineAskButton projectId={projectId} iconOnly showLabel />
           ) : null}
           {!demoMode ? (
+            <Link
+              className="esi-tm-machine__dock-drop"
+              title="Drop a short public Line about this moment"
+              href={buildShipLineAboutHref({
+                projectId,
+                projectTitle: title,
+                momentLabel: frame.label || frame.filename || title,
+                stateId: frame.stateId,
+              })}
+            >
+              <span className="esi-tm-machine__dock-drop-glyph" aria-hidden>
+                <VaultLineIcon />
+              </span>
+              Drop a Line
+            </Link>
+          ) : null}
+          {!demoMode ? (
             <ChronicleVaultReelExport
               projectTitle={title}
               frames={frames}
@@ -1271,18 +1281,6 @@ export function ChronicleMachineDisplay({
                 icon={<VaultPostIcon />}
                 showLabel
                 onClick={() => setPostOpen(true)}
-              />
-              <VaultIconButton
-                label="Line"
-                icon={<VaultLineIcon />}
-                title="Drop a short public Line about this moment"
-                showLabel
-                href={buildShipLineAboutHref({
-                  projectId,
-                  projectTitle: title,
-                  momentLabel: frame.label || frame.filename || title,
-                  stateId: frame.stateId,
-                })}
               />
               <VaultIconButton
                 label="Fork"

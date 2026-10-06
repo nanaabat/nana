@@ -1,10 +1,11 @@
 "use client";
 
-import { VaultFaceMedia } from "./VaultFaceMedia";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { VaultFinalTurntable } from "@/components/chronicle/VaultFinalTurntable";
 import { PublicVaultMachineEmbed } from "@/components/feed/PublicVaultMachineEmbed";
+import { vaultReturnPath } from "@/lib/navigation/vault-return";
 import { ForkCreditLine } from "@/components/projects/ForkCreditLine";
 import { VaultVisibilityControl } from "@/components/projects/VaultVisibilityControl";
 import {
@@ -60,9 +61,27 @@ export function PublicVaultPage({
   const router = useRouter();
   const handle = ownerHandle.replace(/^@/, "");
   const crumbName = slug || title;
-  const ownerHref = vaultversePersonHref(handle);
+  const [ownerHref, setOwnerHref] = useState(() => vaultversePersonHref(handle));
+  const [returnPath, setReturnPath] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<Visibility>(initialVisibility);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setOwnerHref(vaultversePersonHref(handle, window.location.hostname));
+    setReturnPath(vaultReturnPath());
+  }, [handle]);
+
+  const goBack = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>) => {
+      if (!returnPath || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      if (window.history.length > 1) router.back();
+      else router.push(returnPath);
+    },
+    [returnPath, router],
+  );
+  const backHref = returnPath ?? ownerHref;
+  const backLabel = returnPath ? "Back" : `Back to @${handle}`;
 
   useEffect(() => {
     setVisibility(initialVisibility);
@@ -141,7 +160,12 @@ export function PublicVaultPage({
     <div className="esi-vault-details esi-vault-details--public">
       <header className="esi-vault-details__top">
         <div className="esi-vault-details__identity">
-          <Link href={ownerHref} className="esi-vault-details__back" aria-label={`Back to @${handle}`}>
+          <Link
+            href={backHref}
+            className="esi-vault-details__back"
+            aria-label={backLabel}
+            onClick={goBack}
+          >
             ←
           </Link>
           <div className="esi-vault-details__titles">
@@ -183,11 +207,15 @@ export function PublicVaultPage({
 
       <ForkCreditLine credit={forkCredit} forkParentId={forkParentId} />
 
-      {coverPreviewUrl ? (
-        <div className="esi-public-vault__viewcard">
-          <VaultFaceMedia src={coverPreviewUrl} kind={coverMediaKind} />
-        </div>
-      ) : null}
+      <div className="esi-public-vault__viewcard">
+        <VaultFinalTurntable
+          projectId={vaultId}
+          fallbackSrc={coverPreviewUrl}
+          fallbackKind={coverMediaKind}
+          placeholder={(title || crumbName || "V").slice(0, 1).toUpperCase()}
+          label={`${title || crumbName}, final Seal`}
+        />
+      </div>
 
       <div className="esi-vault-details__body">
         <div className="esi-public-vault__machine esi-vault-stage">
@@ -200,7 +228,15 @@ export function PublicVaultPage({
       </div>
 
       <p className="esi-vault-details__foot">
-        <Link href={ownerHref}>Back to @{handle}</Link>
+        <Link href={backHref} onClick={goBack}>
+          {backLabel}
+        </Link>
+        {returnPath ? (
+          <>
+            {" · "}
+            <Link href={ownerHref}>@{handle}</Link>
+          </>
+        ) : null}
         {ownerSlug && ownerSlug !== handle ? (
           <>
             {" · "}

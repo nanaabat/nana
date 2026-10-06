@@ -4,6 +4,7 @@ import Link from "next/link";
 import { TimeMachineMark } from "@/components/feed/TimeMachineMark";
 import { VaultFaceMedia } from "@/components/projects/VaultFaceMedia";
 import { ESI_II1_WEB_URL } from "@/lib/config/public-hosts";
+import { markVaultOpenedFrom } from "@/lib/navigation/vault-return";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
@@ -89,7 +90,12 @@ export function VaultverseProfileView({
             });
             return (
               <li key={v.id}>
-                <Link href={href} className="esi-vaultverse-profile__pill" aria-label={v.title}>
+                <Link
+                  href={href}
+                  className="esi-vaultverse-profile__pill"
+                  aria-label={v.title}
+                  onClick={markVaultOpenedFrom}
+                >
                   {v.cover_preview_url ? (
                     <VaultFaceMedia
                       src={v.cover_preview_url}
