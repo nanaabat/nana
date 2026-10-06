@@ -90,17 +90,69 @@ internal static class RecoverHistory
             .ThenBy(e => e.RecordId, StringComparer.Ordinal)
             .ToArray();
 
-        var head = SelfLearnService.BestRecoverableHead(projectId)
-                   ?? SelfLearnService.BestLocalHead(projectId)
-                   ?? ordered.LastOrDefault(e => !IsEmptyGenesisOnly(e, ordered))?.RecordId
-                   ?? core.TimelineHead
-                   ?? ordered.LastOrDefault()?.RecordId;
+        var head = PickHead(
+            core,
+            ordered,
+            () => SelfLearnService.BestRecoverableHead(projectId),
+            () => SelfLearnService.BestLocalHead(projectId));
 
         return new HistoryResponse
         {
             Entries = ordered,
             TimelineHead = head,
         };
+    }
+
+    /// <summary>
+    /// Core's tip wins whenever Core still has real history. The local "most alive objects"
+    /// snapshot is a wipe-recovery guess, not the tip: after Landing an older, smaller Seal and
+    /// modeling on, it kept pointing at the bigger sealed record and Seal refused the new work.
+    /// </summary>
+    internal static string? PickHead(
+        HistoryResponse core,
+        HistoryEntry[] ordered,
+        Func<string?> bestRecoverable,
+        Func<string?> bestLocal)
+    {
+        var coreEntries = core.Entries ?? Array.Empty<HistoryEntry>();
+        var coreHasHistory = !string.IsNullOrWhiteSpace(core.TimelineHead)
+            && coreEntries.Any(e => string.Equals(e.RecordId, core.TimelineHead, StringComparison.Ordinal))
+            && !(coreEntries.Length == 1 && IsEmptyGenesisOnly(coreEntries[0], coreEntries));
+        if (coreHasHistory)
+            return core.TimelineHead;
+
+        return bestRecoverable()
+               ?? bestLocal()
+               ?? ordered.LastOrDefault(e => !IsEmptyGenesisOnly(e, ordered))?.RecordId
+               ?? core.TimelineHead
+               ?? ordered.LastOrDefault()?.RecordId;
+    }
+
+    /// <summary>OooSelfTest: healthy Core tip beats a bigger local snapshot; wiped Core still recovers.</summary>
+    internal static bool SelfTestHeadPrefersCoreTip()
+    {
+        var healthy = new HistoryResponse
+        {
+            TimelineHead = "rec_mirror",
+            Entries = new[]
+            {
+                new HistoryEntry { RecordId = "rec_genesis", Label = "Project genesis" },
+                new HistoryEntry { RecordId = "rec_boxstairs", Label = "Extrude" },
+                new HistoryEntry { RecordId = "rec_mirror", Label = "Mirror" },
+            },
+        };
+        var tipOk = PickHead(healthy, healthy.Entries, () => "rec_boxstairs", () => "rec_boxstairs")
+                    == "rec_mirror";
+
+        var wiped = new HistoryResponse
+        {
+            TimelineHead = "rec_genesis",
+            Entries = new[] { new HistoryEntry { RecordId = "rec_genesis", Label = "Project genesis" } },
+        };
+        var recoverOk = PickHead(wiped, wiped.Entries, () => "rec_boxstairs", () => null)
+                        == "rec_boxstairs";
+
+        return tipOk && recoverOk;
     }
 
     /// <summary>
