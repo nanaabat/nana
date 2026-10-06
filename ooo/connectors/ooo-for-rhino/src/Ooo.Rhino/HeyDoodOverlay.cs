@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Eto.Drawing;
 using DrawingRectangle = System.Drawing.Rectangle;
@@ -39,6 +40,7 @@ internal static class HeyDoodOverlay
             try { form.Close(); } catch { /* already closed */ }
         }
         CloseMark();
+        if (!_holdSuggest) CloseSuggest();
     }
 
     private static Form? _mark;
@@ -103,6 +105,130 @@ internal static class HeyDoodOverlay
         try { mark.Close(); } catch { /* already closed */ }
     }
 
+    private static readonly List<Form> _suggests = new();
+    private static bool _holdSuggest;
+
+    /// <summary>Drop a held suggestion stroke. The person's ink is separate.</summary>
+    public static void DropSuggest()
+    {
+        _holdSuggest = false;
+        RhinoApp.InvokeOnUiThread(new Action(CloseSuggest));
+    }
+
+    /// <summary>
+    /// Both sketches, chrome only. Each user stroke and Doud's suggestion
+    /// sit on the view in their own window, so the gaps stay clickable.
+    /// Nothing is added to the file. Eraser never receives the teal stroke.
+    /// </summary>
+    private static void ShowSuggest(DrawingRectangle bounds, HeyDoodCoach.Lesson lesson)
+    {
+        CloseSuggest();
+        if (bounds.Width < 40 || bounds.Height < 40) return;
+        var yours = HeyDoodSketch.PeekStrokes();
+        foreach (var stroke in yours)
+        {
+            AddSuggestForm(
+                bounds,
+                stroke.Points,
+                Math.Max(1f, stroke.Width),
+                Color.FromArgb(161, 161, 170),
+                stroke.Tool == "pointer",
+                "");
+        }
+        var doud = lesson.Suggest?.Stroke;
+        if (doud is not null && doud.Count >= 2)
+        {
+            var norm = new List<PointF>(doud.Count);
+            foreach (var p in doud) norm.Add(new PointF((float)p.Nx, (float)p.Ny));
+            AddSuggestForm(bounds, norm, 3f, Color.FromArgb(45, 212, 191), false, lesson.Suggest?.Label ?? "");
+        }
+        if (_suggests.Count > 0) HeyDoodSketch.HideInk();
+    }
+
+    private static void AddSuggestForm(
+        DrawingRectangle bounds,
+        IReadOnlyList<PointF> norm,
+        float width,
+        Color color,
+        bool ring,
+        string label)
+    {
+        if (norm.Count < 2) return;
+        float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+        foreach (var p in norm)
+        {
+            var x = bounds.Left + bounds.Width * p.X;
+            var y = bounds.Top + bounds.Height * p.Y;
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+        var pad = 18f + width;
+        minX = Math.Max(bounds.Left, minX - pad);
+        minY = Math.Max(bounds.Top, minY - pad);
+        maxX = Math.Min(bounds.Right, maxX + pad);
+        maxY = Math.Min(bounds.Bottom, maxY + pad);
+        var formW = Math.Max(48, (int)Math.Ceiling(maxX - minX));
+        var formH = Math.Max(48, (int)Math.Ceiling(maxY - minY));
+        var local = new List<PointF>(norm.Count);
+        foreach (var p in norm)
+        {
+            local.Add(new PointF(
+                bounds.Left + bounds.Width * p.X - minX,
+                bounds.Top + bounds.Height * p.Y - minY));
+        }
+        var drawable = new Drawable();
+        drawable.Paint += (_, e) =>
+        {
+            PaintStroke(e.Graphics, local, color, width, ring);
+            if (label.Length > 0)
+            {
+                e.Graphics.DrawText(
+                    new Font(SystemFont.Default, 10),
+                    color,
+                    local[0].X + 6,
+                    Math.Max(2, local[0].Y - 16),
+                    label);
+            }
+        };
+        var form = new Form
+        {
+            Title = "Doud",
+            WindowStyle = WindowStyle.None,
+            ShowInTaskbar = false,
+            Resizable = false,
+            Topmost = true,
+            Size = new Size(formW, formH),
+            Location = new Point((int)minX, (int)minY),
+            Content = drawable,
+            BackgroundColor = Color.FromArgb(0, 0, 0, 1),
+        };
+        _suggests.Add(form);
+        form.Show();
+    }
+
+    private static void PaintStroke(Graphics g, List<PointF> points, Color color, float width, bool ring)
+    {
+        if (points.Count < 2) return;
+        using var pen = new Pen(color, width);
+        for (var i = 1; i < points.Count; i++)
+            g.DrawLine(pen, points[i - 1], points[i]);
+        if (!ring) return;
+        var end = points[points.Count - 1];
+        g.DrawEllipse(pen, end.X - 6, end.Y - 6, 12, 12);
+    }
+
+    private static void CloseSuggest()
+    {
+        var forms = new List<Form>(_suggests);
+        _suggests.Clear();
+        foreach (var form in forms)
+        {
+            try { form.Close(); } catch { /* already closed */ }
+        }
+    }
+
     [DllImport("user32.dll")]
     static extern bool GetWindowRect(IntPtr hWnd, out DrawingRectangle lpRect);
 
@@ -160,8 +286,11 @@ internal static class HeyDoodOverlay
             BackgroundColor = Color.FromArgb(28, 28, 28),
         };
         _form = form;
+        _holdSuggest = lesson.Job == "stuck" && lesson.Suggest is not null && lesson.Suggest.Stroke.Count >= 2;
+        if (_holdSuggest) HeyDoodIdea.Hold();
         form.Show();
         ShowMark(bounds, lesson, targetX, targetY);
+        ShowSuggest(bounds, lesson);
         var timer = new UITimer { Interval = 8 };
         timer.Elapsed += (_, _) =>
         {
@@ -194,8 +323,14 @@ internal static class HeyDoodOverlay
         foreach (var step in lesson.Steps)
         {
             g.DrawText(font, ink, 16, y, step);
-            y += 30;
+            y += 28;
             if (y > height - 20) break;
+        }
+        if (!string.IsNullOrWhiteSpace(lesson.Next) && y <= height - 20)
+        {
+            var nextInk = Color.FromArgb(196, 196, 200);
+            var next = lesson.Next.Length > 72 ? lesson.Next.Substring(0, 72) : lesson.Next;
+            g.DrawText(font, nextInk, 16, y, "Next: " + next);
         }
     }
 }

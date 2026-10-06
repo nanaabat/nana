@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -12,7 +13,7 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Doud: the voice and visual side of Dood inside Rhino.
-/// Protected on Dood 1.8.52. Wakes only when ~/.esi/hey-dood.json says unlock true
+/// Wakes only when ~/.esi/hey-dood.json says unlock true
 /// or the install was stamped buddy "voice". No welcome line. Talks only after a wake.
 /// Never Lands by itself and never edits geometry. Named commands run the same
 /// typed command path (DoodConnect, DoodSeal, Land only when you say land).
@@ -29,9 +30,7 @@ public class HeyDoodCommand : Command
         if (!IsUnlocked())
         {
             OooLog.Line(
-                "Doud voice is not in this quiet build (Doud "
-                + HeyDoodCoach.ProtectedDoodVersion
-                + "). Install the voice download from Esi (/dood) to try it.");
+                "Doud voice is off. Install Doud with voice from Esi (/dood) to try it.");
             return Result.Success;
         }
 
@@ -163,6 +162,30 @@ public class HeyDoodCommand : Command
             return;
         var json = ReadHeyDoodJson();
         var profile = HeyDoodCoach.ReadCallNameProfile(json);
+        if (HeyDoodIdea.Waiting)
+        {
+            var idea = HeyDoodCoach.IdeaReply(utterance);
+            if (idea == "accept")
+            {
+                HeyDoodIdea.Clear();
+                HeyDoodOverlay.DropSuggest();
+                HeyDoodSketch.Clear();
+                var handoff = HeyDoodCoach.HandoffLesson("rhino");
+                handoff.Speak = HeyDoodCoach.Address(handoff.Speak, profile.CallName);
+                OooLog.Line("Doud: " + handoff.Speak);
+                HeyDoodOverlay.Show(handoff);
+                HeyDoodVoice.Speak(handoff.Speak);
+                return;
+            }
+            if (idea == "reject")
+            {
+                HeyDoodOverlay.DropSuggest();
+                var again = HeyDoodCoach.Address("Sketch another try. I still have the history of this sheet.", profile.CallName);
+                OooLog.Line("Doud: " + again);
+                HeyDoodVoice.Speak(again);
+                return;
+            }
+        }
         var intro = HeyDoodCoach.TryCallNameIntro(profile, utterance, "rhino");
         if (intro is not null)
         {
@@ -177,6 +200,21 @@ public class HeyDoodCommand : Command
         }
 
         var callName = profile.CallName;
+        var howTo = ReadHowToNote();
+        var howReply = HeyDoodCoach.HowToReply(utterance);
+        if (howReply.Length > 0 && howTo.Id.Length > 0)
+        {
+            var replay = HeyDoodToolLessons.ById(howTo.Id);
+            if (replay is not null)
+            {
+                replay.Heard = true;
+                replay.Reason = "corpus";
+                replay.ExecutesGeometry = false;
+                ShowHowTo(HeyDoodCoach.PresentHowTo(replay, howTo, utterance), callName);
+                return;
+            }
+        }
+
         var lesson = HeyDoodCoach.Coach("rhino", utterance);
         if (!lesson.Heard)
         {
@@ -227,14 +265,25 @@ public class HeyDoodCommand : Command
             return;
         }
         var lessonSpoken = HeyDoodCoach.Address(lesson.Speak, callName);
-        if (HeyDoodCoach.WantsVision(lesson))
+        var sketch = HeyDoodSketch.TakeNote();
+        // A sketch over the model is about the geometry, even when a tool lesson also matched.
+        if (HeyDoodCoach.WantsVision(lesson) || sketch.Length > 0)
         {
             var said = utterance ?? "";
-            var sketch = HeyDoodSketch.TakeNote();
             if (sketch.Length > 0) said = said + " " + sketch;
-            byte[]? jpeg = null;
-            try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
-            catch { jpeg = null; }
+            memory ??= new HeyDoodCoach.WorkContext();
+            memory.HowTo = HeyDoodCoach.HowToLine(howTo);
+            memory.Doing = HeyDoodCoach.GuessDoing(
+                memory.GeometryNote,
+                memory.RecentMoments,
+                memory.LastSeal,
+                HeyDoodSketch.PeekClass());
+            byte[]? jpeg = HeyDoodCapture.TakePending();
+            if (jpeg is null)
+            {
+                try { jpeg = HeyDoodCapture.TryJpeg(RhinoDoc.ActiveDoc); }
+                catch { jpeg = null; }
+            }
             var local = lesson;
             local.Speak = lessonSpoken;
             _ = System.Threading.Tasks.Task.Run(async () =>
@@ -246,13 +295,15 @@ public class HeyDoodCommand : Command
                     {
                         var fallback = HeyDoodCoach.Address(HeyDoodCoach.WithVisionFallback(local.Speak), callName);
                         OooLog.Line("Doud: " + fallback);
-                        foreach (var step in local.Steps)
-                            OooLog.Line("  " + step);
+                        KeepOneStep(local);
+                        if (local.Steps.Count > 0) OooLog.Line("  " + local.Steps[0]);
                         local.Speak = fallback;
                         HeyDoodOverlay.Show(local);
                         HeyDoodVoice.Speak(fallback);
                         return;
                     }
+                    vision.Job = HeyDoodCoach.ResolveJob(vision.Job, HeyDoodSketch.PeekClass(), utterance);
+                    vision.Speak = HeyDoodCoach.SpeakWithGuess(vision.Speak, memory.Doing, vision.Job);
                     vision.Speak = HeyDoodCoach.Address(vision.Speak, callName);
                     OooLog.Line("Doud: " + vision.Speak);
                     HeyDoodOverlay.Show(vision);
@@ -262,12 +313,79 @@ public class HeyDoodCommand : Command
             return;
         }
 
+        if (lesson.Reason == "corpus" || lesson.Reason == "do")
+        {
+            ShowHowTo(HeyDoodCoach.PresentHowTo(lesson, howTo, utterance), callName);
+            return;
+        }
+
         OooLog.Line("Doud: " + lessonSpoken);
-        foreach (var step in lesson.Steps)
-            OooLog.Line("  " + step);
+        KeepOneStep(lesson);
+        if (lesson.Steps.Count > 0) OooLog.Line("  " + lesson.Steps[0]);
         lesson.Speak = lessonSpoken;
         HeyDoodOverlay.Show(lesson);
         HeyDoodVoice.Speak(lessonSpoken);
+    }
+
+    static void ShowHowTo(HeyDoodCoach.HowToTurn turn, string? callName)
+    {
+        var spoken = HeyDoodCoach.Address(turn.Lesson.Speak, callName);
+        OooLog.Line("Doud: " + spoken);
+        if (turn.Lesson.Steps.Count > 0) OooLog.Line("  " + turn.Lesson.Steps[0]);
+        if (!string.IsNullOrWhiteSpace(turn.Lesson.Next)) OooLog.Line("  Next: " + turn.Lesson.Next);
+        turn.Lesson.Speak = spoken;
+        turn.Lesson.ExecutesGeometry = false;
+        HeyDoodOverlay.Show(turn.Lesson);
+        HeyDoodVoice.Speak(spoken);
+        WriteHowToNote(turn.Note);
+    }
+
+    /// <summary>Card and log show the current step, plus one next line. Not a pile of pointers.</summary>
+    static void KeepOneStep(HeyDoodCoach.Lesson lesson)
+    {
+        lesson.ExecutesGeometry = false;
+        var steps = new List<string>();
+        foreach (var step in lesson.Steps)
+        {
+            if (!string.IsNullOrWhiteSpace(step)) steps.Add(step.Trim());
+        }
+        if (steps.Count <= 1)
+        {
+            if (steps.Count == 1) lesson.Steps = steps;
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(lesson.Next)) lesson.Next = steps[1];
+        lesson.Steps = new[] { steps[0] };
+    }
+
+    static HeyDoodCoach.HowToNote ReadHowToNote()
+    {
+        try
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var path = Path.Combine(home, ".esi", "hey-dood-howto.json");
+            return HeyDoodCoach.ReadHowTo(DurableConfigFile.ReadValidText(path));
+        }
+        catch
+        {
+            return new HeyDoodCoach.HowToNote();
+        }
+    }
+
+    static void WriteHowToNote(HeyDoodCoach.HowToNote note)
+    {
+        try
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var esiDir = Path.Combine(home, ".esi");
+            Directory.CreateDirectory(esiDir);
+            var path = Path.Combine(esiDir, "hey-dood-howto.json");
+            File.WriteAllText(path, HeyDoodCoach.WriteHowTo(note), new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        }
+        catch
+        {
+            // The lesson still speaks if the journal cannot be saved.
+        }
     }
 
     static bool UxConsented()

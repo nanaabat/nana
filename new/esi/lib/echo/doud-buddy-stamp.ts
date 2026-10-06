@@ -1,7 +1,7 @@
 /**
  * Doud buddy stamp written by Dood Setup into ~/.esi/hey-dood.json.
  *
- * quiet: normal Dood. The plugin and the Illustrator panel behave like 1.8.52.
+ * quiet: normal Dood. Same plugin and panel as voice. Listen / sketch stay asleep.
  * voice: Doud listens after load (no welcome), talks after a wake, points, and runs
  *        named Dood commands. Seal never Lands. Land only when the phrase said land.
  *
