@@ -73,6 +73,13 @@ export const AI_TRAINING_BOT_UA_PATTERNS = [
   "DotBot",
   "MJ12bot",
   "MauiBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "GoogleOther",
+  "PanguBot",
+  "img2dataset",
+  "VelenPublicWebCrawler",
+  "DuckAssistBot",
 ] as const;
 
 /** Paths agents / crawlers should never index or harvest as training corpus. */
@@ -107,7 +114,31 @@ export const CRAWLER_DISALLOW_PATHS = [
   "/product/game-world/",
   "/auth/",
   "/u/",
+  "/_next/",
 ] as const;
+
+/** Source maps and raw source URLs are not pages. */
+export function isHarvestableClientSourcePath(pathname: string): boolean {
+  const path = pathname.split("?")[0] ?? pathname;
+  if (/\.map$/i.test(path)) return true;
+  if (/\.(?:tsx?|jsx|mjs|cjs|glsl|cs)$/i.test(path)) return true;
+  return false;
+}
+
+/**
+ * Search queries that ask ESI for implementation files.
+ * They get an empty result. Vault names and handles still search normally.
+ */
+export function isImplementationProbeQuery(query: string): boolean {
+  const q = query.trim();
+  if (!q) return false;
+  if (q.includes("..") || q.includes("\\")) return true;
+  if (/\.(?:tsx?|jsx|mjs|cjs|map|cs|glsl)(?:$|[\s?#])/i.test(q)) return true;
+  if (/sourceMappingURL|sourcemap/i.test(q)) return true;
+  if (/chronicle-orbit|ooo-display-mesh|display-mesh-cas|EdgesGeometry/i.test(q)) return true;
+  if (/\/_next\/|\/api\/projects\/[^/\s]+\/ooo\/mesh/i.test(q)) return true;
+  return false;
+}
 
 export function isSharePreviewCrawler(userAgent: string | null | undefined): boolean {
   const ua = userAgent?.trim() ?? "";

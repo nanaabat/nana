@@ -28,6 +28,7 @@ import {
 import {
   isAiTrainingCrawler,
   isBlockedProductSourcePath,
+  isHarvestableClientSourcePath,
   isNonProductionIndexHost,
   pathNeedsNoIndex,
 } from "@/lib/security/ai-crawlers";
@@ -162,7 +163,7 @@ async function proxyImpl(request: NextRequest) {
   }
 
   // Hide generative prompts / job JSON from public URL space.
-  if (isBlockedProductSourcePath(pathname)) {
+  if (isBlockedProductSourcePath(pathname) || isHarvestableClientSourcePath(pathname)) {
     return new NextResponse("Not found", {
       status: 404,
       headers: {
