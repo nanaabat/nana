@@ -29,8 +29,8 @@ const ROWS: readonly [string, string][] = [
 ];
 
 /**
- * Old way vs Doud way, right after the Chronicle. Scroll folds the pile of
- * saved copies into one line of moments; the rows spell out the difference.
+ * Old way vs Doud way. Scroll folds the pile of saved copies into one line
+ * of moments; the rows spell out the difference.
  */
 export function LandingCompareWays() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -108,8 +108,7 @@ export function LandingCompareWays() {
         <div className="esi-ways__stage">
           <div className="esi-ways__head">
             <h2 id="esi-ways-title" className="esi-landing__apple-lead">
-              <span className="esi-landing__apple-lead-strong">Old way. Doud way.</span>{" "}
-              <span className="esi-landing__apple-lead-soft">Made possible by the Chronicle.</span>
+              <span className="esi-landing__apple-lead-strong">Old way. Doud way.</span>
             </h2>
             <div className="esi-ways__toggle" role="group" aria-label="Compare">
               <button type="button" aria-pressed={side === "old"} onClick={() => showSide("old")}>
