@@ -317,6 +317,13 @@ export async function createShippedLine(opts: {
   }
   const line = mapRow(data as DbRow, createdAt);
   await attachAuthors([line]);
+  const { recordSeatMemory } = await import("@/lib/db/seat-memory");
+  void recordSeatMemory({
+    userId: opts.userId,
+    surface: "ii1",
+    action: replyToLineId ? "reply" : "post",
+    projectId: line.id,
+  }).catch(() => undefined);
   return line;
 }
 

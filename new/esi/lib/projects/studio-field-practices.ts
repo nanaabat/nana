@@ -75,13 +75,14 @@ export const FIELD_PRACTICES: FieldPractice[] = [
 ];
 
 export function fieldPracticesForCraft(
-  craft: FieldPractice["craft"] | "architect" | "fashion" | "engineer_cad" | "engineer_docs" | "mixed"
+  craft: FieldPractice["craft"] | "architect" | "fashion" | "engineer_cad" | "engineer_docs" | "industrial" | "mixed"
 ): FieldPractice[] {
   const map: Record<string, FieldPractice["craft"]> = {
     architect: "architect",
     fashion: "fashion",
     engineer_cad: "engineer",
     engineer_docs: "engineer",
+    industrial: "engineer",
     engineer: "engineer",
     mixed: "all",
     all: "all",

@@ -16,7 +16,7 @@ import {
 
 /** GET: recent Trace comments on a vault. */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -26,10 +26,15 @@ export async function GET(
   try {
     const user = await getCurrentUser();
     if (!(await canAccessProjectChronicle(id, user?.id))) return NextResponse.json({ error: "Vault not found" }, { status: 404 });
-    const [traces, trace_count] = await Promise.all([
-      listProjectVaultTraces(id, 40),
+    const surface = new URL(request.url).searchParams.get("surface");
+    const pinupOnly = surface === "pinup";
+    const [listed, trace_count] = await Promise.all([
+      listProjectVaultTraces(id, pinupOnly ? 80 : 40),
       getProjectTraceCount(id),
     ]);
+    const traces = pinupOnly
+      ? listed.filter((t) => String(t.overlay?.surface || "") === "pinup")
+      : listed;
     return NextResponse.json({
       ok: true,
       traces,

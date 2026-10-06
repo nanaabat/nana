@@ -1,3 +1,5 @@
+@import "./legal-sheet.css";
+
 .esi-doud-campus {
   max-width: 42rem;
   margin: 0 auto;
@@ -407,111 +409,6 @@ html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus_
 
 .esi-doud-campus__terms input:disabled + span {
   color: var(--esi-text-muted);
-}
-
-.esi-doud-campus-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(20, 16, 12, 0.55);
-}
-
-.esi-doud-campus-sheet__panel {
-  display: flex;
-  flex-direction: column;
-  width: min(24rem, 88vw);
-  height: min(52vh, 26rem);
-  border: 1px solid var(--esi-border-subtle);
-  border-radius: 16px;
-  background: var(--esi-surface);
-  color: var(--esi-text);
-  overflow: hidden;
-}
-
-.esi-doud-campus-sheet__scroll {
-  flex: 1;
-  overflow: auto;
-  padding: 0.35rem 0.8rem 1rem;
-  color: var(--esi-text);
-  font-size: 0.72rem;
-  line-height: 1.4;
-}
-
-.esi-doud-campus-sheet__scroll .esi-careers-role__title {
-  font-size: 1rem;
-  letter-spacing: 0;
-}
-
-.esi-doud-campus-sheet__scroll .esi-careers-role__meta,
-.esi-doud-campus-sheet__scroll .esi-careers-role__prose,
-.esi-doud-campus-sheet__scroll .esi-careers-role__prose p,
-.esi-doud-campus-sheet__scroll .esi-careers-role__prose li {
-  font-size: 0.72rem;
-  line-height: 1.4;
-}
-
-.esi-doud-campus-sheet__scroll .esi-careers-role__prose {
-  max-width: none;
-}
-
-.esi-doud-campus-sheet__scroll .esi-careers-role__prose h2 {
-  margin: 0.85rem 0 0.3rem;
-  font-size: 0.8rem;
-}
-
-.esi-doud-campus-sheet__scroll .esi-careers-role__prose p {
-  margin: 0 0 0.45rem;
-}
-
-html[data-esi-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__title,
-html[data-esi-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose,
-html[data-esi-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose h2,
-html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__title,
-html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose,
-html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose h2 {
-  color: var(--esi-text);
-}
-
-html[data-esi-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__meta,
-html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__meta {
-  color: var(--esi-text-muted);
-}
-
-.esi-doud-campus-sheet__end {
-  margin: 1.5rem 0 0.25rem;
-  color: var(--esi-text-muted);
-  font-size: 0.85rem;
-}
-
-.esi-doud-campus-sheet__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.85rem 1.1rem;
-  border-top: 1px solid var(--esi-border-subtle);
-  background: var(--esi-bg);
-  color: var(--esi-text);
-}
-
-.esi-doud-campus-sheet__bar p {
-  margin: 0;
-  color: var(--esi-text-muted);
-  font-size: 0.9rem;
-}
-
-.esi-doud-campus-sheet__close {
-  appearance: none;
-  border: 0;
-  border-radius: 999px;
-  padding: 0.65rem 1.1rem;
-  background: var(--esi-accent);
-  color: var(--esi-on-accent);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .esi-doud-campus-pricing {

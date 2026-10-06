@@ -239,7 +239,7 @@ export function overviewNextAction(role: ProjectRole | string | null | undefined
     case "maintainer":
       return "Invite people, Fold Office Hours to main, and check Zip inbox if this vault has forks.";
     case "viewer":
-      return "View seals. You cannot Seal or open Office Hours.";
+      return "Pinup history stays.";
     default:
       return "Open this vault to see sheets and seals.";
   }

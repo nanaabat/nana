@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
-import { ChronicleModelOrbit } from "@/components/chronicle/ChronicleModelOrbit";
-import type { ChronicleOrbitPose } from "@/lib/chronicle/chronicle-orbit-rig";
+import {
+  ChronicleModelOrbit,
+  type ChronicleModelRef,
+} from "@/components/chronicle/ChronicleModelOrbit";
+import { chronicleOrbitScope } from "@/lib/chronicle/chronicle-orbit-memory";
 import { ChronicleOrbitPreview } from "@/components/chronicle/ChronicleOrbitPreview";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
@@ -228,6 +231,8 @@ function ViewportContent({
   compact = false,
   quiet = false,
   surface = "auto",
+  orbitScope,
+  timelineRefs,
 }: {
   frame: PublicChronicleFrame;
   versionLabel: string;
@@ -236,9 +241,10 @@ function ViewportContent({
   quiet?: boolean;
   /** auto keeps mesh-when-present. still is the capture. model is the orbit. */
   surface?: "auto" | "still" | "model";
+  orbitScope?: string | null;
+  timelineRefs?: ChronicleModelRef[][] | null;
 }) {
   const [previewFailed, setPreviewFailed] = useState(false);
-  const orbitPoseRef = useRef<ChronicleOrbitPose | null>(null);
   const previewSrc = frame.previewUrl && !previewFailed ? frame.previewUrl : null;
 
   useEffect(() => {
@@ -269,7 +275,8 @@ function ViewportContent({
         modelRefs={frame.modelRefs}
         stillSrc={previewSrc}
         alt={frame.label}
-        poseRef={orbitPoseRef}
+        scope={orbitScope}
+        timelineRefs={timelineRefs}
       />
     );
   }
@@ -469,6 +476,30 @@ export function ChronicleMachineDisplay({
     }
     return list;
   }, [frames, sheetFilter, focusMode, onHistoryModeChange]);
+
+  const sheetTimelines = useMemo(() => {
+    const bySheet = new Map<string, ChronicleModelRef[][]>();
+    for (const f of visibleFrames) {
+      const refs: ChronicleModelRef[] = f.modelRefs?.length
+        ? f.modelRefs
+        : f.modelUrl
+          ? [{ url: f.modelUrl }]
+          : [];
+      if (refs.length === 0) continue;
+      const sheet = frameSheetName(f);
+      const list = bySheet.get(sheet);
+      if (list) list.push(refs);
+      else bySheet.set(sheet, [refs]);
+    }
+    return bySheet;
+  }, [visibleFrames]);
+  const orbitPropsFor = (f: PublicChronicleFrame | undefined) =>
+    f
+      ? {
+          orbitScope: chronicleOrbitScope(projectId, frameSheetName(f)),
+          timelineRefs: sheetTimelines.get(frameSheetName(f)) ?? null,
+        }
+      : {};
 
   const safeIndex = Math.min(index, Math.max(0, visibleFrames.length - 1));
   const frame = visibleFrames[safeIndex];
@@ -871,6 +902,7 @@ export function ChronicleMachineDisplay({
                     frame={leftFrame}
                     versionLabel={leftVer}
                     compact={iconActions}
+                    {...orbitPropsFor(leftFrame)}
                   />
                 </div>
                 <p className="esi-tm-looking-diff__label" title={leftFrame.label}>
@@ -895,6 +927,7 @@ export function ChronicleMachineDisplay({
                     frame={rightFrame}
                     versionLabel={rightVer}
                     compact={iconActions}
+                    {...orbitPropsFor(rightFrame)}
                   />
                 </div>
                 <p className="esi-tm-looking-diff__label" title={rightFrame.label}>
@@ -948,6 +981,7 @@ export function ChronicleMachineDisplay({
                 compact={iconActions}
                 quiet={quietChrome}
                 surface={stageKind}
+                {...orbitPropsFor(frame)}
               />
             </div>
           )}

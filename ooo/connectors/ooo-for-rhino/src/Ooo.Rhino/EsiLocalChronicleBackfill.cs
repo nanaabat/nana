@@ -62,6 +62,14 @@ internal static class EsiLocalChronicleBackfill
                     {
                         try
                         {
+                            if (string.IsNullOrWhiteSpace(entry.SheetKey)
+                                && SheetMomentStore.TryGetSheetId(vaultId!, entry.RecordId, out var remembered)
+                                && !string.IsNullOrWhiteSpace(remembered))
+                            {
+                                entry.SheetKey = remembered;
+                            }
+                            if (string.IsNullOrWhiteSpace(entry.HostTool))
+                                entry.HostTool = CadHostTool.Rhino;
                             await EsiPlatformClient.SyncMomentAsync(
                                     vaultId!,
                                     entry.RecordId,
@@ -71,12 +79,20 @@ internal static class EsiLocalChronicleBackfill
                                     entry.Label,
                                     string.IsNullOrWhiteSpace(entry.Actor) ? actor : entry.Actor,
                                     entry.Tool,
-                                    branch)
+                                    branch,
+                                    entry.HostTool,
+                                    entry.SheetKey)
                                 .ConfigureAwait(false);
                         }
-                        catch
+                        catch (Exception momentEx)
                         {
-                            /* keep going */
+                            EsiChronicleOutbox.Enqueue(
+                                vaultId!,
+                                esiProjectId,
+                                title,
+                                branch,
+                                entry,
+                                momentEx.Message);
                         }
                     }
                 }
@@ -98,6 +114,9 @@ internal static class EsiLocalChronicleBackfill
                                 "esi_only",
                                 coreMarkerId: null)
                             .ConfigureAwait(false);
+                        var sealSheet = !string.IsNullOrWhiteSpace(seal.SheetId)
+                            ? seal.SheetId
+                            : null;
                         await EsiPlatformClient.SyncMomentAsync(
                                 vaultId!,
                                 seal.RecordId,
@@ -105,7 +124,9 @@ internal static class EsiLocalChronicleBackfill
                                 $"[seal] {seal.Name}",
                                 actor,
                                 "OooSeal",
-                                BranchService.DisplayLabel(vaultId!, seal.TimelineId))
+                                BranchService.DisplayLabel(vaultId!, seal.TimelineId),
+                                CadHostTool.Rhino,
+                                sealSheet)
                             .ConfigureAwait(false);
                     }
                     catch

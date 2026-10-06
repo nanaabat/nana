@@ -192,6 +192,7 @@ export type ChronicleCadOrbit = {
 export function createChronicleCadOrbit(
   camera: THREE.PerspectiveCamera,
   element: HTMLElement,
+  opts?: { onManipulate?: () => void },
 ): ChronicleCadOrbit {
   let span = 1;
   let minD = 0.38;
@@ -299,6 +300,7 @@ export function createChronicleCadOrbit(
     if (dx === 0 && dy === 0) return;
     const height = element.clientHeight || 1;
     chronicleTrackballStep(camera, dx, dy, (2 * Math.PI * TURNS_PER_HEIGHT) / height);
+    opts?.onManipulate?.();
   };
 
   const onPointerUp = (event: PointerEvent) => {
@@ -316,6 +318,7 @@ export function createChronicleCadOrbit(
     if (event.deltaMode === 1) dy *= 16;
     else if (event.deltaMode === 2) dy *= element.clientHeight || 1;
     setDistance(camera.position.length() * Math.exp(dy * 0.0014));
+    opts?.onManipulate?.();
   };
 
   element.addEventListener("pointerdown", onPointerDown);

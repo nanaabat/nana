@@ -70,9 +70,24 @@
       id: entry.id,
       speak: entry.speak,
       steps: entry.steps || [],
+      next: "",
+      command: String(entry.command_name || "").replace(/\s+/g, " ").trim().slice(0, 40),
       mark: mark,
       executes_geometry: false,
     };
+  }
+
+  function findToolLesson(id) {
+    if (!id) return null;
+    for (var i = 0; i < TOOL_CORPUS.length; i++) {
+      if (TOOL_CORPUS[i].id !== id) continue;
+      var host = TOOL_CORPUS[i].host === "illustrator" ? "illustrator" : "rhino";
+      var found = corpusToLesson(TOOL_CORPUS[i], host);
+      found.heard = true;
+      found.reason = "corpus";
+      return found;
+    }
+    return null;
   }
 
   /** Longest keyword win, host filter first. Mirrors HeyDoodToolLessons.cs. */
@@ -175,18 +190,366 @@
     if (c.last_seal) line += " Your last Seal is " + c.last_seal + ".";
     else if (c.seal_count === 0) line += " No Seals yet. Say hey doud, seal, when this moment matters.";
     if (typeof c.moment_count === "number" && c.moment_count > 0) {
-      line += " " + c.moment_count + (c.moment_count === 1 ? " moment" : " moments") + " since then";
-      if (c.recent_moments && c.recent_moments.length) line += ", last one: " + c.recent_moments[c.recent_moments.length - 1];
-      line += ".";
+      line += " " + c.moment_count + (c.moment_count === 1 ? " moment" : " moments") + " since then.";
     }
+    if (c.recent_moments && c.recent_moments.length) line += " Since then: " + c.recent_moments.join(", ") + ".";
     if (c.geometry_note) line += " " + c.geometry_note;
     return line.replace(/\s+/g, " ").trim();
   }
 
+  /** View-space stroke. A small mark is a pointer. The pointer tool stays a pointer when the drag is long. */
+  function classifyStroke(points, tool) {
+    if (!points || points.length < 2) return "";
+    var which = String(tool || "").toLowerCase();
+    if (which === "eraser") return "";
+    if (which === "pointer") return "pointer";
+    var minX = 1, minY = 1, maxX = 0, maxY = 0;
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      if (p.nx < minX) minX = p.nx;
+      if (p.ny < minY) minY = p.ny;
+      if (p.nx > maxX) maxX = p.nx;
+      if (p.ny > maxY) maxY = p.ny;
+    }
+    if (Math.max(maxX - minX, maxY - minY) < 0.08) return "pointer";
+    var start = points[0];
+    var end = points[points.length - 1];
+    var closed = points.length >= 4 && Math.abs(end.nx - start.nx) < 0.06 && Math.abs(end.ny - start.ny) < 0.06;
+    return closed ? "closed" : "idea";
+  }
+
+  /** Strongest mark still on the glass. Closed outranks an open idea, which outranks a pointer. */
+  function classifyTurn(marks) {
+    var rank = { "": 0, pointer: 1, idea: 2, closed: 3 };
+    var best = "";
+    var list = marks || [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i] || {};
+      var pts = item.points || item;
+      var cls = classifyStroke(pts, item.tool);
+      if ((rank[cls] || 0) > (rank[best] || 0)) best = cls;
+    }
+    return best;
+  }
+
+  /**
+   * Light streamline. One neighbor average. Endpoints stay so a closed loop still meets.
+   * nx and ny are x and y in one space (pixels or normalized view).
+   */
+  function streamline(points, amount) {
+    var src = points || [];
+    var a = typeof amount === "number" ? amount : 0.45;
+    if (a < 0) a = 0;
+    if (a > 1) a = 1;
+    if (src.length < 3 || a === 0) {
+      return src.map(function (p) { return { nx: p.nx, ny: p.ny }; });
+    }
+    var out = [{ nx: src[0].nx, ny: src[0].ny }];
+    for (var i = 1; i < src.length - 1; i++) {
+      var ax = (src[i - 1].nx + src[i].nx + src[i + 1].nx) / 3;
+      var ay = (src[i - 1].ny + src[i].ny + src[i + 1].ny) / 3;
+      out.push({ nx: src[i].nx + (ax - src[i].nx) * a, ny: src[i].ny + (ay - src[i].ny) * a });
+    }
+    out.push({ nx: src[src.length - 1].nx, ny: src[src.length - 1].ny });
+    return out;
+  }
+
+  function distToSegment(point, a, b) {
+    var dx = b.nx - a.nx;
+    var dy = b.ny - a.ny;
+    var len2 = dx * dx + dy * dy;
+    if (len2 < 1e-12) {
+      var ex = point.nx - a.nx;
+      var ey = point.ny - a.ny;
+      return Math.sqrt(ex * ex + ey * ey);
+    }
+    var t = ((point.nx - a.nx) * dx + (point.ny - a.ny) * dy) / len2;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    var qx = a.nx + t * dx;
+    var qy = a.ny + t * dy;
+    var ox = point.nx - qx;
+    var oy = point.ny - qy;
+    return Math.sqrt(ox * ox + oy * oy);
+  }
+
+  /**
+   * Rub out user chrome ink. The suggestion stroke is not an input, so it cannot be deleted.
+   * Radius uses the same units as the points. A hit can split one stroke into two.
+   */
+  function eraseStrokes(strokes, eraser, radius) {
+    var list = strokes || [];
+    var rub = eraser || [];
+    var r = Number(radius);
+    function copyMark(src) {
+      var pts = (src.points || []).map(function (p) { return { nx: p.nx, ny: p.ny }; });
+      return { points: pts, tool: src.tool || "pen", width: src.width || 0 };
+    }
+    if (!(r > 0) || !rub.length) return list.map(copyMark);
+    var r2 = r * r;
+    var out = [];
+    for (var s = 0; s < list.length; s++) {
+      var src = list[s] || {};
+      var pts = src.points || [];
+      var kill = [];
+      for (var i = 0; i < pts.length; i++) {
+        var hit = false;
+        for (var e = 0; e < rub.length; e++) {
+          var dx = pts[i].nx - rub[e].nx;
+          var dy = pts[i].ny - rub[e].ny;
+          if (dx * dx + dy * dy <= r2) hit = true;
+        }
+        kill.push(hit);
+      }
+      for (var j = 0; j < pts.length - 1; j++) {
+        var seg = false;
+        for (var k = 0; k < rub.length; k++) {
+          if (distToSegment(rub[k], pts[j], pts[j + 1]) <= r) seg = true;
+        }
+        if (seg) {
+          kill[j] = true;
+          kill[j + 1] = true;
+        }
+      }
+      var run = [];
+      function flush() {
+        if (run.length >= 2) {
+          out.push({ points: run, tool: src.tool || "pen", width: src.width || 0 });
+        }
+        run = [];
+      }
+      for (var n = 0; n < pts.length; n++) {
+        if (kill[n]) flush();
+        else run.push({ nx: pts[n].nx, ny: pts[n].ny });
+      }
+      flush();
+    }
+    return out;
+  }
+
+  /** One sentence from Seal history and the stroke. Honest when the host cannot tell. */
+  function guessDoing(geometry, moments, seal, stroke) {
+    var labels = [];
+    var list = moments || [];
+    for (var i = 0; i < list.length && labels.length < 8; i++) {
+      var s = String(list[i] || "").replace(/\s+/g, " ").trim();
+      if (s) labels.push(s);
+    }
+    var history = labels.join(", ");
+    var since = seal ? "Since " + String(seal).trim() : "Since you started";
+    var geo = String(geometry || "");
+    var empty = /canvas is empty|artboard is empty/i.test(geo);
+    var selected = /Selected:/i.test(geo);
+    if (stroke === "pointer" && selected) return "You may be pointing at the selection, not drawing a new form.";
+    if (stroke === "pointer") return "You may be pointing at one part of the view, not proposing a new form.";
+    var shape = stroke === "closed" ? "a closed idea" : "an open idea";
+    if ((stroke === "idea" || stroke === "closed") && history) return since + ": " + history + ". The stroke is " + shape + " on that work.";
+    if (stroke === "idea" || stroke === "closed") {
+      if (empty) return "The canvas is empty, so this sketch may be a new idea.";
+      return "The stroke is an idea on the current geometry. I do not know which change you mean yet.";
+    }
+    if (history) return since + ": " + history + ". There is no sketch yet.";
+    return "I can see the file, and I do not know which change you mean yet.";
+  }
+
+  function ideaReply(text) {
+    var heard = String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    heard = heard.replace(/\b(?:hey\s+)?(?:damn\s+)?(?:dood|doud|du+de)\b/g, " ").replace(/\s+/g, " ").trim();
+    if (/^(yes|yeah|yep|do that|go ahead|make it|do it)$/.test(heard)) return "accept";
+    if (/^(no|nope|not that|try again|different)$/.test(heard)) return "reject";
+    return "";
+  }
+
+  var HOWTO_COUNT_CAP = 8;
+  var HOWTO_LINE_MAX = 120;
+  var HOWTO_COMMAND_MAX = 40;
+
+  function capText(value, max) {
+    var s = String(value || "").replace(/\s+/g, " ").trim();
+    if (s.length > max) s = s.slice(0, max).trim();
+    return s;
+  }
+
+  /**
+   * yes, done, again, or wrong when that is the whole reply.
+   * A tool question such as "how do I extrude" is not a reply.
+   */
+  function howToReply(text) {
+    var heard = norm(text).replace(/\b(?:hey\s+)?(?:damn\s+)?(?:dood|doud|du+de)\b/g, " ").replace(/\s+/g, " ").trim();
+    if (/^(yes|yep|yeah|got it|okay|ok)$/.test(heard)) return "yes";
+    if (/^(done|finished|all done|that is it|thats it)$/.test(heard)) return "done";
+    if (/^(again|once more|show again|next step)$/.test(heard)) return "again";
+    if (/^(wrong|not that|incorrect|that is wrong|thats wrong)$/.test(heard)) return "wrong";
+    return "";
+  }
+
+  function readHowTo(jsonText) {
+    var note = { command: "", id: "", step: 0, outcome: "", count: 0 };
+    if (jsonText == null || String(jsonText).trim() === "") return note;
+    try {
+      var data = JSON.parse(jsonText);
+      if (!data || typeof data !== "object") return note;
+      note.command = capText(data.command, HOWTO_COMMAND_MAX);
+      note.id = capText(data.id, 64);
+      var step = parseInt(data.step, 10);
+      note.step = isFinite(step) && step > 0 ? Math.min(step, 12) : 0;
+      var outcome = String(data.outcome || "").trim().toLowerCase();
+      note.outcome = outcome === "yes" || outcome === "done" || outcome === "again" || outcome === "wrong" ? outcome : "";
+      var count = parseInt(data.count, 10);
+      note.count = isFinite(count) && count > 0 ? Math.min(count, HOWTO_COUNT_CAP) : 0;
+    } catch (e) {}
+    return note;
+  }
+
+  function writeHowTo(note) {
+    var safe = note || {};
+    var outcome = String(safe.outcome || "");
+    if (outcome !== "yes" && outcome !== "done" && outcome !== "again" && outcome !== "wrong") outcome = "";
+    var step = parseInt(safe.step, 10);
+    var count = parseInt(safe.count, 10);
+    return JSON.stringify({
+      command: capText(safe.command, HOWTO_COMMAND_MAX),
+      id: capText(safe.id, 64),
+      step: isFinite(step) && step > 0 ? Math.min(step, 12) : 0,
+      outcome: outcome,
+      count: isFinite(count) && count > 0 ? Math.min(count, HOWTO_COUNT_CAP) : 0,
+    });
+  }
+
+  function howToLine(note) {
+    if (!note || !String(note.command || "").trim()) return "";
+    var tail = "step " + ((parseInt(note.step, 10) || 0) + 1);
+    if (note.outcome === "again") tail = "they asked again";
+    else if (note.outcome === "wrong") tail = "they said wrong";
+    else if (note.outcome === "done") tail = "they said done";
+    else if (note.outcome === "yes") tail = "they said yes";
+    var line = "Last how-to: " + capText(note.command, HOWTO_COMMAND_MAX) + ", " + tail;
+    return line.length > HOWTO_LINE_MAX ? line.slice(0, HOWTO_LINE_MAX).trim() : line;
+  }
+
+  function howToCommand(lesson, prior) {
+    var raw = lesson && lesson.command ? lesson.command : "";
+    if (!raw && lesson && lesson.mark) raw = lesson.mark.label || "";
+    if (!raw || raw === "Command line" || raw === "Here") raw = prior && prior.command ? prior.command : "";
+    if (!raw && lesson) raw = lesson.id || "";
+    return capText(raw, HOWTO_COMMAND_MAX);
+  }
+
+  /**
+   * One current step and an optional next line. Same command again moves forward.
+   * On the last step, again repeats that step and says so. Wrong stays put.
+   * The mark is the only pointer. Geometry stays off.
+   */
+  function presentHowTo(full, prior, utterance) {
+    var lesson = full || {};
+    var steps = [];
+    var rawSteps = lesson.steps || [];
+    for (var i = 0; i < rawSteps.length; i++) {
+      var clean = String(rawSteps[i] || "").replace(/\s+/g, " ").trim();
+      if (clean) steps.push(clean);
+    }
+    if (!steps.length && lesson.speak) steps.push(String(lesson.speak).replace(/\s+/g, " ").trim());
+    var reply = howToReply(utterance);
+    var note = prior || { command: "", id: "", step: 0, outcome: "", count: 0 };
+    var same = !!(note.id && lesson.id && note.id === lesson.id);
+    var index = 0;
+    var outcome = "";
+    var repeat = false;
+    if (same && steps.length) {
+      var current = note.step < 0 ? 0 : note.step >= steps.length ? steps.length - 1 : note.step;
+      if (reply === "wrong") {
+        index = current;
+        outcome = "wrong";
+        repeat = true;
+      } else if (reply === "again" || reply === "" || reply === "yes" || reply === "done") {
+        outcome = reply === "" ? "again" : reply;
+        if (current + 1 < steps.length) index = current + 1;
+        else {
+          index = current;
+          repeat = true;
+        }
+      }
+    }
+    if (steps.length && index >= steps.length) index = steps.length - 1;
+    if (index < 0) index = 0;
+    var command = howToCommand(lesson, note);
+    var count = same ? Math.min(HOWTO_COUNT_CAP, Math.max(0, parseInt(note.count, 10) || 0) + 1) : 1;
+    var updated = {
+      command: command,
+      id: lesson.id || note.id || "",
+      step: index,
+      outcome: outcome,
+      count: count < 1 ? 1 : count,
+    };
+    var stepText = steps.length ? steps[index] : "";
+    var more = index + 1 < steps.length;
+    var nextLine = more ? steps[index + 1] : "";
+    var speak;
+    if (repeat && !more) speak = "Same step. " + stepText + " That is the last step.";
+    else if (repeat) speak = "Same step. " + stepText + " There is a next step.";
+    else if (more) speak = stepText + " There is a next step.";
+    else speak = stepText;
+    if (lesson.reason === "do") speak = "I will show you. I will not change the drawing. " + speak;
+    speak = String(speak || "").replace(/\s+/g, " ").trim();
+    return {
+      lesson: {
+        heard: true,
+        reason: lesson.reason || "corpus",
+        action: "",
+        host: lesson.host || "rhino",
+        id: lesson.id || "",
+        speak: speak,
+        steps: stepText ? [stepText] : [],
+        next: nextLine,
+        command: command,
+        mark: lesson.mark || null,
+        job: "next",
+        executes_geometry: false,
+      },
+      note: updated,
+      line: howToLine(updated),
+    };
+  }
+
+  function resolveJob(modelJob, strokeClass, utterance) {
+    var heard = String(utterance || "").toLowerCase();
+    var figuring = strokeClass === "idea" || strokeClass === "closed" || /\b(stuck|what if|not sure|figure)\b/.test(heard);
+    if (figuring) return "stuck";
+    if (strokeClass === "pointer") return "make";
+    if (modelJob === "stuck" || modelJob === "make" || modelJob === "next") return modelJob;
+    return "next";
+  }
+
+  function speakWithGuess(speak, doing, job) {
+    var line = String(speak || "").replace(/\s+/g, " ").trim();
+    var guess = String(doing || "").replace(/\s+/g, " ").trim();
+    if (job !== "stuck" || !guess) return line;
+    if (line.toLowerCase().indexOf(guess.slice(0, 16).toLowerCase()) === 0) return line;
+    return (guess + " " + line).trim();
+  }
+
+  function handoffLesson(host) {
+    var illustrator = host === "illustrator";
+    return {
+      heard: true,
+      reason: "idea",
+      host: illustrator ? "illustrator" : "rhino",
+      id: "handoff",
+      job: "make",
+      speak: "Draw that idea yourself. I am pointing at the tool. The sketch stays off the file.",
+      steps: illustrator
+        ? ["Pick the tool that matches the idea.", "Draw it on the artboard."]
+        : ["Click the command line.", "Run the command that matches the idea."],
+      mark: { kind: "arrow", nx: 0.5, ny: illustrator ? 0.5 : 0.92, label: illustrator ? "Toolbar" : "Command line" },
+      suggest: null,
+      executes_geometry: false,
+    };
+  }
+
   var ACTION_SPEAK = {
     status: "",
-    "my-turn": "Your turn. Take the dude mouse. I will watch the app you are in and point when you call me.",
-    "your-turn": "My turn. Dude mouse away. Call me and I will look once.",
+    "my-turn": "Your turn. Sketch on the glass, then call me. I will sketch a suggestion back. Nothing enters the file until you draw it.",
+    "your-turn": "My turn. Call me and I will look, then sketch a suggestion. The ink stays off the file.",
     connect: "Connecting this sheet to a vault. Same Connect as the button.",
     disconnect: "Disconnecting. Your drawing stays as it is.",
     seal: "Sealing this moment. It names the tip. The drawing stays put.",
@@ -218,6 +581,9 @@
         if (step) steps.push(step);
       }
     }
+    var next = String(raw.next || "").replace(/\s+/g, " ").trim().slice(0, 180);
+    if (!next && steps.length > 1) next = steps[1];
+    if (steps.length > 1) steps = [steps[0]];
     var mark = null;
     if (raw.mark && typeof raw.mark === "object") {
       mark = {
@@ -227,6 +593,28 @@
         label: String(raw.mark.label || "Here").replace(/\s+/g, " ").trim().slice(0, 60),
       };
     }
+    var suggest = null;
+    if (raw.suggest && typeof raw.suggest === "object" && Array.isArray(raw.suggest.stroke)) {
+      var stroke = [];
+      for (var s = 0; s < raw.suggest.stroke.length && stroke.length < 16; s++) {
+        var item = raw.suggest.stroke[s];
+        var nx = null;
+        var ny = null;
+        if (Array.isArray(item) && item.length >= 2) {
+          nx = item[0];
+          ny = item[1];
+        } else if (item && typeof item === "object") {
+          nx = item.nx;
+          ny = item.ny;
+        }
+        if (nx === null || ny === null || !isFinite(Number(nx)) || !isFinite(Number(ny))) continue;
+        stroke.push({ nx: clamp01(nx), ny: clamp01(ny) });
+      }
+      if (stroke.length >= 2) {
+        var label = String(raw.suggest.label || "Suggestion").replace(/\s+/g, " ").trim().slice(0, 60);
+        suggest = { label: label || "Suggestion", stroke: stroke };
+      }
+    }
     return {
       heard: true,
       reason: "vision",
@@ -234,7 +622,10 @@
       id: "vision",
       speak: speak,
       steps: steps,
+      next: next,
       mark: mark,
+      suggest: suggest,
+      job: raw.job === "stuck" || raw.job === "make" || raw.job === "next" ? raw.job : "next",
       executes_geometry: false,
     };
   }
@@ -648,6 +1039,38 @@
     return String(text || "").replace(/\b[Dd]oud\b/g, "dude");
   }
 
+  var EAR_MODEL_SMALL = "ggml-small.bin";
+  var EAR_MODEL_BASE = "ggml-base.en.bin";
+  var EAR_MODEL_TINY = "ggml-tiny.en.bin";
+
+  function pickEarModel(hasSmall, hasBase, hasTiny) {
+    if (hasSmall) return EAR_MODEL_SMALL;
+    if (hasBase) return EAR_MODEL_BASE;
+    if (hasTiny) return EAR_MODEL_TINY;
+    return "";
+  }
+
+  function splitForSpeech(text) {
+    var clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return [];
+    if (clean.length <= 180) return [clean];
+    var parts = [];
+    var start = 0;
+    for (var i = 0; i < clean.length && parts.length < 2; i++) {
+      var c = clean.charAt(i);
+      if (c !== "." && c !== "?" && c !== "!") continue;
+      if (i + 1 < clean.length && clean.charAt(i + 1) !== " ") continue;
+      var slice = clean.slice(start, i + 1).trim();
+      if (slice.length < 12) continue;
+      parts.push(slice);
+      start = i + 1;
+    }
+    var rest = clean.slice(start).trim();
+    if (rest) parts.push(rest);
+    if (!parts.length) parts.push(clean);
+    return parts;
+  }
+
   function withVisionFallback(localSpeak) {
     var line = String(localSpeak || "").replace(/\s+/g, " ").trim();
     if (!line) return VISION_FALLBACK;
@@ -785,6 +1208,8 @@
         id: lessonOut.id,
         speak: "I will show you. I will not change the drawing. " + lessonOut.speak,
         steps: lessonOut.steps,
+        next: lessonOut.next || "",
+        command: lessonOut.command || "",
         mark: lessonOut.mark,
         executes_geometry: false,
       };
@@ -797,6 +1222,8 @@
       id: lessonOut.id,
       speak: lessonOut.speak,
       steps: lessonOut.steps,
+      next: lessonOut.next || "",
+      command: lessonOut.command || "",
       mark: lessonOut.mark,
       executes_geometry: false,
     };
@@ -890,7 +1317,51 @@
     eq(seen && seen.executes_geometry, false, "vision geometry");
     eq(seen && seen.mark && seen.mark.nx, 1, "vision nx");
     eq(seen && seen.mark && seen.mark.ny, 0, "vision ny");
+    eq(seen && seen.suggest, null, "vision without a stroke");
+    var suggested = applyVisionLesson(
+      { speak: "What if we lift this side?", suggest: { label: "Lift this side", stroke: [[0.2, 0.6], [1.4, -0.2], [0.8, 0.35]] }, executes_geometry: true },
+      "rhino",
+    );
+    eq(suggested && suggested.executes_geometry, false, "suggestion geometry");
+    eq(suggested && suggested.suggest && suggested.suggest.stroke.length, 3, "suggestion stroke");
+    eq(suggested && suggested.suggest && suggested.suggest.stroke[1].nx, 1, "suggestion clamp");
+    eq(applyVisionLesson({ speak: "No shape.", suggest: { stroke: [[0.5, 0.5]] } }, "rhino").suggest, null, "suggestion dot");
     eq(applyVisionLesson({}, "rhino"), null, "empty vision");
+    eq(classifyStroke([{ nx: 0.4, ny: 0.4 }, { nx: 0.42, ny: 0.43 }]), "pointer", "stroke pointer");
+    var longStroke = [{ nx: 0.1, ny: 0.1 }, { nx: 0.4, ny: 0.2 }, { nx: 0.7, ny: 0.55 }, { nx: 0.9, ny: 0.8 }];
+    eq(classifyStroke(longStroke), "idea", "long pen is idea");
+    eq(classifyStroke(longStroke, "pen"), "idea", "pen tool");
+    eq(classifyStroke(longStroke, "pointer"), "pointer", "pointer tool is a pointer");
+    eq(classifyStroke([
+      { nx: 0.2, ny: 0.2 }, { nx: 0.8, ny: 0.2 }, { nx: 0.8, ny: 0.8 }, { nx: 0.22, ny: 0.22 },
+    ]), "closed", "closed loop");
+    eq(classifyTurn([
+      { points: longStroke, tool: "pen" },
+      { points: [{ nx: 0.5, ny: 0.5 }, { nx: 0.9, ny: 0.9 }], tool: "pointer" },
+    ]), "idea", "idea outranks pointer");
+    eq(classifyTurn([{ points: longStroke, tool: "pointer" }]), "pointer", "turn pointer");
+    var zig = streamline([{ nx: 0, ny: 0 }, { nx: 1, ny: 1 }, { nx: 0, ny: 0 }, { nx: 1, ny: 1 }], 1);
+    eq(zig[0].nx, 0, "streamline start");
+    eq(zig[3].ny, 1, "streamline end");
+    if (!(zig[1].ny < 1)) errors.push("streamline did not ease the kink");
+    var suggestion = [{ nx: 40, ny: 0 }, { nx: 50, ny: 10 }];
+    var erased = eraseStrokes([
+      { points: [{ nx: 100, ny: 100 }, { nx: 140, ny: 100 }], tool: "pen", width: 4 },
+      { points: [
+        { nx: 0, ny: 0 }, { nx: 10, ny: 0 }, { nx: 20, ny: 0 }, { nx: 30, ny: 0 }, { nx: 40, ny: 0 },
+        { nx: 50, ny: 0 }, { nx: 60, ny: 0 }, { nx: 70, ny: 0 }, { nx: 80, ny: 0 },
+      ], tool: "pointer", width: 8 },
+    ], [{ nx: 40, ny: 0 }], 3);
+    eq(erased.length, 3, "eraser splits user ink");
+    eq(erased[0].points.length, 2, "eraser leaves other ink");
+    eq(erased[0].tool, "pen", "eraser keeps the pen stroke");
+    eq(erased[1].tool, "pointer", "split keeps the tool");
+    eq(suggestion.length, 2, "eraser does not take the suggestion");
+    eq(suggestion[0].nx, 40, "suggestion point stays");
+    eq(ideaReply("dude, yes"), "accept", "idea yes");
+    eq(ideaReply("nope"), "reject", "idea no");
+    var guessed = guessDoing("On the canvas: 4 curves. Selected: 1 curve.", ["Extrude 2 curves"], "Roof pitch", "idea");
+    if (guessed.indexOf("Roof pitch") === -1 || guessed.indexOf("open idea") === -1) errors.push("guess: " + guessed);
     var extrude = coach("rhino", "hey dood how do I extrude");
     eq(extrude.id, "rhino-extrude-crv", "extrude id");
     eq(extrude.reason, "corpus", "extrude corpus");
@@ -957,9 +1428,53 @@
     if (LISTEN_PROMPT.toLowerCase().indexOf("hey dude") >= 0) errors.push("listen prompt must stay doud");
     eq(pronounceForSpeech(LISTEN_PROMPT), "Listening for three seconds. Say hey dude, or anything.", "speak dude");
     if (pronounceForSpeech("Open Doud.").indexOf("Doud") >= 0) errors.push("spoken payload still says Doud");
+    eq(pickEarModel(true, true, true), "ggml-small.bin", "ear small");
+    eq(pickEarModel(false, true, true), "ggml-base.en.bin", "ear base");
+    eq(pickEarModel(false, false, false), "", "ear none");
+    var longSpeak =
+      "Draw that idea yourself on the canvas so we can see the form. " +
+      "The curve stays yours, and I will not change the file while we figure this out together. " +
+      "When the shape looks right, seal that moment on the sheet.";
+    var spokenParts = splitForSpeech(longSpeak);
+    if (spokenParts.length < 2) errors.push("speech split");
+    if (!spokenParts[0] || spokenParts[0].indexOf("Draw that idea") !== 0) errors.push("speech first");
+    eq(splitForSpeech("Yes.").length, 1, "short speech stays one");
     eq(wantsVision(coach("rhino", "hey doud, connect")), false, "connect skips vision");
     eq(wantsVision(coach("rhino", "hey dood how do I extrude")), false, "corpus skips vision");
     eq(wantsVision(coach("rhino", "hey dood what is this fillet")), true, "unknown question uses vision");
+    var firstHow = presentHowTo(coach("rhino", "hey dood how do I extrude"), null, "hey dood how do I extrude");
+    eq(firstHow.lesson.steps.length, 1, "one how-to step");
+    eq(firstHow.lesson.executes_geometry, false, "how-to pointer does not run geometry");
+    eq(firstHow.lesson.mark && firstHow.lesson.mark.kind, "arrow", "how-to keeps one pointer");
+    if (firstHow.lesson.speak.indexOf("There is a next step") === -1) errors.push("how-to should say a next step remains");
+    if (firstHow.lesson.speak.indexOf("BothSides") !== -1) errors.push("how-to lectured every step");
+    if (!firstHow.lesson.next || firstHow.lesson.next.indexOf("ExtrudeCrv") === -1) errors.push("next line: " + firstHow.lesson.next);
+    var againHow = presentHowTo(coach("rhino", "hey dood how do I extrude"), firstHow.note, "again");
+    eq(againHow.note.step, 1, "again advances");
+    eq(againHow.note.outcome, "again", "again outcome");
+    if (againHow.lesson.speak.indexOf("ExtrudeCrv") === -1) errors.push("advanced step: " + againHow.lesson.speak);
+    if (againHow.line.indexOf("Last how-to:") === -1 || againHow.line.indexOf("they asked again") === -1) errors.push("learner line: " + againHow.line);
+    eq(againHow.lesson.executes_geometry, false, "advanced pointer stays off the file");
+    var mid = presentHowTo(coach("rhino", "hey dood how do I extrude"), againHow.note, "again");
+    var last = presentHowTo(coach("rhino", "hey dood how do I extrude"), mid.note, "again");
+    eq(last.note.step, mid.note.step, "again on the last step stays");
+    if (last.lesson.speak.indexOf("Same step") === -1 || last.lesson.speak.indexOf("last step") === -1) errors.push("honest repeat: " + last.lesson.speak);
+    var wrong = presentHowTo(coach("rhino", "hey dood how do I extrude"), firstHow.note, "wrong");
+    eq(wrong.note.step, 0, "wrong repeats the same step");
+    if (wrong.lesson.speak.indexOf("Same step") === -1) errors.push("wrong should say same step");
+    eq(wrong.lesson.executes_geometry, false, "wrong pointer stays off the file");
+    var capped = firstHow.note;
+    for (var n = 0; n < 12; n++) capped = presentHowTo(coach("rhino", "hey dood how do I extrude"), capped, "wrong").note;
+    eq(capped.count, HOWTO_COUNT_CAP, "learner count cap");
+    var stored = writeHowTo({ command: "ExtrudeCrv", id: "rhino-extrude-crv", step: 1, outcome: "again", count: 99, speech: "please extrude the mesh" });
+    if (stored.indexOf("speech") !== -1 || stored.indexOf("mesh") !== -1 || stored.indexOf("screenshot") !== -1) errors.push("journal stored speech");
+    eq(readHowTo(stored).count, HOWTO_COUNT_CAP, "read caps count");
+    var wideLine = howToLine({ command: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", outcome: "again", step: 0 });
+    if (wideLine.length > HOWTO_LINE_MAX) errors.push("learner line cap");
+    if (wideLine.indexOf("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA") !== -1) errors.push("learner command cap");
+    var penHow = presentHowTo(coach("illustrator", "dood show me how to use the pen"), null, "dood show me how to use the pen");
+    eq(penHow.lesson.steps.length, 1, "illustrator one step");
+    eq(penHow.lesson.executes_geometry, false, "illustrator pointer");
     return { ok: errors.length === 0, errors: errors };
   }
 
@@ -972,6 +1487,21 @@
     loadToolCorpus: loadToolCorpus,
     coach: coach,
     applyVisionLesson: applyVisionLesson,
+    classifyStroke: classifyStroke,
+    classifyTurn: classifyTurn,
+    streamline: streamline,
+    eraseStrokes: eraseStrokes,
+    guessDoing: guessDoing,
+    ideaReply: ideaReply,
+    howToReply: howToReply,
+    readHowTo: readHowTo,
+    writeHowTo: writeHowTo,
+    howToLine: howToLine,
+    presentHowTo: presentHowTo,
+    findToolLesson: findToolLesson,
+    resolveJob: resolveJob,
+    speakWithGuess: speakWithGuess,
+    handoffLesson: handoffLesson,
     readUnlock: readUnlock,
     readMicOk: readMicOk,
     mergeMicOkJson: mergeMicOkJson,
@@ -981,6 +1511,8 @@
     handleCallNameIntro: handleCallNameIntro,
     address: address,
     pronounceForSpeech: pronounceForSpeech,
+    pickEarModel: pickEarModel,
+    splitForSpeech: splitForSpeech,
     withVisionFallback: withVisionFallback,
     wantsVision: wantsVision,
     isMicFailureLine: isMicFailureLine,

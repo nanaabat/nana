@@ -336,6 +336,13 @@ export async function sendDmMessage(opts: {
     .update({ updated_at: new Date().toISOString() })
     .eq("id", opts.threadId);
 
+  const { recordSeatMemory } = await import("@/lib/db/seat-memory");
+  void recordSeatMemory({
+    userId: opts.senderId,
+    surface: "line",
+    action: "post",
+  }).catch(() => undefined);
+
   return {
     id: String(data.id),
     threadId: String(data.thread_id),
