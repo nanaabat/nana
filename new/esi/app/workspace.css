@@ -6894,6 +6894,28 @@ button.esi-vaurs-pulse__cell:focus-visible {
   min-height: 0;
 }
 
+/* Every moment, scrolled inside the face height instead of stretching the card. */
+.esi-verse-post__stage.has-sides .esi-verse-post__sides {
+  height: 0;
+  min-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.esi-verse-post__stage.has-sides .esi-verse-post__sides > li {
+  flex: 0 0 auto;
+}
+
+.esi-verse-post[data-framing] .esi-verse-post__stage .esi-verse-post__media,
+.esi-verse-post[data-framing] .esi-verse-post__stage.has-sides .esi-verse-post__media {
+  aspect-ratio: var(--esi-verse-aspect, 4 / 5);
+}
+
+.esi-verse-post__face .esi-vault-turntable {
+  min-height: 0;
+}
+
 .esi-verse-post__side {
   position: relative;
   display: block;
