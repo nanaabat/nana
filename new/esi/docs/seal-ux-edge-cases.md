@@ -27,6 +27,7 @@ Never use em dashes in product copy. This matrix strengthens Seal naming and key
 | E8 | IME composing Enter (Desk/web) | Ignored until composition ends |
 | E9 | Shift+Enter in Desk composer | Newline only; does not Seal |
 | E10 | Dual-laptop after Seal | Wait Chronicle ready → Download + vault bind → OooConnect |
+| E11 | Land an older Seal, redo work, Seal again (panel or `ds`) | New Seal on the new tip; never "Tip already sealed as" the latest older Seal |
 
 ## Keyboard contract
 
