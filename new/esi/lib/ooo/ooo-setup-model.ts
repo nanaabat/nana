@@ -13,7 +13,6 @@ import {
   DOUD_VOICE_VERSION,
   ECHO_SETUP_VERSION,
   RHINO_PLUGIN_MARKER_VERSION,
-  RHINO_QUIET_PLUGIN_MARKER_VERSION,
   type DoodBuddy,
 } from "@/lib/rhino/echo-setup-version";
 
@@ -64,7 +63,7 @@ export function oooSetupFilename(
   buddy: DoodBuddy = "quiet",
 ): string {
   const tag = buddy === "voice" ? "-doud" : "";
-  const version = buddy === "voice" ? DOUD_VOICE_VERSION : OOO_SETUP_VERSION;
+  const version = OOO_SETUP_VERSION;
   return hosts === "all"
     ? `DoudSetup-v${version}-all${tag}.cmd`
     : `DoudSetup-v${version}-${hosts}${tag}.cmd`;
@@ -96,7 +95,7 @@ export function oooSetupVersionPayload(enableProducts: readonly OooProductSku[])
   return {
     version: OOO_SETUP_VERSION,
     voice_version: DOUD_VOICE_VERSION,
-    plugin_marker_version: RHINO_QUIET_PLUGIN_MARKER_VERSION,
+    plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     voice_plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     install_method: "ooo-entitled-union" as const,
     enable_products: [...enableProducts],
