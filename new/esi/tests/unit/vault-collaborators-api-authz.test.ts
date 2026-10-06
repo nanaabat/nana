@@ -15,6 +15,8 @@ const buildVaultFirstClonePackage = vi.fn(async () => ({
   role: "contributor" as const,
   vault_id: null,
   esi_project_url: "https://esi.test/projects/p1",
+  vault_bind: null,
+  working_branch: "@member",
   open_paths: { web_project: "/projects/p1", web_time_machine: "/projects/p1" },
   tips: { desk: "", echo: "", gos: "" },
 }));

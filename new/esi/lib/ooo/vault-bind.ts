@@ -17,6 +17,15 @@ export type VaultBindPayload = {
   fork_rebind: boolean;
   tip_record_id: string | null;
   host_tool: string | null;
+  /** Filename identity for this sheet (.3dm / .ai). */
+  sheet_key?: string | null;
+  /** owner / maintainer / contributor / reviewer / viewer for the downloader. */
+  membership_role?: string | null;
+  /** main or @handle. Contributors reconnect onto this line. */
+  working_branch?: string | null;
+  /** Core timeline id for working_branch (tl_main or tl_collab_…). */
+  timeline_id?: string | null;
+  actor_handle?: string | null;
 };
 
 /** Mint a Core-style vault id for web forks that did not come from Rhino. */
@@ -46,6 +55,11 @@ export function buildVaultBindPayload(input: {
   tipRecordId?: string | null;
   hostTool?: string | null;
   appOrigin?: string | null;
+  sheetKey?: string | null;
+  membershipRole?: string | null;
+  workingBranch?: string | null;
+  timelineId?: string | null;
+  actorHandle?: string | null;
 }): VaultBindPayload {
   const origin = (input.appOrigin || env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(
     /\/+$/,
@@ -61,6 +75,11 @@ export function buildVaultBindPayload(input: {
     fork_rebind: Boolean(input.forkRebind),
     tip_record_id: input.tipRecordId?.trim() || null,
     host_tool: input.hostTool?.trim() || null,
+    sheet_key: input.sheetKey?.trim() || null,
+    membership_role: input.membershipRole?.trim() || null,
+    working_branch: input.workingBranch?.trim() || null,
+    timeline_id: input.timelineId?.trim() || null,
+    actor_handle: input.actorHandle?.trim() || null,
   };
 }
 
@@ -75,9 +94,15 @@ export function vaultBindToSidecarJson(
     protocol: bind.protocol,
     engine_profile_id: bind.engine_profile_id,
     esi_project_url: bind.esi_project_url,
+    esi_project_id: bind.esi_project_id,
     host_path: hostPath,
     fork_rebind: bind.fork_rebind || undefined,
     tip_record_id: bind.tip_record_id || undefined,
     host_tool: bind.host_tool || undefined,
+    sheet_key: bind.sheet_key || undefined,
+    membership_role: bind.membership_role || undefined,
+    working_branch: bind.working_branch || undefined,
+    timeline_id: bind.timeline_id || undefined,
+    actor_handle: bind.actor_handle || undefined,
   };
 }

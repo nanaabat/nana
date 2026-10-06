@@ -41,7 +41,11 @@ export async function GET(
       return NextResponse.json({ error: "Download not available" }, { status: 404 });
     }
 
-    const vaultBind = await resolveVaultBindForProject(state.project_id).catch(() => null);
+    const vaultBind = await resolveVaultBindForProject(state.project_id, {
+      userId: user.id,
+      email: user.email,
+      sheetKey: signed.filename,
+    }).catch(() => null);
 
     // Desktop / clients that need the original CAD filename + vault bind without a redirect.
     if (url.searchParams.get("format") === "json") {
