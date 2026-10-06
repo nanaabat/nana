@@ -824,6 +824,9 @@ public class OooSelfTestCommand : Command
             results.Add(("seal: sealing an already sealed tip refuses (never renames the earlier Seal)",
                 SoftSealService.SelfTestNoSilentRenamePolicy(),
                 SoftSealService.NoSilentRenameRule));
+            results.Add(("seal: after Landing an older Seal, new work is the tip (not the biggest local snapshot)",
+                RecoverHistory.SelfTestHeadPrefersCoreTip(),
+                "RecoverHistory.PickHead"));
             var canvasTruthOk = DocumentSession.SelfTestCanvasTruth(out var canvasTruthDetail);
             results.Add(("canvas truth: tip Seal after a past Land rebuilds the tip (never 'Already at' on stale Working)",
                 canvasTruthOk,
