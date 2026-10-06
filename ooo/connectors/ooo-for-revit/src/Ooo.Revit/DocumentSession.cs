@@ -11,6 +11,9 @@ public sealed class DocumentSession
     private static readonly ConcurrentDictionary<string, DocumentSession> ByDoc = new(StringComparer.OrdinalIgnoreCase);
 
     public string? ProjectId { get; set; }
+    public string? EsiProjectId { get; set; }
+    public string? EsiProjectUrl { get; set; }
+    public string? MembershipRole { get; set; }
     public string? ConnectedDocumentPath { get; set; }
     public string TimelineId { get; set; } = "tl_main";
     public string? TimelineHead { get; set; }

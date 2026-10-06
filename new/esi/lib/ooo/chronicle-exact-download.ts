@@ -159,6 +159,22 @@ async function downloadStateExactCad(stateId: string): Promise<string> {
   return filename;
 }
 
+async function downloadProjectVaultBind(projectId: string, tipFilename: string): Promise<void> {
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/vault-package`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!res.ok) return;
+  const data = (await res.json().catch(() => ({}))) as { vault_bind?: Record<string, unknown> | null };
+  if (!data.vault_bind) return;
+  const sidecar = `${ensureBrowserCadFilename(tipFilename)}.ooo.json`;
+  triggerBlobDownload(
+    new Blob([JSON.stringify(data.vault_bind, null, 2) + "\n"], { type: "application/json" }),
+    sidecar,
+  );
+}
+
 /** Companion vault bind for Fork / dual-laptop OooConnect (place next to the .3dm). */
 async function downloadVaultBindCompanion(stateId: string, tipFilename: string): Promise<void> {
   const res = await fetch(
@@ -189,11 +205,18 @@ export async function downloadChronicleExactCad(
   projectId?: string,
 ): Promise<void> {
   if (frame.downloadKind === "gos_sheet" && frame.gosMomentId && frame.gosVaultId) {
+    const name = frame.downloadFilename || frame.filename || "sheet.bin";
     await downloadGosSheetExact(
       frame.gosVaultId,
       frame.gosMomentId,
-      frame.downloadFilename || frame.filename || "sheet.bin",
+      name,
     );
+    const pid = (projectId || "").trim();
+    if (pid) {
+      window.setTimeout(() => {
+        void downloadProjectVaultBind(pid, name);
+      }, 400);
+    }
     return;
   }
 
@@ -286,6 +309,7 @@ type VaultPackageManifest = {
   sheets?: VaultPackageSheet[];
   warnings?: string[];
   error?: string;
+  vault_bind?: Record<string, unknown> | null;
 };
 
 /**
@@ -310,9 +334,11 @@ export async function downloadVaultPackage(projectId: string): Promise<string> {
 
   let saved = 0;
   let skipped = 0;
+  let firstFilename = "";
   for (const sheet of manifest.sheets) {
     const url = String(sheet.download_url || "").trim();
     const name = String(sheet.filename || "tip.3dm").trim() || "tip.3dm";
+    if (!firstFilename) firstFilename = name;
     if (!url) {
       skipped += 1;
       continue;
@@ -337,12 +363,21 @@ export async function downloadVaultPackage(projectId: string): Promise<string> {
     await new Promise((r) => window.setTimeout(r, 350));
   }
 
+  const bind = manifest.vault_bind;
+  if (bind && typeof bind === "object" && String(bind.vault_id || "").trim()) {
+    const sidecar = `${ensureBrowserCadFilename(firstFilename || "tip.3dm")}.ooo.json`;
+    triggerBlobDownload(
+      new Blob([JSON.stringify(bind, null, 2) + "\n"], { type: "application/json" }),
+      sidecar,
+    );
+  }
+
   const warn = manifest.warnings?.[0] ? ` ${manifest.warnings[0]}` : "";
   return (
     `Downloaded ${saved} tip sheet(s)` +
     (skipped ? `, ${skipped} skipped` : "") +
     ` for ${manifest.title || "vault"}.` +
-    ` For the full folder + .ooo bind (same vault on another PC), use Desk → Download vault.` +
+    ` Keep the .ooo.json beside the CAD file, then Connect in Doud.` +
     warn
   );
 }

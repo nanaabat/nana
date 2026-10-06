@@ -33,5 +33,25 @@ describe("vault-bind (fork / dual-laptop)", () => {
     expect(sidecar.vault_id).toBe("proj_abc123");
     expect(sidecar.host_path).toContain("tip.3dm");
     expect(sidecar.fork_rebind).toBe(true);
+    expect(sidecar.esi_project_id).toBe("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+  });
+
+  it("carries role, sheet, and working branch for a collaborator download", () => {
+    const bind = buildVaultBindPayload({
+      vaultId: "proj_abc123",
+      esiProjectId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      sheetKey: "BAN.3dm",
+      membershipRole: "contributor",
+      workingBranch: "@alex",
+      timelineId: "tl_collab_aaaaaaaa",
+      actorHandle: "alex",
+      appOrigin: "https://tryesi.com",
+    });
+    expect(bind.membership_role).toBe("contributor");
+    expect(bind.working_branch).toBe("@alex");
+    expect(bind.sheet_key).toBe("BAN.3dm");
+    const sidecar = vaultBindToSidecarJson(bind, "C:\\\\Users\\\\a\\\\BAN.3dm");
+    expect(sidecar.timeline_id).toBe("tl_collab_aaaaaaaa");
+    expect(sidecar.actor_handle).toBe("alex");
   });
 });
