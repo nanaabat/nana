@@ -144,11 +144,11 @@ export async function listOooMoments(
     throw new Error(error.message);
   }
 
-  const rows = [...(data ?? [])] as Array<Record<string, unknown>>;
+  const rows = [...(data ?? [])] as unknown as Array<Record<string, unknown>>;
   for (let offset = rows.length; offset > 0 && offset % 500 === 0; offset += 500) {
     const page = await q.range(offset, offset + 499);
     if (page.error) throw new Error(page.error.message);
-    rows.push(...((page.data ?? []) as Array<Record<string, unknown>>));
+    rows.push(...((page.data ?? []) as unknown as Array<Record<string, unknown>>));
     if ((page.data?.length ?? 0) < 500) break;
   }
   return rows.map((row) => {

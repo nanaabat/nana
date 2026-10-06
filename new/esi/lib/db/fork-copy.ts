@@ -431,7 +431,8 @@ export async function copyProjectMemoryForFork(
       momentsQuery = momentsQuery.lte("recorded_at", cutoffIso);
     }
 
-    let momentsResult = await momentsQuery;
+    let momentsResult: { data: MomentRow[] | null; error: { message: string } | null } =
+      await momentsQuery;
     if (momentsResult.error && /host_tool|sheet_key|column|schema cache/i.test(momentsResult.error.message)) {
       let legacy = admin
         .from("ooo_moments")
