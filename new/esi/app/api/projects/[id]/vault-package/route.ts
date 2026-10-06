@@ -36,7 +36,10 @@ export async function GET(
   }
 
   try {
-    const manifest = await buildVaultPackageManifest(id.trim(), user.id, { laneKey });
+    const manifest = await buildVaultPackageManifest(id.trim(), user.id, {
+      laneKey,
+      email: user.email,
+    });
     if (!manifest) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }

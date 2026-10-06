@@ -406,7 +406,11 @@ public static class BranchService
 
         var shortId = timelineId.Replace("tl_", "");
         if (entry is null)
+        {
+            if (CollabBranch.IsPersonalTimeline(timelineId))
+                return CollabBranch.DisplayBranchName(timelineId) + $" · {gen}";
             return $"branch · {shortId} · {gen}";
+        }
 
         var forkOnly = entry.ForkLabel ?? ShortRecordId(entry.ForkRecordId);
         var auto = BranchNaming.Suggest(entry.ForkLabel, projectId, timelineId);
@@ -422,6 +426,9 @@ public static class BranchService
         var entry = BranchRegistry.TryGet(projectId, timelineId);
         if (entry?.DisplayName is { Length: > 0 } name)
             return name;
+
+        if (CollabBranch.IsPersonalTimeline(timelineId))
+            return CollabBranch.DisplayBranchName(timelineId);
 
         return BranchNaming.Suggest(entry?.ForkLabel, projectId, timelineId) ?? "branch";
     }

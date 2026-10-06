@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ECHO_HOST_LANES } from "@/lib/echo/host-lanes";
 import {
   DOOD_HOST_CHROME,
+  DOUD_COLLAB_COPY,
   attachPathGeometry,
   buildSealRows,
   chronicleEventFromRecord,
@@ -20,6 +21,12 @@ describe("Dood host chrome", () => {
     expect(DOOD_HOST_CHROME.openMoments).toBe("Open");
     expect(DOOD_HOST_CHROME.thisSeal).toBe("This Seal");
     expect(DOOD_HOST_CHROME.installHub).toBe("/dood");
+  });
+
+  it("uses one collab copy on every host so revoked and save-first cannot drift", () => {
+    expect(DOUD_COLLAB_COPY.revoked).toMatch(/no longer have access/i);
+    expect(DOUD_COLLAB_COPY.saveFirst).toMatch(/Save the file/i);
+    expect(DOUD_COLLAB_COPY.personalBranch).toMatch(/your branch/i);
   });
 
   it("builds Seals plus Working newest-first", () => {
@@ -85,6 +92,19 @@ describe("Dood host chrome", () => {
     expect(ev.source_tool).toBe("illustrator");
     expect(ev.payload.host_tool).toBe("illustrator");
     expect(ev.change_unit_label).toBe("Reshape: Path");
+    expect(ev.branch_name).toBe("main");
+    const collab = chronicleEventFromRecord({
+      recordId: "rec_2",
+      label: "Move: Path",
+      timestamp: "2026-09-04T12:01:00Z",
+      hostTool: "illustrator",
+      branchName: "@alex",
+      actorLabel: "alex",
+      timelineId: "tl_collab_aaaaaaaa",
+    });
+    expect(collab.branch_name).toBe("@alex");
+    expect(collab.payload.actor_label).toBe("alex");
+    expect(collab.payload.branch_kind).toBe("branch");
   });
 
   it("rejects empty Seal names", () => {

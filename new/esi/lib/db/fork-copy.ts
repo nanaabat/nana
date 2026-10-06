@@ -89,6 +89,8 @@ type MomentRow = {
   command: string | null;
   branch_label: string | null;
   recorded_at: string;
+  host_tool?: string | null;
+  sheet_key?: string | null;
 };
 
 function isMissingRelation(message: string): boolean {
@@ -421,7 +423,7 @@ export async function copyProjectMemoryForFork(
   } else if (!linkErr && parentVaultId) {
     let momentsQuery = admin
       .from("ooo_moments")
-      .select("record_id, timeline_id, label, actor, command, branch_label, recorded_at")
+      .select("record_id, timeline_id, label, actor, command, branch_label, recorded_at, host_tool, sheet_key")
       .eq("vault_id", parentVaultId)
       .order("recorded_at", { ascending: true });
 
@@ -429,23 +431,78 @@ export async function copyProjectMemoryForFork(
       momentsQuery = momentsQuery.lte("recorded_at", cutoffIso);
     }
 
-    const { data: momentsData, error: momentsErr } = await momentsQuery;
+    let momentsResult = await momentsQuery;
+    if (momentsResult.error && /host_tool|sheet_key|column|schema cache/i.test(momentsResult.error.message)) {
+      let legacy = admin
+        .from("ooo_moments")
+        .select("record_id, timeline_id, label, actor, command, branch_label, recorded_at")
+        .eq("vault_id", parentVaultId)
+        .order("recorded_at", { ascending: true });
+      if (!includeAll && cutoffIso) legacy = legacy.lte("recorded_at", cutoffIso);
+      momentsResult = await legacy;
+    }
+
+    const { data: momentsData, error: momentsErr } = momentsResult;
     if (!momentsErr && momentsData?.length) {
       const momentRows = momentsData as MomentRow[];
-      const momentInserts = momentRows.map((m) => ({
+      const momentInserts = momentRows.map((m) => {
+        const row: Record<string, unknown> = {
+          id: randomUUID(),
+          vault_id: childVaultId,
+          record_id: m.record_id,
+          timeline_id: m.timeline_id || "tl_main",
+          label: m.label,
+          actor: m.actor,
+          command: m.command,
+          branch_label: m.branch_label,
+          owner_id: input.ownerUserId,
+          recorded_at: m.recorded_at,
+        };
+        if (m.host_tool) row.host_tool = m.host_tool;
+        if (m.sheet_key) row.sheet_key = m.sheet_key;
+        return row;
+      });
+      let { error: insMomentsErr } = await admin.from("ooo_moments").insert(momentInserts);
+      if (insMomentsErr && /host_tool|sheet_key|column|schema cache/i.test(insMomentsErr.message)) {
+        const legacyInserts = momentInserts.map((row) => {
+          const { host_tool: _host, sheet_key: _sheet, ...rest } = row;
+          return rest;
+        });
+        ({ error: insMomentsErr } = await admin.from("ooo_moments").insert(legacyInserts));
+      }
+      if (!insMomentsErr) momentsCopied = momentInserts.length;
+    }
+
+    let sealsQuery = admin
+      .from("ooo_echo_seals")
+      .select(
+        "tip_record_id, timeline_id, sheet_id, sheet_path, name, kind, promise, span_from_record_id, span_to_record_id, pin_requested, pin_status, note, actor, sealed_at, dismissed_at",
+      )
+      .eq("vault_id", parentVaultId);
+    if (!includeAll && cutoffIso) sealsQuery = sealsQuery.lte("sealed_at", cutoffIso);
+    const { data: sealsData, error: sealsErr } = await sealsQuery;
+    if (!sealsErr && sealsData?.length) {
+      const sealInserts = (sealsData as Array<Record<string, unknown>>).map((seal) => ({
         id: randomUUID(),
         vault_id: childVaultId,
-        record_id: m.record_id,
-        timeline_id: m.timeline_id || "tl_main",
-        label: m.label,
-        actor: m.actor,
-        command: m.command,
-        branch_label: m.branch_label,
+        tip_record_id: seal.tip_record_id,
+        timeline_id: seal.timeline_id || "tl_main",
+        sheet_id: seal.sheet_id ?? null,
+        sheet_path: seal.sheet_path ?? null,
+        name: seal.name,
+        kind: seal.kind,
+        promise: seal.promise,
+        span_from_record_id: seal.span_from_record_id ?? null,
+        span_to_record_id: seal.span_to_record_id || seal.tip_record_id,
+        pin_requested: seal.pin_requested ?? true,
+        pin_status: seal.pin_status ?? "esi_only",
+        note: seal.note ?? null,
+        actor: seal.actor ?? null,
         owner_id: input.ownerUserId,
-        recorded_at: m.recorded_at,
+        sealed_at: seal.sealed_at,
+        dismissed_at: seal.dismissed_at ?? null,
       }));
-      const { error: insMomentsErr } = await admin.from("ooo_moments").insert(momentInserts);
-      if (!insMomentsErr) momentsCopied = momentInserts.length;
+      await admin.from("ooo_echo_seals").insert(sealInserts);
     }
   }
 

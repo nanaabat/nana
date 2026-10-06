@@ -34,6 +34,8 @@ export async function GET(_request: Request, context: RouteContext) {
     const first_clone = await buildVaultFirstClonePackage({
       projectId,
       role: pkgRole,
+      userId: user.id,
+      email: user.email,
     });
     return NextResponse.json({ first_clone, ...first_clone });
   } catch (e) {

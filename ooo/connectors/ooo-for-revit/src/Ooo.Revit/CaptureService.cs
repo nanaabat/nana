@@ -238,7 +238,8 @@ public static class CaptureService
             materials,
             label,
             session.Actor,
-            OooRevitFeature.ToolRef);
+            OooRevitFeature.ToolRef,
+            session.TimelineId ?? "tl_main");
 
         try
         {
