@@ -75,12 +75,13 @@ export async function listVaultLinksForUser(userId: string): Promise<OooVaultLin
       owner_id: String(row.owner_id),
       esi_project_url: projectUrl(String(row.esi_project_id)),
       fork_parent_vault_id: row.fork_parent_vault_id as string | null,
+      membership_role: "owner",
     });
   }
 
   const { data: collabRows, error: collabErr } = await client
     .from("project_collaborators")
-    .select("project_id")
+    .select("project_id, role")
     .eq("user_id", userId);
 
   if (!collabErr && collabRows?.length) {
@@ -89,6 +90,12 @@ export async function listVaultLinksForUser(userId: string): Promise<OooVaultLin
         collabRows.map((r) => String(r.project_id || "").trim()).filter(Boolean)
       ),
     ];
+    const roleByProject = new Map<string, string>();
+    for (const row of collabRows) {
+      const pid = String(row.project_id || "").trim();
+      const role = String(row.role || "").trim();
+      if (pid && role) roleByProject.set(pid, role);
+    }
     if (projectIds.length > 0) {
       const { data: collabLinks } = await client
         .from("ooo_vault_links")
@@ -97,18 +104,25 @@ export async function listVaultLinksForUser(userId: string): Promise<OooVaultLin
       for (const row of collabLinks ?? []) {
         const vaultId = String(row.vault_id);
         if (byVault.has(vaultId)) continue;
+        const esiId = String(row.esi_project_id);
         byVault.set(vaultId, {
           vault_id: vaultId,
-          esi_project_id: String(row.esi_project_id),
+          esi_project_id: esiId,
           owner_id: String(row.owner_id),
-          esi_project_url: projectUrl(String(row.esi_project_id)),
+          esi_project_url: projectUrl(esiId),
           fork_parent_vault_id: row.fork_parent_vault_id as string | null,
+          membership_role: roleByProject.get(esiId) || "contributor",
         });
       }
     }
   }
 
-  return attachProjectTitles(client, [...byVault.values()]);
+  const listed = [...byVault.values()].map((row) =>
+    row.membership_role
+      ? row
+      : { ...row, membership_role: row.owner_id === userId ? "owner" : row.membership_role },
+  );
+  return attachProjectTitles(client, listed);
 }
 
 async function attachProjectTitles(
@@ -235,7 +249,9 @@ export async function linkVaultToEsiProject(
       const { canReadProject } = await import("@/lib/projects/vault-membership");
       const memberRole = await getProjectRole(existing.esi_project_id, user.id);
       if (canReadProject(memberRole)) {
-        return existing;
+        // Person, team, or company invitee: keep the owner's vault and stamp
+        // the invitee's role so CAD reconnects onto @handle, not main.
+        return { ...existing, membership_role: memberRole };
       }
 
       const fromId = input.adoptFromUserId?.trim() || "";
@@ -257,7 +273,7 @@ export async function linkVaultToEsiProject(
     await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title, {
       force: false,
     }).catch(() => {});
-    return existing;
+    return { ...existing, membership_role: "owner" };
   }
 
   const title = defaultVaultTitle(input.title);
@@ -314,5 +330,5 @@ export async function linkVaultToEsiProject(
   const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
   await ensureProjectGenesisEvent(created.id, user.id, title);
 
-  return link;
+  return { ...link, membership_role: "owner" };
 }

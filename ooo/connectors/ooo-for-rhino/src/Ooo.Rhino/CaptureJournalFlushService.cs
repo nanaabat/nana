@@ -300,15 +300,31 @@ internal static class CaptureJournalFlushService
                         if (!acceptConcurrentFork
                             && entryTimeline.StartsWith("tl_concurrent_", StringComparison.Ordinal))
                             entryTimeline = "tl_main";
+                        string? sheetKey = null;
+                        if (!SheetMomentStore.TryGetSheetId(vaultId, serverId, out sheetKey)
+                            || string.IsNullOrWhiteSpace(sheetKey))
+                        {
+                            SheetMomentStore.TryGetSheetId(vaultId, item.RecordId, out sheetKey);
+                        }
+                        var laneSession = DocumentSession.ConnectedSessions()
+                            .FirstOrDefault(s =>
+                                string.Equals(s.ProjectId, vaultId, StringComparison.Ordinal));
+                        var actor = !string.IsNullOrWhiteSpace(laneSession?.Actor)
+                            ? laneSession!.Actor
+                            : "Owner";
+                        var branchLabel = laneSession is not null
+                            ? BranchService.ChronicleBranchLabel(vaultId, entryTimeline)
+                            : (entryTimeline == "tl_main" ? "main" : entryTimeline);
                         var entry = new HistoryEntry
                         {
                             RecordId = serverId,
                             TimelineId = entryTimeline,
                             Timestamp = DateTime.UtcNow.ToString("o"),
                             Label = item.Label ?? "queued capture",
-                            Actor = "Owner",
+                            Actor = actor,
                             Tool = "rhino_action",
                             HostTool = CadHostTool.Rhino,
+                            SheetKey = sheetKey,
                         };
                         var esiProjectId = await EsiVaultLinkEnsure
                             .EnsureEsiProjectIdAsync(vaultId, item.Label, session: null)
@@ -323,7 +339,7 @@ internal static class CaptureJournalFlushService
                                             esiProjectId,
                                             null,
                                             new[] { entry },
-                                            entry.TimelineId == "tl_main" ? "main" : entry.TimelineId)
+                                            branchLabel)
                                         .ConfigureAwait(false);
                                     // Journal-first skips AfterRecord, so this is the only
                                     // path that writes ooo_moments. Without it Esi Open Seal
@@ -337,13 +353,20 @@ internal static class CaptureJournalFlushService
                                                 entry.Label,
                                                 entry.Actor,
                                                 entry.Tool,
-                                                entry.TimelineId == "tl_main" ? "main" : entry.TimelineId)
+                                                entry.TimelineId == "tl_main" ? "main" : branchLabel,
+                                                entry.HostTool,
+                                                entry.SheetKey)
                                             .ConfigureAwait(false);
                                     }
                                     catch (Exception momentEx)
                                     {
-                                        OooLog.Debug(
-                                            $"OOO: Esi moment mirror skipped after flush - {momentEx.Message}");
+                                        EsiChronicleOutbox.Enqueue(
+                                            vaultId,
+                                            esiProjectId,
+                                            null,
+                                            entry.TimelineId,
+                                            entry,
+                                            momentEx.Message);
                                     }
                                 }
                                 else

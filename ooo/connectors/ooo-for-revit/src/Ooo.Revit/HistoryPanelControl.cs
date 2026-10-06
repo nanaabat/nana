@@ -243,15 +243,42 @@ public sealed class HistoryPanelControl : UserControl
 
         try
         {
-            var history = client.GetHistoryAsync(session.ProjectId!, session.TimelineId).GetAwaiter().GetResult();
-            session.TimelineHead = history.TimelineHead;
-            _rows = history.Entries.Select(e => new HistoryRow
+            var project = client.GetProjectAsync(session.ProjectId!).GetAwaiter().GetResult();
+            var timelines = project.Timelines is { Length: > 0 }
+                ? project.Timelines
+                : new[] { new TimelineSummary { Id = session.TimelineId, Head = null } };
+            var merged = new List<HistoryEntry>();
+            string? writeHead = null;
+            foreach (var tl in timelines)
+            {
+                if (string.IsNullOrWhiteSpace(tl.Id)) continue;
+                try
+                {
+                    var slice = client.GetHistoryAsync(session.ProjectId!, tl.Id).GetAwaiter().GetResult();
+                    if (slice.Entries is { Length: > 0 })
+                        merged.AddRange(slice.Entries);
+                    if (string.Equals(tl.Id, session.TimelineId, StringComparison.Ordinal))
+                        writeHead = slice.TimelineHead;
+                }
+                catch
+                {
+                    // One missing line must not hide the rest of the vault.
+                }
+            }
+            if (merged.Count == 0)
+            {
+                var history = client.GetHistoryAsync(session.ProjectId!, session.TimelineId).GetAwaiter().GetResult();
+                merged.AddRange(history.Entries);
+                writeHead = history.TimelineHead;
+            }
+            session.TimelineHead = writeHead ?? session.TimelineHead;
+            _rows = merged.Select(e => new HistoryRow
             {
                 RecordId = e.RecordId,
                 Time = FormatTimestamp(e.Timestamp),
                 Label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!,
                 Actor = e.Actor,
-                IsHead = e.RecordId == history.TimelineHead,
+                IsHead = e.RecordId == session.TimelineHead,
             }).Reverse().ToList();
 
             RefreshMarks(session);
@@ -269,7 +296,7 @@ public sealed class HistoryPanelControl : UserControl
             else
             {
                 _status.Text =
-                    $"{OooRevitPluginInfo.StatusPrefix} - {_rows.Count} record(s), head: {ShortId(history.TimelineHead)}, project: {ShortId(session.ProjectId)}";
+                    $"{OooRevitPluginInfo.StatusPrefix} - {_rows.Count} record(s), head: {ShortId(session.TimelineHead)}, project: {ShortId(session.ProjectId)}";
             }
         }
         catch (Exception ex)

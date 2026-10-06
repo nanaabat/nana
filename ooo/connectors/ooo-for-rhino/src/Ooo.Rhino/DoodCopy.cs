@@ -16,13 +16,23 @@ internal static class DoodCopy
     public const string ConnectThisSheetBody =
         "Doud can keep Seals and moments for this file.\n\nConnect now?";
     public const string NotConnected = "Not connected.";
-    public const string Connecting = "Connecting…";
+    public const string Connecting = "Connecting...";
     public const string Connected = "Connected.";
     public const string ConnectFailed = "Could not connect. Sign in at /dood, then try again.";
     public const string ConnectPickVault =
         "Pick the vault you created on Esi (vault list), then Connect.";
     public const string ConnectLinkFailed =
         "Could not register this vault on Esi. Sign in at /dood, then Connect again.";
+    public const string ConnectRevoked =
+        "You no longer have access to this vault. The local file is unchanged. Connect will not create a new vault.";
+    public const string ConnectViewOnly =
+        "View only. History is here. Your role cannot add moments or Seals.";
+    public const string ConnectSaveFirst =
+        "Save the file so this sheet can live on the vault, then Connect.";
+    public const string ConnectSheetFailed =
+        "This vault is not on your account yet. Sign in at /dood, then Connect again.";
+    public const string ConnectPersonalBranch =
+        "Your work is on your branch. Main does not move until an owner promotes it.";
     public const string ConnectEsiRequired =
         "Esi link failed. Chronicle will not get Seals until Connect succeeds.";
     public const string ConnectCoreDown =

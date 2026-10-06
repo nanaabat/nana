@@ -50,6 +50,8 @@ public sealed class DocumentSession
     /// <summary>Core record_id last linked for Chronicle tip CAD Download.</summary>
     public string? LastUploadedTipCadRecordId { get; set; }
     public string Actor { get; set; } = Environment.UserName;
+    /// <summary>owner / maintainer / contributor / viewer from Esi link. Empty means solo owner.</summary>
+    public string? MembershipRole { get; set; }
     /// <summary>Active Mist canvas session id (eng: live session).</summary>
     public string? MistLiveSessionId { get; set; }
     public string? MistLiveDocumentId { get; set; }
