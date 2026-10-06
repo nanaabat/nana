@@ -138,7 +138,10 @@ export async function GET(_request: Request, context: RouteContext) {
   const [readiness, link, vaultBind] = await Promise.all([
     inspectTipCadReadiness(projectId),
     getVaultLinkByProjectId(projectId).catch(() => null),
-    resolveVaultBindForProject(projectId).catch(() => null),
+    resolveVaultBindForProject(projectId, {
+      userId: user.id,
+      email: user.email,
+    }).catch(() => null),
   ]);
   const oooVaultId =
     vaultBind?.vault_id?.trim() ||

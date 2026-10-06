@@ -3229,8 +3229,24 @@ public partial class HistoryPanel : Panel, IPanel
             if (!OfflineRecordSubmit.ShouldAcceptConcurrentFork(session))
                 ids.RemoveAll(OfflineRecordSubmit.IsAutoConcurrentTimeline);
 
-            var tree = TimelineFamily.OrderedTree(session.ProjectId!, ids);
             var tipActorById = LoadTipActors(client, session.ProjectId!, tipHeadById, session.Actor);
+            foreach (var id in ids)
+            {
+                if (!CollabBranch.IsPersonalTimeline(id)) continue;
+                if (BranchRegistry.TryGet(session.ProjectId!, id) is not null) continue;
+                tipActorById.TryGetValue(id, out var actor);
+                var head = tipHeadById.TryGetValue(id, out var h) ? h : session.TimelineHead ?? "genesis";
+                BranchRegistry.Register(
+                    session.ProjectId!,
+                    id,
+                    TimelineFamily.RootTimelineId,
+                    string.IsNullOrWhiteSpace(head) ? "genesis" : head,
+                    "collaborator",
+                    CollabBranch.PersonalBranchName(CollabBranch.SanitizeHandle(actor)),
+                    creationMode: "collab");
+            }
+
+            var tree = TimelineFamily.OrderedTree(session.ProjectId!, ids);
 
             _suppressBranch = true;
             _branch.Items.Clear();
@@ -3340,24 +3356,27 @@ public partial class HistoryPanel : Panel, IPanel
         var session = DocumentSession.ForDocument(_docSerial);
         if (string.Equals(tl, session.TimelineId, StringComparison.Ordinal)) return;
 
-        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
-        var plugin = OooRhinoPlugin.Instance;
-        if (doc is null || plugin.Client is null) return;
-
-        session.TimelineId = tl;
-        session.LandedRecordId = null;
-        session.LandedRecordLabel = null;
-        session.ViewingRecordId = null;
-
-        var result = LandService.ReturnToLatest(doc, session, plugin.Client);
-        _status.Text = result.Ok
-            ? $"Switched to {BranchLabel(session.ProjectId!, tl)} — {result.Applied} updated"
-            : $"Switch to {BranchLabel(session.ProjectId!, tl)} failed: {result.Error}";
-        _renameBranch.Enabled = !TimelineFamily.IsRoot(tl);
-        _mergeBranch.Enabled = !TimelineFamily.IsRoot(tl)
-                               && !BranchRegistry.IsMerged(session.ProjectId!, tl);
+        var writeTimeline = session.TimelineId;
+        // Looking at another line is Here overlay. Land is the only geometry rewrite.
+        OnPeekBranchTip();
+        _suppressBranch = true;
+        try
+        {
+            _branch.SelectedKey = writeTimeline;
+        }
+        finally
+        {
+            _suppressBranch = false;
+        }
+        if (!string.IsNullOrWhiteSpace(session.ProjectId))
+        {
+            _status.Text =
+                $"Looking at {BranchLabel(session.ProjectId!, tl)}. Working is unchanged. Land to make it Working.";
+        }
+        _renameBranch.Enabled = !TimelineFamily.IsRoot(writeTimeline);
+        _mergeBranch.Enabled = !TimelineFamily.IsRoot(writeTimeline)
+                               && !BranchRegistry.IsMerged(session.ProjectId!, writeTimeline);
         UpdatePromoteEnabled(session);
-        RefreshHistory();
     }
 
     private void OnPeekBranchTip()

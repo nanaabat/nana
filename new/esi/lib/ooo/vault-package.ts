@@ -70,7 +70,7 @@ export function dedupeSheetFilenames(names: string[]): string[] {
 export async function buildVaultPackageManifest(
   projectId: string,
   userId: string,
-  options?: { laneKey?: string },
+  options?: { laneKey?: string; email?: string | null; sheetKey?: string | null },
 ): Promise<VaultPackageManifest | null> {
   const project = await getProjectForMember(projectId, userId);
   if (!project) return null;
@@ -81,7 +81,12 @@ export async function buildVaultPackageManifest(
   const warnings: string[] = [];
   const sheets: VaultPackageSheet[] = [];
 
-  const vaultBind = await resolveVaultBindForProject(projectId).catch(() => null);
+  const vaultBind = await resolveVaultBindForProject(projectId, {
+    userId,
+    email: options?.email ?? null,
+    sheetKey: options?.sheetKey ?? null,
+    membershipRole: project.membership_role ?? null,
+  }).catch(() => null);
 
   // 1) Echo tip CAD (Chronicle Download tip).
   const tip = await inspectTipCadReadiness(projectId);

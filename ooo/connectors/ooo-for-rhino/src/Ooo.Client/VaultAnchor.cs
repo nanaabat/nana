@@ -31,16 +31,34 @@ public sealed class VaultAnchor
     [JsonPropertyName("esi_project_url")]
     public string? EsiProjectUrl { get; set; }
 
+    [JsonPropertyName("esi_project_id")]
+    public string? EsiProjectId { get; set; }
+
+    [JsonPropertyName("membership_role")]
+    public string? MembershipRole { get; set; }
+
+    [JsonPropertyName("working_branch")]
+    public string? WorkingBranch { get; set; }
+
+    /// <summary>Active timeline on this sheet. Knife child sheets use a child timeline.</summary>
+    [JsonPropertyName("timeline_id")]
+    public string? TimelineId { get; set; }
+
+    [JsonPropertyName("sheet_key")]
+    public string? SheetKey { get; set; }
+
+    [JsonPropertyName("actor_handle")]
+    public string? ActorHandle { get; set; }
+
+    [JsonPropertyName("tip_record_id")]
+    public string? TipRecordId { get; set; }
+
     [JsonPropertyName("host_path")]
     public string? HostPath { get; set; }
 
     /// <summary>Timeline record id matching the last saved .3dm geometry (for land genesis).</summary>
     [JsonPropertyName("last_synced_record_id")]
     public string? LastSyncedRecordId { get; set; }
-
-    /// <summary>Active timeline on this sheet (Knife child sheets use a child timeline).</summary>
-    [JsonPropertyName("timeline_id")]
-    public string? TimelineId { get; set; }
 
     /// <summary>Parent sheet path when this file was knifed from another (soft link until Zip).</summary>
     [JsonPropertyName("knife_from_host_path")]
