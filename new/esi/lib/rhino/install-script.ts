@@ -35,7 +35,7 @@ $ErrorActionPreference = "Stop"
 $EchoSetupVersion = '${labelVersion}'
 $RhinoPluginMarkerVersion = '${rhinoPluginMarkerForBuddy(buddy)}'
 $RhinoPluginChannel = '${buddy}'
-$RhinoPluginMarkerCeiling = '${buddy === "voice" ? "" : rhinoPluginMarkerForBuddy("quiet")}'
+$RhinoPluginMarkerCeiling = ''
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
 $Token = '${safeToken}'

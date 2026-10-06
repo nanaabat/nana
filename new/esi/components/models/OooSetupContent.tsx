@@ -3,7 +3,7 @@
 import type { OooSessionPayload } from "@/lib/ooo/session";
 import { CadHostSetupTabs } from "@/components/cad/CadHostSetupTabs";
 import { DOOD_NAME, DOUD_PRONUNCIATION_HINT } from "@/lib/ooo/dood";
-import { DOUD_VOICE_VERSION, ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
+import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import { ILLUSTRATOR_ECHO_SETUP_VERSION } from "@/lib/illustrator/echo-setup-version";
 
 /** Doud install hub. One download installs every live CAD host. */
@@ -26,7 +26,7 @@ export function OooSetupContent({
         {campusQuiet ? null : (
           <p className="text-sm text-[var(--esi-text-muted)] m-0">
             v{ECHO_SETUP_VERSION}
-            {staffVoice ? `, voice v${DOUD_VOICE_VERSION}` : ""}, Illustrator {ILLUSTRATOR_ECHO_SETUP_VERSION}
+            {staffVoice ? " with voice" : ""}, Illustrator {ILLUSTRATOR_ECHO_SETUP_VERSION}
           </p>
         )}
         {campusQuiet ? null : (

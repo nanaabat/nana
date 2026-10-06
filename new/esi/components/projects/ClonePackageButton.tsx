@@ -3,16 +3,9 @@
 import { useState } from "react";
 import { VaultIconButton } from "@/components/vault/VaultIconButton";
 import { VaultCloneIcon } from "@/components/vault/VaultActionIcons";
+import { downloadVaultPackage } from "@/lib/ooo/chronicle-exact-download";
 
-type ClonePackage = {
-  title?: string;
-  clone_dir?: string;
-  web_project?: string;
-  desktop?: string;
-  tips?: string[];
-};
-
-/** Member cold-start: folder name + Desk paths (not a second vault; Fork is for that). */
+/** Member cold-start: CAD tip plus vault bind sidecar (person, team, or company share). */
 export function ClonePackageButton({
   projectId,
   iconOnly = false,
@@ -29,21 +22,10 @@ export function ClonePackageButton({
     setError(null);
     setNote(null);
     try {
-      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/clone-package`, {
-        credentials: "include",
-        cache: "no-store",
-      });
-      const json = (await res.json().catch(() => ({}))) as ClonePackage & { error?: string };
-      if (!res.ok) {
-        setError(json.error || "Could not load clone package.");
-        return;
-      }
-      const dir = json.clone_dir || "vault-folder";
-      const tip = Array.isArray(json.tips) && json.tips[0] ? json.tips[0] : "Open Desk and bind this folder.";
-      setNote(`Clone package ready · folder ${dir}. ${tip}`);
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(dir).catch(() => undefined);
-      }
+      const message = await downloadVaultPackage(projectId);
+      setNote(message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not download this vault.");
     } finally {
       setBusy(false);
     }
@@ -53,9 +35,9 @@ export function ClonePackageButton({
     <div className={iconOnly ? undefined : "esi-vault-clone-pkg"}>
       {iconOnly ? (
         <VaultIconButton
-          label={busy ? "Loading clone package" : "Clone package"}
+          label={busy ? "Downloading vault" : "Download vault"}
           icon={<VaultCloneIcon />}
-          title="Get Desk folder name and join paths for this vault"
+          title="Download this sheet plus the vault bind so Connect rejoins the same vault"
           disabled={busy}
           onClick={() => void onClone()}
         />
@@ -65,9 +47,9 @@ export function ClonePackageButton({
           className="esi-vault-desk__btn"
           disabled={busy}
           onClick={() => void onClone()}
-          title="Get Desk folder name and join paths for this vault (members only)"
+          title="Download this sheet plus the vault bind so Connect rejoins the same vault"
         >
-          {busy ? "Loading…" : "Clone package"}
+          {busy ? "Downloading..." : "Download vault"}
         </button>
       )}
       {!iconOnly && note ? (

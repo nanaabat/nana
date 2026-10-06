@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   downloadChronicleExactCad,
+  downloadVaultPackage,
   openChronicleInCad,
 } from "@/lib/ooo/chronicle-exact-download";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
@@ -181,5 +182,44 @@ describe("Chronicle Download + Open (web)", () => {
         "proj-1",
       ),
     ).rejects.toThrow(/Chronicle ready|No exact file on web yet/);
+  });
+
+  it("Download vault saves CAD plus the .ooo.json bind for a shared member", async () => {
+    const { click, createObjectURL } = stubBrowserDownload();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          title: "Shared Tower",
+          empty: false,
+          sheets: [
+            {
+              filename: "tower.3dm",
+              download_url: "https://storage.example/tower.3dm",
+              byte_size: 12,
+            },
+          ],
+          vault_bind: {
+            vault_id: "proj_abc123",
+            membership_role: "contributor",
+            working_branch: "@alex",
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        blob: async () => new Blob([new Uint8Array([1, 2, 3, 4])]),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const note = await downloadVaultPackage("esi-project-1");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/projects/esi-project-1/vault-package?lane_key=main",
+      expect.objectContaining({ method: "GET" }),
+    );
+    expect(createObjectURL).toHaveBeenCalledTimes(2);
+    expect(click).toHaveBeenCalledTimes(2);
+    expect(note).toMatch(/\.ooo\.json/);
   });
 });

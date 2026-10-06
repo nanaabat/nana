@@ -1401,8 +1401,20 @@ public static class EsiPlatformClient
     private static void CacheLinkedVaults(LinkedVaultPayload[]? links)
     {
         if (links is not { Length: > 0 }) return;
+        var grants = new List<MistVaultGrantPayload>();
         foreach (var link in links)
+        {
             RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
+            if (!string.IsNullOrWhiteSpace(link.MembershipRole) && !string.IsNullOrWhiteSpace(link.VaultId))
+            {
+                grants.Add(new MistVaultGrantPayload
+                {
+                    VaultId = link.VaultId,
+                    Role = link.MembershipRole.Trim(),
+                });
+            }
+        }
+        if (grants.Count > 0) MistVaultRoles.CacheGrants(grants);
     }
 
     /// <summary>Resolve Esi projects.id for viewport uploads and chronicle batch sync.</summary>
@@ -1689,6 +1701,11 @@ public static class EsiPlatformClient
             {
                 payload["affected_layers"] = entry.AffectedLayers;
                 payload["scope_tags"] = entry.AffectedLayers;
+            }
+            if (!string.IsNullOrWhiteSpace(entry.SheetKey))
+            {
+                payload["sheet_key"] = entry.SheetKey;
+                payload["filename"] = entry.SheetKey;
             }
 
             events.Add(new Dictionary<string, object?>
@@ -2448,18 +2465,22 @@ public static class EsiPlatformClient
         string? actor,
         string? command,
         string? branchLabel,
+        string? hostTool = null,
+        string? sheetKey = null,
         CancellationToken ct = default)
     {
         var appUrl = AppUrl;
-        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth) return;
+        if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth)
+            throw new InvalidOperationException("Esi is not signed in, so this moment was not backed up.");
         var token = CadRequestToken();
-        if (token is null) return;
+        if (token is null)
+            throw new InvalidOperationException("Esi has no auth token, so this moment was not backed up.");
 
         using var http = CreateAuthedHttp(appUrl, token);
         // Moments API requires ooo_vault_links (same gate as Seals).
         _ = await LinkVaultAsync(vaultId, label, ct).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(ResolveEsiProjectId(vaultId)))
-            return;
+            throw new InvalidOperationException(LastLinkFailure ?? "vault not linked");
 
         var body = new Dictionary<string, string?>
         {
@@ -2471,6 +2492,13 @@ public static class EsiPlatformClient
             ["command"] = command,
             ["branch_label"] = branchLabel,
         };
+        if (!string.IsNullOrWhiteSpace(hostTool))
+            body["host_tool"] = hostTool;
+        if (!string.IsNullOrWhiteSpace(sheetKey))
+        {
+            body["sheet_key"] = sheetKey;
+            body["filename"] = sheetKey;
+        }
         var resp = await http.PostAsJsonAsync("api/ooo/chronicle/moments", body, JsonOptions, ct)
             .ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
@@ -2539,13 +2567,13 @@ public static class EsiPlatformClient
         if (string.IsNullOrWhiteSpace(appUrl) || !HasCadAuth)
         {
             LastSealSyncFailure = "not signed in to Esi (run Doud from /dood)";
-            return;
+            throw new InvalidOperationException(LastSealSyncFailure);
         }
         var token = CadRequestToken();
         if (token is null)
         {
             LastSealSyncFailure = "no Esi auth token";
-            return;
+            throw new InvalidOperationException(LastSealSyncFailure);
         }
 
         using var http = CreateAuthedHttp(appUrl, token);
@@ -2554,7 +2582,7 @@ public static class EsiPlatformClient
         if (ensured is null && string.IsNullOrWhiteSpace(ResolveEsiProjectId(vaultId)))
         {
             LastSealSyncFailure = LastLinkFailure ?? "vault not linked";
-            return;
+            throw new InvalidOperationException(LastSealSyncFailure);
         }
 
         var body = new Dictionary<string, string?>
@@ -2897,6 +2925,9 @@ public static class EsiPlatformClient
         [JsonPropertyName("user_id")]
         public string? UserId { get; set; }
 
+        [JsonPropertyName("actor_handle")]
+        public string? ActorHandle { get; set; }
+
         [JsonPropertyName("block_reason")]
         public string? BlockReason { get; set; }
 
@@ -3011,6 +3042,15 @@ public static class EsiPlatformClient
         /// <summary>Human vault title from Esi (filename stem / project name).</summary>
         [JsonPropertyName("title")]
         public string? Title { get; set; }
+
+        [JsonPropertyName("membership_role")]
+        public string? MembershipRole { get; set; }
+
+        [JsonPropertyName("working_branch")]
+        public string? WorkingBranch { get; set; }
+
+        [JsonPropertyName("timeline_id")]
+        public string? TimelineId { get; set; }
     }
 
     public sealed class SubscriptionPayload

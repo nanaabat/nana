@@ -160,6 +160,7 @@ describe("linkVaultToEsiProject", () => {
 
     expect(link.esi_project_id).toBe("esi-shared");
     expect(link.owner_id).toBe("owner-1");
+    expect(link.membership_role).toBe("contributor");
     expect(mockCreateProject).not.toHaveBeenCalled();
     expect(mockGetProjectRole).toHaveBeenCalledWith("esi-shared", "collab-1");
   });

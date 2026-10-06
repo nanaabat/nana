@@ -16,6 +16,7 @@ var DOOD_PREVIEW_LAYER = "__DOOD_PREVIEW__";
 var DOOD_PREVIEW_NOTE = "dood:preview";
 var DOOD_DOC_LAYER_NAME = "__OOO_ECHO_DOC__";
 var DOOD_DOC_MARKER = "OOO_DOC:";
+var DOOD_VAULT_MARKER = "OOO_VAULT:";
 var DOOD_NOTE_PREFIX = "ooo:id:";
 
 /* ---------- JSON (ES3) ---------- */
@@ -104,6 +105,55 @@ function doodReadDocInstanceId(doc) {
   return null;
 }
 
+function doodReadEmbeddedVaultId(doc) {
+  try {
+    for (var li = 0; li < doc.layers.length; li++) {
+      var layer = doc.layers[li];
+      if (layer.name !== DOOD_DOC_LAYER_NAME) continue;
+      for (var i = 0; i < layer.textFrames.length; i++) {
+        var text = String(layer.textFrames[i].contents || "");
+        if (text.indexOf(DOOD_VAULT_MARKER) === 0) return text.slice(DOOD_VAULT_MARKER.length);
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function doodWriteLayerMarker(doc, markerPrefix, value) {
+  var layer = doodEnsureDocLayer(doc);
+  var wasLocked = layer.locked;
+  layer.locked = false;
+  var found = null;
+  try {
+    for (var i = 0; i < layer.textFrames.length; i++) {
+      var text = String(layer.textFrames[i].contents || "");
+      if (text.indexOf(markerPrefix) === 0) {
+        found = layer.textFrames[i];
+        break;
+      }
+    }
+  } catch (e0) {}
+  if (!found) {
+    found = layer.textFrames.add();
+    try {
+      found.hidden = true;
+    } catch (e2) {}
+  }
+  found.contents = markerPrefix + String(value || "");
+  layer.locked = wasLocked;
+}
+
+function doodStampEmbeddedVault(vaultId) {
+  try {
+    if (app.documents.length === 0) return doodJson({ error: "no_doc" });
+    if (!vaultId) return doodJson({ error: "no_vault" });
+    doodWriteLayerMarker(app.activeDocument, DOOD_VAULT_MARKER, vaultId);
+    return doodJson({ ok: true, vault_id: String(vaultId) });
+  } catch (e) {
+    return doodErr(e);
+  }
+}
+
 function doodEnsureDocLayer(doc) {
   for (var i = 0; i < doc.layers.length; i++) {
     if (doc.layers[i].name === DOOD_DOC_LAYER_NAME) return doc.layers[i];
@@ -161,6 +211,8 @@ function doodGetDocInfo() {
     try {
       info.artboards = doc.artboards.length;
     } catch (e3) {}
+    var vaultId = doodReadEmbeddedVaultId(doc);
+    if (vaultId) info.vault_id = vaultId;
     return doodJson(info);
   } catch (e) {
     return doodErr(e);
@@ -174,9 +226,19 @@ function doodAnchorPath(docPath) {
   return file.parent.fsName + "/.ooo/" + file.name + ".json";
 }
 
-function doodReadAnchor(docPath) {
+function doodCompanionBindPath(docPath) {
+  var file = new File(docPath);
+  return file.parent.fsName + "/" + file.name + ".ooo.json";
+}
+
+function doodTvAnchorPath(docPath) {
+  var file = new File(docPath);
+  return file.parent.fsName + "/.tv/" + file.name + ".json";
+}
+
+function doodReadAnchorFile(path) {
   try {
-    var f = new File(doodAnchorPath(docPath));
+    var f = new File(path);
     if (!f.exists) return "";
     f.encoding = "UTF-8";
     f.open("r");
@@ -186,6 +248,14 @@ function doodReadAnchor(docPath) {
   } catch (e) {
     return "";
   }
+}
+
+function doodReadAnchor(docPath) {
+  var txt = doodReadAnchorFile(doodCompanionBindPath(docPath));
+  if (txt) return txt;
+  txt = doodReadAnchorFile(doodTvAnchorPath(docPath));
+  if (txt) return txt;
+  return doodReadAnchorFile(doodAnchorPath(docPath));
 }
 
 function doodWriteAnchor(docPath, jsonStr) {
@@ -1242,6 +1312,70 @@ function doodSelectKeys(payloadJson) {
   }
 }
 
+/* ---------- What is on the artboard (no path points, no file edits) ---------- */
+
+function doodGeometryNote() {
+  try {
+    if (!app.documents.length) return doodJson({ note: "No document is open." });
+    var doc = app.activeDocument;
+    var paths = 0;
+    var text = 0;
+    var other = 0;
+    var closed = 0;
+    var openPaths = 0;
+    var items = doc.pageItems;
+    var seen = 0;
+    var limit = Math.min(items.length, 400);
+    for (var i = 0; i < limit; i++) {
+      var item = items[i];
+      if (doodIsPreviewItem(item)) continue;
+      seen++;
+      var type = item.typename;
+      if (type === "PathItem") {
+        paths++;
+        try {
+          if (item.closed) closed++;
+          else openPaths++;
+        } catch (eClosed) {}
+      } else if (type === "CompoundPathItem") {
+        paths++;
+      } else if (type === "TextFrame") {
+        text++;
+      } else {
+        other++;
+      }
+    }
+    var sel = doc.selection;
+    var selN = sel && sel.length ? sel.length : 0;
+    var selBits = [];
+    var selLimit = Math.min(selN, 6);
+    for (var s = 0; s < selLimit; s++) {
+      try { selBits.push(doodDefaultLabel(sel[s])); } catch (eSel) {}
+    }
+    var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
+    var rect = ab.artboardRect;
+    var w = Math.round(Math.abs(rect[2] - rect[0]));
+    var h = Math.round(Math.abs(rect[1] - rect[3]));
+    var bits = [];
+    if (paths) bits.push(paths + (paths === 1 ? " path" : " paths"));
+    if (text) bits.push(text + (text === 1 ? " text frame" : " text frames"));
+    if (other) bits.push(other + (other === 1 ? " other object" : " other objects"));
+    var note = bits.length ? "On the artboard: " + bits.join(", ") + "." : "The artboard is empty.";
+    if (closed || openPaths) note += " " + closed + " closed, " + openPaths + " open.";
+    if (selN) {
+      note += " Selected: " + selN;
+      if (selBits.length) note += " (" + selBits.join(", ") + (selN > selBits.length ? ", more" : "") + ")";
+      note += ".";
+    }
+    note += " Artboard " + ab.name + " is about " + w + " by " + h + ".";
+    if (items.length > limit) note += " Count stopped at " + limit + ".";
+    if (note.length > 480) note = note.substring(0, 480);
+    return doodJson({ note: note });
+  } catch (e) {
+    return doodErr(e);
+  }
+}
+
 /* ---------- Chronicle still ---------- */
 
 function doodCaptureChroniclePng() {
@@ -1276,6 +1410,9 @@ function doodHostSelfTest() {
     if (!n || n.key !== "k1" || n.uuid !== "u1") errors.push("note parse");
     if (doodParseNote({ note: "hello" }) !== null) errors.push("non-note ignored");
     if (doodParseNote({ note: DOOD_NOTE_PREFIX + "legacy" }).uuid !== null) errors.push("legacy note has no uuid");
+    var geo = doodParse(doodGeometryNote());
+    if (!geo || !geo.note) errors.push("geometry note");
+    else if (!app.documents.length && geo.note.indexOf("No document") === -1) errors.push("geometry empty");
   } catch (e) {
     errors.push(String(e));
   }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { downloadVaultPackage } from "@/lib/ooo/chronicle-exact-download";
 
 type InviteInviter = {
   handle: string;
@@ -25,6 +26,8 @@ type FirstClone = {
   role: string;
   vault_id: string | null;
   esi_project_url: string;
+  vault_bind?: Record<string, unknown> | null;
+  working_branch?: string | null;
   open_paths: { web_project: string; web_time_machine: string };
   tips: { desk: string; echo: string; gos: string };
 };
@@ -105,6 +108,8 @@ export function VaultInviteAcceptClient({
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [firstClone, setFirstClone] = useState<FirstClone | null>(null);
+  const [downloadNote, setDownloadNote] = useState<string | null>(null);
+  const [downloadBusy, setDownloadBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,17 +193,50 @@ export function VaultInviteAcceptClient({
           {invite.project_title} · {invite.role}
         </p>
         {fc ? (
-          <ul style={{ paddingLeft: 18, color: "#d4d4d4", lineHeight: 1.6 }}>
+          <ul style={{ paddingLeft: 18, color: "var(--esi-text-muted, #d4d4d4)", lineHeight: 1.6 }}>
             <li>{fc.tips.desk}</li>
             <li>{fc.tips.echo}</li>
             <li>{fc.tips.gos}</li>
+            {fc.working_branch && fc.working_branch !== "main" ? (
+              <li>
+                Your work reconnects on <strong>{fc.working_branch}</strong>. Connect in Doud reuses
+                this vault. Main does not move until an owner promotes it.
+              </li>
+            ) : null}
           </ul>
         ) : null}
-        <p style={{ marginTop: 24 }}>
+        <p style={{ marginTop: 24, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
           <Link href={fc?.open_paths.web_project || `/projects/${invite.project_id}`}>
-            Open vault →
+            Open vault
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setDownloadBusy(true);
+              setDownloadNote(null);
+              void downloadVaultPackage(invite.project_id)
+                .then((msg) => setDownloadNote(msg))
+                .catch((e) =>
+                  setDownloadNote(e instanceof Error ? e.message : "Download failed"),
+                )
+                .finally(() => setDownloadBusy(false));
+            }}
+            disabled={downloadBusy}
+            style={{
+              background: "var(--esi-surface, #2a2a2a)",
+              color: "var(--esi-text, #f4f4f5)",
+              border: "1px solid var(--esi-border-subtle, #3a3a3a)",
+              padding: "10px 16px",
+              borderRadius: 6,
+              cursor: downloadBusy ? "wait" : "pointer",
+            }}
+          >
+            {downloadBusy ? "Downloading..." : "Download sheet + bind"}
+          </button>
         </p>
+        {downloadNote ? (
+          <p style={{ color: "var(--esi-text-muted, #9a9a9a)", fontSize: 14 }}>{downloadNote}</p>
+        ) : null}
       </div>
     );
   }

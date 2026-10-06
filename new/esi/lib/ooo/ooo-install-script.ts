@@ -95,7 +95,7 @@ $OooSetupVersion = '${labelVersion}'
 $EchoSetupVersion = '${labelVersion}'
 $RhinoPluginMarkerVersion = '${rhinoPluginMarkerForBuddy(buddy)}'
 $RhinoPluginChannel = '${buddy}'
-$RhinoPluginMarkerCeiling = '${buddy === "voice" ? "" : rhinoPluginMarkerForBuddy("quiet")}'
+$RhinoPluginMarkerCeiling = ''
 $HostsScope = '${hostsScope}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'

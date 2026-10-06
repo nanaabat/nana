@@ -11,7 +11,7 @@ namespace Ooo.Revit;
 /// <summary>Bind a Revit document to an OOO vault (connect + vault anchor).</summary>
 public static class ConnectService
 {
-    /// <param name="quiet">When true, no modal dialogs — status goes to the History panel only.</param>
+    /// <param name="quiet">When true, no modal dialogs. Status goes to the History panel only.</param>
     public static bool Connect(Document doc, bool quiet = true)
     {
         var plugin = OooRevitApplication.Instance;
@@ -26,10 +26,11 @@ public static class ConnectService
 
         if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
         {
-            Fail(session, quiet, "Sign in at Esi → Get OOO → Set up this PC.");
+            Fail(session, quiet, "Sign in at Esi, then set up this PC from /dood.");
             return false;
         }
 
+        EsiPlatformClient.OooSessionResponse? esiSession = null;
         if (EsiPlatformClient.IsConfigured)
         {
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
@@ -39,6 +40,7 @@ public static class ConnectService
                 return false;
             }
 
+            esiSession = gate.Session;
             if (!string.IsNullOrWhiteSpace(gate.OooEndpoint)
                 && !string.Equals(
                     plugin.Client.BaseAddress.ToString().TrimEnd('/'),
@@ -55,11 +57,20 @@ public static class ConnectService
         var envProject = Environment.GetEnvironmentVariable("OOO_PROJECT_ID");
 
         string? projectId = null;
+        var createdFreshVault = false;
+        var pathAnchor = new VaultAnchor();
+        var hasSidecar = !string.IsNullOrWhiteSpace(doc.PathName)
+            && VaultAnchor.TryLoad(doc.PathName, out pathAnchor);
         if (!string.IsNullOrWhiteSpace(envProject))
             projectId = envProject;
-        else if (!string.IsNullOrWhiteSpace(doc.PathName) && VaultAnchor.TryLoad(doc.PathName, out var anchor))
+        else if (hasSidecar)
         {
-            projectId = anchor.VaultId;
+            projectId = pathAnchor.VaultId;
+            session.EsiProjectId = pathAnchor.EsiProjectId;
+            session.EsiProjectUrl = pathAnchor.EsiProjectUrl;
+            if (!string.IsNullOrWhiteSpace(pathAnchor.TimelineId))
+                session.TimelineId = pathAnchor.TimelineId;
+            session.MembershipRole = pathAnchor.MembershipRole;
             plugin.LogInfo($"OOO vault anchor → {projectId}");
         }
         else if (!string.IsNullOrWhiteSpace(session.ProjectId)
@@ -75,6 +86,7 @@ public static class ConnectService
             {
                 var created = plugin.Client.CreateProjectAsync(name).GetAwaiter().GetResult();
                 projectId = created.ProjectId;
+                createdFreshVault = true;
                 plugin.LogInfo($"OOO created project {projectId}");
             }
             catch (Exception ex)
@@ -85,14 +97,69 @@ public static class ConnectService
         }
 
         session.ProjectId = projectId;
-        session.Actor = Environment.UserName;
+        session.Actor = CollabBranch.ActorHandle(
+            esiSession?.ActorHandle,
+            esiSession?.UserId,
+            Environment.UserName);
         session.LandedRecordId = null;
         session.ViewingRecordId = null;
 
         try
         {
-            session.StatusHint = $"{OooRevitPluginInfo.StatusPrefix} - connecting…";
+            session.StatusHint = $"{OooRevitPluginInfo.StatusPrefix} - connecting...";
             HistoryUiHost.RefreshAll();
+
+            if (EsiPlatformClient.IsConfigured)
+            {
+                var title = string.IsNullOrWhiteSpace(doc.Title) ? "revit-session" : doc.Title;
+                var link = EsiPlatformClient.LinkVaultAsync(projectId!, title).GetAwaiter().GetResult();
+                if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectId))
+                {
+                    session.EsiProjectId = link.EsiProjectId;
+                    session.EsiProjectUrl = link.EsiProjectUrl;
+                    if (!string.IsNullOrWhiteSpace(link.CoreToken))
+                        plugin.Client.SetBearerToken(link.CoreToken);
+                }
+                else if (createdFreshVault)
+                {
+                    throw new InvalidOperationException(
+                        "Could not register this vault on Esi. Sign in at /dood, then Connect again.");
+                }
+                else if (CollabBranch.IsForeignVaultFailure(EsiPlatformClient.LastLinkFailure))
+                {
+                    throw new InvalidOperationException(
+                        "You no longer have access to this vault. The local file is unchanged. Connect will not create a new vault.");
+                }
+
+                var linkedPick = esiSession?.LinkedVaults?.FirstOrDefault(v =>
+                    string.Equals(v.VaultId, projectId, StringComparison.Ordinal));
+                var membershipRole = link?.MembershipRole
+                    ?? linkedPick?.MembershipRole
+                    ?? pathAnchor.MembershipRole;
+                session.MembershipRole = membershipRole;
+                if (CollabBranch.IsReadOnly(membershipRole)
+                    || (!string.IsNullOrWhiteSpace(membershipRole)
+                        && CollabBranch.NormalizeRole(membershipRole) == "none"))
+                {
+                    plugin.LogInfo("Doud: View only. History is here. Your role cannot add moments or Seals.");
+                }
+                else if (CollabBranch.CanWrite(membershipRole) && !CollabBranch.ShouldWriteMain(membershipRole))
+                {
+                    session.TimelineId = CollabBranch.ResolveWriteTimeline(
+                        membershipRole,
+                        esiSession?.UserId,
+                        session.Actor,
+                        pathAnchor.TimelineId ?? linkedPick?.TimelineId ?? session.TimelineId);
+                    plugin.LogInfo("Doud: Your work is on your branch. Main does not move until an owner promotes it.");
+                }
+                else
+                {
+                    session.TimelineId = CollabBranch.MainTimeline;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(doc.PathName))
+                plugin.LogInfo("Doud: Save the file so this sheet can live on the vault, then Connect.");
 
             EnsureGenesisAsync(plugin.Client, session, projectId!).GetAwaiter().GetResult();
             var history = plugin.Client.GetHistoryAsync(projectId!, session.TimelineId).GetAwaiter().GetResult();
@@ -176,7 +243,7 @@ public static class ConnectService
         if (string.IsNullOrWhiteSpace(doc.PathName))
         {
             OooRevitApplication.Instance.LogInfo(
-                "OOO: unsaved .rvt — save to write per-file vault anchor (.ooo/<filename>.json).");
+                "Doud: save the .rvt so this sheet can live on the vault (.tv/<filename>.json).");
             return;
         }
 
@@ -190,6 +257,13 @@ public static class ConnectService
                 ?? VaultAnchor.DefaultEngineProfileId,
             HostPath = doc.PathName,
             LastSyncedRecordId = existingAnchor.LastSyncedRecordId ?? session.SyncedRecordId,
+            EsiProjectId = session.EsiProjectId ?? existingAnchor.EsiProjectId,
+            EsiProjectUrl = session.EsiProjectUrl ?? existingAnchor.EsiProjectUrl,
+            MembershipRole = session.MembershipRole ?? existingAnchor.MembershipRole,
+            TimelineId = session.TimelineId,
+            WorkingBranch = CollabBranch.DisplayBranchName(session.TimelineId, session.Actor),
+            ActorHandle = session.Actor,
+            SheetKey = Path.GetFileName(doc.PathName),
         };
 
         try
@@ -224,14 +298,14 @@ public static class ConnectService
         else if (lookup.Unauthorized)
         {
             throw new InvalidOperationException(
-                "OOO Core rejected auth for this vault — refresh via Echo Setup, then reconnect. "
+                "OOO Core rejected auth for this vault. Refresh via Doud from /dood, then reconnect. "
                 + "Refusing to create an empty project (that would hide past History).");
         }
         else if (!string.IsNullOrWhiteSpace(lookup.TransportError))
         {
             throw new InvalidOperationException(
                 $"OOO could not reach Core ({lookup.TransportError}). "
-                + "Refusing to create an empty vault — try again when the network/Core is up.");
+                + "Refusing to create an empty vault. Try again when the network is up.");
         }
         else if (lookup.NotFound)
         {
@@ -249,7 +323,7 @@ public static class ConnectService
             }
 
             OooRevitApplication.Instance.LogInfo(
-                $"OOO: vault {projectId} missing — OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
+                $"OOO: vault {projectId} missing. OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
             var created = await client.CreateProjectAsync("revit-session", projectId).ConfigureAwait(false);
             if (!string.Equals(created.ProjectId, projectId, StringComparison.Ordinal))
             {

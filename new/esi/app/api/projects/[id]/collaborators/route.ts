@@ -236,11 +236,13 @@ export async function POST(
       }
     }
 
+    const profile = await getProfileByUserId(targetUserId).catch(() => null);
     const first_clone = await buildVaultFirstClonePackage({
       projectId,
       role: setRole as VaultCollabRole,
+      userId: targetUserId,
+      actorHandle: profile?.handle,
     });
-    const profile = await getProfileByUserId(targetUserId).catch(() => null);
     return NextResponse.json({
       ok: true,
       mode: already ? "updated" : "added",
