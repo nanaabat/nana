@@ -1,8 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { VaultFinalTurntable } from "@/components/chronicle/VaultFinalTurntable";
+import { useInView, usePublicVaultFrames } from "@/components/chronicle/usePublicVaultFrames";
+import {
+  CHRONICLE_FRAMING_ASPECT,
+  type ChronicleFraming,
+} from "@/lib/chronicle/chronicle-turntable";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import { PaidPlanMark } from "./PaidPlanMark";
 import { VaultEngagementRail } from "./VaultEngagementRail";
 import { VaultFaceMedia } from "./VaultFaceMedia";
@@ -93,6 +100,27 @@ function mediaHrefFor(
   return `${vaultHref}${vaultHref.includes("?") ? "&" : "?"}state=${encodeURIComponent(tip)}`;
 }
 
+/** Every public moment and Seal as a traceable still, newest first. */
+function momentPicks(frames: PublicChronicleFrame[]): VerseTripPick[] {
+  const out: VerseTripPick[] = [];
+  const seen = new Set<string>();
+  for (let i = frames.length - 1; i >= 0; i--) {
+    const frame = frames[i]!;
+    if (frame.previewKind !== "image" || !frame.previewUrl || seen.has(frame.stateId)) continue;
+    seen.add(frame.stateId);
+    out.push({
+      mediaKind: frame.isSealTip ? "seal" : "moment",
+      mediaUrl: frame.previewUrl,
+      mediaMediaKind: "image",
+      recordId: null,
+      stateId: frame.stateId,
+      createdAt: frame.createdAt,
+      label: frame.label,
+    });
+  }
+  return out;
+}
+
 /**
  * Verse post: squircle avatar + name + paid tick (no @handle),
  * main still + side Moments/Seals, engagement rail, Trace sheet.
@@ -128,7 +156,23 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
   const primary: VerseTripPick = { mediaKind: post.mediaKind, mediaUrl: post.mediaUrl,
     mediaMediaKind: post.mediaMediaKind, recordId: post.recordId, stateId: post.stateId,
     createdAt: post.createdAt, label: post.label };
-  const sides = post.sides?.length ? [primary, ...post.sides] : [];
+  const cardRef = useRef<HTMLElement>(null);
+  const { near } = useInView(cardRef, "600px 0px");
+  const frames = usePublicVaultFrames(post.projectId, near);
+  const [framing, setFraming] = useState<ChronicleFraming | null>(null);
+  const sides = useMemo(() => {
+    const all = frames?.length ? momentPicks(frames) : post.sides ?? [];
+    const rest = all.filter(
+      (pick) => !(pick.stateId && pick.stateId === primary.stateId && pick.mediaUrl === primary.mediaUrl),
+    );
+    return rest.length ? [primary, ...rest] : [];
+    // primary is rebuilt from post each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frames, post.sides, post.id]);
+  const isPrimary =
+    active.mediaUrl === primary.mediaUrl &&
+    active.recordId === primary.recordId &&
+    active.stateId === primary.stateId;
   const avatar = sanitizeAvatarUrl(post.owner_avatar_url);
 
   const openTraceSheet = useCallback(() => {
@@ -160,7 +204,17 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
   }, [onOpenTrace]);
 
   return (
-    <article className="esi-verse-post" data-media-kind={active.mediaKind}>
+    <article
+      ref={cardRef}
+      className="esi-verse-post"
+      data-media-kind={active.mediaKind}
+      data-framing={framing ?? undefined}
+      style={
+        framing
+          ? ({ "--esi-verse-aspect": CHRONICLE_FRAMING_ASPECT[framing] } as CSSProperties)
+          : undefined
+      }
+    >
       <header className="esi-verse-post__people">
         <Link
           href={
@@ -232,14 +286,27 @@ export function VerseVaultPost({ post, onOpenTrace }: Props) {
             }
           }}
         >
-          <VaultFaceMedia
-            src={active.mediaUrl}
-            kind={active.mediaMediaKind}
-            className="esi-verse-post__media"
-            videoClassName="esi-verse-post__media esi-verse-post__video"
-            placeholder={display}
-            playInView
-          />
+          {isPrimary ? (
+            <VaultFinalTurntable
+              projectId={post.projectId}
+              frames={frames}
+              fallbackSrc={post.mediaUrl}
+              fallbackKind={post.mediaMediaKind}
+              placeholder={display}
+              className="esi-verse-post__media"
+              label={`${post.title}, final Seal`}
+              onFraming={setFraming}
+            />
+          ) : (
+            <VaultFaceMedia
+              src={active.mediaUrl}
+              kind={active.mediaMediaKind}
+              className="esi-verse-post__media"
+              videoClassName="esi-verse-post__media esi-verse-post__video"
+              placeholder={display}
+              playInView
+            />
+          )}
         </div>
 
         {sides.length > 0 ? (
