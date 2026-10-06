@@ -150,6 +150,10 @@ public sealed class HistoryEntry
     [JsonPropertyName("host_tool")]
     public string? HostTool { get; set; }
 
+    /// <summary>Sheet filename (or unsaved sheet id) so the vault backup is not vault-wide only.</summary>
+    [JsonPropertyName("sheet_key")]
+    public string? SheetKey { get; set; }
+
     /// <summary>ChangeClass values from the Echo record (MOVED, CREATED, …).</summary>
     [JsonPropertyName("change_classes")]
     public string[]? ChangeClasses { get; set; }
