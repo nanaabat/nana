@@ -6,6 +6,7 @@ import { productRoleLabel } from "@/lib/projects/vault-hub";
 import { directChainHref } from "@/lib/projects/line";
 import Link from "next/link";
 import type { PlanSlug } from "@/types/user";
+import { ClonePackageButton } from "@/components/projects/ClonePackageButton";
 
 type CollabRole = "maintainer" | "reviewer" | "contributor" | "viewer";
 

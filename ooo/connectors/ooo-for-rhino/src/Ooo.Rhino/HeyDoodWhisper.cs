@@ -12,9 +12,10 @@ namespace Ooo.Rhino;
 
 /// <summary>
 /// Local Whisper listen. The model and whisper-cli live in ~/.esi/whisper.
+/// A warm whisper-server on 127.0.0.1 keeps the multilingual ear loaded.
 /// Audio never leaves this PC. The quiet Doud build never calls this.
 /// </summary>
-internal static class HeyDoodWhisper
+internal static partial class HeyDoodWhisper
 {
     const string BaseModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin";
     const string TinyModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin";
@@ -84,6 +85,7 @@ internal static class HeyDoodWhisper
             }
             if (ResolveModelPath() is null || ResolveCliExe() is null)
                 return "Doud could not install Whisper. Use HeyDood Ask.";
+            QueueSmallDownload(log);
             return null;
         }
         catch (Exception ex)
@@ -164,10 +166,11 @@ internal static class HeyDoodWhisper
 
     static string? ResolveModelPath()
     {
-        var baseModel = Path.Combine(Home, BaseModelFile);
-        if (File.Exists(baseModel)) return baseModel;
-        var tiny = Path.Combine(Home, TinyModelFile);
-        return File.Exists(tiny) ? tiny : null;
+        var name = Ooo.Client.HeyDoodCoach.PickEarModel(
+            ReadyModel(Path.Combine(Home, Ooo.Client.HeyDoodCoach.EarModelSmall)),
+            ReadyModel(Path.Combine(Home, BaseModelFile)),
+            ReadyModel(Path.Combine(Home, TinyModelFile)));
+        return name.Length == 0 ? null : Path.Combine(Home, name);
     }
 
     public static TranscribeResult TranscribeWavDetailed(string wavPath)
@@ -179,6 +182,10 @@ internal static class HeyDoodWhisper
         var primary = ResolveModelPath();
         if (primary is null)
             return new TranscribeResult { ExitCode = -1 };
+
+        var heard = TryServerTranscribe(primary, wavPath);
+        if (!string.IsNullOrWhiteSpace(heard))
+            return new TranscribeResult { Text = heard.Trim(), ExitCode = 0 };
 
         var result = RunTranscribe(exe, primary, wavPath);
         if (!string.IsNullOrWhiteSpace(result.Text) || result.ExitCode == 0)
@@ -251,9 +258,11 @@ internal static class HeyDoodWhisper
         return false;
     }
 
-    static void Download(string url, string dest)
+    static void Download(string url, string dest) => Download(url, dest, TimeSpan.FromMinutes(5));
+
+    static void Download(string url, string dest, TimeSpan timeout)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+        using var http = new HttpClient { Timeout = timeout };
         var bytes = http.GetByteArrayAsync(url).GetAwaiter().GetResult();
         var partial = dest + ".partial";
         File.WriteAllBytes(partial, bytes);

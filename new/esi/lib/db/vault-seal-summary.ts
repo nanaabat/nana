@@ -30,9 +30,10 @@ export async function attachVaultSealSummaries<T extends { id: string }>(project
     if (linkError && !["42P01", "PGRST205"].includes(linkError.code)) throw new Error(linkError.message);
     const projectByVault = new Map<string, string>(ids.map(id => [id, id]));
     for (const link of links ?? []) projectByVault.set(String(link.vault_id), String(link.esi_project_id));
+    const vaultIds = [...projectByVault.keys()];
     const [echo, gos, commits] = await Promise.all([
-      read("ooo_echo_seals", "id, vault_id, tip_record_id, sealed_at", "vault_id", [...projectByVault.keys()], ["dismissed_at", null]),
-      read("gos_moments", "id, vault_id, created_at", "vault_id", ids),
+      read("ooo_echo_seals", "id, vault_id, tip_record_id, sealed_at", "vault_id", vaultIds, ["dismissed_at", null]),
+      read("gos_moments", "id, vault_id, created_at", "vault_id", vaultIds),
       read("states", "id, project_id, created_at", "project_id", ids, ["state_type", "commit"]),
     ]);
     const byProject = new Map<string, { id: string; createdAt: string }[]>();
@@ -40,7 +41,10 @@ export async function attachVaultSealSummaries<T extends { id: string }>(project
       const list = byProject.get(pid) ?? []; list.push({ id, createdAt }); byProject.set(pid, list);
     };
     for (const row of commits) add(String(row.project_id), String(row.id), String(row.created_at));
-    for (const row of gos) add(String(row.vault_id), String(row.id), String(row.created_at));
+    for (const row of gos) {
+      const pid = projectByVault.get(String(row.vault_id));
+      if (pid) add(pid, String(row.id), String(row.created_at));
+    }
     // Echo mirrors the same tip into events/moments: the tip identity prevents double counting.
     for (const row of echo) {
       const pid = projectByVault.get(String(row.vault_id));

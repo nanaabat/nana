@@ -180,7 +180,9 @@ internal static class SoftSealService
                         $"[seal] {sealName}",
                         sealActor,
                         "OooSeal",
-                        BranchService.DisplayLabel(sealVaultId, sealTimeline))
+                        BranchService.DisplayLabel(sealVaultId, sealTimeline),
+                        CadHostTool.Rhino,
+                        sheetId)
                     .ConfigureAwait(false);
                 EsiOutboxFlushService.RequestFlush("after-seal-sync");
                 // Journal-first never POSTed leading moments. Push local History so
@@ -202,6 +204,23 @@ internal static class SoftSealService
             catch (Exception ex)
             {
                 EsiPlatformClient.LastSealSyncFailure = ex.Message;
+                EsiChronicleOutbox.Enqueue(
+                    sealVaultId,
+                    "",
+                    sealName,
+                    BranchService.DisplayLabel(sealVaultId, sealTimeline),
+                    new HistoryEntry
+                    {
+                        RecordId = recordId,
+                        TimelineId = sealTimeline,
+                        Timestamp = DateTime.UtcNow.ToString("o"),
+                        Label = $"[seal] {sealName}",
+                        Actor = string.IsNullOrWhiteSpace(sealActor) ? "Owner" : sealActor,
+                        Tool = "OooSeal",
+                        HostTool = CadHostTool.Rhino,
+                        SheetKey = sheetId,
+                    },
+                    ex.Message);
             }
         });
 

@@ -12,6 +12,8 @@ using Rhino;
 
 using Rhino.DocObjects;
 
+using Rhino.Geometry;
+
 
 
 namespace Ooo.Rhino;
@@ -239,7 +241,7 @@ internal static class HeyDoodMemory
 
 
 
-        var recent = labels.Count > 3 ? labels.Skip(labels.Count - 3).ToList() : labels;
+        var recent = labels.Count > 8 ? labels.Skip(labels.Count - 8).ToList() : labels;
 
         return (sinceIds.Count, recent);
 
@@ -320,58 +322,82 @@ internal static class HeyDoodMemory
 
 
     /// <summary>
-
-    /// Read-only counts of what is on the canvas right now. Called when Doud is asked,
-
-    /// never from EndCommand. No mesh bytes.
-
+    /// Read-only description of the geometry on the canvas. Called when Doud is asked,
+    /// never from EndCommand. Counts, selection, and span only. No mesh bytes.
     /// </summary>
-
     static string Describe(RhinoDoc doc, string? command)
-
     {
-
         int curves = 0, surfaces = 0, meshes = 0, other = 0;
-
+        int closed = 0, open = 0;
+        int selected = 0, selCurves = 0, selSurfaces = 0, selMeshes = 0;
+        var selectionBox = BoundingBox.Empty;
         foreach (var obj in doc.Objects)
-
         {
-
             if (obj is null || obj.IsDeleted) continue;
-
             var kind = obj.ObjectType;
-
-            if ((kind & ObjectType.Curve) != 0) curves++;
-
-            else if ((kind & (ObjectType.Surface | ObjectType.Brep | ObjectType.Extrusion)) != 0) surfaces++;
-
-            else if ((kind & ObjectType.Mesh) != 0) meshes++;
-
+            var isCurve = (kind & ObjectType.Curve) != 0;
+            var isSurface = (kind & (ObjectType.Surface | ObjectType.Brep | ObjectType.Extrusion)) != 0;
+            var isMesh = (kind & ObjectType.Mesh) != 0;
+            if (isCurve) curves++;
+            else if (isSurface) surfaces++;
+            else if (isMesh) meshes++;
             else other++;
-
+            if (isCurve && obj.Geometry is Curve crv)
+            {
+                if (crv.IsClosed) closed++;
+                else open++;
+            }
+            if (obj.IsSelected(false) == 0) continue;
+            selected++;
+            if (isCurve) selCurves++;
+            else if (isSurface) selSurfaces++;
+            else if (isMesh) selMeshes++;
+            if (obj.Geometry is not null)
+            {
+                var box = obj.Geometry.GetBoundingBox(true);
+                if (box.IsValid) selectionBox.Union(box);
+            }
         }
 
         var bits = new List<string>();
-
         if (curves > 0) bits.Add(curves + (curves == 1 ? " curve" : " curves"));
-
         if (surfaces > 0) bits.Add(surfaces + (surfaces == 1 ? " surface" : " surfaces"));
-
         if (meshes > 0) bits.Add(meshes + (meshes == 1 ? " mesh" : " meshes"));
-
         if (other > 0) bits.Add(other + (other == 1 ? " other object" : " other objects"));
-
         var note = bits.Count == 0
-
             ? "The canvas is empty."
-
             : "On the canvas: " + string.Join(", ", bits) + ".";
+        if (closed > 0 || open > 0)
+            note += " " + closed + " closed, " + open + " open.";
+        if (selected > 0)
+        {
+            var sel = new List<string>();
+            if (selCurves > 0) sel.Add(selCurves + (selCurves == 1 ? " curve" : " curves"));
+            if (selSurfaces > 0) sel.Add(selSurfaces + (selSurfaces == 1 ? " surface" : " surfaces"));
+            if (selMeshes > 0) sel.Add(selMeshes + (selMeshes == 1 ? " mesh" : " meshes"));
+            note += " Selected: " + (sel.Count > 0 ? string.Join(", ", sel) : selected + (selected == 1 ? " object" : " objects")) + ".";
+        }
 
+        var span = selectionBox.IsValid ? selectionBox : doc.Objects.BoundingBox;
+        if (span.IsValid)
+        {
+            var dx = Math.Abs(span.Max.X - span.Min.X);
+            var dy = Math.Abs(span.Max.Y - span.Min.Y);
+            var dz = Math.Abs(span.Max.Z - span.Min.Z);
+            var units = doc.ModelUnitSystem.ToString().ToLowerInvariant();
+            var which = selectionBox.IsValid ? "The selection spans " : "The model spans ";
+            note += " " + which + dx.ToString("0.#") + " by " + dy.ToString("0.#") + " by " + dz.ToString("0.#") + " " + units + ".";
+        }
+
+        var layer = doc.Layers.CurrentLayer?.Name;
+        if (!string.IsNullOrWhiteSpace(layer)) note += " Active layer: " + layer.Trim() + ".";
+        var view = doc.Views.ActiveView?.ActiveViewport?.Name;
+        if (!string.IsNullOrWhiteSpace(view)) note += " View: " + view.Trim() + ".";
         if (!string.IsNullOrWhiteSpace(command)) note += " Last command: " + command.Trim() + ".";
-
+        if (note.Length > 480) note = note.Substring(0, 480);
         return note;
-
     }
+
 
 }
 

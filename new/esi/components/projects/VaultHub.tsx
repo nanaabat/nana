@@ -14,6 +14,7 @@ import {
   type VaultHubTab,
 } from "@/lib/projects/vault-hub";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { downloadVaultPackage } from "@/lib/ooo/chronicle-exact-download";
 import { VaultReviewsPanel } from "@/components/projects/VaultReviewsPanel";
 import { VaultLinePanel } from "@/components/projects/VaultLinePanel";
 import { VaultChecksPanel } from "@/components/projects/VaultChecksPanel";
@@ -409,6 +410,14 @@ export function VaultHub({
         id: "copy",
         label: linkCopied ? "Link copied" : "Copy vault link",
         onClick: () => void copyPublicLink(),
+      },
+      {
+        kind: "button",
+        id: "download-bind",
+        label: "Download sheet + bind",
+        onClick: () => {
+          void downloadVaultPackage(project.id).catch(() => {});
+        },
       },
       {
         kind: "link",
@@ -875,6 +884,7 @@ export function VaultHub({
                         <VaultPinupProgressPanel
                           projectId={project.id}
                           searchQuery={vaultSearch}
+                          role={role}
                           onOpenOfficeHours={() => openScreen("office_hours")}
                           onOpenChecks={() => openScreen("checks")}
                         />

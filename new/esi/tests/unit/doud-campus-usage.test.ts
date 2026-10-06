@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { geometryIndexFromEvent } from "@/lib/doud-campus/geometry-index";
+import {
+  geometryBuildRecord,
+  geometryIndexFromEvent,
+  inferBuildDimension,
+  sanitizeAnalyticsProps,
+} from "@/lib/doud-campus/geometry-index";
 import {
   campusUsageCsv,
   cohortFunnel,
@@ -177,10 +182,110 @@ describe("doud campus usage view", () => {
     expect(draft?.contentHash).toBe("aa11bb22cc33dd44ee55");
     expect(draft?.objectCount).toBe(1);
     expect(draft?.vaultId).toBe("vault-1");
+    expect(draft?.dimension).toBe("3d");
+    expect(draft?.teamId).toBeNull();
+    expect(draft?.enterpriseId).toBeNull();
     const packed = JSON.stringify(draft);
     expect(packed).not.toContain(MESH);
     expect(packed).not.toContain("school.edu");
     expect(geometryIndexFromEvent({ event: "doud.wake", props: { mesh: MESH } })).toBeNull();
+  });
+
+  it("infers 2d and 3d, keeps tenant ids, and drops ciphertext", () => {
+    expect(inferBuildDimension({ host: "rhino" })).toBe("3d");
+    expect(inferBuildDimension({ host: "revit" })).toBe("3d");
+    expect(inferBuildDimension({ host: "illustrator" })).toBe("2d");
+    expect(inferBuildDimension({ host: "InDesign" })).toBe("2d");
+    expect(inferBuildDimension({ host: "photoshop" })).toBe("2d");
+    expect(inferBuildDimension({ host: "illustrator", explicit: "3d" })).toBe("3d");
+    expect(inferBuildDimension({ host: "illustrator", command: "rhino" })).toBe("2d");
+    expect(inferBuildDimension({ host: "desk", command: "Send to revit" })).toBe("3d");
+    expect(inferBuildDimension({ host: "desk", command: "Extrude" })).toBeNull();
+
+    const draft = geometryIndexFromEvent({
+      event: "record.submitted",
+      connector: "illustrator",
+      props: {
+        command: "e2e:v1:secret-line",
+        content_hash: "enc:v1:not-a-hash",
+        mesh: MESH,
+        record_body: "plaintext line",
+        entities: [{ id: 1 }],
+        configuration: { hidden: true },
+        email: "student@school.edu",
+        vault_id: "student@school.edu",
+        project_id: "proj-1",
+        dimension: "2d",
+        team_id: "spoof-team",
+        enterprise_id: "spoof-company",
+        geometry_pool_hashes: [MESH, "not-a-hash"],
+      },
+    });
+    expect(draft?.dimension).toBe("2d");
+    expect(draft?.command).toBeNull();
+    expect(draft?.contentHash).toBeNull();
+    expect(draft?.vaultId).toBeNull();
+    expect(draft?.projectId).toBe("proj-1");
+    expect(draft?.teamId).toBeNull();
+    expect(draft?.enterpriseId).toBeNull();
+    const packed = JSON.stringify(draft);
+    expect(packed).not.toContain("e2e:v1:");
+    expect(packed).not.toContain("enc:v1:");
+    expect(packed).not.toContain(MESH);
+    expect(packed).not.toContain("plaintext");
+    expect(packed).not.toContain("school.edu");
+    expect(packed).not.toContain("spoof-team");
+    expect(packed).not.toContain("spoof-company");
+
+    const seated = geometryBuildRecord(draft!, {
+      teamId: "team-1",
+      enterpriseId: "company-1",
+    });
+    expect(seated.teamId).toBe("team-1");
+    expect(seated.enterpriseId).toBe("company-1");
+    expect(seated.dimension).toBe("2d");
+
+    const noSeat = geometryBuildRecord(draft!, { teamId: null, enterpriseId: null });
+    expect(noSeat.teamId).toBeNull();
+    expect(noSeat.enterpriseId).toBeNull();
+    expect(noSeat.kind).toBe("record.submitted");
+
+    const poisoned = geometryBuildRecord(draft!, {
+      teamId: "e2e:v1:team",
+      enterpriseId: "company-1",
+    });
+    expect(poisoned.teamId).toBeNull();
+    expect(poisoned.enterpriseId).toBe("company-1");
+
+    const stored = sanitizeAnalyticsProps({
+      command: "Extrude",
+      mesh: MESH,
+      geometry: { bytes: MESH },
+      record_body: "body",
+      pool_bytes: "abcd",
+      entities: [1],
+      configuration: { a: 1 },
+      email: "student@school.edu",
+      note: "e2e:v1:hidden",
+      content_hash: "not-hex",
+      geometry_pool_hashes: ["aa11bb22cc33dd44ee55", MESH],
+      byte_size: 40,
+      dimension: "2d",
+    });
+    expect(stored.command).toBe("Extrude");
+    expect(stored.byte_size).toBe(40);
+    expect(stored.dimension).toBe("2d");
+    expect(stored.geometry_pool_hashes).toEqual(["aa11bb22cc33dd44ee55"]);
+    expect(stored.mesh).toBeUndefined();
+    expect(stored.geometry).toBeUndefined();
+    expect(stored.record_body).toBeUndefined();
+    expect(stored.entities).toBeUndefined();
+    expect(stored.configuration).toBeUndefined();
+    expect(stored.email).toBeUndefined();
+    expect(stored.note).toBeUndefined();
+    expect(stored.content_hash).toBeUndefined();
+    expect(JSON.stringify(stored)).not.toContain(MESH);
+    expect(JSON.stringify(stored)).not.toContain("e2e:v1:");
   });
 
   it("reads each account from counts and writes a sheet without identity", () => {

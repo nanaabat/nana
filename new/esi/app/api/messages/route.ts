@@ -6,6 +6,7 @@ import { getOrCreateDmThreadByHandle } from "@/lib/db/esi-dms";
 import { createGroupChain } from "@/lib/db/group-chains";
 import { listIi1ChainReadCursors } from "@/lib/db/ii1-chain-read";
 import { userCanOpenDoudsLounge } from "@/lib/db/douds-lounge";
+import { createStudioSubline, userHasCustomerTeamLine } from "@/lib/db/customer-team-lines";
 import { listLineChainsForUser } from "@/lib/db/line-chains";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
 import { isChainInboxFolder } from "@/lib/projects/line-inbox";
@@ -21,15 +22,17 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const folderRaw = (url.searchParams.get("folder") ?? "").trim();
     const folder = isChainInboxFolder(folderRaw) ? folderRaw : null;
-    const [threads, loungeAccess, teamAccess, doudsAccess, readCursors] = await Promise.all([
+    const [threads, loungeAccess, adminTeam, studioLine, doudsAccess, readCursors] = await Promise.all([
       listLineChainsForUser(user.id, { folder }),
       isBetaEngineerUser(user.id, user.email),
       user.email
         ? adminHasCapability(user.email, "admin_console").catch(() => false)
         : Promise.resolve(false),
+      userHasCustomerTeamLine(user.id),
       userCanOpenDoudsLounge(user.id, user.email),
       listIi1ChainReadCursors(user.id),
     ]);
+    const teamAccess = adminTeam || studioLine;
     return jsonOk(request, {
       threads,
       folder: folder ?? "all",
@@ -60,6 +63,23 @@ export async function POST(request: Request) {
   }
 
   const kind = typeof body.kind === "string" ? body.kind.trim().toLowerCase() : "";
+  if (kind === "studio") {
+    const name = typeof body.name === "string" ? body.name : "";
+    try {
+      const created = await createStudioSubline({
+        userId: user.id,
+        email: String(user.email || ""),
+        name,
+      });
+      return jsonOk(request, { threadId: created.threadId, lineId: created.lineId, kind: "studio" }, { status: 201 });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not open a subline";
+      if (/owner|name|exists|team first|characters/i.test(message)) {
+        return jsonError(request, 400, { code: "invalid_subline", message });
+      }
+      return jsonError(request, 503, { code: "subline_failed", message });
+    }
+  }
   if (kind === "group") {
     const name = typeof body.name === "string" ? body.name : "";
     const handles = Array.isArray(body.handles)

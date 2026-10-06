@@ -8,6 +8,7 @@ import {
   classifyChainFolder,
   groupChainThreadId,
   parseGroupChainThreadId,
+  studioChainThreadId,
   TEAM_CHAIN_THREAD_ID,
 } from "@/lib/projects/line-inbox";
 import {
@@ -96,6 +97,9 @@ describe("Chains inbox folders", () => {
     expect(parseGroupChainThreadId(groupChainThreadId("abc"))).toBe("abc");
     expect(chainKindFromThreadId("vault:v1")).toBe("vault");
     expect(chainKindFromThreadId(TEAM_CHAIN_THREAD_ID)).toBe("team");
+    const studioId = "11111111-1111-4111-8111-111111111111";
+    expect(chainKindFromThreadId(studioChainThreadId(studioId))).toBe("studio");
+    expect(classifyChainFolder({ kind: "studio", memberStatus: "accepted" })).toBe("team");
   });
 });
 

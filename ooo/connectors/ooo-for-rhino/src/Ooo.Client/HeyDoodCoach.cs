@@ -23,6 +23,33 @@ public static class HeyDoodCoach
         public string Label { get; set; } = "";
     }
 
+    /// <summary>One point of a chrome stroke. Origin is the top-left of the view.</summary>
+    public sealed class SketchPoint
+    {
+        public double Nx { get; set; }
+        public double Ny { get; set; }
+    }
+
+    /// <summary>
+    /// One user chrome stroke. Tool is pen, pointer, or eraser.
+    /// Points are x and y in one space: normalized view for classify, pixels for erase.
+    /// </summary>
+    public sealed class ChromeMark
+    {
+        public List<SketchPoint> Points { get; set; } = new();
+        public string Tool { get; set; } = "pen";
+        public double Width { get; set; }
+    }
+
+    /// <summary>
+    /// Doud's drawn suggestion. The host paints it. It never enters the file.
+    /// </summary>
+    public sealed class Suggestion
+    {
+        public string Label { get; set; } = "";
+        public List<SketchPoint> Stroke { get; set; } = new();
+    }
+
     public sealed class Lesson
     {
         public bool Heard { get; set; }
@@ -33,7 +60,14 @@ public static class HeyDoodCoach
         public string Id { get; set; } = "";
         public string Speak { get; set; } = "";
         public IReadOnlyList<string> Steps { get; set; } = Array.Empty<string>();
+        /// <summary>The following step as one line of text. Not a second pointer.</summary>
+        public string Next { get; set; } = "";
+        /// <summary>Short tool name for the local how-to journal. Not geometry.</summary>
+        public string Command { get; set; } = "";
         public Mark? Draw { get; set; }
+        public Suggestion? Suggest { get; set; }
+        /// <summary>stuck, make, or next. Stuck sketches together. Make points at a tool.</summary>
+        public string Job { get; set; } = "next";
         public bool ExecutesGeometry { get; set; }
     }
 
@@ -88,6 +122,14 @@ public static class HeyDoodCoach
                     steps.Add(step);
                 }
             }
+            var next = "";
+            if (root.TryGetProperty("next", out var nextEl) && nextEl.ValueKind == JsonValueKind.String)
+            {
+                next = Regex.Replace(nextEl.GetString() ?? "", @"\s+", " ").Trim();
+                if (next.Length > 180) next = next.Substring(0, 180);
+            }
+            if (next.Length == 0 && steps.Count > 1) next = steps[1];
+            if (steps.Count > 1) steps.RemoveRange(1, steps.Count - 1);
             Mark? mark = null;
             if (root.TryGetProperty("mark", out var markEl) && markEl.ValueKind == System.Text.Json.JsonValueKind.Object)
             {
@@ -107,7 +149,10 @@ public static class HeyDoodCoach
                 Id = "vision",
                 Speak = speak,
                 Steps = steps,
+                Next = next,
                 Draw = mark,
+                Suggest = ParseSuggest(root),
+                Job = ParseJob(root),
                 ExecutesGeometry = false,
             };
         }
@@ -115,6 +160,38 @@ public static class HeyDoodCoach
         {
             return null;
         }
+    }
+
+    /// <summary>A suggestion needs two or more points. A single dot is ignored.</summary>
+    private static Suggestion? ParseSuggest(JsonElement root)
+    {
+        if (!root.TryGetProperty("suggest", out var sug) || sug.ValueKind != JsonValueKind.Object) return null;
+        if (!sug.TryGetProperty("stroke", out var strokeEl) || strokeEl.ValueKind != JsonValueKind.Array) return null;
+        var stroke = new List<SketchPoint>();
+        foreach (var item in strokeEl.EnumerateArray())
+        {
+            if (stroke.Count >= 16) break;
+            double nx;
+            double ny;
+            if (item.ValueKind == JsonValueKind.Array)
+            {
+                var pair = item.EnumerateArray().Take(2).ToArray();
+                if (pair.Length < 2 || !pair[0].TryGetDouble(out nx) || !pair[1].TryGetDouble(out ny)) continue;
+            }
+            else if (item.ValueKind == JsonValueKind.Object)
+            {
+                if (!item.TryGetProperty("nx", out var nxEl) || !nxEl.TryGetDouble(out nx)) continue;
+                if (!item.TryGetProperty("ny", out var nyEl) || !nyEl.TryGetDouble(out ny)) continue;
+            }
+            else continue;
+            stroke.Add(new SketchPoint { Nx = Clamp01(nx), Ny = Clamp01(ny) });
+        }
+        if (stroke.Count < 2) return null;
+        var label = sug.TryGetProperty("label", out var labelEl) ? (labelEl.GetString() ?? "Suggestion") : "Suggestion";
+        label = Regex.Replace(label, @"\s+", " ").Trim();
+        if (label.Length == 0) label = "Suggestion";
+        if (label.Length > 60) label = label.Substring(0, 60);
+        return new Suggestion { Label = label, Stroke = stroke };
     }
 
     private static double Clamp01(double value)
@@ -313,6 +390,53 @@ public static class HeyDoodCoach
         return Regex.Replace(displayText, @"\b[Dd]oud\b", "dude");
     }
 
+    /// <summary>Multilingual ear. Hears accented English. Decoder stays English.</summary>
+    public const string EarModelSmall = "ggml-small.bin";
+
+    /// <summary>English-only fallback until the multilingual ear is on disk.</summary>
+    public const string EarModelBase = "ggml-base.en.bin";
+
+    public const string EarModelTiny = "ggml-tiny.en.bin";
+
+    /// <summary>
+    /// Prefer the multilingual small model. Base and tiny still hear General American
+    /// English, so they are only used until small has finished downloading.
+    /// </summary>
+    public static string PickEarModel(bool hasSmall, bool hasBase, bool hasTiny)
+    {
+        if (hasSmall) return EarModelSmall;
+        if (hasBase) return EarModelBase;
+        if (hasTiny) return EarModelTiny;
+        return "";
+    }
+
+    /// <summary>
+    /// Split a reply so the first sentence can play while the rest is still voiced.
+    /// Short lines stay one piece. At most three chunks.
+    /// </summary>
+    public static IReadOnlyList<string> SplitForSpeech(string? displayText)
+    {
+        var text = Regex.Replace(displayText ?? "", @"\s+", " ").Trim();
+        if (text.Length == 0) return Array.Empty<string>();
+        if (text.Length <= 180) return new[] { text };
+        var parts = new List<string>();
+        var start = 0;
+        for (var i = 0; i < text.Length && parts.Count < 2; i++)
+        {
+            var c = text[i];
+            if (c != '.' && c != '?' && c != '!') continue;
+            if (i + 1 < text.Length && text[i + 1] != ' ') continue;
+            var slice = text.Substring(start, i - start + 1).Trim();
+            if (slice.Length < 12) continue;
+            parts.Add(slice);
+            start = i + 1;
+        }
+        var rest = text.Substring(start).Trim();
+        if (rest.Length > 0) parts.Add(rest);
+        if (parts.Count == 0) parts.Add(text);
+        return parts;
+    }
+
     /// <summary>One short line when the vision teacher is off or does not answer.</summary>
     public const string VisionFallbackLine = "I cannot see the screen right now.";
 
@@ -498,6 +622,10 @@ public static class HeyDoodCoach
         public IReadOnlyList<string> RecentMoments { get; set; } = Array.Empty<string>();
         /// <summary>Plain description of the open drawing. No mesh bytes.</summary>
         public string? GeometryNote { get; set; }
+        /// <summary>Host guess from history plus the stroke. The teacher must follow it.</summary>
+        public string? Doing { get; set; }
+        /// <summary>One local how-to line. Not geometry, not speech, not a screenshot.</summary>
+        public string? HowTo { get; set; }
 
         public bool IsConnected =>
             !string.IsNullOrWhiteSpace(VaultTitle) || !string.IsNullOrWhiteSpace(SheetName) || !string.IsNullOrWhiteSpace(LastSeal);
@@ -523,19 +651,521 @@ public static class HeyDoodCoach
         if (context.MomentCount is > 0)
         {
             var n = context.MomentCount.Value;
-            line += " " + n + (n == 1 ? " moment" : " moments") + " since then";
-            if (context.RecentMoments.Count > 0) line += ", last one: " + context.RecentMoments[context.RecentMoments.Count - 1];
-            line += ".";
+            line += " " + n + (n == 1 ? " moment" : " moments") + " since then.";
         }
+        if (context.RecentMoments.Count > 0)
+            line += " Since then: " + string.Join(", ", context.RecentMoments) + ".";
         if (!string.IsNullOrWhiteSpace(context.GeometryNote)) line += " " + context.GeometryNote;
         return Regex.Replace(line, @"\s+", " ").Trim();
+    }
+
+    /// <summary>
+    /// View-space stroke. A small mark is a pointer. A loop is a closed idea.
+    /// The pointer tool is a pointer even when the drag is longer than 0.08.
+    /// Model units are a different space, so this does not claim where it sits on the solid.
+    /// </summary>
+    public static string ClassifyStroke(IReadOnlyList<SketchPoint>? points, string? tool = null)
+    {
+        if (points is null || points.Count < 2) return "";
+        var which = (tool ?? "").Trim().ToLowerInvariant();
+        if (which == "eraser") return "";
+        if (which == "pointer") return "pointer";
+        double minX = 1, minY = 1, maxX = 0, maxY = 0;
+        foreach (var p in points)
+        {
+            if (p.Nx < minX) minX = p.Nx;
+            if (p.Ny < minY) minY = p.Ny;
+            if (p.Nx > maxX) maxX = p.Nx;
+            if (p.Ny > maxY) maxY = p.Ny;
+        }
+        var span = Math.Max(maxX - minX, maxY - minY);
+        if (span < 0.08) return "pointer";
+        var start = points[0];
+        var end = points[points.Count - 1];
+        var closed = points.Count >= 4
+            && Math.Abs(end.Nx - start.Nx) < 0.06
+            && Math.Abs(end.Ny - start.Ny) < 0.06;
+        return closed ? "closed" : "idea";
+    }
+
+    /// <summary>
+    /// Strongest mark still on the glass. A closed idea outranks an open idea, which outranks a pointer.
+    /// </summary>
+    public static string ClassifyTurn(IReadOnlyList<ChromeMark>? marks)
+    {
+        var best = "";
+        var rankBest = 0;
+        if (marks is null) return best;
+        foreach (var mark in marks)
+        {
+            var cls = ClassifyStroke(mark.Points, mark.Tool);
+            var rank = cls switch { "closed" => 3, "idea" => 2, "pointer" => 1, _ => 0 };
+            if (rank > rankBest)
+            {
+                rankBest = rank;
+                best = cls;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Light streamline. One neighbor average, endpoints stay, so a closed loop still meets.
+    /// Nx and Ny are x and y in one space (pixels or normalized view).
+    /// </summary>
+    public static List<SketchPoint> Streamline(IReadOnlyList<SketchPoint>? points, double amount = 0.45)
+    {
+        var src = points ?? Array.Empty<SketchPoint>();
+        if (amount < 0) amount = 0;
+        if (amount > 1) amount = 1;
+        var copy = new List<SketchPoint>(src.Count);
+        if (src.Count < 3 || amount == 0)
+        {
+            foreach (var p in src) copy.Add(new SketchPoint { Nx = p.Nx, Ny = p.Ny });
+            return copy;
+        }
+        copy.Add(new SketchPoint { Nx = src[0].Nx, Ny = src[0].Ny });
+        for (var i = 1; i < src.Count - 1; i++)
+        {
+            var ax = (src[i - 1].Nx + src[i].Nx + src[i + 1].Nx) / 3.0;
+            var ay = (src[i - 1].Ny + src[i].Ny + src[i + 1].Ny) / 3.0;
+            copy.Add(new SketchPoint
+            {
+                Nx = src[i].Nx + (ax - src[i].Nx) * amount,
+                Ny = src[i].Ny + (ay - src[i].Ny) * amount,
+            });
+        }
+        var last = src[src.Count - 1];
+        copy.Add(new SketchPoint { Nx = last.Nx, Ny = last.Ny });
+        return copy;
+    }
+
+    /// <summary>
+    /// Rub out user chrome ink. The suggestion stroke is not an input, so it cannot be deleted.
+    /// Radius uses the same units as the points. A hit can split one stroke into two.
+    /// </summary>
+    public static List<ChromeMark> EraseStrokes(IReadOnlyList<ChromeMark>? strokes, IReadOnlyList<SketchPoint>? eraser, double radius)
+    {
+        var src = strokes ?? Array.Empty<ChromeMark>();
+        if (eraser is null || eraser.Count == 0 || radius <= 0)
+            return CopyMarks(src);
+        var result = new List<ChromeMark>();
+        foreach (var stroke in src)
+        {
+            var pts = stroke.Points ?? new List<SketchPoint>();
+            var kill = new bool[pts.Count];
+            for (var i = 0; i < pts.Count; i++)
+            {
+                if (NearPoint(pts[i], eraser, radius)) kill[i] = true;
+            }
+            for (var i = 0; i < pts.Count - 1; i++)
+            {
+                if (!SegmentHit(pts[i], pts[i + 1], eraser, radius)) continue;
+                kill[i] = true;
+                kill[i + 1] = true;
+            }
+            var run = new List<SketchPoint>();
+            void Flush()
+            {
+                if (run.Count >= 2)
+                {
+                    result.Add(new ChromeMark
+                    {
+                        Points = run,
+                        Tool = string.IsNullOrWhiteSpace(stroke.Tool) ? "pen" : stroke.Tool,
+                        Width = stroke.Width,
+                    });
+                }
+                run = new List<SketchPoint>();
+            }
+            for (var i = 0; i < pts.Count; i++)
+            {
+                if (kill[i]) Flush();
+                else run.Add(new SketchPoint { Nx = pts[i].Nx, Ny = pts[i].Ny });
+            }
+            Flush();
+        }
+        return result;
+    }
+
+    private static List<ChromeMark> CopyMarks(IReadOnlyList<ChromeMark> src)
+    {
+        var copy = new List<ChromeMark>(src.Count);
+        foreach (var stroke in src)
+        {
+            var pts = new List<SketchPoint>();
+            if (stroke.Points is not null)
+            {
+                foreach (var p in stroke.Points) pts.Add(new SketchPoint { Nx = p.Nx, Ny = p.Ny });
+            }
+            copy.Add(new ChromeMark { Points = pts, Tool = stroke.Tool, Width = stroke.Width });
+        }
+        return copy;
+    }
+
+    private static bool NearPoint(SketchPoint point, IReadOnlyList<SketchPoint> eraser, double radius)
+    {
+        var r2 = radius * radius;
+        foreach (var sample in eraser)
+        {
+            var dx = point.Nx - sample.Nx;
+            var dy = point.Ny - sample.Ny;
+            if (dx * dx + dy * dy <= r2) return true;
+        }
+        return false;
+    }
+
+    private static bool SegmentHit(SketchPoint a, SketchPoint b, IReadOnlyList<SketchPoint> eraser, double radius)
+    {
+        foreach (var sample in eraser)
+        {
+            if (DistanceToSegment(sample, a, b) <= radius) return true;
+        }
+        return false;
+    }
+
+    private static double DistanceToSegment(SketchPoint point, SketchPoint a, SketchPoint b)
+    {
+        var dx = b.Nx - a.Nx;
+        var dy = b.Ny - a.Ny;
+        var len2 = dx * dx + dy * dy;
+        if (len2 < 1e-12)
+        {
+            var ex = point.Nx - a.Nx;
+            var ey = point.Ny - a.Ny;
+            return Math.Sqrt(ex * ex + ey * ey);
+        }
+        var t = ((point.Nx - a.Nx) * dx + (point.Ny - a.Ny) * dy) / len2;
+        if (t < 0) t = 0;
+        if (t > 1) t = 1;
+        var qx = a.Nx + t * dx;
+        var qy = a.Ny + t * dy;
+        var ox = point.Nx - qx;
+        var oy = point.Ny - qy;
+        return Math.Sqrt(ox * ox + oy * oy);
+    }
+
+    /// <summary>
+    /// One sentence from Seal history and the stroke. Honest when the host cannot tell.
+    /// </summary>
+    public static string GuessDoing(string? geometry, IReadOnlyList<string>? moments, string? seal, string? stroke)
+    {
+        var labels = (moments ?? Array.Empty<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Take(8).ToList();
+        var history = labels.Count == 0 ? "" : string.Join(", ", labels);
+        var since = string.IsNullOrWhiteSpace(seal) ? "Since you started" : "Since " + seal.Trim();
+        var empty = !string.IsNullOrWhiteSpace(geometry)
+            && (geometry.IndexOf("canvas is empty", StringComparison.OrdinalIgnoreCase) >= 0
+                || geometry.IndexOf("artboard is empty", StringComparison.OrdinalIgnoreCase) >= 0);
+        var selected = !string.IsNullOrWhiteSpace(geometry)
+            && geometry.IndexOf("Selected:", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (stroke == "pointer" && selected)
+            return "You may be pointing at the selection, not drawing a new form.";
+        if (stroke == "pointer")
+            return "You may be pointing at one part of the view, not proposing a new form.";
+        var shape = stroke == "closed" ? "a closed idea" : "an open idea";
+        if ((stroke == "idea" || stroke == "closed") && history.Length > 0)
+            return since + ": " + history + ". The stroke is " + shape + " on that work.";
+        if (stroke == "idea" || stroke == "closed")
+        {
+            if (empty) return "The canvas is empty, so this sketch may be a new idea.";
+            return "The stroke is an idea on the current geometry. I do not know which change you mean yet.";
+        }
+        if (history.Length > 0)
+            return since + ": " + history + ". There is no sketch yet.";
+        return "I can see the file, and I do not know which change you mean yet.";
+    }
+
+    /// <summary>In-turn yes or no while a suggestion is up. No wake required.</summary>
+    public static string IdeaReply(string? text)
+    {
+        var heard = Norm(text);
+        heard = Regex.Replace(WakeRegex.Replace(heard, " "), @"\s+", " ").Trim();
+        if (Regex.IsMatch(heard, @"^(yes|yeah|yep|do that|go ahead|make it|do it)$")) return "accept";
+        if (Regex.IsMatch(heard, @"^(no|nope|not that|try again|different)$")) return "reject";
+        return "";
+    }
+
+    /// <summary>How many times one how-to can be noted. The journal stores one command, not a history.</summary>
+    public const int HowToCountCap = 8;
+
+    /// <summary>Cap for the one line fed to the teacher. No speech, no screenshot.</summary>
+    public const int HowToLineMax = 120;
+
+    public const int HowToCommandMax = 40;
+
+    /// <summary>
+    /// Local experience note: last how-to command, the reply, and a count.
+    /// Not SealStore, not mesh, not a screenshot, not raw speech.
+    /// </summary>
+    public sealed class HowToNote
+    {
+        public string Command { get; set; } = "";
+        public string Id { get; set; } = "";
+        public int Step { get; set; }
+        public string Outcome { get; set; } = "";
+        public int Count { get; set; }
+    }
+
+    /// <summary>One shown step plus the updated local note.</summary>
+    public sealed class HowToTurn
+    {
+        public Lesson Lesson { get; set; } = new();
+        public HowToNote Note { get; set; } = new();
+        public string Line { get; set; } = "";
+    }
+
+    /// <summary>
+    /// yes, done, again, or wrong when that is the whole reply.
+    /// A tool question such as "how do I extrude" is not a reply.
+    /// </summary>
+    public static string HowToReply(string? text)
+    {
+        var heard = Regex.Replace(WakeRegex.Replace(Norm(text), " "), @"\s+", " ").Trim();
+        if (Regex.IsMatch(heard, @"^(yes|yep|yeah|got it|okay|ok)$")) return "yes";
+        if (Regex.IsMatch(heard, @"^(done|finished|all done|that is it|thats it)$")) return "done";
+        if (Regex.IsMatch(heard, @"^(again|once more|show again|next step)$")) return "again";
+        if (Regex.IsMatch(heard, @"^(wrong|not that|incorrect|that is wrong|thats wrong)$")) return "wrong";
+        return "";
+    }
+
+    public static HowToNote ReadHowTo(string? json)
+    {
+        var note = new HowToNote();
+        if (string.IsNullOrWhiteSpace(json)) return note;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return note;
+            if (root.TryGetProperty("command", out var command)) note.Command = CapText(command.GetString(), HowToCommandMax);
+            if (root.TryGetProperty("id", out var id)) note.Id = CapText(id.GetString(), 64);
+            if (root.TryGetProperty("step", out var step) && step.TryGetInt32(out var n))
+                note.Step = n < 0 ? 0 : Math.Min(n, 12);
+            if (root.TryGetProperty("outcome", out var outcomeEl))
+            {
+                var outcome = (outcomeEl.GetString() ?? "").Trim().ToLowerInvariant();
+                note.Outcome = outcome is "yes" or "done" or "again" or "wrong" ? outcome : "";
+            }
+            if (root.TryGetProperty("count", out var countEl) && countEl.TryGetInt32(out var count))
+                note.Count = count < 0 ? 0 : Math.Min(count, HowToCountCap);
+        }
+        catch
+        {
+            return new HowToNote();
+        }
+        return note;
+    }
+
+    public static string WriteHowTo(HowToNote? note)
+    {
+        var safe = note ?? new HowToNote();
+        var outcome = safe.Outcome is "yes" or "done" or "again" or "wrong" ? safe.Outcome : "";
+        var payload = new
+        {
+            command = CapText(safe.Command, HowToCommandMax),
+            id = CapText(safe.Id, 64),
+            step = safe.Step < 0 ? 0 : Math.Min(safe.Step, 12),
+            outcome,
+            count = safe.Count < 0 ? 0 : Math.Min(safe.Count, HowToCountCap),
+        };
+        return JsonSerializer.Serialize(payload);
+    }
+
+    /// <summary>One short teacher line. Example: Last how-to: ExtrudeCrv, they asked again.</summary>
+    public static string HowToLine(HowToNote? note)
+    {
+        if (note is null || string.IsNullOrWhiteSpace(note.Command)) return "";
+        var tail = note.Outcome switch
+        {
+            "again" => "they asked again",
+            "wrong" => "they said wrong",
+            "done" => "they said done",
+            "yes" => "they said yes",
+            _ => "step " + (note.Step + 1),
+        };
+        var line = "Last how-to: " + CapText(note.Command, HowToCommandMax) + ", " + tail;
+        return line.Length > HowToLineMax ? line.Substring(0, HowToLineMax).Trim() : line;
+    }
+
+    /// <summary>
+    /// Show one current step and an optional next line. Asking the same command again
+    /// moves forward. On the last step, again repeats that step and says so.
+    /// Wrong stays on the same step. The pointer is the lesson mark. Geometry stays off.
+    /// </summary>
+    public static HowToTurn PresentHowTo(Lesson? full, HowToNote? prior, string? utterance)
+    {
+        var lesson = full ?? new Lesson();
+        var steps = new List<string>();
+        if (lesson.Steps is not null)
+        {
+            foreach (var step in lesson.Steps)
+            {
+                var clean = Regex.Replace(step ?? "", @"\s+", " ").Trim();
+                if (clean.Length > 0) steps.Add(clean);
+            }
+        }
+        if (steps.Count == 0 && !string.IsNullOrWhiteSpace(lesson.Speak))
+            steps.Add(Regex.Replace(lesson.Speak, @"\s+", " ").Trim());
+
+        var reply = HowToReply(utterance);
+        var note = prior ?? new HowToNote();
+        var same = note.Id.Length > 0 && string.Equals(note.Id, lesson.Id, StringComparison.Ordinal);
+        var index = 0;
+        var outcome = "";
+        var repeat = false;
+        if (same && steps.Count > 0)
+        {
+            var current = ClampStep(note.Step, steps.Count);
+            if (reply == "wrong")
+            {
+                index = current;
+                outcome = "wrong";
+                repeat = true;
+            }
+            else if (reply == "again" || reply.Length == 0 || reply == "yes" || reply == "done")
+            {
+                outcome = reply.Length == 0 ? "again" : reply;
+                if (current + 1 < steps.Count) index = current + 1;
+                else
+                {
+                    index = current;
+                    repeat = true;
+                }
+            }
+        }
+
+        if (steps.Count > 0 && index >= steps.Count) index = steps.Count - 1;
+        if (index < 0) index = 0;
+        var command = HowToCommand(lesson, note);
+        var count = same ? Math.Min(HowToCountCap, Math.Max(0, note.Count) + 1) : 1;
+        var updated = new HowToNote
+        {
+            Command = command,
+            Id = string.IsNullOrWhiteSpace(lesson.Id) ? note.Id : lesson.Id,
+            Step = index,
+            Outcome = outcome,
+            Count = count < 1 ? 1 : count,
+        };
+        var stepText = steps.Count > 0 ? steps[index] : "";
+        var more = index + 1 < steps.Count;
+        var nextLine = more ? steps[index + 1] : "";
+        string speak;
+        if (repeat && !more)
+            speak = "Same step. " + stepText + " That is the last step.";
+        else if (repeat)
+            speak = "Same step. " + stepText + " There is a next step.";
+        else if (more)
+            speak = stepText + " There is a next step.";
+        else
+            speak = stepText;
+        if (lesson.Reason == "do")
+            speak = "I will show you. I will not change the drawing. " + speak;
+        speak = Regex.Replace(speak, @"\s+", " ").Trim();
+        return new HowToTurn
+        {
+            Lesson = new Lesson
+            {
+                Heard = true,
+                Reason = string.IsNullOrWhiteSpace(lesson.Reason) ? "corpus" : lesson.Reason,
+                Host = string.IsNullOrWhiteSpace(lesson.Host) ? "rhino" : lesson.Host,
+                Id = lesson.Id,
+                Speak = speak,
+                Steps = stepText.Length == 0 ? Array.Empty<string>() : new[] { stepText },
+                Next = nextLine,
+                Command = command,
+                Draw = lesson.Draw,
+                Job = "next",
+                ExecutesGeometry = false,
+            },
+            Note = updated,
+            Line = HowToLine(updated),
+        };
+    }
+
+    static int ClampStep(int step, int count)
+    {
+        if (count <= 0) return 0;
+        if (step < 0) return 0;
+        if (step >= count) return count - 1;
+        return step;
+    }
+
+    static string HowToCommand(Lesson lesson, HowToNote prior)
+    {
+        var raw = lesson.Command;
+        if (string.IsNullOrWhiteSpace(raw)) raw = lesson.Draw?.Label ?? "";
+        if (string.IsNullOrWhiteSpace(raw) || raw == "Command line" || raw == "Here")
+            raw = prior.Command;
+        if (string.IsNullOrWhiteSpace(raw)) raw = lesson.Id;
+        return CapText(raw, HowToCommandMax);
+    }
+
+    static string CapText(string? value, int max)
+    {
+        var text = Regex.Replace(value ?? "", @"\s+", " ").Trim();
+        if (text.Length > max) text = text.Substring(0, max).Trim();
+        return text;
+    }
+
+    public static string ResolveJob(string? modelJob, string? strokeClass, string? utterance)
+    {
+        var heard = Norm(utterance);
+        var figuring = strokeClass == "idea" || strokeClass == "closed"
+            || Regex.IsMatch(heard, @"\b(stuck|what if|not sure|figure)\b");
+        if (figuring) return "stuck";
+        if (strokeClass == "pointer") return "make";
+        if (modelJob == "stuck" || modelJob == "make" || modelJob == "next") return modelJob;
+        return "next";
+    }
+
+    public static string SpeakWithGuess(string speak, string? doing, string job)
+    {
+        var line = Regex.Replace(speak ?? "", @"\s+", " ").Trim();
+        var guess = Regex.Replace(doing ?? "", @"\s+", " ").Trim();
+        if (job != "stuck" || guess.Length == 0) return line;
+        var head = guess.Length < 16 ? guess : guess.Substring(0, 16);
+        if (line.StartsWith(head, StringComparison.OrdinalIgnoreCase)) return line;
+        return (guess + " " + line).Trim();
+    }
+
+    public static Lesson HandoffLesson(string host)
+    {
+        var illustrator = host == "illustrator";
+        return new Lesson
+        {
+            Heard = true,
+            Reason = "idea",
+            Host = illustrator ? "illustrator" : "rhino",
+            Id = "handoff",
+            Job = "make",
+            Speak = "Draw that idea yourself. I am pointing at the tool. The sketch stays off the file.",
+            Steps = illustrator
+                ? new[] { "Pick the tool that matches the idea.", "Draw it on the artboard." }
+                : new[] { "Click the command line.", "Run the command that matches the idea." },
+            Draw = new Mark
+            {
+                Kind = "arrow",
+                Nx = 0.5,
+                Ny = illustrator ? 0.5 : 0.92,
+                Label = illustrator ? "Toolbar" : "Command line",
+            },
+            ExecutesGeometry = false,
+        };
+    }
+
+    static string ParseJob(JsonElement root)
+    {
+        if (!root.TryGetProperty("job", out var jobEl)) return "next";
+        var job = (jobEl.GetString() ?? "").Trim().ToLowerInvariant();
+        if (job == "stuck" || job == "make" || job == "next") return job;
+        return "next";
     }
 
     public static string ActionSpeak(string action) => action switch
     {
         "status" => "",
-        "my-turn" => "Your turn. Take the dude mouse. I will watch the app you are in and point when you call me.",
-        "your-turn" => "My turn. Dude mouse away. Call me and I will look once.",
+        "my-turn" => "Your turn. Sketch on the glass, then call me. I will sketch a suggestion back. Nothing enters the file until you draw it.",
+        "your-turn" => "My turn. Call me and I will look, then sketch a suggestion. The ink stays off the file.",
         "connect" => "Connecting this sheet to a vault. Same Connect as the button.",
         "disconnect" => "Disconnecting. Your drawing stays as it is.",
         "seal" => "Sealing this moment. It names the tip. The drawing stays put.",

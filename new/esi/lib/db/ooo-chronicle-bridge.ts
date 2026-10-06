@@ -24,6 +24,7 @@ function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHi
     fallback: moment.host_tool ? null : "rhino",
   });
   const sheetKey = String(moment.sheet_key || moment.filename || "").trim();
+  const sealNote = /^\[seal\]/i.test(label) ? label.replace(/^\[seal\]\s*/i, "").trim() : "";
 
   return {
     client_event_id: moment.record_id,
@@ -41,6 +42,7 @@ function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHi
       command: moment.command,
       host_tool: sourceTool,
       ...(sheetKey ? { sheet_key: sheetKey, filename: sheetKey } : {}),
+      ...(sealNote ? { seal_note: sealNote } : {}),
     },
   };
 }

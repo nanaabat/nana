@@ -6,7 +6,7 @@ import { LandingSectionPlaceholder } from "@/components/landing-aba/LandingSecti
 import { SCROLL_STORY_TOTAL_VH } from "@/lib/landing/hero-handoff";
 import { ONE_MORE_THING_TRACK_VH } from "@/lib/landing/one-more-thing";
 
-const LandingCloserLook = dynamic(
+export const LandingCloserLook = dynamic(
   () =>
     import("@/components/landing-aba/LandingCloserLook").then((m) => ({
       default: m.LandingCloserLook,
@@ -16,7 +16,7 @@ const LandingCloserLook = dynamic(
   }
 );
 
-const LandingScrollStory = dynamic(
+export const LandingScrollStory = dynamic(
   () =>
     import("@/components/landing-aba/scroll-story/LandingScrollStory").then((m) => ({
       default: m.LandingScrollStory,
@@ -29,7 +29,7 @@ const LandingScrollStory = dynamic(
   }
 );
 
-const LandingFilm = dynamic(
+export const LandingFilm = dynamic(
   () =>
     import("@/components/landing-aba/LandingFilm").then((m) => ({
       default: m.LandingFilm,
@@ -40,7 +40,7 @@ const LandingFilm = dynamic(
   }
 );
 
-const LandingOneMoreThing = dynamic(
+export const LandingOneMoreThing = dynamic(
   () =>
     import("@/components/landing-aba/LandingOneMoreThing").then((m) => ({
       default: m.LandingOneMoreThing,
@@ -53,7 +53,7 @@ const LandingOneMoreThing = dynamic(
   }
 );
 
-const LandingFeatureStories = dynamic(
+export const LandingFeatureStories = dynamic(
   () =>
     import("@/components/landing-aba/LandingFeatureStories").then((m) => ({
       default: m.LandingFeatureStories,
@@ -64,7 +64,7 @@ const LandingFeatureStories = dynamic(
   }
 );
 
-const LandingOooReveal = dynamic(
+export const LandingOooReveal = dynamic(
   () =>
     import("@/components/landing-aba/LandingOooReveal").then((m) => ({
       default: m.LandingOooReveal,
@@ -75,7 +75,7 @@ const LandingOooReveal = dynamic(
   }
 );
 
-const LandingNeoFeature = dynamic(
+export const LandingNeoFeature = dynamic(
   () =>
     import("@/components/landing-aba/LandingNeoFeature").then((m) => ({
       default: m.LandingNeoFeature,
@@ -86,7 +86,7 @@ const LandingNeoFeature = dynamic(
   }
 );
 
-const LandingCompareWays = dynamic(
+export const LandingCompareWays = dynamic(
   () =>
     import("@/components/landing-aba/LandingCompareWays").then((m) => ({
       default: m.LandingCompareWays,
@@ -97,18 +97,31 @@ const LandingCompareWays = dynamic(
   }
 );
 
+export const LandingVerseFilm = dynamic(
+  () =>
+    import("@/components/landing-aba/LandingVerseFilm").then((m) => ({
+      default: m.LandingVerseFilm,
+    })),
+  {
+    loading: () => <LandingSectionPlaceholder label="Doud verse" minHeightVh={760} />,
+    ssr: false,
+  }
+);
+
 /**
- * One storyline: scroll film → campus stills → one more thing → chapters → OOO.
+ * One storyline: old way vs Doud way → timeline film → campus → Doud verse
+ * → one more thing → chapters → OOO.
  * The Chronicle follows in AbaLanding, then LandingDeferredAfterChronicle.
- * Highlights / pillars / how-it-works removed (they repeated this arc).
  */
 export function LandingDeferredStory() {
   return (
     <>
       <LandingScrollStory />
       <div className="esi-scroll-story-exit" aria-hidden="true" />
+      <LandingCompareWays />
       <LandingFilm />
       <LandingDoudCampusStrip />
+      <LandingVerseFilm />
       <LandingOneMoreThing />
       <LandingFeatureStories />
       <LandingOooReveal />
@@ -116,11 +129,11 @@ export function LandingDeferredStory() {
   );
 }
 
-/** After the Chronicle: old way vs Doud way → neo feature → closer look. */
+/** After the Chronicle: the same timeline film, then neo feature, then closer look. */
 export function LandingDeferredAfterChronicle() {
   return (
     <>
-      <LandingCompareWays />
+      <LandingFilm trackId="story-flow-after-chronicle" titleId="film-title-after-chronicle" />
       <LandingNeoFeature />
       <LandingCloserLook />
     </>
