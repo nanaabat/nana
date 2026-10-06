@@ -145,6 +145,31 @@ function FrameThumb({ frame }: { frame: PublicChronicleFrame }) {
   );
 }
 
+const CHRONICLE_STAGE_KEY = "esi-chronicle-stage";
+const stageListeners = new Set<(kind: "still" | "model") => void>();
+let stageMemory: "still" | "model" | null = null;
+
+function readChronicleStage(): "still" | "model" {
+  if (stageMemory) return stageMemory;
+  if (typeof window === "undefined") return "still";
+  try {
+    stageMemory = sessionStorage.getItem(CHRONICLE_STAGE_KEY) === "model" ? "model" : "still";
+  } catch {
+    stageMemory = "still";
+  }
+  return stageMemory;
+}
+
+function publishChronicleStage(kind: "still" | "model") {
+  stageMemory = kind;
+  try {
+    sessionStorage.setItem(CHRONICLE_STAGE_KEY, kind);
+  } catch {
+    /* private mode */
+  }
+  for (const listener of stageListeners) listener(kind);
+}
+
 function frameHasMesh(frame: PublicChronicleFrame): boolean {
   return Boolean(frame.modelRefs?.length || frame.modelUrl);
 }
@@ -361,7 +386,11 @@ export function ChronicleMachineDisplay({
   const [assignSide, setAssignSide] = useState<"a" | "b">("b");
   const [colorDiff, setColorDiff] = useState(false);
   const [experienceOpen, setExperienceOpen] = useState(false);
-  const [stageKind, setStageKind] = useState<"still" | "model">("still");
+  const [stageKind, setStageKindState] = useState<"still" | "model">("still");
+  const setStageKind = (kind: "still" | "model") => {
+    setStageKindState(kind);
+    publishChronicleStage(kind);
+  };
   const isFeed = variant === "feed";
   const [travelFlash, setTravelFlash] = useState(0);
 
@@ -462,6 +491,15 @@ export function ChronicleMachineDisplay({
   const colorDiffStillReady = Boolean(leftStill && rightStill && leftStill !== rightStill);
   const colorDiffReady = colorDiffMeshReady || colorDiffStillReady;
   const experienceActive = experienceToggle && experienceOpen;
+  useEffect(() => {
+    setStageKindState(readChronicleStage());
+    const listener = (kind: "still" | "model") => setStageKindState(kind);
+    stageListeners.add(listener);
+    return () => {
+      stageListeners.delete(listener);
+    };
+  }, []);
+
   const quietModel = quietChrome && stageKind === "model" && !lookingDiff;
   const quietMesh = quietModel && Boolean(frame && frameHasMesh(frame));
   const quietStill = quietChrome && !quietModel && !lookingDiff;
@@ -781,8 +819,13 @@ export function ChronicleMachineDisplay({
               </span>
             </div>
           ) : null}
-          {quietChrome && !lookingDiff ? (
-            <div className="esi-tm-machine__stage-switch" role="group" aria-label="Still or 3D">
+          {!lookingDiff ? (
+            <div
+              className="esi-tm-machine__stage-switch"
+              role="group"
+              aria-label="Still or 3D"
+              onClick={(e) => e.stopPropagation()}
+            >
               <button
                 type="button"
                 className={`esi-tm-machine__stage-switch-btn${stageKind === "still" ? " is-active" : ""}`}
@@ -904,7 +947,7 @@ export function ChronicleMachineDisplay({
                 versionLabel={versionLabel}
                 compact={iconActions}
                 quiet={quietChrome}
-                surface={quietChrome ? stageKind : "auto"}
+                surface={stageKind}
               />
             </div>
           )}
