@@ -14,6 +14,7 @@ import { II1_ASPECT_RATIO, type Ii1Post } from "@/lib/morpho/post-formats";
 import { sanitizeAvatarUrl } from "@/lib/profile/avatar-url";
 import { mainProfileHref } from "@/lib/ii1/line-profile";
 import { publicVaultDetailsHref } from "@/lib/projects/public-vault-href";
+import { markVaultOpenedFrom } from "@/lib/navigation/vault-return";
 import { rankIi1PinsForSearch } from "@/lib/social/ii1-work-search";
 
 type Props = {
@@ -60,6 +61,7 @@ type SearchVault = {
 };
 
 const GRID_COLUMNS = 3;
+const SEARCH_RETURN_KEY = "esi-ii1-search";
 
 function initialsFor(name: string, handle: string): string {
   const source = name.trim() || handle;
@@ -197,6 +199,28 @@ export function Ii1SearchMasonry({
   const [likedIds, setLikedIds] = useState(() => new Set(initialLikedIds));
   const [savedIds, setSavedIds] = useState(() => new Set(initialSavedIds));
   const [repostedIds, setRepostedIds] = useState(() => new Set(initialRepostedIds));
+  const searchRestored = useRef(false);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(SEARCH_RETURN_KEY);
+      const saved = raw ? (JSON.parse(raw) as { query?: string; scope?: SearchScope }) : null;
+      if (saved?.query) setQuery(saved.query);
+      if (saved?.scope) setScope(saved.scope);
+    } catch {
+      /* private mode */
+    }
+    searchRestored.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!searchRestored.current) return;
+    try {
+      sessionStorage.setItem(SEARCH_RETURN_KEY, JSON.stringify({ query, scope }));
+    } catch {
+      /* private mode */
+    }
+  }, [query, scope]);
 
   useEffect(() => {
     if (!hasMore || !onLoadMore || query.trim().length > 0) return;
@@ -670,6 +694,7 @@ export function Ii1SearchMasonry({
                 visibility: "public",
               })}
               className="ii1-search__vault-pill"
+              onClick={markVaultOpenedFrom}
             >
               <span className="ii1-search__vault-pill-cover">
                 {v.cover_preview_url ? (
