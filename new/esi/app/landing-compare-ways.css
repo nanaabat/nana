@@ -1,4 +1,4 @@
-/* Old way vs Doud way, after the Chronicle. */
+/* Old way vs Doud way. */
 .esi-ways {
   --fold: 0;
   --rule: color-mix(in srgb, var(--esi-text) 12%, transparent);

@@ -1,6 +1,9 @@
 import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
-import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
-import { LandingHeroIntro } from "@/components/landing-aba/LandingHeroIntro";
+import {
+  LandingChronicleBand,
+  LandingHeroBand,
+  LandingRememberBand,
+} from "@/components/landing-aba/LandingBands";
 import {
   LandingDeferredAfterChronicle,
   LandingDeferredStory,
@@ -8,64 +11,53 @@ import {
 import { LandingHomeScroll } from "@/components/landing-aba/LandingHomeScroll";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
-import { LandingSection } from "@/components/landing-aba/LandingSection";
-import { LandingTimeMachineDemo } from "@/components/landing-aba/LandingTimeMachineDemo";
-import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
-import { landing } from "@/components/landing-aba/landing-content";
-import { DoudRememberPair } from "@/components/landing-aba/DoudRememberPair";
 import { LandingChangelog } from "@/components/landing-aba/LandingChangelog";
 import { LandingTimeTravelInvite } from "@/components/landing-aba/LandingTimeTravelInvite";
 import { LandingJoinTeam } from "@/components/landing-aba/LandingJoinTeam";
 import { LandingTeamThoughts } from "@/components/landing-aba/LandingTeamThoughts";
+import { LandingArcBody, type LandingArc } from "@/components/landing-aba/landing-arcs";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
+
+function CurrentStory() {
+  return (
+    <>
+      <LandingHeroBand />
+
+      <LandingDeferredStory />
+
+      <LandingChronicleBand />
+
+      <LandingDeferredAfterChronicle />
+
+      <LandingRememberBand />
+
+      <LandingTimeTravelInvite />
+
+      <LandingChangelog />
+
+      <LandingJoinTeam />
+
+      <LandingTeamThoughts />
+    </>
+  );
+}
 
 /**
  * ABA storyline landing (light + dark via data-esi-theme). Isolated under
  * landing-aba so production scroll-machine can keep components/landing.
+ * `arc` is for local order studies under /dev/arc/*; `/` renders without it.
  */
-export function AbaLanding() {
+export function AbaLanding({ arc }: { arc?: LandingArc } = {}) {
   return (
     <LandingMeProvider>
-      <LandingAnalytics />
+      {arc ? null : <LandingAnalytics />}
       <LandingHomeScroll />
       <div className="esi-landing esi-landing--aba min-h-screen">
         <div className="esi-landing__story-canvas" aria-hidden />
         <div className="relative z-10">
           <LandingSiteHeader />
 
-          <section className="esi-landing__hero esi-landing__hero--drawer relative px-6 md:px-10">
-            <div className="esi-landing__hero-motion esi-landing__hero-drawer relative mx-auto w-full">
-              <LandingHeroIntro />
-              <div className="esi-landing__hero-machine">
-                <LandingTimeMachine quiet />
-              </div>
-            </div>
-          </section>
-
-          <LandingDeferredStory />
-
-          <LandingSection id="workspace" className="esi-landing__band--chronicle esi-landing__workspace">
-            <div className="esi-landing__section-intro">
-              <LandingAppleLead strong="Chronicle." soft="Time travel through what Doud captures." />
-            </div>
-            <LandingTimeMachineDemo />
-          </LandingSection>
-
-          <LandingDeferredAfterChronicle />
-
-          <LandingSection id="desktop" className="esi-landing__band--desktop">
-            <div className="esi-landing__desktop-inner mx-auto max-w-6xl">
-              <DoudRememberPair />
-            </div>
-          </LandingSection>
-
-          <LandingTimeTravelInvite />
-
-          <LandingChangelog />
-
-          <LandingJoinTeam />
-
-          <LandingTeamThoughts />
+          {arc && arc !== "current" ? <LandingArcBody arc={arc} /> : <CurrentStory />}
 
           <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
         </div>

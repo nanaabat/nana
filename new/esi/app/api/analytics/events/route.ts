@@ -53,8 +53,9 @@ export async function POST(request: Request) {
     connector,
   };
 
+  let primaryEventId: string | null = null;
   try {
-    await insertAnalyticsEvent({
+    primaryEventId = await insertAnalyticsEvent({
       ...common,
       event,
     });
@@ -86,10 +87,14 @@ export async function POST(request: Request) {
     console.error("[analytics/events] mnem burn", err);
   });
 
-  if (campusCover && isCampusGeometryEvent(event)) {
+  if (isCampusGeometryEvent(event)) {
     const draft = geometryIndexFromEvent({ event, connector, props });
     if (draft) {
-      await recordCampusGeometryBuild({ userId: user.id, draft }).catch((err) => {
+      await recordCampusGeometryBuild({
+        userId: user.id,
+        draft,
+        sourceKey: primaryEventId ? `analytics:${primaryEventId}` : null,
+      }).catch((err) => {
         console.error("[analytics/events] campus geometry", err);
       });
     }

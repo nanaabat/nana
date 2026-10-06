@@ -12,6 +12,26 @@ namespace Ooo.Rhino;
 /// </summary>
 internal static class HeyDoodCapture
 {
+    static byte[]? _pending;
+    static long _pendingTicks;
+
+    /// <summary>JPEG taken while Whisper is still decoding. Not stored on disk.</summary>
+    public static void Stash(byte[]? jpeg)
+    {
+        _pending = jpeg;
+        _pendingTicks = DateTime.UtcNow.Ticks;
+    }
+
+    public static byte[]? TakePending()
+    {
+        var jpeg = _pending;
+        _pending = null;
+        if (jpeg is null) return null;
+        var age = new TimeSpan(DateTime.UtcNow.Ticks - _pendingTicks);
+        if (age > TimeSpan.FromSeconds(8)) return null;
+        return jpeg;
+    }
+
     public static byte[]? TryJpeg(RhinoDoc? doc)
     {
         try

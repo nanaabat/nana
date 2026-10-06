@@ -657,6 +657,9 @@ function teamsSubscriptionMeta(
     product: plan.stripeProductKey,
     billing_cycle: "monthly",
     seats: "1",
+    includes_doud: "1",
+    storage_gb_per_seat: "50",
+    geometry_builds_per_seat: "500",
     esi_model_access: plan.modelAccess,
     subtotal_usd: subtotalUsd.toFixed(2),
     processing_fee_usd: processingFeeUsd.toFixed(2),
@@ -1117,6 +1120,12 @@ async function syncSubscriptionFromStripe(
     "@/lib/billing/reconcile-stripe-subscriptions"
   );
   await applyStripeSubscriptionMirror(subscription, userIdHint);
+  try {
+    const { mirrorSeatsFromStripeSubscription } = await import("@/lib/billing/sync-team-seats");
+    await mirrorSeatsFromStripeSubscription(subscription);
+  } catch {
+    // Team tables may be missing on a host that has not migrated yet.
+  }
 }
 
 /**

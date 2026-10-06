@@ -4,6 +4,15 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { mirrorMomentToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
 
+const MOMENT_SELECT =
+  "id, vault_id, record_id, timeline_id, label, actor, command, branch_label, recorded_at, host_tool, sheet_key";
+const MOMENT_SELECT_LEGACY =
+  "id, vault_id, record_id, timeline_id, label, actor, command, branch_label, recorded_at";
+
+function momentSheetMissing(message: string): boolean {
+  return /host_tool|sheet_key|column|schema cache/i.test(message);
+}
+
 /**
  * Vault-scoped moment reads and writes are authorized by the route
  * (`requireCadVaultLink`), not by RLS. Dood hosts present a device lease with
@@ -35,21 +44,33 @@ export async function upsertOooMoment(input: {
 }): Promise<void> {
   const supabase = await vaultClient();
   const timelineId = input.timeline_id ?? "tl_main";
+  const sheetKey = (input.sheet_key || input.filename || "").trim() || null;
+  const hostTool = input.host_tool?.trim() || null;
+  const recordedAt = input.recorded_at ?? new Date().toISOString();
 
-  const { error } = await supabase.from("ooo_moments").upsert(
-    {
-      vault_id: input.vault_id,
-      record_id: input.record_id,
-      timeline_id: timelineId,
-      label: input.label ?? null,
-      actor: input.actor ?? null,
-      command: input.command ?? null,
-      branch_label: input.branch_label ?? null,
-      owner_id: input.user_id,
-      recorded_at: input.recorded_at ?? new Date().toISOString(),
-    },
-    { onConflict: "vault_id,record_id" }
-  );
+  const base = {
+    vault_id: input.vault_id,
+    record_id: input.record_id,
+    timeline_id: timelineId,
+    label: input.label ?? null,
+    actor: input.actor ?? null,
+    command: input.command ?? null,
+    branch_label: input.branch_label ?? null,
+    owner_id: input.user_id,
+    recorded_at: recordedAt,
+  };
+  const withSheet: Record<string, unknown> = { ...base };
+  if (hostTool) withSheet.host_tool = hostTool;
+  if (sheetKey) withSheet.sheet_key = sheetKey;
+
+  let { error } = await supabase.from("ooo_moments").upsert(withSheet, {
+    onConflict: "vault_id,record_id",
+  });
+  if (error && momentSheetMissing(error.message)) {
+    ({ error } = await supabase.from("ooo_moments").upsert(base, {
+      onConflict: "vault_id,record_id",
+    }));
+  }
 
   if (error) {
     // Only a missing table is tolerated; an RLS violation must surface (it was
@@ -67,10 +88,10 @@ export async function upsertOooMoment(input: {
     actor: input.actor ?? null,
     command: input.command ?? null,
     branch_label: input.branch_label ?? null,
-    recorded_at: input.recorded_at ?? new Date().toISOString(),
-    host_tool: input.host_tool ?? null,
-    sheet_key: input.sheet_key ?? input.filename ?? null,
-    filename: input.filename ?? input.sheet_key ?? null,
+    recorded_at: recordedAt,
+    host_tool: hostTool,
+    sheet_key: sheetKey,
+    filename: sheetKey,
   };
 
   try {
@@ -98,38 +119,55 @@ export async function listOooMoments(
   client?: SupabaseClient,
 ): Promise<OooMoment[]> {
   const supabase = client ?? (await vaultClient());
+  let select = MOMENT_SELECT;
   let q = supabase
     .from("ooo_moments")
-    .select("id, vault_id, record_id, timeline_id, label, actor, command, branch_label, recorded_at")
+    .select(select)
     .eq("vault_id", vaultId)
     .order("recorded_at", { ascending: true }).order("id", { ascending: true });
 
   if (timelineId) q = q.eq("timeline_id", timelineId);
 
-  const { data, error } = await q.range(0, 499);
+  let { data, error } = await q.range(0, 499);
+  if (error && momentSheetMissing(error.message)) {
+    select = MOMENT_SELECT_LEGACY;
+    q = supabase
+      .from("ooo_moments")
+      .select(select)
+      .eq("vault_id", vaultId)
+      .order("recorded_at", { ascending: true }).order("id", { ascending: true });
+    if (timelineId) q = q.eq("timeline_id", timelineId);
+    ({ data, error } = await q.range(0, 499));
+  }
   if (error) {
     if (isMissingRelation(error.message)) return [];
     throw new Error(error.message);
   }
 
-  const rows = data ?? [];
+  const rows = [...(data ?? [])] as unknown as Array<Record<string, unknown>>;
   for (let offset = rows.length; offset > 0 && offset % 500 === 0; offset += 500) {
     const page = await q.range(offset, offset + 499);
     if (page.error) throw new Error(page.error.message);
-    rows.push(...(page.data ?? []));
+    rows.push(...((page.data ?? []) as unknown as Array<Record<string, unknown>>));
     if ((page.data?.length ?? 0) < 500) break;
   }
-  return rows.map((row) => ({
-    id: String(row.id),
-    vault_id: String(row.vault_id),
-    record_id: String(row.record_id),
-    timeline_id: String(row.timeline_id ?? "tl_main"),
-    label: row.label != null ? String(row.label) : null,
-    actor: row.actor != null ? String(row.actor) : null,
-    command: row.command != null ? String(row.command) : null,
-    branch_label: row.branch_label != null ? String(row.branch_label) : null,
-    recorded_at: String(row.recorded_at),
-  }));
+  return rows.map((row) => {
+    const sheet = row.sheet_key != null ? String(row.sheet_key) : null;
+    return {
+      id: String(row.id),
+      vault_id: String(row.vault_id),
+      record_id: String(row.record_id),
+      timeline_id: String(row.timeline_id ?? "tl_main"),
+      label: row.label != null ? String(row.label) : null,
+      actor: row.actor != null ? String(row.actor) : null,
+      command: row.command != null ? String(row.command) : null,
+      branch_label: row.branch_label != null ? String(row.branch_label) : null,
+      recorded_at: String(row.recorded_at),
+      host_tool: row.host_tool != null ? String(row.host_tool) : null,
+      sheet_key: sheet,
+      filename: sheet,
+    };
+  });
 }
 
 export async function listOooLanes(vaultId: string): Promise<OooTimelineLane[]> {

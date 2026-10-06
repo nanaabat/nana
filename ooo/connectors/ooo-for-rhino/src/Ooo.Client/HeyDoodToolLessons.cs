@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Ooo.Client;
@@ -22,7 +23,9 @@ public static class HeyDoodToolLessons
         public string Speak { get; set; } = "";
         public string[] Steps { get; set; } = Array.Empty<string>();
         public MarkJson? Mark { get; set; }
+        [JsonPropertyName("sketch_related")]
         public bool SketchRelated { get; set; }
+        [JsonPropertyName("command_name")]
         public string? CommandName { get; set; }
     }
 
@@ -102,6 +105,19 @@ public static class HeyDoodToolLessons
         return ToLesson(best, resolved);
     }
 
+    /// <summary>Reload a corpus lesson by id so a later how-to step can continue. Null when unknown.</summary>
+    public static HeyDoodCoach.Lesson? ById(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        foreach (var entry in Load())
+        {
+            if (!string.Equals(entry.Id, id, StringComparison.Ordinal)) continue;
+            var host = entry.Host == "illustrator" ? "illustrator" : "rhino";
+            return ToLesson(entry, host);
+        }
+        return null;
+    }
+
     static HeyDoodCoach.Lesson ToLesson(CorpusEntry entry, string host)
     {
         HeyDoodCoach.Mark? mark = null;
@@ -121,6 +137,7 @@ public static class HeyDoodToolLessons
             Id = entry.Id,
             Speak = entry.Speak,
             Steps = entry.Steps ?? Array.Empty<string>(),
+            Command = string.IsNullOrWhiteSpace(entry.CommandName) ? "" : entry.CommandName.Trim(),
             Draw = mark,
             ExecutesGeometry = false,
         };
