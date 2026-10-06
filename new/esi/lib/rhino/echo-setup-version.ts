@@ -1,4 +1,5 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
+/** 1.8.69: Seal after Landing an older Seal and redoing work makes a new Seal (panel and ds), not "Tip already sealed as" the newest older Seal. */
 /** 1.8.68: Offer 1.8.67 installs the rebuilt plugin: vault reconnect onto the @handle branch, collab branches, Rhino 7 build fix; Doud Voice multilingual ear and sketch tools for staff (hey_dood ring). */
 /** 1.8.67: Quiet and voice ship this same Rhino plugin. Voice is only the hey-dood.json stamp (listen, sketch). Cloud vault, reconnect, and collab branches are in both downloads. */
 /** 1.8.67 voice: Neural speak (Doud said as dude), vision for questions outside the lesson corpus, junk call names rejected. */
@@ -85,7 +86,7 @@
  * One Doud version for quiet and voice. Voice is a buddy stamp, not a newer plugin.
  * Quiet Download used to freeze at 1.8.52 (data/rhino-beta-quiet); that split is retired.
  */
-export const ECHO_SETUP_VERSION = "1.8.68";
+export const ECHO_SETUP_VERSION = "1.8.69";
 
 /**
  * Alias of ECHO_SETUP_VERSION. Kept so older UI that printed "voice v…" stays honest.
@@ -95,7 +96,7 @@ export const DOUD_VOICE_VERSION = ECHO_SETUP_VERSION;
 /**
  * UTF-16 stamp inside Ooo.Rhino.rhp. Quiet and voice downloads both require this marker.
  */
-export const RHINO_PLUGIN_MARKER_VERSION = "1.8.68";
+export const RHINO_PLUGIN_MARKER_VERSION = "1.8.69";
 
 /** @deprecated Same as RHINO_PLUGIN_MARKER_VERSION. Quiet no longer pins an older zip. */
 export const RHINO_QUIET_PLUGIN_MARKER_VERSION = RHINO_PLUGIN_MARKER_VERSION;
