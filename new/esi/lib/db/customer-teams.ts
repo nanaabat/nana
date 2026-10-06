@@ -4,6 +4,9 @@ import { upsertProjectCollaborator } from "@/lib/db/vault-collaborator-invites";
 import { studioChainThreadId } from "@/lib/projects/line-inbox";
 import {
   assertCanJoinTeam,
+  assertCanLeaveTeam,
+  assertCanRemoveSeat,
+  assertCanTransferTeam,
   assertCompanyDomain,
   assertCompanySignIn,
   assertEnterprisePool,
@@ -13,10 +16,7 @@ import {
 import {
   assertCanAccept,
   assertCanInvite,
-  assertCanLeaveTeam,
-  assertCanRemoveSeat,
   assertCanSetSeats,
-  assertCanTransferTeam,
   assertTeamCreate,
   teamSlug,
   type TeamMemberRef,

@@ -1,4 +1,10 @@
-import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
+import {
+  createHash,
+  createPublicKey,
+  randomBytes,
+  verify,
+  type JsonWebKey as NodeJsonWebKey,
+} from "node:crypto";
 import { assertCompanyDomain } from "@/lib/teams/enterprise";
 import { normalizeTeamEmail } from "@/lib/teams/customer-team";
 
@@ -52,7 +58,7 @@ export function verifyRs256Signature(token: string, jwk: JsonWebKey): boolean {
   const parts = token.split(".");
   if (parts.length !== 3) return false;
   try {
-    const key = createPublicKey({ key: jwk, format: "jwk" });
+    const key = createPublicKey({ key: jwk as NodeJsonWebKey, format: "jwk" });
     return verify("RSA-SHA256", Buffer.from(`${parts[0]}.${parts[1]}`), key, Buffer.from(parts[2], "base64url"));
   } catch {
     return false;
