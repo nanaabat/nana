@@ -57,8 +57,9 @@ public class OooSealCommand : Command
         {
             var history = RecoverHistory.LoadMerged(
                 plugin.Client, session.ProjectId!, session.TimelineId);
+            // Session tip includes local journal + new work after a past Land; History head can lag.
             session.TimelineHead = TimelineTip.MergeAfterRefresh(session.TimelineHead, history);
-            recordId = history.TimelineHead ?? session.TimelineHead;
+            recordId = session.TimelineHead ?? history.TimelineHead;
             if (string.IsNullOrEmpty(recordId) && history.Entries is { Length: > 0 } entries)
                 recordId = entries[entries.Length - 1].RecordId;
         }
