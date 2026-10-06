@@ -64,6 +64,10 @@ import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import type { SubscriptionSummary } from "@/types/billing";
 import { defaultOooEndpointForApp } from "@/lib/ooo/vault-bind";
 import { filterDoodSkusForHost } from "@/lib/ooo/dood-host-skus";
+import {
+  actorHandleFromIdentity,
+  linkedVaultWriteLaneFields,
+} from "@/lib/ooo/doud-collab-branch";
 
 export const OOO_PROTOCOL_VERSION = "1.0.0-mvp";
 
@@ -117,12 +121,17 @@ export type OooSessionPayload = {
   };
   /** Local only: Supabase not configured session works without login. */
   dev_preview?: boolean;
+  /** Display handle for CAD actor labels (no @). */
+  actor_handle?: string;
   /** OOO vault ids linked to this user's Esi projects (owned + collaborating). */
   linked_vaults?: Array<{
     vault_id: string;
     esi_project_id: string;
     esi_project_url: string;
     title?: string;
+    membership_role?: string;
+    working_branch?: string;
+    timeline_id?: string;
   }>;
   /** Mist Phase 1+ entitlements and vault grants mirrored into Core v2 token. */
   mist?: MistSessionInfo;
@@ -287,15 +296,33 @@ export async function buildOooSessionPayload(
   return {
     ready,
     ...(userId ? { user_id: userId } : {}),
+    ...(userId
+      ? {
+          actor_handle: actorHandleFromIdentity({
+            email,
+            userId,
+          }),
+        }
+      : {}),
     ...(core_token ? { core_token } : {}),
     ...(linked_vaults.length > 0
       ? {
-          linked_vaults: linked_vaults.map((v) => ({
-            vault_id: v.vault_id,
-            esi_project_id: v.esi_project_id,
-            esi_project_url: v.esi_project_url,
-            ...(v.title ? { title: v.title } : {}),
-          })),
+          linked_vaults: linked_vaults.map((v) => {
+            const lane = linkedVaultWriteLaneFields({
+              membershipRole: v.membership_role,
+              userId,
+              email,
+            });
+            return {
+              vault_id: v.vault_id,
+              esi_project_id: v.esi_project_id,
+              esi_project_url: v.esi_project_url,
+              ...(v.title ? { title: v.title } : {}),
+              ...(v.membership_role ? { membership_role: v.membership_role } : {}),
+              working_branch: lane.working_branch,
+              timeline_id: lane.timeline_id,
+            };
+          }),
         }
       : {}),
     mist,

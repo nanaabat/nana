@@ -244,6 +244,47 @@ describe("acceptVaultInvite", () => {
     expect(result.first_clone.vault_id).toBe("vault-abc");
     expect(result.first_clone.open_paths.web_project).toBe("/projects/proj-2");
     expect(result.first_clone.role).toBe("viewer");
+    expect(result.first_clone.working_branch).toBe("main");
+    expect(result.first_clone.vault_bind?.vault_id).toBe("vault-abc");
+    expect(result.first_clone.vault_bind?.membership_role).toBe("viewer");
+    expect(result.first_clone.vault_bind?.esi_project_id).toBe("proj-2");
+  });
+
+  it("contributor invite reconnects the same vault on a stable @handle branch", async () => {
+    const { token, tokenHash } = mintVaultInviteToken();
+    inviteAdminMock({
+      tokenHash,
+      projectTitle: "Shared Tower",
+      vaultId: "vault-abc",
+      inviteRow: {
+        id: "inv-3",
+        project_id: "proj-2",
+        email: "invitee@esi.test",
+        role: "contributor",
+        invited_by: "owner-1",
+        status: "pending",
+        accepted_by: null,
+        accepted_at: null,
+        expires_at: new Date(Date.now() + 60_000).toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+    });
+
+    const result = await acceptVaultInvite({
+      token,
+      userId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      userEmail: "invitee@esi.test",
+    });
+    expect(result.first_clone.role).toBe("contributor");
+    expect(result.first_clone.vault_id).toBe("vault-abc");
+    expect(result.first_clone.working_branch).toBe("@invitee");
+    expect(result.first_clone.vault_bind?.vault_id).toBe("vault-abc");
+    expect(result.first_clone.vault_bind?.membership_role).toBe("contributor");
+    expect(result.first_clone.vault_bind?.working_branch).toBe("@invitee");
+    expect(result.first_clone.vault_bind?.timeline_id).toBe(
+      "tl_collab_aaaaaaaabbbbccccddddeeeeeeeeeeee",
+    );
   });
 });
 

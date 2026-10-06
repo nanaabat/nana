@@ -1,5 +1,6 @@
 /** Bump when DoodSetup auth / Rhino-boot behavior changes - check /api/rhino/setup/version after deploy. */
-/** 1.8.67: Neural speak (Doud said as dude), vision for questions outside the lesson corpus, junk call names rejected. */
+/** 1.8.67: Quiet and voice ship this same Rhino plugin. Voice is only the hey-dood.json stamp (listen, sketch). Cloud vault, reconnect, and collab branches are in both downloads. */
+/** 1.8.67 voice: Neural speak (Doud said as dude), vision for questions outside the lesson corpus, junk call names rejected. */
 /** 1.8.66: Push-to-talk default is Ctrl+Shift+Space. Stored Win+D (Show Desktop) migrates on load. */
 /** 1.8.65: Tool lesson corpus routing; Illustrator panel PTT chord; vision only on stuck. */
 /** 1.8.63: Doud Whisper base.en + vocab prompt; Rhino recent_moments memory; analytics intro/mark_wrong. */
@@ -80,24 +81,23 @@
 /** 1.7.4: Rhino objects preserve OOO identity across save, reconnect, and Land. */
 /** 1.7.3: EchoSetup verifies on-disk .rhp version (fix silent stale 1.7.1 after 1.7.2 download) */
 /**
- * Quiet Download and Doud Campus. Last Rhino plugin before voice (voice starts at 1.8.53).
- * The same install still ships Illustrator 2.0.5, which records sheets on the vault.
+ * One Doud version for quiet and voice. Voice is a buddy stamp, not a newer plugin.
+ * Quiet Download used to freeze at 1.8.52 (data/rhino-beta-quiet); that split is retired.
  */
-export const ECHO_SETUP_VERSION = "1.8.52";
+export const ECHO_SETUP_VERSION = "1.8.67";
 
 /**
- * Voice download only. Quiet Download stays on ECHO_SETUP_VERSION.
+ * Alias of ECHO_SETUP_VERSION. Kept so older UI that printed "voice v…" stays honest.
  */
-export const DOUD_VOICE_VERSION = "1.8.67";
+export const DOUD_VOICE_VERSION = ECHO_SETUP_VERSION;
 
 /**
- * UTF-16 stamp inside the voice Ooo.Rhino.rhp. Quiet Download uses
- * RHINO_QUIET_PLUGIN_MARKER_VERSION and data/rhino-beta-quiet.
+ * UTF-16 stamp inside Ooo.Rhino.rhp. Quiet and voice downloads both require this marker.
  */
 export const RHINO_PLUGIN_MARKER_VERSION = "1.8.67";
 
-/** Pre-voice Rhino plugin shipped by the upper (quiet) Download. */
-export const RHINO_QUIET_PLUGIN_MARKER_VERSION = "1.8.52";
+/** @deprecated Same as RHINO_PLUGIN_MARKER_VERSION. Quiet no longer pins an older zip. */
+export const RHINO_QUIET_PLUGIN_MARKER_VERSION = RHINO_PLUGIN_MARKER_VERSION;
 
 export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
@@ -107,13 +107,13 @@ export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
  */
 export type DoodBuddy = "quiet" | "voice";
 
-export function rhinoPluginMarkerForBuddy(buddy: DoodBuddy = "quiet"): string {
-  return buddy === "voice" ? RHINO_PLUGIN_MARKER_VERSION : RHINO_QUIET_PLUGIN_MARKER_VERSION;
+export function rhinoPluginMarkerForBuddy(_buddy: DoodBuddy = "quiet"): string {
+  return RHINO_PLUGIN_MARKER_VERSION;
 }
 
-/** Label on the .cmd and in the install banner. Quiet is 1.8.52; voice is 1.8.67. */
-export function doodSetupLabelVersion(buddy: DoodBuddy = "quiet"): string {
-  return buddy === "voice" ? DOUD_VOICE_VERSION : ECHO_SETUP_VERSION;
+/** Label on the .cmd and in the install banner. Quiet and voice share one version. */
+export function doodSetupLabelVersion(_buddy: DoodBuddy = "quiet"): string {
+  return ECHO_SETUP_VERSION;
 }
 
 export function parseDoodBuddyParam(raw: string | null | undefined): DoodBuddy {
@@ -136,8 +136,7 @@ export function echoSetupVersionPayload() {
   return {
     version: ECHO_SETUP_VERSION,
     voice_version: DOUD_VOICE_VERSION,
-    // du on the campus plugin reads this. Keep it on 1.8.52 so quiet installs do not jump to voice.
-    plugin_marker_version: RHINO_QUIET_PLUGIN_MARKER_VERSION,
+    plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     voice_plugin_marker_version: RHINO_PLUGIN_MARKER_VERSION,
     install_method: ECHO_SETUP_INSTALL_METHOD,
     filenames: {

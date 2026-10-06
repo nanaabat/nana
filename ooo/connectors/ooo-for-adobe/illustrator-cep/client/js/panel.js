@@ -1,4 +1,4 @@
-/* global CSInterface, DoodHttp, DoodDiff, DoodCanvasTruth, DoodSeals, DoodVaultSheet, DoodTheme, OooCaptureJournal */
+/* global CSInterface, DoodHttp, DoodDiff, DoodCanvasTruth, DoodSeals, DoodVaultSheet, DoodTheme, OooCaptureJournal, DoudCollabBranch */
 /**
  * Dood for Illustrator - panel orchestration.
  *
@@ -18,7 +18,7 @@
 (function () {
   "use strict";
 
-  var PANEL_VERSION = "2.0.5";
+  var PANEL_VERSION = "2.0.6";
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
   var TIMELINE_ID = "tl_main";
@@ -61,12 +61,66 @@
     pollMs: POLL_MIN_MS,
     sessionReady: false,
     sessionUserId: null,
+    actorHandle: null,
+    membershipRole: null,
+    timelineId: "tl_main",
+    workingBranch: "main",
+    readOnly: false,
     lastError: null,
     linkedVaults: [],
     vaultSheets: [],
     pendingDocName: null,
     suppressIdentity: false,
   };
+
+  function writeTimeline() {
+    return state.timelineId || TIMELINE_ID;
+  }
+
+  function actorName() {
+    return state.actorHandle || ACTOR;
+  }
+
+  function branchName() {
+    return state.workingBranch || "main";
+  }
+
+  function branchKind() {
+    return branchName() === "main" ? "main" : "branch";
+  }
+
+  function applyWriteLane(role, existingTimelineId) {
+    var Collab = window.DoudCollabBranch;
+    if (!Collab) {
+      state.membershipRole = role || null;
+      return;
+    }
+    var lane = Collab.resolveWriteLane({
+      role: role,
+      userId: state.sessionUserId,
+      actorHandle: state.actorHandle,
+      existingTimelineId: existingTimelineId,
+      fallback: ACTOR,
+    });
+    state.membershipRole = role || null;
+    state.timelineId = lane.timelineId;
+    state.workingBranch = lane.branchName;
+    state.actorHandle = lane.actorLabel;
+    state.readOnly = lane.readOnly;
+  }
+
+  function applyLaneFromLinked(vaultId, existingTimelineId) {
+    var id = String(vaultId || "");
+    var list = state.linkedVaults || [];
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (!v || String(v.vault_id) !== id) continue;
+      applyWriteLane(v.membership_role || state.membershipRole, existingTimelineId || v.timeline_id);
+      return true;
+    }
+    applyWriteLane(state.membershipRole, existingTimelineId);
+    return false;
+  }
 
   /** canvas map (key -> scan entry) and the same map as of the timeline head. */
   var canvas = {};
@@ -427,7 +481,10 @@
           if (session.core_token) oooClient.setBearerToken(session.core_token);
           state.sessionReady = true;
           state.sessionUserId = session.user_id || null;
+          state.actorHandle = session.actor_handle || state.actorHandle;
           state.linkedVaults = session.linked_vaults instanceof Array ? session.linked_vaults : [];
+          if (state.projectId) applyLaneFromLinked(state.projectId, state.timelineId);
+          else applyWriteLane(state.membershipRole, state.timelineId);
           renderIdentity();
           return session;
         });
@@ -477,17 +534,58 @@
     if (projectId) body.project_id = projectId;
     return this.request("v1/projects", { method: "POST", body: body });
   };
+  CoreClient.prototype.getProject = function (projectId) {
+    return this.request("v1/projects/" + projectId);
+  };
   CoreClient.prototype.submitRecord = function (projectId, record) {
     return this.request("v1/projects/" + projectId + "/records", { method: "POST", body: record });
   };
-  CoreClient.prototype.getHistory = function (projectId) {
-    return this.request("v1/projects/" + projectId + "/history?timeline=" + encodeURIComponent(TIMELINE_ID));
+  CoreClient.prototype.getHistory = function (projectId, timelineId) {
+    var tl = timelineId || writeTimeline();
+    return this.request("v1/projects/" + projectId + "/history?timeline=" + encodeURIComponent(tl));
+  };
+  CoreClient.prototype.getVaultHistory = function (projectId) {
+    var self = this;
+    return this.getProject(projectId)
+      .then(function (project) {
+        var timelines = (project && project.timelines) || [];
+        if (!timelines.length) return self.getHistory(projectId);
+        return Promise.all(
+          timelines.map(function (t) {
+            return self.getHistory(projectId, t.id).catch(function () {
+              return { entries: [], timeline_head: null, timeline_id: t.id };
+            });
+          }),
+        ).then(function (histories) {
+          var entries = [];
+          var writeHead = null;
+          var writeTl = writeTimeline();
+          histories.forEach(function (h, i) {
+            var rows = (h && h.entries) || [];
+            rows.forEach(function (e) {
+              entries.push(e);
+            });
+            var id = timelines[i] && timelines[i].id;
+            if (id === writeTl) writeHead = h.timeline_head;
+          });
+          entries.sort(function (a, b) {
+            return String(a.timestamp || "").localeCompare(String(b.timestamp || ""));
+          });
+          return {
+            entries: entries,
+            timeline_head: writeHead || (histories[0] && histories[0].timeline_head) || null,
+          };
+        });
+      })
+      .catch(function () {
+        return self.getHistory(projectId);
+      });
   };
   CoreClient.prototype.resolveNode = function (projectId, nativeRef) {
     return this.request("v1/projects/" + projectId + "/nodes/resolve", { method: "POST", body: { native_ref: nativeRef, mint: true } });
   };
   CoreClient.prototype.pullConfiguration = function (projectId, at) {
-    var params = new URLSearchParams({ at: at, target_tool: HOST_TOOL, timeline: TIMELINE_ID });
+    var params = new URLSearchParams({ at: at, target_tool: HOST_TOOL, timeline: writeTimeline() });
     return this.request("v1/projects/" + projectId + "/pull-configuration?" + params.toString());
   };
   CoreClient.prototype.poolPut = function (projectId, hashHex, bytesUtf8) {
@@ -706,16 +804,16 @@
       event_kind: "action",
       event_name: "illustrator_action",
       change_unit_label: label || record.id,
-      branch_name: "main",
+      branch_name: branchName(),
       source_tool: HOST_TOOL,
       actor_type: "human",
       happened_at: record.timestamp,
       payload: {
-        actor_label: "Owner",
+        actor_label: actorName(),
         record_id: record.id,
-        timeline_id: TIMELINE_ID,
+        timeline_id: writeTimeline(),
         host_tool: HOST_TOOL,
-        branch_kind: "main",
+        branch_kind: branchKind(),
         change_classes: (classes && classes.change_classes) || [],
         channels: (classes && classes.channels) || [],
         sheet_key: sheet || null,
@@ -725,9 +823,9 @@
     mirrorQueue.moments.push(
       momentMirrorFields({
         record_id: record.id,
-        timeline_id: TIMELINE_ID,
+        timeline_id: writeTimeline(),
         label: label || record.id,
-        actor: ACTOR,
+        actor: actorName(),
         command: (classes && classes.change_classes && classes.change_classes[0]) || "Edit",
         branch_label: null,
         recorded_at: record.timestamp,
@@ -904,7 +1002,7 @@
       body: {
         vault_id: entry.project_id,
         tip_record_id: entry.record_id,
-        timeline_id: entry.timeline_id || TIMELINE_ID,
+        timeline_id: entry.timeline_id || writeTimeline(),
         sheet_id: sheet,
         sheet_path: entry.sheet_path,
         name: entry.name,
@@ -912,7 +1010,7 @@
         promise: "named_tip",
         span_from_record_id: entry.span_from_record_id || (span.length > 1 ? span[0].record_id : null),
         note: entry.name,
-        actor: ACTOR,
+        actor: actorName(),
         pin_status: "esi_only",
       },
     })
@@ -952,14 +1050,22 @@
         if (link && link.core_token && oooClient) oooClient.setBearerToken(link.core_token);
         return link;
       })
-      .catch(function () {
+      .catch(function (err) {
+        var msg = err && err.message ? err.message : String(err);
+        if (window.DoudCollabBranch && DoudCollabBranch.isForeignVaultFailure(msg)) {
+          throw new Error(
+            "You no longer have access to this vault. The local file is unchanged. Connect will not create a new vault.",
+          );
+        }
         return null;
       });
   }
 
   /** Register this sheet filename under the Esi vault so Time Machine lists it. */
   function registerSheet(esiProjectId, sheetKey) {
-    if (!esiConfig || !esiProjectId || !sheetKey || String(sheetKey).indexOf("unsaved:") === 0) return Promise.resolve(false);
+    if (!esiConfig || !esiProjectId || !sheetKey || String(sheetKey).indexOf("unsaved:") === 0) {
+      return Promise.resolve(false);
+    }
     return esiJson("/api/projects/" + encodeURIComponent(esiProjectId) + "/sheets", {
       method: "POST",
       body: { sheet_key: sheetKey },
@@ -968,7 +1074,9 @@
         return true;
       })
       .catch(function () {
-        return false;
+        throw new Error(
+          "This vault is not on your account yet. Sign in at /dood, then Connect again.",
+        );
       });
   }
 
@@ -984,6 +1092,7 @@
         state.esiProjectId = link.esi_project_id || esiProjectIdFromUrl(link.esi_project_url) || state.esiProjectId;
         state.esiProjectUrl = link.esi_project_url || state.esiProjectUrl;
         if (link.title) state.vaultTitle = link.title;
+        applyWriteLane(link.membership_role, state.timelineId);
         if (link.core_token) {
           oooClient.setBearerToken(link.core_token);
           return true;
@@ -1103,9 +1212,17 @@
     anchor.host_path = doc.path || null;
     anchor.unsaved = !doc.path;
     writeLocalAnchor(key, anchor);
-    if (!doc.path) return Promise.resolve({ ok: true });
-    return evalHostJson("doodWriteAnchor", [doc.path, JSON.stringify(anchor, null, 2)]).catch(function () {
-      return { ok: false };
+    var stamp = Promise.resolve({ ok: true });
+    if (anchor.vault_id) {
+      stamp = evalHostJson("doodStampEmbeddedVault", [anchor.vault_id]).catch(function () {
+        return { ok: false };
+      });
+    }
+    if (!doc.path) return stamp;
+    return stamp.then(function () {
+      return evalHostJson("doodWriteAnchor", [doc.path, JSON.stringify(anchor, null, 2)]).catch(function () {
+        return { ok: false };
+      });
     });
   }
 
@@ -1123,6 +1240,11 @@
       document_key: state.connectedDocumentKey,
       unsaved: !state.connectedDocumentPath,
       last_synced_record_id: truth.timelineHead,
+      timeline_id: writeTimeline(),
+      membership_role: state.membershipRole,
+      working_branch: branchName(),
+      actor_handle: actorName(),
+      sheet_key: currentSheetKey() || null,
       panel_version: PANEL_VERSION,
     };
   }
@@ -1149,6 +1271,10 @@
     state.selectedRecordId = null;
     state.landedLabel = null;
     state.lastDiff = null;
+    state.membershipRole = null;
+    state.timelineId = TIMELINE_ID;
+    state.workingBranch = "main";
+    state.readOnly = false;
     canvas = {};
     tipState = {};
     nodeByKey = {};
@@ -1167,11 +1293,11 @@
     return {
       id: recordId,
       project_id: projectId,
-      timeline_id: TIMELINE_ID,
+      timeline_id: writeTimeline(),
       predecessors: [recordId],
       timestamp: isoNow(),
       transaction: { kind: "atomic", label: "Project genesis" },
-      provenance: { actor: ACTOR, tool: HOST_TOOL },
+      provenance: { actor: actorName(), tool: HOST_TOOL },
       status: "confirmed",
     };
   }
@@ -1211,6 +1337,9 @@
         return readAnchorForDocument(doc);
       })
       .then(function (anchor) {
+        if (!anchor && doc.vault_id) {
+          anchor = { vault_id: doc.vault_id };
+        }
         state.connectedDocumentPath = doc.path || null;
         state.connectedDocumentName = doc.name || "";
         state.pendingDocName = doc.name || "";
@@ -1220,6 +1349,10 @@
           state.esiProjectId = anchor.esi_project_id || esiProjectIdFromUrl(anchor.esi_project_url) || null;
           state.esiProjectUrl = anchor.esi_project_url || null;
           state.vaultTitle = anchor.vault_title || null;
+          if (anchor.timeline_id) state.timelineId = anchor.timeline_id;
+          if (anchor.working_branch) state.workingBranch = anchor.working_branch;
+          if (anchor.actor_handle) state.actorHandle = anchor.actor_handle;
+          if (anchor.membership_role) state.membershipRole = anchor.membership_role;
         }
         // Auto-open only rejoins a sheet that is already initialized.
         if (options.requireAnchor) {
@@ -1249,6 +1382,7 @@
           state.vaultTitle = options.vaultTitle || choice.title || state.vaultTitle;
           state.esiProjectId = choice.esi_project_id || esiProjectIdFromUrl(choice.esi_project_url) || (pickedNewSheet ? null : state.esiProjectId);
           state.esiProjectUrl = choice.esi_project_url || (pickedNewSheet ? null : state.esiProjectUrl);
+          applyWriteLane(choice.membership_role, choice.timeline_id || state.timelineId);
           return choice.vaultId;
         }
         var defaultTitle = DoodSeals.defaultVaultName();
@@ -1269,7 +1403,7 @@
       })
       .then(function (projectId) {
         setStatus("Reading history…");
-        return oooClient.getHistory(projectId).catch(function (err) {
+        return oooClient.getVaultHistory(projectId).catch(function (err) {
           if (!isStaleVaultError(err)) throw err;
           // Core lost the shell. If Esi still links this vault (anchor) or the person picked it,
           // recreate the SAME id so History can sync again. Only a sheet with no Esi link
@@ -1338,6 +1472,9 @@
         });
       })
       .then(function () {
+        if (!doc.path) {
+          setStatus("Save the file so this sheet can live on the vault.");
+        }
         // Always register the sheet filename, including a reconnect, so Esi lists it.
         return registerSheet(state.esiProjectId, currentSheetKey()).then(function () {
           return refreshVaultSheets();
@@ -1346,7 +1483,8 @@
         });
       })
       .then(function () {
-        startCapture();
+        if (!state.readOnly) startCapture();
+        else setStatus("View only. History is here. Your role cannot add moments or Seals.");
         return flushJournal("connect");
       })
       .then(function () {
@@ -1444,6 +1582,7 @@
   }
 
   function startCapture() {
+    if (state.readOnly) return;
     stopCapture();
     function tick() {
       captureTimer = null;
@@ -1666,12 +1805,12 @@
         var record = {
           id: recordId,
           project_id: state.projectId,
-          timeline_id: TIMELINE_ID,
+          timeline_id: writeTimeline(),
           predecessors: [truth.timelineHead],
           timestamp: isoNow(),
           transaction: { kind: "atomic", label: label },
           deltas: deltas,
-          provenance: { actor: ACTOR, tool: HOST_TOOL },
+          provenance: { actor: actorName(), tool: HOST_TOOL },
           status: "confirmed",
           change_unit_label: label,
           change_classes: classes.change_classes,
@@ -2025,7 +2164,7 @@
     }
     lastHistoryAt = Date.now();
     return oooClient
-      .getHistory(state.projectId)
+      .getVaultHistory(state.projectId)
       .then(function (history) {
         state.historyEntries = history.entries || [];
         DoodCanvasTruth.onHeadRefreshed(truth, history.timeline_head);
@@ -2194,7 +2333,7 @@
     var since = last ? momentsInSpan(truth.timelineHead).filter(function (e) {
       return e.record_id !== last.record_id;
     }) : (state.historyEntries || []);
-    var recent = since.slice(-3).map(function (e) {
+    var recent = since.slice(-8).map(function (e) {
       return e.label || "";
     }).filter(Boolean);
     return {
@@ -2209,6 +2348,13 @@
 
   window.DoodPanelContext = {
     work: doudWorkContext,
+    geometry: function () {
+      return evalHostJson("doodGeometryNote").then(function (raw) {
+        return raw && raw.note ? String(raw.note) : "";
+      }).catch(function () {
+        return "";
+      });
+    },
     captureBase64: function () {
       return evalHostJson("doodCaptureChroniclePng").then(function (shot) {
         var fs = nodeRequire("fs");
@@ -2469,7 +2615,7 @@
     var span = momentsInSpan(tip);
     var entry = DoodSeals.upsert({
       project_id: state.projectId,
-      timeline_id: TIMELINE_ID,
+      timeline_id: writeTimeline(),
       record_id: tip,
       name: name,
       sheet_id: currentSheetKey() || state.connectedDocumentKey,
@@ -2486,9 +2632,9 @@
       mirrorQueue.moments.push(
         momentMirrorFields({
           record_id: tip,
-          timeline_id: TIMELINE_ID,
+          timeline_id: writeTimeline(),
           label: "[seal] " + name,
-          actor: ACTOR,
+          actor: actorName(),
           command: "DoodSeal",
           branch_label: null,
         }),

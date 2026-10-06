@@ -137,7 +137,9 @@ public static class ConnectService
         else if (hasSidecar)
         {
             projectId = pathAnchor.VaultId;
-            session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(pathAnchor.EsiProjectUrl);
+            session.EsiProjectId = !string.IsNullOrWhiteSpace(pathAnchor.EsiProjectId)
+                ? pathAnchor.EsiProjectId
+                : EsiPlatformClient.EsiProjectIdFromUrl(pathAnchor.EsiProjectUrl);
             if (!string.IsNullOrWhiteSpace(pathAnchor.TimelineId))
                 session.TimelineId = pathAnchor.TimelineId.Trim();
             if (!string.IsNullOrWhiteSpace(pathAnchor.KnifeFromHostPath))
@@ -363,7 +365,10 @@ public static class ConnectService
             return Result.Failure;
 
         session.ProjectId = projectId;
-        session.Actor = Environment.UserName;
+        session.Actor = CollabBranch.ActorHandle(
+            esiSession?.ActorHandle,
+            esiSession?.UserId,
+            Environment.UserName);
         session.LandedRecordId = null;
         session.ViewingRecordId = null;
         // Fresh bind: the file on screen is taken as the tip. A reconnect to the same vault keeps
@@ -418,6 +423,7 @@ public static class ConnectService
                 }
             }
 
+            EsiPlatformClient.VaultLinkResponse? earlyLink = null;
             // Hosted Core v2 tokens only allow tl_main writes for vaults in mist grants.
             // Link + remint BEFORE bootstrap / genesis so a brand-new vault is not 403 Forbidden.
             if (useHostedEsi)
@@ -425,7 +431,7 @@ public static class ConnectService
                 var earlyTitle = !string.IsNullOrWhiteSpace(session.VaultDisplayTitle)
                     ? session.VaultDisplayTitle!.Trim()
                     : VaultTitleFromDocument(doc);
-                var earlyLink = EsiPlatformClient.LinkVaultAsync(projectId, earlyTitle)
+                earlyLink = EsiPlatformClient.LinkVaultAsync(projectId, earlyTitle)
                     .GetAwaiter().GetResult();
                 if (earlyLink != null && !string.IsNullOrWhiteSpace(earlyLink.EsiProjectId))
                 {
@@ -471,13 +477,81 @@ public static class ConnectService
                 }
             }
 
-            // NewSheet / vault switch / surprise concurrent forks → main. Knife child keeps its timeline.
+            // NewSheet / vault switch: owners stay on main. Contributors stay on their branch.
+            // Knife child keeps its timeline.
             var knifeChild = !string.IsNullOrWhiteSpace(session.KnifeFromHostPath)
                 && !bindAsNewSheet
                 && !switchingAway;
             OfflineRecordSubmit.ReturnSoloToWriteTimeline(session, "ooo_connect");
+            EsiPlatformClient.LinkedVaultPayload? linkedPick = null;
+            if (esiSession?.LinkedVaults is { Length: > 0 })
+            {
+                foreach (var v in esiSession.LinkedVaults)
+                {
+                    if (string.Equals(v.VaultId, projectId, StringComparison.Ordinal))
+                    {
+                        linkedPick = v;
+                        break;
+                    }
+                }
+            }
+            var membershipRole = earlyLink?.MembershipRole
+                ?? linkedPick?.MembershipRole
+                ?? MistVaultRoles.RoleForVault(projectId)
+                ?? pathAnchor.MembershipRole;
+            session.MembershipRole = membershipRole;
+            if (!createdFreshVault
+                && !joinedPendingOooVault
+                && earlyLink is null
+                && CollabBranch.IsForeignVaultFailure(EsiPlatformClient.LastLinkFailure))
+            {
+                throw new InvalidOperationException(DoodCopy.ConnectRevoked);
+            }
+
+            if (CollabBranch.IsReadOnly(membershipRole))
+            {
+                session.AccessPaused = true;
+                session.AccessPausedReason = DoodCopy.ConnectViewOnly;
+                if (!quiet) OooLog.Line("Doud: " + DoodCopy.ConnectViewOnly);
+            }
+
             if (!knifeChild)
-                session.TimelineId = TimelineFamily.RootTimelineId;
+            {
+                if (CollabBranch.ShouldWriteMain(membershipRole))
+                {
+                    if (bindAsNewSheet || switchingAway)
+                        session.TimelineId = TimelineFamily.RootTimelineId;
+                    else if (string.IsNullOrWhiteSpace(session.TimelineId)
+                        || CollabBranch.IsPersonalTimeline(session.TimelineId))
+                        session.TimelineId = TimelineFamily.RootTimelineId;
+                }
+                else if (CollabBranch.CanWrite(membershipRole))
+                {
+                    var existing = !string.IsNullOrWhiteSpace(pathAnchor.TimelineId)
+                        ? pathAnchor.TimelineId
+                        : !string.IsNullOrWhiteSpace(linkedPick?.TimelineId)
+                            ? linkedPick.TimelineId
+                            : session.TimelineId;
+                    session.TimelineId = CollabBranch.ResolveWriteTimeline(
+                        membershipRole,
+                        esiSession?.UserId,
+                        session.Actor,
+                        existing);
+                    BranchRegistry.Register(
+                        projectId,
+                        session.TimelineId,
+                        TimelineFamily.RootTimelineId,
+                        session.TimelineHead ?? session.SyncedRecordId ?? "genesis",
+                        "collaborator reconnect",
+                        CollabBranch.PersonalBranchName(session.Actor),
+                        creationMode: "collab");
+                    if (!quiet) OooLog.Line("Doud: " + DoodCopy.ConnectPersonalBranch);
+                }
+                else
+                {
+                    session.TimelineId = TimelineFamily.RootTimelineId;
+                }
+            }
             var writeTimeline = string.IsNullOrWhiteSpace(session.TimelineId)
                 ? TimelineFamily.RootTimelineId
                 : session.TimelineId;
@@ -565,12 +639,19 @@ public static class ConnectService
                 && (bindAsNewSheet || createdFreshVault || !hadSidecarAtConnect))
             {
                 var sheetKey = EchoSheetScope.ResolveSheetId(doc, session);
-                if (!string.IsNullOrWhiteSpace(sheetKey)
-                    && !sheetKey.StartsWith(EchoSheetScope.UnsavedPrefix, StringComparison.Ordinal))
+                if (string.IsNullOrWhiteSpace(doc.Path)
+                    || (!string.IsNullOrWhiteSpace(sheetKey)
+                        && sheetKey.StartsWith(EchoSheetScope.UnsavedPrefix, StringComparison.Ordinal)))
                 {
-                    _ = EsiPlatformClient.RegisterVaultSheetAsync(
+                    if (!quiet) OooLog.Line("Doud: " + DoodCopy.ConnectSaveFirst);
+                }
+                else if (!string.IsNullOrWhiteSpace(sheetKey))
+                {
+                    var registered = EsiPlatformClient.RegisterVaultSheetAsync(
                         session.EsiProjectId!,
-                        sheetKey);
+                        sheetKey).GetAwaiter().GetResult();
+                    if (!registered)
+                        throw new InvalidOperationException(DoodCopy.ConnectSheetFailed);
                 }
             }
 
@@ -1050,16 +1131,25 @@ public static class ConnectService
                 ?? VaultAnchor.DefaultEngineProfileId,
             EsiProjectUrl = esiProjectUrlOverride
                 ?? Environment.GetEnvironmentVariable("ESI_PROJECT_URL"),
+            EsiProjectId = session.EsiProjectId ?? existingAnchor.EsiProjectId,
+            MembershipRole = session.MembershipRole
+                ?? MistVaultRoles.RoleForVault(projectId)
+                ?? existingAnchor.MembershipRole,
+            WorkingBranch = TimelineFamily.IsRoot(session.TimelineId)
+                ? "main"
+                : CollabBranch.IsPersonalTimeline(session.TimelineId)
+                    ? CollabBranch.PersonalBranchName(session.Actor)
+                    : BranchService.ChronicleBranchLabel(projectId, session.TimelineId),
+            ActorHandle = session.Actor,
+            SheetKey = EchoSheetScope.ResolveSheetId(doc, session),
             HostPath = doc.Path,
             LastSyncedRecordId = preserveSavedSync
                 && !string.IsNullOrEmpty(existingAnchor.LastSyncedRecordId)
                 ? existingAnchor.LastSyncedRecordId
                 : session.SyncedRecordId,
-            // Preserve Knife soft link + child timeline across Connect/save rewrites.
-            TimelineId = !string.IsNullOrWhiteSpace(session.TimelineId)
-                && !TimelineFamily.IsRoot(session.TimelineId)
-                ? session.TimelineId
-                : existingAnchor.TimelineId,
+            TimelineId = string.IsNullOrWhiteSpace(session.TimelineId)
+                ? existingAnchor.TimelineId
+                : session.TimelineId,
             KnifeFromHostPath = session.KnifeFromHostPath ?? existingAnchor.KnifeFromHostPath,
             KnifeFromRecordId = session.KnifeFromRecordId ?? existingAnchor.KnifeFromRecordId,
         };

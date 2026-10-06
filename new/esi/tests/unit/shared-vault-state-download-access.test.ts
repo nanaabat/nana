@@ -57,6 +57,17 @@ describe("shared vault Download / Open access", () => {
     expect(src).toMatch(/any vault member/i);
   });
 
+  it("web Download vault saves the vault bind sidecar for any member", () => {
+    const src = readFileSync(
+      join(process.cwd(), "lib/ooo/chronicle-exact-download.ts"),
+      "utf8",
+    );
+    expect(src).toContain("downloadVaultPackage");
+    expect(src).toContain("vault_bind");
+    expect(src).toContain(".ooo.json");
+    expect(src).toContain("Keep the .ooo.json beside the CAD file");
+  });
+
   it("moment media GET resolves batch-folder keys by stored ref", () => {
     const src = readFileSync(join(process.cwd(), "app/api/moments/media/route.ts"), "utf8");
     expect(src).toContain("resolveMomentForMediaAccess");

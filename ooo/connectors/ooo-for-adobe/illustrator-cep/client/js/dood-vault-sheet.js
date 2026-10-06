@@ -54,6 +54,9 @@
         title: hit && hit.title ? hit.title : null,
         esi_project_id: hit && hit.esi_project_id ? hit.esi_project_id : null,
         esi_project_url: hit && hit.esi_project_url ? hit.esi_project_url : null,
+        membership_role: hit && hit.membership_role ? hit.membership_role : null,
+        working_branch: hit && hit.working_branch ? hit.working_branch : null,
+        timeline_id: hit && hit.timeline_id ? hit.timeline_id : null,
       };
     }
 
@@ -79,7 +82,16 @@
     expect(sheetKeyFromName("unsaved:x") === "", "unsaved key is not a sheet");
     expect(sheetKeyFromName("") === "", "empty name is not a sheet");
 
-    var linked = [{ vault_id: "v1", title: "Studio", esi_project_id: "p1" }];
+    var linked = [
+      {
+        vault_id: "v1",
+        title: "Studio",
+        esi_project_id: "p1",
+        membership_role: "contributor",
+        working_branch: "@alex",
+        timeline_id: "tl_collab_aaaaaaaa",
+      },
+    ];
     var anchored = resolveVaultChoice({ anchorVaultId: "v1", selectedKey: "", linked: linked, requireChoice: true });
     expect(anchored.mode === "anchor" && anchored.vaultId === "v1", "initialized sheet stays on its vault");
 
@@ -88,6 +100,8 @@
 
     var known = resolveVaultChoice({ selectedKey: "v1", linked: linked });
     expect(known.mode === "pick" && known.title === "Studio" && known.esi_project_id === "p1", "pick carries Esi ids");
+    expect(known.membership_role === "contributor" && known.working_branch === "@alex", "pick carries person-to-person write lane");
+    expect(known.timeline_id === "tl_collab_aaaaaaaa", "pick reconnects the same contributor timeline");
 
     var fresh = resolveVaultChoice({ selectedKey: NEW_VAULT, anchorVaultId: "v1", linked: linked });
     expect(fresh.mode === "fresh", "New vault ignores the anchor");
