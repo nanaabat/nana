@@ -9,6 +9,7 @@ import {
 import {
   getTeamsPlan,
   isTeamsPlanId,
+  teamsCheckoutSubtotalUsd,
   type TeamsPlanId,
 } from "@/lib/pricing/teams-plans";
 
@@ -30,6 +31,9 @@ export function parseCheckoutProduct(raw: string | null | undefined): CheckoutPr
   if (key === "teams-core" || key === "teams_core") return "teams-core";
   if (key === "teams-beta-core" || key === "teams_beta_core") return "teams-beta-core";
   if (key === "teams-premium" || key === "teams_premium") return "teams-premium";
+  if (key === "teams-premium-pack5" || key === "teams_premium_pack5") {
+    return "teams-premium-pack5";
+  }
   if (key === "gos" || key === "gos_core") return "gos";
   if (key === "beta-test" || key === "beta_test" || key === "beta") return "beta-test";
   if (key === "pro") return "pro";
@@ -69,7 +73,7 @@ export function checkoutProductRequiresInvite(product: CheckoutProduct): boolean
 
 export function monthlyUsdForCheckoutProduct(product: CheckoutProduct): number | null {
   const normalized = normalizeCheckoutProduct(product);
-  if (isTeamsPlanId(normalized)) return getTeamsPlan(normalized).monthlyUsd;
+  if (isTeamsPlanId(normalized)) return teamsCheckoutSubtotalUsd(normalized);
   if (isIndividualPlanId(normalized)) return getIndividualPlan(normalized).monthlyUsd;
   return null;
 }
@@ -84,6 +88,7 @@ export function tierIdForCheckoutProduct(
   | "teams-core"
   | "teams-beta-core"
   | "teams-premium"
+  | "teams-premium-pack5"
   | "gos"
   | "beta-test" {
   const normalized = normalizeCheckoutProduct(product);

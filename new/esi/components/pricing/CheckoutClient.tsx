@@ -314,7 +314,11 @@ export function CheckoutClient({
             </div>
             <p className="esi-checkout-split__product-desc">{productDesc}</p>
             <p className="esi-checkout-split__product-meta">
-              {isTeams ? "Billed monthly per user" : "Billed monthly"}
+              {product === "teams-premium-pack5"
+                ? "5 seats · Core Plus · $300/mo total · invite teammates after pay"
+                : isTeams
+                  ? "Billed monthly per user"
+                  : "Billed monthly"}
             </p>
           </div>
 
