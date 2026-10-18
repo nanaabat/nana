@@ -38,6 +38,9 @@ function successPathForProduct(product: CheckoutProduct): string {
   if (product === "teams-premium") {
     return "/account/plan?checkout=success&product=teams-premium";
   }
+  if (product === "teams-premium-pack5") {
+    return "/account/members?checkout=success&product=teams-premium-pack5";
+  }
   if (product === "gos") return "/account/plan?checkout=success&product=pro";
   if (product === "beta-test") return "/account/plan?checkout=success&product=pro-beta";
   return `/account/plan?checkout=success&product=${encodeURIComponent(product)}`;

@@ -10,6 +10,7 @@ import {
 } from "@/lib/pricing/checkout-product";
 import type { BillingCycle } from "@/lib/pricing/tiers";
 import { isIndividualPlanId } from "@/lib/pricing/individual-plans";
+import { getTeamsPlan, isTeamsPlanId } from "@/lib/pricing/teams-plans";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -27,16 +28,23 @@ export async function GET(request: Request) {
   const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
 
   const monthlyUsd = monthlyUsdForCheckoutProduct(product) ?? undefined;
+  const teamsFlat =
+    isTeamsPlanId(normalized) && Boolean(getTeamsPlan(normalized).flatCheckout);
 
   const estimate = estimateCheckout({
     billingCycle,
     complimentary,
-    bufferPercent: isIndividual ? 0 : bufferPercent,
+    bufferPercent: isIndividual || teamsFlat ? 0 : bufferPercent,
     monthlyUsd,
-    flat: isIndividual,
+    flat: isIndividual || teamsFlat,
   });
 
-  const periodLabel = isTeams ? "per user / month" : estimate.periodLabel;
+  const periodLabel =
+    normalized === "teams-premium-pack5"
+      ? "per month · 5 seats"
+      : isTeams
+        ? "per user / month"
+        : estimate.periodLabel;
 
   return jsonOk(request, {
     ...estimate,

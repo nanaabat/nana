@@ -32,6 +32,7 @@ export type PricingTierId =
   | "teams-beta-core"
   | "teams-standard"
   | "teams-premium"
+  | "teams-premium-pack5"
   | "enterprise-core"
   | "enterprise-custom";
 
@@ -375,6 +376,21 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "Invite code required. No code? Join waitlist",
     ],
   },
+  "teams-premium-pack5": {
+    id: "teams-premium-pack5",
+    label: "Core Plus · Team of 5",
+    monthlyUsd: 300,
+    status: "available",
+    productCheckout: "teams-premium-pack5",
+    inviteRequired: true,
+    ctaKind: "get_started",
+    includesLabel: "Discounted Core Plus team pack:",
+    features: [
+      "5 seats · $300/mo total ($60/seat)",
+      "Full model set (Echo, ORWD, Mist, Inum, Trace)",
+      "Single-use invite link · invite teammates after pay",
+    ],
+  },
   "enterprise-core": {
     id: "enterprise-core",
     label: "Core",
@@ -450,7 +466,8 @@ export function buildCheckoutPath(params?: {
     product === "beta-test" ||
     product === "teams-core" ||
     product === "teams-beta-core" ||
-    product === "teams-premium"
+    product === "teams-premium" ||
+    product === "teams-premium-pack5"
   ) {
     q.set("product", product === "gos" ? "pro" : product === "beta-test" ? "pro-beta" : product);
   }
@@ -471,7 +488,8 @@ export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle =
         tier.productCheckout === "pro" ||
         tier.productCheckout === "teams-core" ||
         tier.productCheckout === "teams-beta-core" ||
-        tier.productCheckout === "teams-premium"
+        tier.productCheckout === "teams-premium" ||
+        tier.productCheckout === "teams-premium-pack5"
           ? "monthly"
           : cycle,
     });
