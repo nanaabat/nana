@@ -25,6 +25,8 @@ import { GOS_CORE_MONTHLY_USD, GOS_CORE_PRODUCT_KEY } from "@/lib/constants/gos"
 import {
   getTeamsPlan,
   isTeamsPlanId,
+  teamsCheckoutCharge,
+  teamsCheckoutSeatQuantity,
   type TeamsPlanId,
 } from "@/lib/pricing/teams-plans";
 
@@ -625,25 +627,6 @@ async function resolveTeamsCatalogProductId(
   return product.id;
 }
 
-function teamsChargeableMonthly(planId: TeamsPlanId): {
-  subtotalUsd: number;
-  processingFeeUsd: number;
-  chargeableUsd: number;
-  unitAmount: number;
-} {
-  const plan = getTeamsPlan(planId);
-  const subtotalUsd = subtotalForCycle("monthly", plan.monthlyUsd);
-  const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
-  const { bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
-  const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
-  return {
-    subtotalUsd,
-    processingFeeUsd,
-    chargeableUsd,
-    unitAmount: Math.round(chargeableUsd * 100),
-  };
-}
-
 function teamsSubscriptionMeta(
   planId: TeamsPlanId,
   userId: string,
@@ -652,11 +635,13 @@ function teamsSubscriptionMeta(
   inviteCodeId?: string | null
 ) {
   const plan = getTeamsPlan(planId);
+  const seats = teamsCheckoutSeatQuantity(planId);
   return {
     user_id: userId,
     product: plan.stripeProductKey,
+    checkout_plan: plan.id,
     billing_cycle: "monthly",
-    seats: "1",
+    seats: String(seats),
     includes_doud: "1",
     storage_gb_per_seat: "50",
     geometry_builds_per_seat: "500",
@@ -694,7 +679,9 @@ export async function createTeamsCheckoutSession(params: {
   const plan = getTeamsPlan(params.planId);
   const stripe = getStripe();
   const productId = await resolveTeamsCatalogProductId(stripe, params.planId);
-  const { subtotalUsd, processingFeeUsd, unitAmount } = teamsChargeableMonthly(params.planId);
+  const { subtotalUsd, processingFeeUsd, unitAmount, quantity } = teamsCheckoutCharge(
+    params.planId
+  );
   const uiMode = params.uiMode ?? "hosted";
   const cancelPath = buildCheckoutPath({
     product: params.planId,
@@ -721,7 +708,7 @@ export async function createTeamsCheckoutSession(params: {
           recurring: { interval: "month" as const },
           tax_behavior: "inclusive" as const,
         },
-        quantity: 1,
+        quantity,
       },
     ],
     client_reference_id: params.userId,
@@ -807,9 +794,8 @@ export async function createTeamsSubscriptionIntent(params: {
   const plan = getTeamsPlan(params.planId);
   const stripe = getStripe();
   const productId = await resolveTeamsCatalogProductId(stripe, params.planId);
-  const { subtotalUsd, processingFeeUsd, chargeableUsd, unitAmount } = teamsChargeableMonthly(
-    params.planId
-  );
+  const { subtotalUsd, processingFeeUsd, chargeableUsd, unitAmount, quantity } =
+    teamsCheckoutCharge(params.planId);
 
   const address = params.address ?? {};
   const stripeAddress = {
@@ -862,7 +848,7 @@ export async function createTeamsSubscriptionIntent(params: {
           recurring: { interval: "month" },
           tax_behavior: "inclusive",
         },
-        quantity: 1,
+        quantity,
       },
     ],
     automatic_tax: { enabled: false },

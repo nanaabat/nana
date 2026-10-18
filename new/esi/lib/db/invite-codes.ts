@@ -17,7 +17,7 @@ export const ASSIGNED_INVITE_TTL_DAYS = 30;
  * - TCORE|TBETA|TPREM-XXXXX-XXXXX-XXXXX (Teams)
  */
 const POOL_INVITE_CODE_RE =
-  /^(ESI|PRO|PLUS|TCORE|TBETA|TPREM)-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
+  /^(ESI|PRO|PLUS|TCORE|TBETA|TPREM|TPACK)-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
 
 function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase();
