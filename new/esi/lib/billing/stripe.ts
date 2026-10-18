@@ -22,10 +22,10 @@ import {
 import { createCompanyRevenue } from "@/lib/db/company-finance";
 import type { SubscriptionStatus } from "@/types/billing";
 import { GOS_CORE_MONTHLY_USD, GOS_CORE_PRODUCT_KEY } from "@/lib/constants/gos";
+import { teamsCheckoutCharge } from "@/lib/billing/teams-checkout-charge";
 import {
   getTeamsPlan,
   isTeamsPlanId,
-  teamsCheckoutCharge,
   teamsCheckoutSeatQuantity,
   type TeamsPlanId,
 } from "@/lib/pricing/teams-plans";
