@@ -1,0 +1,31 @@
+name: Mint Team Core Plus pack5 checkout link
+
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Optional note stored on the invite row"
+        required: false
+        type: string
+
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Mint single-use TPACK checkout link (prod DB)
+        env:
+          NEXT_PUBLIC_APP_URL: https://tryesi.com
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          MINT_NOTE: ${{ inputs.note }}
+        run: |
+          node scripts/mint-team-premium-pack5-link.mjs --note "${MINT_NOTE:-Minted from GitHub Actions}"

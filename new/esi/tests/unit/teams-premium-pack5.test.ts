@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { generateTeamPremiumPack5Code } from "@/lib/db/team-premium-pack5-invite";
 import { isPoolInviteCode } from "@/lib/db/invite-codes";
+import { teamsCheckoutCharge } from "@/lib/billing/teams-checkout-charge";
 import {
-  teamsCheckoutCharge,
   teamsCheckoutSubtotalUsd,
   TEAMS_PREMIUM_PACK5_MONTHLY_USD,
   TEAMS_PREMIUM_PACK5_SEATS,

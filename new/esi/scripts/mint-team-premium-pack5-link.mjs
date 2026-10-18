@@ -45,8 +45,12 @@ function parseArgs(argv) {
 
 async function main() {
   const { note } = parseArgs(process.argv);
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url =
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY;
   const base = (process.env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/+$/, "");
 
   if (!url || !key) {
