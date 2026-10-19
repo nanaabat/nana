@@ -10,14 +10,18 @@
  * Or POST /api/admin/team-premium-pack5 while signed in as admin (beta_invites).
  */
 import crypto from "node:crypto";
-import { config } from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-config({ path: path.join(__dirname, "..", ".env.local") });
-config({ path: path.join(__dirname, "..", ".env") });
+try {
+  const { config } = await import("dotenv");
+  config({ path: path.join(__dirname, "..", ".env.local") });
+  config({ path: path.join(__dirname, "..", ".env") });
+} catch {
+  // CI passes env vars directly; dotenv is optional for local .env.local
+}
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const COHORT = "teams-premium-pack5";
