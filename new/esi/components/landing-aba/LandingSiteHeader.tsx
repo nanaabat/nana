@@ -7,11 +7,12 @@ import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
+import { BECOME_A_DOUD_PATH, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 
 const PRODUCT_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Pricing", href: "/pricing" },
+  { label: "Take back your time", href: TAKE_BACK_YOUR_TIME_PATH },
   { label: "Developers", href: "/docs" },
   { label: "Enterprise", href: "/enterprise" },
   { label: "About", href: "/careers" },
@@ -133,9 +134,12 @@ export function LandingSiteHeader() {
                 </nav>
 
                 <nav className="esi-site-sheet__col" aria-label="Explore Esi">
-                  <p className="esi-site-sheet__kicker">Explore Esi</p>
+                  <p className="esi-site-sheet__kicker">Doud</p>
+                  <Link href={BECOME_A_DOUD_PATH} className="esi-site-sheet__link" onClick={closeMenu}>
+                    Become a Doud
+                  </Link>
                   <Link href="/meet-doud" className="esi-site-sheet__link" onClick={closeMenu}>
-                    Doud
+                    Meet Doud
                   </Link>
                 </nav>
               </div>
@@ -159,7 +163,7 @@ export function LandingSiteHeader() {
                   </div>
                 </div>
                 <div className="esi-site-sheet__foot-end">
-                  <Link href="/pricing#faq" onClick={closeMenu}>
+                  <Link href="/docs" onClick={closeMenu}>
                     FAQ
                   </Link>
                   <Link href="/changelog" onClick={closeMenu}>
