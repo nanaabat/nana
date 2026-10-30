@@ -9,11 +9,15 @@ import {
   releaseExpiredHolds,
   upsertIntroHold,
 } from "@/lib/db/beta-intro-bookings";
+import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
 import {
   listAvailableIntroSlots,
   type BetaIntroSlot,
 } from "@/lib/scheduling/beta-intro-slots";
+
+const RELEASE_HOLDS_TIMEOUT_MS = 4_000;
+const LIST_BLOCKING_TIMEOUT_MS = 8_000;
 
 /**
  * Shared Slot Service for /beta, /join-beta, /careers, /contact-sales, lounge.
@@ -59,11 +63,24 @@ function toPublic(booking: BetaIntroBookingRow): SlotServiceBooking {
 
 /** Lazy-expire holds, then return bookings that block availability. */
 export async function loadBlockingBookings(fromIso?: string): Promise<BetaIntroBookingRow[]> {
-  await releaseExpiredHolds().catch((err) => {
+  await withSupabaseTimeout(
+    "slot-service.releaseExpiredHolds",
+    releaseExpiredHolds(),
+    RELEASE_HOLDS_TIMEOUT_MS,
+  ).catch((err) => {
     console.error("[slot-service] releaseExpiredHolds failed:", err);
   });
-  const rows = await listBlockingIntroBookings(fromIso ?? new Date().toISOString());
-  return rows ?? [];
+  try {
+    const rows = await withSupabaseTimeout(
+      "slot-service.listBlockingIntroBookings",
+      listBlockingIntroBookings(fromIso ?? new Date().toISOString()),
+      LIST_BLOCKING_TIMEOUT_MS,
+    );
+    return rows ?? [];
+  } catch (err) {
+    console.error("[slot-service] listBlockingIntroBookings failed:", err);
+    return [];
+  }
 }
 
 export async function listOpenSlots(options?: {
