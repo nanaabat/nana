@@ -34,7 +34,9 @@ async function readJson(res) {
   const text = await res.text();
   const ctype = res.headers.get("content-type") || "";
   if (!ctype.includes("application/json")) {
-    throw new Error(`expected JSON content-type, got "${ctype}" body=${text.slice(0, 120)}`);
+    throw new Error(
+      `expected JSON content-type, got "${ctype}" status=${res.status} body=${text.slice(0, 120)}`,
+    );
   }
   if (/^\s*</.test(text)) {
     throw new Error(`body looks like HTML: ${text.slice(0, 120)}`);
