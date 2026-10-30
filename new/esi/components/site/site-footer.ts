@@ -1,4 +1,5 @@
 import { ESI_DESK } from "@/lib/copy/brand";
+import { TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 
 export type SiteFooterLink = {
   label: string;
@@ -38,7 +39,7 @@ const footerSections = {
       { label: "FAQ", href: "#faq" },
       { label: "Flow", href: "/#story-flow" },
       { label: "Changelog", href: "/changelog" },
-      { label: "Pricing", href: "/pricing" },
+      { label: "Take back your time", href: TAKE_BACK_YOUR_TIME_PATH },
       { label: "Contact sales", href: "/contact-sales" },
       { label: "Team notes", href: "/time-travel" },
       { label: "Careers", href: "/careers" },
@@ -78,7 +79,7 @@ function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVarian
       return link;
     }
 
-    if (link.href === "#faq") return { ...link, href: "/pricing#faq" };
+    if (link.href === "#faq") return { ...link, href: "/docs" };
     if (link.label === "Sign in") return { ...link, href: "/login" };
     if (link.label === "Begin" || link.label === "Get started") return { ...link, href: "/begin" };
     return link;

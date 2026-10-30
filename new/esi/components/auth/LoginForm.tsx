@@ -97,7 +97,7 @@ export function LoginForm({
   returning?: boolean;
   /** Post-auth path stored via /api/auth/set-next before OAuth/magic link. */
   authNext?: string;
-  surface?: "default" | "ii1" | "vault";
+  surface?: "default" | "ii1" | "vault" | "marketing";
   onBeforeAuth?: () => Promise<void>;
   onNeedSignup?: () => void;
   onNeedSignin?: () => void;
@@ -407,10 +407,12 @@ export function LoginForm({
 
       <p className="esi-auth__signup-note">
         {isSignup ? (
-          surface !== "default" ? null : (
+          surface === "marketing" ? (
+            <>No credit card. After signup you pick your public name, then open your workspace.</>
+          ) : surface !== "default" ? null : (
             <>
               After you sign up, you&apos;ll pick Free or Pro, then land in your dashboard. Want Pro
-              details first? <Link href="/pricing">See pricing</Link> or{" "}
+              details first? <Link href="/take-back-your-time">Take back your time</Link> or{" "}
               <Link href={buildBetaProgramPath()}>join the beta program</Link>.
             </>
           )

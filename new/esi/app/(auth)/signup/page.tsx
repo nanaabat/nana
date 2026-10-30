@@ -16,6 +16,7 @@ import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { isIi1ProductHost, isVaultProductHost } from "@/lib/config/public-hosts";
 import { isDoudCampusPostAuthPath } from "@/lib/doud-campus/program";
+import { isWelcomeOnboardingNext } from "@/lib/nav/marketing-signup";
 import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { headers } from "next/headers";
@@ -55,6 +56,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
     if (isDoudCampusPostAuthPath(next)) {
       redirect(next);
     }
+    if (isWelcomeOnboardingNext(next)) {
+      redirect(next);
+    }
     try {
       await withSupabaseTimeout("signup.ensureProfile", ensureProfileForUser(user));
       const needsWelcome = await withSupabaseTimeout(
@@ -71,7 +75,11 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
     }
   }
 
-  const safeNext = sanitizeLoginNext(params.next ?? params.redirect) ?? "/choose-plan";
+  const rawNext = params.next ?? params.redirect;
+  const safeNext =
+    sanitizeLoginNext(rawNext) ??
+    (isWelcomeOnboardingNext(rawNext) ? rawNext!.trim() : null) ??
+    "/choose-plan";
 
   return (
     <div className="esi-auth-page">
