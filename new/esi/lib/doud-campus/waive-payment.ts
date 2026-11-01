@@ -19,8 +19,8 @@ export type WaiveDoudCampusResult =
   | { ok: false; reason: WaiveDoudCampusFailure };
 
 /**
- * Waive the first month only.
- * Checkout still saves a card and charges $0 today. The plan they pick bills after 30 days.
+ * Waive the first month only (when campus billing is enabled).
+ * While billing is delayed globally, checkout is card-only and Stripe pause_collection blocks charges.
  */
 export async function waiveDoudCampusFirstMonth(params: {
   email: string;

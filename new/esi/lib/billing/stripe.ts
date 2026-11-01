@@ -29,6 +29,7 @@ import {
   teamsCheckoutSeatQuantity,
   type TeamsPlanId,
 } from "@/lib/pricing/teams-plans";
+import { ensureDoudCampusBillingDelayFromStripeSubscription } from "@/lib/doud-campus/stripe-billing-pause";
 
 let stripeClient: Stripe | null = null;
 
@@ -1330,6 +1331,9 @@ export async function handleStripeWebhook(
     case "customer.subscription.deleted": {
       const subscription = event.data.object as Stripe.Subscription;
       await syncSubscriptionFromStripe(subscription, subscription.metadata.user_id);
+      if (event.type === "customer.subscription.updated") {
+        await ensureDoudCampusBillingDelayFromStripeSubscription(subscription);
+      }
 
       const userId = subscription.metadata.user_id;
       if (userId && event.type === "customer.subscription.deleted") {
