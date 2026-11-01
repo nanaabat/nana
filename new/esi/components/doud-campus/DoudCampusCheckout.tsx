@@ -7,6 +7,7 @@ import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { DOUD_CAMPUS_OPENING_PATH } from "@/lib/doud-campus/opening";
+import { DOUD_CAMPUS_BILLING_DELAYED_COPY } from "@/lib/doud-campus/billing-delay";
 import {
   DOUD_CAMPUS_CHECKOUT_CANCEL,
   DOUD_CAMPUS_PRICING_PATH,
@@ -25,11 +26,14 @@ export function DoudCampusCheckout({
   planId,
   userEmail,
   firstMonthFree = false,
+  billingDelayed = false,
 }: {
   planId: DoudCampusCheckoutId | null;
   userEmail?: string | null;
   /** Staff waived the first month. $0 today, then this plan's price. */
   firstMonthFree?: boolean;
+  /** Billing not enabled yet: card on file only. */
+  billingDelayed?: boolean;
 }) {
   const plan = doudCampusCheckoutPlan(planId);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -87,9 +91,11 @@ export function DoudCampusCheckout({
               </span>
             </div>
             <p className="esi-checkout-split__product-desc">
-              {firstMonthFree
-                ? `First month waived. $0.00 today. Then $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
-                : plan.disclosure}
+              {billingDelayed
+                ? `${DOUD_CAMPUS_BILLING_DELAYED_COPY} Plan: $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
+                : firstMonthFree
+                  ? `First month waived. $0.00 today. Then $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
+                  : plan.disclosure}
             </p>
             <p className="esi-checkout-split__product-meta">{plan.billed}</p>
             {"equivalent" in plan ? <p className="esi-checkout-split__product-meta">{plan.equivalent}</p> : null}

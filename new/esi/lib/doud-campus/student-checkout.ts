@@ -6,6 +6,11 @@ import { fetchUserSubscription, upsertUserSubscription } from "@/lib/db/subscrip
 import { FIRST_MONTH_FREE_TRIAL_DAYS } from "@/lib/billing/first-month-free";
 import { userPaidDoudCampus } from "@/lib/doud-campus/access";
 import {
+  isDoudCampusBillingDelayed,
+  stripePauseCollectionForDelayedCampus,
+} from "@/lib/doud-campus/billing-delay";
+import { applyDoudCampusBillingDelayToSubscription } from "@/lib/doud-campus/stripe-billing-pause";
+import {
   DOUD_CAMPUS_STRIPE_PRODUCT,
   doudCampusCheckoutPlan,
   doudCampusSubscriptionPrice,
@@ -79,7 +84,9 @@ export async function createDoudCampusSubscriptionIntent(params: {
   if (await userPaidDoudCampus(params.userId)) throw new Error("campus_already_open");
   if (!isStripeConfigured()) throw new Error("stripe_not_configured");
 
-  const firstMonthFree = Boolean(params.firstMonthFree);
+  const firstMonthFree = Boolean(params.firstMonthFree) || isDoudCampusBillingDelayed();
+  const billingDelayed = isDoudCampusBillingDelayed();
+  const pauseCollection = stripePauseCollectionForDelayedCampus();
   const price = doudCampusSubscriptionPrice(plan);
   const stripe = getStripe();
   const productId = await resolveCampusProductId(stripe);
@@ -140,6 +147,7 @@ export async function createDoudCampusSubscriptionIntent(params: {
       save_default_payment_method: "on_subscription",
       payment_method_types: ["card"],
     },
+    ...(pauseCollection ? { pause_collection: pauseCollection } : {}),
     ...(firstMonthFree
       ? {
           trial_period_days: FIRST_MONTH_FREE_TRIAL_DAYS,
@@ -159,8 +167,15 @@ export async function createDoudCampusSubscriptionIntent(params: {
       billing_cycle: plan.interval === "year" ? "yearly" : plan.intervalCount === 3 ? "quarterly" : "monthly",
       amount_cents: String(plan.cents),
       first_month_free: firstMonthFree ? "1" : "",
+      esi_billing_delayed: billingDelayed ? "1" : "",
     },
   });
+
+  if (billingDelayed) {
+    await applyDoudCampusBillingDelayToSubscription(subscription.id).catch((err) => {
+      console.error("[doud-campus/checkout] pause_collection failed:", err);
+    });
+  }
 
   const unitAmount = readUnitAmount(subscription);
   const setupSecret = firstMonthFree ? readSetupSecret(subscription) : null;

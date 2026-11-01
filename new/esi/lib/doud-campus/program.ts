@@ -1,4 +1,5 @@
 import { BETA_CAD_SOFTWARES, BETA_VERSIONING_TOOLS } from "@/lib/beta/design-tools";
+import { doudCampusSaveCardOnlyAtCheckout } from "@/lib/doud-campus/billing-delay";
 
 /** Student .edu addresses only. The domain must end in .edu. */
 export function isEduEmail(raw: string): boolean {
@@ -32,10 +33,14 @@ export function finishEduEmail(raw: string): string | null {
 }
 
 /**
- * For now, every Doud Campus student checkout waives the first month.
- * Card is still saved. $0 today, then the plan they picked.
+ * First calendar month waived when billing is enabled.
+ * While ESI_DOUD_CAMPUS_BILLING_ENABLED is unset/false, checkout is card-only ($0) and Stripe pause_collection blocks charges.
  */
 export const DOUD_CAMPUS_FIRST_MONTH_FREE = true;
+
+export function doudCampusFreeAtCheckout(firstMonthWaivedByStaff: boolean): boolean {
+  return DOUD_CAMPUS_FIRST_MONTH_FREE || firstMonthWaivedByStaff || doudCampusSaveCardOnlyAtCheckout();
+}
 
 export const DOUD_CAMPUS_STUDENT_PRICE_USD = 11.11;
 export const DOUD_CAMPUS_STUDENT_PRICE_CENTS = 1111;

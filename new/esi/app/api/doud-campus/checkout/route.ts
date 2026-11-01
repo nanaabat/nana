@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
-import { DOUD_CAMPUS_FIRST_MONTH_FREE, doudCampusCheckoutPlan } from "@/lib/doud-campus/program";
+import { doudCampusCheckoutPlan, doudCampusFreeAtCheckout } from "@/lib/doud-campus/program";
 import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
 import { createDoudCampusSubscriptionIntent } from "@/lib/doud-campus/student-checkout";
 
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       userId: user.id,
       email,
       planId: plan.id,
-      firstMonthFree: DOUD_CAMPUS_FIRST_MONTH_FREE || Boolean(signup.firstMonthWaivedAt),
+      firstMonthFree: doudCampusFreeAtCheckout(Boolean(signup.firstMonthWaivedAt)),
     });
     if (intent.amountCents !== plan.cents) {
       throw new Error("campus_amount_mismatch");
