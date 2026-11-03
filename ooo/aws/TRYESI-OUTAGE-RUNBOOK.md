@@ -2,6 +2,16 @@
 
 When **tryesi.com** loads but **sign-in**, **vaults**, or **Dood sync** fail, the web tier (Vercel) is usually fine. The break is almost always **AWS us-east-2** boxes behind `auth.tryesi.com` and the OOO Core hosts.
 
+## Stale DNS after stop/start (common)
+
+`auth.tryesi.com` is an **A record** to an Elastic IP. If you **Stop** the auth EC2 without keeping the EIP attached, or DNS still points at an old IP, browsers hit the wrong host and login **times out** while Docker on the box is fine.
+
+1. EC2 → **esi-supabase-test** → note **Public IPv4** (or attach an **Elastic IP**).
+2. GoDaddy (or your DNS) → **auth** **A** record must match that IP.
+3. `nslookup auth.tryesi.com` should match the instance/EIP before you retry Google sign-in.
+
+After EIP attach, run `recover-tryesi-ec2.ps1` (compose may fail on retired `storage-main`; script falls back to `docker start`).
+
 ## Symptom map
 
 | URL | Role | If it fails |
