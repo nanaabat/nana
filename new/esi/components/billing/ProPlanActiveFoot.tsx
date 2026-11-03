@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import type { SubscriptionSummary } from "@/types/billing";
 import { GOS_CLI_SETUP_PATH } from "@/lib/constants/gos";
 
@@ -54,12 +55,12 @@ export function ProPlanActiveFoot({
           {activating
             ? isGos
               ? "Payment received. GOS is activating. Seal unlocks in a moment."
-              : "Payment received Pro is activating. Studio and Echo unlock in a moment."
+              : `Payment received Pro is activating. Studio and ${DOOD_NAME} unlock in a moment.`
             : timedOut
               ? "Still confirming payment. Refresh this page or open workspace in a minute."
               : isGos
                 ? "Payment received. GOS is active. Seal, store, and restore are unlocked."
-                : "Payment received Pro is active. Studio and Echo are unlocked."}
+                : `Payment received Pro is active. Studio and ${DOOD_NAME} are unlocked.`}
         </p>
       ) : null}
 
@@ -83,7 +84,7 @@ export function ProPlanActiveFoot({
         </>
       ) : checkoutSuccess ? (
         <Link href="/echo?checkout=success" className="esi-pricing__cta esi-pricing__cta--primary">
-          Set up Echo
+          Set up {DOOD_NAME}
         </Link>
       ) : (
         <Link href="/studio" className="esi-pricing__cta esi-pricing__cta--primary">

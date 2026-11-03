@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { DocsArticle } from "./DocsArticle";
 import { DocsFooterStrip } from "./DocsFooterStrip";
 
@@ -44,19 +46,19 @@ export function DocsOooOverviewPage() {
       <h2 id="models">Three models</h2>
       <ul className="docs-pricing-ul">
         <li>
-          <strong>Echo</strong> past → present: capture, branch, merge, land any checkpoint.{" "}
+          <strong>{productPages.echo.name}</strong> past → present: capture, branch, merge, land any checkpoint.{" "}
           <Link href="/docs/get-started/models-pricing/echo" className="docs-inline-link">
             Docs
           </Link>
         </li>
         <li>
-          <strong>Orwrd</strong> present → future: inherit, suggestions, rejoin, or fork.{" "}
+          <strong>{productPages.orwrd.name}</strong> present → future: inherit, suggestions, rejoin, or fork.{" "}
           <Link href="/docs/get-started/models-pricing/orwrd" className="docs-inline-link">
             Docs
           </Link>
         </li>
         <li>
-          <strong>Inum</strong> multi-universe: scrub, compare, restore across surfaces.{" "}
+          <strong>{productPages.inum.name}</strong> multi-universe: scrub, compare, restore across surfaces.{" "}
           <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
             Docs
           </Link>
@@ -74,7 +76,7 @@ export function DocsOooOverviewPage() {
         </Link>{" "}
         (Windows folder pair + commit), and{" "}
         <Link href="/echo" className="docs-inline-link">
-          Echo for Rhino
+          {DOOD_NAME} for Rhino
         </Link>{" "}
         share one account and one vault story.
       </p>
@@ -101,7 +103,9 @@ export function DocsOooOverviewPage() {
         </Link>
         <Link href="/docs/get-started/models-pricing" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-title">Models</span>
-          <span className="docs-welcome-resource-desc">Echo, Orwrd, Inum.</span>
+          <span className="docs-welcome-resource-desc">
+            {productPages.echo.name}, {productPages.orwrd.name}, {productPages.inum.name}.
+          </span>
         </Link>
         <Link href="/docs/help" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-title">Help</span>

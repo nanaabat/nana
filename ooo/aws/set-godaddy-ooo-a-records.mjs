@@ -8,19 +8,28 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const envPath = path.resolve(__dirname, "../../new/esi/.env.local");
 
-for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
-  const m = line.match(/^(GODADDY_API_KEY|GODADDY_API_SECRET)=(.*)$/);
-  if (!m) continue;
-  let v = m[2].trim();
-  if (
-    (v.startsWith('"') && v.endsWith('"')) ||
-    (v.startsWith("'") && v.endsWith("'"))
-  ) {
-    v = v.slice(1, -1);
+function loadGodaddyFromFile(file) {
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^(GODADDY_API_KEY|GODADDY_API_SECRET)=(.*)$/);
+    if (!m) continue;
+    let v = m[2].trim();
+    if (
+      (v.startsWith('"') && v.endsWith('"')) ||
+      (v.startsWith("'") && v.endsWith("'"))
+    ) {
+      v = v.slice(1, -1);
+    }
+    if (!process.env[m[1]]) process.env[m[1]] = v;
   }
-  process.env[m[1]] = v;
+}
+
+for (const envPath of [
+  path.resolve(__dirname, "../../new/esi/.env.local"),
+  path.resolve(__dirname, "../../new/esi/.env.main.local"),
+]) {
+  loadGodaddyFromFile(envPath);
 }
 
 const KEY = process.env.GODADDY_API_KEY?.trim();
@@ -37,9 +46,17 @@ const headers = {
   Accept: "application/json",
 };
 
+const testIp = process.argv[2]?.trim();
+const mainIp = process.argv[3]?.trim();
+if (!testIp || !mainIp) {
+  console.error(
+    "usage: node set-godaddy-ooo-a-records.mjs <ooo-esi-test-ipv4> <ooo-esi-main-ipv4>",
+  );
+  process.exit(1);
+}
 const records = [
-  { name: "ooo-esi-test", data: "3.139.94.116" },
-  { name: "ooo-esi-main", data: "3.143.9.95" },
+  { name: "ooo-esi-test", data: testIp },
+  { name: "ooo-esi-main", data: mainIp },
 ];
 
 for (const r of records) {

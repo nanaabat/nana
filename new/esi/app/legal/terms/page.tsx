@@ -58,7 +58,9 @@ export function EsiTermsArticle() {
         <Section title="3. Doud">
           <p>Doud (say dude) is the CAD adapter.</p>
           <p>It runs inside Rhino, Revit, and Illustrator.</p>
-          <p>Echo, ORWD, Mist, Inum, and Trace are models inside Doud.</p>
+          <p>
+            Rewind, Fast Forward, Collaborate, Preserve, and Trace are models inside Doud.
+          </p>
           <p>They are not separate installs.</p>
           <p>Windows supports Rhino 7 and 8.</p>
           <p>macOS supports Rhino 8.</p>

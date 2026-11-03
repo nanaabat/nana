@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { DocsArticle } from "./DocsArticle";
 
 const toc = [
@@ -19,8 +21,10 @@ export function DocsHelpPage() {
 
       <h2 id="models">Models</h2>
       <p className="docs-prose">
-        <strong>Echo</strong> (past → present), <strong>Orwrd</strong> (present → future), and <strong>Inum</strong>{" "}
-        (multi-universe scrub) are product models on one Chronicle not chat LLMs. See{" "}
+        <strong>{productPages.echo.name}</strong> (past → present),{" "}
+        <strong>{productPages.orwrd.name}</strong> (present → future), and{" "}
+        <strong>{productPages.inum.name}</strong> (multi-universe scrub) are product models on one Chronicle, not chat
+        LLMs. See{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
           Models
         </Link>{" "}
@@ -36,8 +40,8 @@ export function DocsHelpPage() {
         <Link href="/docs/get-started/quickstart" className="docs-inline-link">
           Quickstart
         </Link>{" "}
-        covers sign-in, pairing a folder with {ESI_DESK}, committing with a lane, and scrubbing Chronicle in Studio. Echo
-        for Rhino:{" "}
+        covers sign-in, pairing a folder with {ESI_DESK}, committing with a lane, and scrubbing Chronicle in Studio.{" "}
+        {DOOD_NAME} for Rhino:{" "}
         <Link href="/echo" className="docs-inline-link">
           /echo
         </Link>

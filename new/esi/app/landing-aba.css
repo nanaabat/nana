@@ -310,6 +310,24 @@ html[data-esi-theme="dark"]
   margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
 }
 
+.esi-landing.esi-landing--aba .esi-landing__surface-links {
+  margin: 0.85rem 0 0;
+  max-width: 42rem;
+  font-size: 0.9375rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__surface-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, var(--esi-text-muted) 55%, transparent);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__surface-link:hover {
+  color: var(--esi-text);
+}
+
 .esi-landing.esi-landing--aba .esi-landing__stories .esi-landing__section-intro {
   margin-bottom: clamp(1.25rem, 3vw, 2rem);
 }
