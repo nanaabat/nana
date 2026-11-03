@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CareersShell } from "@/components/careers/CareersShell";
+import { buildPageMetadata } from "@/lib/seo/site-metadata";
+import { DOOD_NAME } from "@/lib/ooo/dood";
+import "./yc-doud.css";
+
+export const metadata: Metadata = {
+  ...buildPageMetadata({
+    title: `${DOOD_NAME} reviewer preview`,
+    description:
+      "Public preview of Doud for Y Combinator reviewers: web Chronicle, Echo story, optional Rhino install.",
+    path: "/yc/doud",
+  }),
+  robots: { index: false, follow: false },
+};
+
+const RHINO8_SETUP = "/api/rhino/setup?download=auto&version=8";
+
+export default function YcDoudReviewerPage() {
+  return (
+    <CareersShell>
+      <div className="esi-yc-doud esi-beta-program esi-beta-program--campus">
+        <div className="esi-careers-hero-grid">
+          <div className="esi-careers-hero-grid__copy">
+            <p className="esi-beta-program__kicker">Y Combinator reviewer preview</p>
+            <h1 className="esi-careers-hero-grid__line">
+              Meet <span className="esi-doud-campus__mark">{DOOD_NAME}</span>.
+            </h1>
+            <p className="esi-careers-hero-grid__body">
+              {DOOD_NAME} is the CAD adapter for Rhino and Illustrator. It captures saves as moments on a
+              timeline backed by OOO, our geometry memory engine. This page works without sign-in.
+            </p>
+            <ul className="esi-yc-doud__steps">
+              <li>
+                <strong>Web (2 min):</strong> Browse the public Chronicle feed and product story.
+              </li>
+              <li>
+                <strong>Live call (optional):</strong> Book a 30-minute walkthrough with the team.
+              </li>
+              <li>
+                <strong>Rhino (hands-on):</strong> Windows + Rhino 8. Install Doud, then sign in when auth is
+                available.
+              </li>
+            </ul>
+            <div className="esi-yc-doud__actions">
+              <Link href="/explore" className="esi-yc-doud__cta esi-yc-doud__cta--primary">
+                Open Chronicle (Explore)
+              </Link>
+              <Link href="/product/echo" className="esi-yc-doud__cta">
+                Echo product story
+              </Link>
+              <Link href="/meet-doud" className="esi-yc-doud__cta">
+                Book a live demo
+              </Link>
+              <a href={RHINO8_SETUP} className="esi-yc-doud__cta">
+                Download Doud for Rhino 8 (Windows)
+              </a>
+              <Link href="/login?next=/dood" className="esi-yc-doud__cta esi-yc-doud__cta--muted">
+                Sign in for full vault + install hub
+              </Link>
+            </div>
+            <p className="esi-yc-doud__note">
+              Sign-in uses Google or email magic link at tryesi.com. If sign-in fails, cloud auth
+              (auth.tryesi.com) may be recovering: use Explore and Echo above, or book Meet Doud.
+            </p>
+          </div>
+          <div className="esi-careers-hero-grid__visual">
+            <div className="esi-careers-hero-grid__visual-frame esi-yc-doud__panel">
+              <p className="esi-yc-doud__panel-kicker">What you are seeing</p>
+              <h2 className="esi-yc-doud__panel-title">Memory of design work</h2>
+              <p className="esi-yc-doud__panel-body">
+                OOO Core stores append-only records and content-addressed geometry. Doud writes from CAD;
+                Esi shows Chronicle, vaults, and collaboration on the web.
+              </p>
+              <p className="esi-yc-doud__panel-meta">
+                Stack: Rust Core on AWS, Next.js on Vercel, Postgres on AWS, Doud on RhinoCommon 8.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </CareersShell>
+  );
+}
