@@ -17,7 +17,9 @@ export function doudCampusSaveCardOnlyAtCheckout(): boolean {
   return isDoudCampusBillingDelayed();
 }
 
-export function stripePauseCollectionForDelayedCampus(): Stripe.SubscriptionCreateParams.PauseCollection | undefined {
+export function stripePauseCollectionForDelayedCampus():
+  | NonNullable<Stripe.SubscriptionCreateParams["pause_collection"]>
+  | undefined {
   if (!isDoudCampusBillingDelayed()) return undefined;
   return { behavior: "void" };
 }
