@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import type { ProductChapter, ProductPageData, ProductSlug } from "@/lib/product/product-pages";
 import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
 import { DOOD_NAME } from "@/lib/ooo/dood";
@@ -337,9 +338,9 @@ export function ProductPageView({ product }: Props) {
           <Link href={closing.primaryCta.href} className="esi-ps__cta">
             {closing.primaryCta.label}
           </Link>
-          <Link href={closing.secondaryCta.href} className="esi-ps__cta-ghost">
+          <DoudSurfaceLink href={closing.secondaryCta.href} className="esi-ps__cta-ghost">
             {closing.secondaryCta.label}
-          </Link>
+          </DoudSurfaceLink>
         </div>
       </section>
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import { EsiTagline } from "@/components/brand/EsiTagline";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { landing } from "@/components/landing/landing-content";
@@ -7,7 +8,7 @@ import {
   getEsiSiteFooterSections,
   type SiteFooterVariant,
 } from "@/components/site/site-footer";
-import { DOUDING_LABEL } from "@/lib/doud/douding-nav";
+import { DOUDING_LABEL } from "@/lib/doud/doud-surface-nav";
 
 type EsiSiteFooterProps = {
   className?: string;
@@ -58,9 +59,9 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
               <ul className="esi-site-footer__links">
                 {section.links.map((link) => (
                   <li key={`${section.title}-${link.label}`}>
-                    <Link href={link.href} className="esi-site-footer__link">
+                    <DoudSurfaceLink href={link.href} className="esi-site-footer__link">
                       {link.label}
-                    </Link>
+                    </DoudSurfaceLink>
                   </li>
                 ))}
               </ul>

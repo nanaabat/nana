@@ -6,6 +6,7 @@
 import { ESI_DESK } from "@/lib/copy/brand";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
+import { DOUDS_LABEL, DOUDS_PATH } from "@/lib/doud/doud-surface-nav";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 
 export type ProductSlug = "echo" | "orwrd" | "inum" | "mist";
@@ -155,9 +156,9 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Begin with the past.",
-      body: `Open a vault. Connect a project. Let the next save become a moment you can return to, with ${DOUD_MODEL_DISPLAY.mist} on the same line, and a community taking the first step toward design for all.`,
+      body: `Open ${DOUDS_LABEL}. Connect a project. Let the next save become a moment you can return to, with ${DOUD_MODEL_DISPLAY.mist} on the same line, and a community taking the first step toward design for all.`,
       primaryCta: { label: "Begin", href: BEGIN_PATH },
-      secondaryCta: { label: "Open Studio", href: "/studio" },
+      secondaryCta: { label: DOUDS_LABEL, href: DOUDS_PATH },
     },
   },
 

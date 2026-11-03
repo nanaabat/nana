@@ -4,7 +4,8 @@ import { LandingHeroIntro } from "@/components/landing-aba/LandingHeroIntro";
 import { LandingSection } from "@/components/landing-aba/LandingSection";
 import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { LandingTimeMachineDemo } from "@/components/landing-aba/LandingTimeMachineDemo";
-import { DOUDING_LABEL } from "@/lib/doud/douding-nav";
+import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
+import { DOUD_SURFACE_NAV, DOUD_TRAVEL_LABEL } from "@/lib/doud/doud-surface-nav";
 
 /** Must sit directly above LandingScrollStory: the scroll story pulls up under this hero dial. */
 export function LandingHeroBand() {
@@ -24,7 +25,21 @@ export function LandingChronicleBand() {
   return (
     <LandingSection id="workspace" className="esi-landing__band--chronicle esi-landing__workspace">
       <div className="esi-landing__section-intro">
-        <LandingAppleLead strong={`${DOUDING_LABEL}.`} soft="Time travel through what Doud captures." />
+        <LandingAppleLead strong={`${DOUD_TRAVEL_LABEL}.`} soft="Time travel through what Doud captures." />
+        <p className="esi-landing__surface-links">
+          {Object.values(DOUD_SURFACE_NAV).map((surface, index) => (
+            <span key={surface.label}>
+              {index > 0 ? (
+                <span className="esi-landing__surface-links-sep" aria-hidden>
+                  {" · "}
+                </span>
+              ) : null}
+              <DoudSurfaceLink href={surface.path} className="esi-landing__surface-link">
+                {surface.label}
+              </DoudSurfaceLink>
+            </span>
+          ))}
+        </p>
       </div>
       <LandingTimeMachineDemo />
     </LandingSection>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import {
   DOUD_MODEL_WORLD_CARDS,
@@ -8,9 +9,11 @@ import {
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
-  DOUDS_DOUDING_LABEL,
-  DOUDS_DOUDING_PATH,
-} from "@/lib/doud/douding-nav";
+  DOUDS_LABEL,
+  DOUDS_PATH,
+  DOUD_TRAVEL_LABEL,
+  DOUD_TRAVEL_PATH,
+} from "@/lib/doud/doud-surface-nav";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 import { marketingSignupHref } from "@/lib/nav/marketing-signup";
 
@@ -34,12 +37,15 @@ export function DoudModelWorldPage() {
           <Link href="/dood" className="esi-doud-world__cta esi-doud-world__cta--muted">
             Install {DOOD_NAME}
           </Link>
+          <Link href={DOUD_TRAVEL_PATH} className="esi-doud-world__cta esi-doud-world__cta--muted">
+            {DOUD_TRAVEL_LABEL}
+          </Link>
           <Link href={DOUDING_PATH} className="esi-doud-world__cta esi-doud-world__cta--muted">
-            Open {DOUDING_LABEL}
+            {DOUDING_LABEL}
           </Link>
-          <Link href={DOUDS_DOUDING_PATH} className="esi-doud-world__cta esi-doud-world__cta--muted">
-            {DOUDS_DOUDING_LABEL}
-          </Link>
+          <DoudSurfaceLink href={DOUDS_PATH} className="esi-doud-world__cta esi-doud-world__cta--muted">
+            {DOUDS_LABEL}
+          </DoudSurfaceLink>
         </div>
 
         <ul className="esi-doud-world__grid">
