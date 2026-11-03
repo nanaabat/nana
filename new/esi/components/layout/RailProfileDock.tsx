@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { signOutFromBrowser } from "@/lib/auth/sign-out-client";
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
 
 type RailProfileDockProps = {
   userName: string;
@@ -241,7 +242,7 @@ export function RailProfileDock({
           <p className="esi-rail-dock__plan-box-body">
             {paid
               ? `You are on ${planText}. Manage billing or switch tiers anytime.`
-              : "Unlock Chronicle privacy, Echo, Orwrd, Inum, Mist, and more with Pro."}
+              : `Unlock Chronicle privacy, ${DOUD_MODEL_DISPLAY.echo}, ${DOUD_MODEL_DISPLAY.orwrd}, ${DOUD_MODEL_DISPLAY.inum}, ${DOUD_MODEL_DISPLAY.mist}, and more with Pro.`}
           </p>
           <Link
             href="/account/plan"

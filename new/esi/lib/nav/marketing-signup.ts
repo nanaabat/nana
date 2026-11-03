@@ -1,7 +1,7 @@
 /** Free account signup from marketing (no plan grid or checkout). */
 export const MARKETING_FREE_SIGNUP_NEXT = "/welcome?next=/workspace";
 
-export const TAKE_BACK_YOUR_TIME_PATH = "/take-back-your-time";
+export { DOUD_MODEL_WORLD_PATH as TAKE_BACK_YOUR_TIME_PATH } from "@/lib/doud/model-display";
 export const BECOME_A_DOUD_PATH = "/become-a-doud";
 
 export function marketingSignupHref(next: string = MARKETING_FREE_SIGNUP_NEXT): string {

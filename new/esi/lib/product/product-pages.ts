@@ -1,10 +1,12 @@
 /**
- * Public product story pages: ECHO, ORWRD, INUM, MIST.
+ * Public product story pages: Rewind, Fast Forward, Preserve, Collaborate (slugs echo/orwrd/inum/mist).
  * Apple product-page rhythm inside the ESI landing chrome.
  */
 
 import { ESI_DESK } from "@/lib/copy/brand";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 
 export type ProductSlug = "echo" | "orwrd" | "inum" | "mist";
 
@@ -67,12 +69,12 @@ export const PRODUCT_SLUGS: ProductSlug[] = ["echo", "orwrd", "inum", "mist"];
 export const productPages: Record<ProductSlug, ProductPageData> = {
   echo: {
     slug: "echo",
-    name: "Echo",
+    name: DOUD_MODEL_DISPLAY.echo,
     subhead: "Past → present. A save becomes a moment you can return to on the timeline.",
     hero: {
       axis: "Past → present",
       hook: "Your work, remembered.",
-      lede: "Starting over after a lost save or a buried folder. Echo records meaningful saves as moments on one timeline. Branch. Merge. Land a checkpoint. Collaborate on the line from past to present, the first step toward design memory more people can reach.",
+      lede: `Starting over after a lost save or a buried folder. ${DOUD_MODEL_DISPLAY.echo} records meaningful saves as moments on one timeline. Branch. Merge. Land a checkpoint. Work the line from past to present inside ${DOOD_NAME}, the first step toward design memory more people can reach.`,
       visualCaption: "History · past → present",
       visual: "timeline",
     },
@@ -81,14 +83,14 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "capture",
         strong: "It just remembers.",
         soft: "You keep creating.",
-        body: "Connect a project once. As you save, Echo fills History in the background, sandboxed to your vault. No second workflow. No “remember to commit.” Less restarting from zero when something goes wrong.",
+        body: `Connect a project once. As you save, ${DOUD_MODEL_DISPLAY.echo} fills History in the background, sandboxed to your vault. No second workflow. No “remember to commit.” Less restarting from zero when something goes wrong.`,
         visual: "anywhere",
       },
       {
         id: "ooo",
         strong: "Built on OOO.",
         soft: "Memory, not a second app.",
-        body: "OOO is the memory infrastructure under Echo: Vault, Chronicle, Jump, and Commit. Echo is how you feel that memory. Saves become moments. History stays sandboxed to your vault, built to bring design closer to everyone.",
+        body: `OOO is the memory infrastructure under ${DOOD_NAME}: Vault, Chronicle, Jump, and Commit. ${DOUD_MODEL_DISPLAY.echo} is how you feel that memory. Saves become moments. History stays sandboxed to your vault, built to bring design closer to everyone.`,
         visual: "ooo",
       },
       {
@@ -100,9 +102,9 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
       {
         id: "mist",
-        strong: "Mist pairs with Echo.",
+        strong: `${DOUD_MODEL_DISPLAY.mist} pairs with ${DOUD_MODEL_DISPLAY.echo}.`,
         soft: "Same file. Same vault.",
-        body: "Mist is its own collaboration model. When a teammate saves on a shared vault, you can stay on one canvas. Add Mist Setup (or OOO Setup) when you want live collab; Echo remains History and Land.",
+        body: `${DOUD_MODEL_DISPLAY.mist} is its own model inside ${DOOD_NAME}. When a teammate saves on a shared vault, you can stay on one canvas. Add ${DOUD_MODEL_DISPLAY.mist} or OOO Setup when you want live collab; ${DOUD_MODEL_DISPLAY.echo} remains History and Land.`,
         visual: "collab",
       },
       {
@@ -113,7 +115,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         visual: "branch",
       },
     ],
-    pillarsTitle: "Where Echo lives",
+    pillarsTitle: `Where ${DOUD_MODEL_DISPLAY.echo} lives`,
     pillars: [
       {
         id: "studio",
@@ -132,28 +134,28 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "connect",
         title: "Live capture",
-        body: "Connect a project and Echo fills History as you save, with no second workflow to maintain.",
+        body: `Connect a project and ${DOUD_MODEL_DISPLAY.echo} fills History as you save, with no second workflow to maintain.`,
         linkLabel: "How it works",
         linkHref: "/docs",
       },
       {
         id: "mist",
-        title: "Mist",
-        body: "Collaboration inside Echo. Teammates share the same History and see updates as moments on one vault.",
-        linkLabel: "About Mist",
+        title: DOUD_MODEL_DISPLAY.mist,
+        body: `Collaboration inside ${DOUD_MODEL_DISPLAY.echo}. Teammates share the same History and see updates as moments on one vault.`,
+        linkLabel: `About ${DOUD_MODEL_DISPLAY.mist}`,
         linkHref: "/product/mist",
       },
       {
         id: "ooo",
         title: "OOO",
-        body: "The engine under Echo. Vault, Chronicle, Jump, and Commit primitives that keep design memory durable.",
+        body: `The engine under ${DOOD_NAME}. Vault, Chronicle, Jump, and Commit primitives that keep design memory durable.`,
         linkLabel: "Read docs",
         linkHref: "/docs",
       },
     ],
     closing: {
       title: "Begin with the past.",
-      body: "Open a vault. Connect a project. Let the next save become a moment you can return to, with Mist on the same line, and a community taking the first step toward design for all.",
+      body: `Open a vault. Connect a project. Let the next save become a moment you can return to, with ${DOUD_MODEL_DISPLAY.mist} on the same line, and a community taking the first step toward design for all.`,
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Open Studio", href: "/studio" },
     },
@@ -161,12 +163,12 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
 
   orwrd: {
     slug: "orwrd",
-    name: "Orwrd",
+    name: DOUD_MODEL_DISPLAY.orwrd,
     subhead: "Present → future. Carry work forward from where you are, instead of a blank restart.",
     hero: {
       axis: "Present → future",
       hook: "Stuck on the next move in design.",
-      lede: "Orwrd is there to help. Inherit where you are, get suggestions for the next build, then rejoin the trunk or fork with attribution, so collaboration keeps moving forward without starting from a blank page.",
+      lede: `${DOUD_MODEL_DISPLAY.orwrd} is there to help. Inherit where you are, get suggestions for the next build, then rejoin the trunk or fork with attribution, so collaboration keeps moving forward without starting from a blank page.`,
       visualCaption: "Inherit · present → future",
       visual: "branch",
     },
@@ -175,14 +177,14 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "inherit",
         strong: "From where you are.",
         soft: "Not from zero.",
-        body: "Start from any Echo checkpoint on the present line. Form, materials, and intent come with you, so the next build is a continuation, not a blank page, and not the frustration of restarting.",
+        body: `Start from any ${DOUD_MODEL_DISPLAY.echo} checkpoint on the present line. Form, materials, and intent come with you, so the next build is a continuation, not a blank page, and not the frustration of restarting.`,
         visual: "anywhere",
       },
       {
         id: "model",
-        strong: "Echo plus the Orwrd model.",
+        strong: `${DOUD_MODEL_DISPLAY.echo} plus ${DOUD_MODEL_DISPLAY.orwrd}.`,
         soft: "Memory aimed forward.",
-        body: "Orwrd is Echo plus the Orwrd model: the same vault memory, pointed at what comes next. You keep the present line, then build toward the future without starting over.",
+        body: `${DOUD_MODEL_DISPLAY.orwrd} is ${DOUD_MODEL_DISPLAY.echo} aimed forward: the same vault memory, pointed at what comes next. You keep the present line, then build toward the future without starting over.`,
         visual: "model",
       },
       {
@@ -200,20 +202,20 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         visual: "dial",
       },
     ],
-    pillarsTitle: "What Orwrd holds",
+    pillarsTitle: `What ${DOUD_MODEL_DISPLAY.orwrd} holds`,
     pillars: [
       {
         id: "inherit",
         title: "Inherit",
-        body: "Carry intent forward from any Echo moment, then build toward the future.",
-        linkLabel: "See Echo",
+        body: `Carry intent forward from any ${DOUD_MODEL_DISPLAY.echo} moment, then build toward the future.`,
+        linkLabel: `See ${DOUD_MODEL_DISPLAY.echo}`,
         linkHref: "/product/echo",
       },
       {
         id: "model",
-        title: "Echo + Orwrd model",
-        body: "Orwrd is Echo plus the Orwrd model: vault memory aimed at the next build, not a blank page.",
-        linkLabel: "About Echo",
+        title: `${DOUD_MODEL_DISPLAY.echo} + ${DOUD_MODEL_DISPLAY.orwrd}`,
+        body: `${DOUD_MODEL_DISPLAY.orwrd} is vault memory aimed at the next build, not a blank page.`,
+        linkLabel: `About ${DOUD_MODEL_DISPLAY.echo}`,
         linkHref: "/product/echo",
       },
       {
@@ -233,20 +235,20 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Move into the future.",
-      body: "Pick a present moment. Inherit it. Let Orwrd and OOO intelligence suggest what comes next, while keeping the design you already have in view.",
+      body: `Pick a present moment. Inherit it. Let ${DOUD_MODEL_DISPLAY.orwrd} and OOO intelligence suggest what comes next, while keeping the design you already have in view.`,
       primaryCta: { label: "Begin", href: BEGIN_PATH },
-      secondaryCta: { label: "Explore Echo", href: "/product/echo" },
+      secondaryCta: { label: `Explore ${DOUD_MODEL_DISPLAY.echo}`, href: "/product/echo" },
     },
   },
 
   inum: {
     slug: "inum",
-    name: "Inum",
+    name: DOUD_MODEL_DISPLAY.inum,
     subhead: "Multiverse for CAD files. Move across tools while keeping the thread, instead of restarting the handoff.",
     hero: {
       axis: "Multiverse · CAD",
       hook: "Minimize one. Dock another. Export. Switch.",
-      lede: "Too many CAD tools to keep track of, and the same dance every time you move work between them. Yeah, we feel that way too. Inum is the multiverse for your CAD files: Rhino, AutoCAD, Illustrator, and more on one timeline, so the design isn’t trapped in a pile of dated exports.",
+      lede: `Too many CAD tools to keep track of, and the same dance every time you move work between them. Yeah, we feel that way too. ${DOUD_MODEL_DISPLAY.inum} is the multiverse for your CAD files: Rhino, AutoCAD, Illustrator, and more on one timeline, so the design isn’t trapped in a pile of dated exports.`,
       visualCaption: "Multiverse · fewer export loops",
       visual: "cad",
     },
@@ -255,7 +257,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "handoff",
         strong: "Stop the save-and-open loop.",
         soft: "Keep the vault.",
-        body: "Minimize. Dock. Export. Select. Open the next app. Today, moving a model into drawings or layout means that ritual, then restart the handoff. Inum keeps CAD files on one interconnected Chronicle: same vault, same dial.",
+        body: `Minimize. Dock. Export. Select. Open the next app. Today, moving a model into drawings or layout means that ritual, then restart the handoff. ${DOUD_MODEL_DISPLAY.inum} keeps CAD files on one interconnected Chronicle: same vault, same dial.`,
         visual: "cad",
       },
       {
@@ -273,13 +275,13 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         visual: "dial",
       },
     ],
-    pillarsTitle: "Where Inum reaches",
+    pillarsTitle: `Where ${DOUD_MODEL_DISPLAY.inum} reaches`,
     pillars: [
       {
         id: "cad",
         title: "CAD & drawing apps",
         body: "Move across .3dm, .dwg, .ai, and related deliverables without the manual handoff ritual.",
-        linkLabel: "Echo setup",
+        linkLabel: `${DOUD_MODEL_DISPLAY.echo} setup`,
         linkHref: "/echo",
       },
       {
@@ -299,7 +301,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Leave the export loop behind.",
-      body: "Connect your CAD project. Let Inum keep the multiverse on one timeline, so you collaborate across tools without restarting the handoff.",
+      body: `Connect your CAD project. Let ${DOUD_MODEL_DISPLAY.inum} keep the multiverse on one timeline, so you collaborate across tools without restarting the handoff.`,
       primaryCta: { label: "Open Studio", href: "/studio" },
       secondaryCta: { label: "Begin", href: BEGIN_PATH },
     },
@@ -307,13 +309,13 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
 
   mist: {
     slug: "mist",
-    name: "Mist",
-    subhead: "Its own model. Shared vault canvas across design; works alone or with Echo, Orwrd, and Inum.",
+    name: DOUD_MODEL_DISPLAY.mist,
+    subhead: `Its own model inside ${DOOD_NAME}. Shared vault canvas across design; works alone or with ${DOUD_MODEL_DISPLAY.echo}, ${DOUD_MODEL_DISPLAY.orwrd}, and ${DOUD_MODEL_DISPLAY.inum}.`,
     hero: {
       axis: "Collaboration · shared canvas",
       hook: "Work on the same file.",
-      lede: "Mist is the collaboration model for OOO. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. Shared canvas, linked parts, and live editing on one vault. Pair with Echo for History, Orwrd for forward, or run Mist alone.",
-      visualCaption: "Mist · shared vault canvas",
+      lede: `${DOUD_MODEL_DISPLAY.mist} is the collaboration model for OOO inside ${DOOD_NAME}. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. Shared canvas, linked parts, and live editing on one vault. Pair with ${DOUD_MODEL_DISPLAY.echo} for History, ${DOUD_MODEL_DISPLAY.orwrd} for forward, or run ${DOUD_MODEL_DISPLAY.mist} alone.`,
+      visualCaption: `${DOUD_MODEL_DISPLAY.mist} · shared vault canvas`,
       visual: "collab",
     },
     chapters: [
@@ -321,7 +323,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "same-file",
         strong: "Same file.",
         soft: "Same vault.",
-        body: "Mist keeps collaborators on a shared canvas. Link parts like a light shell over heavy work. When someone updates, others follow without emailed finals.",
+        body: `${DOUD_MODEL_DISPLAY.mist} keeps collaborators on a shared canvas. Link parts like a light shell over heavy work. When someone updates, others follow without emailed finals.`,
         visual: "collab",
       },
       {
@@ -335,23 +337,23 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "together",
         strong: "Alone or with others.",
         soft: "Switch when ready.",
-        body: "Run Mist alone, or add Echo and Orwrd and switch inside CAD. Mist does not require Echo. OOO Setup installs every model you are entitled to in one download.",
+        body: `Run ${DOUD_MODEL_DISPLAY.mist} alone, or add ${DOUD_MODEL_DISPLAY.echo} and ${DOUD_MODEL_DISPLAY.orwrd} and switch inside CAD. ${DOUD_MODEL_DISPLAY.mist} does not require ${DOUD_MODEL_DISPLAY.echo}. OOO Setup installs every model you are entitled to in one download.`,
         visual: "anywhere",
       },
     ],
-    pillarsTitle: "How Mist collaborates",
+    pillarsTitle: `How ${DOUD_MODEL_DISPLAY.mist} collaborates`,
     pillars: [
       {
         id: "own",
         title: "Its own model",
-        body: "Mist Setup installs Mist alone. Combine with Echo or Orwrd via the host model switcher when those are on this PC.",
-        linkLabel: "Set up Mist",
+        body: `${DOUD_MODEL_DISPLAY.mist} setup installs ${DOUD_MODEL_DISPLAY.mist} alone. Combine with ${DOUD_MODEL_DISPLAY.echo} or ${DOUD_MODEL_DISPLAY.orwrd} via the host model switcher when those are on this PC.`,
+        linkLabel: `Set up ${DOUD_MODEL_DISPLAY.mist}`,
         linkHref: "/models/mist",
       },
       {
         id: "live",
         title: "Live on the vault",
-        body: "Invite up to five teammates on beta. Two can mutate one document live; everyone else observes. Commits still land as Chronicle moments when Echo is present.",
+        body: `Invite up to five teammates on beta. Two can mutate one document live; everyone else observes. Commits still land as Chronicle moments when ${DOUD_MODEL_DISPLAY.echo} is present.`,
         linkLabel: "Begin",
         linkHref: BEGIN_PATH,
       },
@@ -365,8 +367,8 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Collaborate without the emailed final.",
-      body: "Download Mist Setup, connect in CAD, open canvas. Add Echo or Orwrd when you want History or forward, or use OOO Setup for everything you are entitled to.",
-      primaryCta: { label: "Set up Mist", href: "/models/mist" },
+      body: `Download ${DOUD_MODEL_DISPLAY.mist} setup, connect in CAD, open canvas. Add ${DOUD_MODEL_DISPLAY.echo} or ${DOUD_MODEL_DISPLAY.orwrd} when you want History or forward, or use OOO Setup for everything you are entitled to.`,
+      primaryCta: { label: `Set up ${DOUD_MODEL_DISPLAY.mist}`, href: "/models/mist" },
       secondaryCta: { label: "OOO Setup", href: "/models/ooo" },
     },
   },

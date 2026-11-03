@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 
 export type DocsNavLinkItem = { type: "link"; href: string; title: string };
 
@@ -34,9 +36,9 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
         title: "Models",
         children: [
           { href: "/docs/get-started/models-pricing", title: "Overview" },
-          { href: "/docs/get-started/models-pricing/echo", title: "Echo" },
-          { href: "/docs/get-started/models-pricing/orwrd", title: "Orwrd" },
-          { href: "/docs/get-started/models-pricing/inum", title: "Inum" },
+          { href: "/docs/get-started/models-pricing/echo", title: productPages.echo.name },
+          { href: "/docs/get-started/models-pricing/orwrd", title: productPages.orwrd.name },
+          { href: "/docs/get-started/models-pricing/inum", title: productPages.inum.name },
         ],
       },
       { type: "link", href: "/changelog", title: "Changelog" },
@@ -55,7 +57,7 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
     label: "Desk & connectors",
     items: [
       { type: "link", href: "/download/desktop", title: "Download Desk" },
-      { type: "link", href: "/echo", title: "Echo for Rhino" },
+      { type: "link", href: "/echo", title: `${DOOD_NAME} for Rhino` },
       { type: "link", href: "/studio", title: "Open Studio" },
     ],
   },

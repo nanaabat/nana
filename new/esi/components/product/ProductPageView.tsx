@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ProductChapter, ProductPageData, ProductSlug } from "@/lib/product/product-pages";
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { productNavLinks } from "@/lib/nav/site-nav";
 
 type Props = {
@@ -142,13 +144,15 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
               <i />
               <span />
             </div>
-            <p className="esi-ps__mist-caption">Mist · live on Echo</p>
+            <p className="esi-ps__mist-caption">
+              {DOUD_MODEL_DISPLAY.mist} · live on {DOUD_MODEL_DISPLAY.echo}
+            </p>
           </div>
         ) : null}
         {visual === "ooo" ? (
           <div className="esi-ps__ooo">
             <span className="esi-ps__ooo-mark">OOO</span>
-            <p className="esi-ps__ooo-sub">memory under Echo</p>
+            <p className="esi-ps__ooo-sub">memory under {DOOD_NAME}</p>
             <ul className="esi-ps__ooo-terms">
               <li>Vault</li>
               <li>Chronicle</li>
@@ -159,10 +163,10 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
         ) : null}
         {visual === "model" ? (
           <div className="esi-ps__model">
-            <span className="esi-ps__model-chip">Echo</span>
+            <span className="esi-ps__model-chip">{DOUD_MODEL_DISPLAY.echo}</span>
             <i className="esi-ps__model-plus" />
-            <span className="esi-ps__model-chip esi-ps__model-chip--orwrd">Orwrd model</span>
-            <span className="esi-ps__model-result">→ Orwrd</span>
+            <span className="esi-ps__model-chip esi-ps__model-chip--orwrd">{DOUD_MODEL_DISPLAY.orwrd}</span>
+            <span className="esi-ps__model-result">→ {DOUD_MODEL_DISPLAY.orwrd}</span>
           </div>
         ) : null}
         {visual === "suggest" ? (

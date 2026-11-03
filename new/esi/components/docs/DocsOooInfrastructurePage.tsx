@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { DocsArticle } from "./DocsArticle";
 import { DocsFooterStrip } from "./DocsFooterStrip";
 
@@ -51,22 +53,23 @@ export function DocsOooInfrastructurePage() {
       <h2 id="models">Models</h2>
       <p className="docs-prose">
         <Link href="/docs/get-started/models-pricing/echo" className="docs-inline-link">
-          Echo
+          {productPages.echo.name}
         </Link>
         ,{" "}
         <Link href="/docs/get-started/models-pricing/orwrd" className="docs-inline-link">
-          Orwrd
+          {productPages.orwrd.name}
         </Link>
         , and{" "}
         <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
-          Inum
+          {productPages.inum.name}
         </Link>{" "}
         are the product faces of that memory. They share one vault; each focuses on a different job.
       </p>
 
       <h2 id="sync">Sync &amp; devices</h2>
       <p className="docs-prose">
-        Sign in once. Studio, {ESI_DESK}, and Echo for Rhino use the same account. Keep your usual local saves cloud
+        Sign in once. Studio, {ESI_DESK}, and {DOOD_NAME} for Rhino use the same account. Keep your usual local saves
+        cloud
         pauses should not put your design file at risk.
       </p>
 
