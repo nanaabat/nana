@@ -116,11 +116,14 @@ foreach ($inst in $Instances) {
 
 if (-not $SkipSsmRestart) {
   Invoke-Ssm "i-09370716d37d97e1f" @(
-    "set -euo pipefail",
+    "set -uo pipefail",
     "cd /opt/esi-supabase",
-    "sudo docker compose ps",
-    "sudo docker compose up -d",
-    "sudo docker compose ps"
+    "sudo docker compose ps || true",
+    "if ! sudo docker compose up -d 2>&1; then",
+    "  echo compose up failed, starting existing esi-supabase containers",
+    "  sudo docker ps -aq --filter name=esi-supabase | xargs -r sudo docker start || true",
+    "fi",
+    "sudo docker ps --filter name=esi-supabase --format 'table {{.Names}}\t{{.Status}}'"
   ) "Recover esi-supabase compose"
 
   $pullScript = Join-Path $PSScriptRoot "..\..\.github\scripts\ooo-aws-ec2-pull-restart.sh"
@@ -140,7 +143,11 @@ if (-not $SkipSsmRestart) {
         "export ECR_IMAGE=$image",
         $body
       )
-      Invoke-Ssm $tier.Id $cmds "Recover $($tier.Repo) container"
+      try {
+        Invoke-Ssm $tier.Id $cmds "Recover $($tier.Repo) container"
+      } catch {
+        Write-Warning "Core SSM failed on $($tier.Id): $($_.Exception.Message). Try manual docker start on the instance."
+      }
     }
   } else {
     Write-Warning "Missing .github/scripts/ooo-aws-ec2-pull-restart.sh - skip Core docker pull/restart."
