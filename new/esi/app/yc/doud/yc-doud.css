@@ -57,12 +57,40 @@ html[data-esi-theme="light"] .esi-yc-doud__steps {
   opacity: 0.85;
 }
 
-.esi-yc-doud__note {
-  margin: 1.25rem 0 0;
+.esi-yc-doud__download {
+  margin-top: 1.75rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.12));
   max-width: 42rem;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.65));
+}
+
+html[data-esi-theme="light"] .esi-yc-doud__download {
+  border-top-color: rgba(29, 29, 31, 0.12);
+}
+
+.esi-yc-doud__download-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.esi-yc-doud__download-body {
+  margin: 0.55rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.78));
+}
+
+html[data-esi-theme="light"] .esi-yc-doud__download-body {
+  color: rgba(29, 29, 31, 0.88);
+}
+
+.esi-yc-doud__download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
 }
 
 .esi-yc-doud__panel {

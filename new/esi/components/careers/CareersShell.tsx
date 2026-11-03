@@ -6,9 +6,11 @@ import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 type Props = {
   children: ReactNode;
   variant?: "index" | "detail";
+  /** YC reviewer and similar pages: skip Sign in in the careers header. */
+  hideSignIn?: boolean;
 };
 
-export function CareersShell({ children, variant = "index" }: Props) {
+export function CareersShell({ children, variant = "index", hideSignIn = false }: Props) {
   return (
     <div className="esi-careers-page min-h-screen">
       <header className="esi-careers-page__header">
@@ -20,7 +22,9 @@ export function CareersShell({ children, variant = "index" }: Props) {
             <Link href="/">Home</Link>
             <Link href="/beta-leads">Head Leads</Link>
             <Link href="/pricing">Pricing</Link>
-            <Link href="/login">Sign in</Link>
+            {hideSignIn ? null : (
+              <Link href="/login">Sign in</Link>
+            )}
           </nav>
         </div>
       </header>
