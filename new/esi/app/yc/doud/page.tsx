@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CareersShell } from "@/components/careers/CareersShell";
+import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import { DOUD_MODEL_DISPLAY, DOUD_MODEL_WORLD_PATH } from "@/lib/doud/model-display";
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
-  DOUDS_DOUDING_LABEL,
-  DOUDS_DOUDING_PATH,
-} from "@/lib/doud/douding-nav";
+  DOUDS_LABEL,
+  DOUDS_PATH,
+  DOUD_TRAVEL_LABEL,
+  DOUD_TRAVEL_PATH,
+} from "@/lib/doud/doud-surface-nav";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 import "./yc-doud.css";
 
@@ -16,7 +19,7 @@ export const metadata: Metadata = {
   ...buildPageMetadata({
     title: `${DOOD_NAME} reviewer preview`,
     description:
-      `Y Combinator reviewer preview: ${DOUDING_LABEL} on the web, the Doud product story, and installs for Rhino and Illustrator. No sign-in required.`,
+      `Y Combinator reviewer preview: ${DOUD_TRAVEL_LABEL}, ${DOUDING_LABEL}, and ${DOUDS_LABEL} on the web, the Doud product story, and installs for Rhino and Illustrator. No sign-in required.`,
     path: "/yc/doud",
   }),
   robots: { index: false, follow: false },
@@ -38,11 +41,11 @@ export default function YcDoudReviewerPage() {
             <p className="esi-careers-hero-grid__body">
               {DOOD_NAME} lets you use OOO in the software tools you already use. OOO is our computational
               memory infrastructure for physical creation. Saves become moments on a timeline you can browse with{" "}
-              {DOUDING_LABEL}. This Y Combinator reviewer preview works without sign-in.
+              {DOUD_TRAVEL_LABEL}. This Y Combinator reviewer preview works without sign-in.
             </p>
             <ul className="esi-yc-doud__steps">
               <li>
-                <strong>Web (2 min):</strong> Browse public {DOUDING_LABEL} and the Doud product story.
+                <strong>Web (2 min):</strong> Browse public {DOUD_TRAVEL_LABEL}, {DOUDING_LABEL}, and the Doud product story.
               </li>
               <li>
                 <strong>Live call (optional):</strong> Book a 30-minute walkthrough with the team.
@@ -52,12 +55,15 @@ export default function YcDoudReviewerPage() {
               </li>
             </ul>
             <div className="esi-yc-doud__actions">
-              <Link href={DOUDING_PATH} className="esi-yc-doud__cta esi-yc-doud__cta--primary">
-                Open {DOUDING_LABEL}
+              <Link href={DOUD_TRAVEL_PATH} className="esi-yc-doud__cta esi-yc-doud__cta--primary">
+                Open {DOUD_TRAVEL_LABEL}
               </Link>
-              <Link href={DOUDS_DOUDING_PATH} className="esi-yc-doud__cta">
-                {DOUDS_DOUDING_LABEL}
+              <Link href={DOUDING_PATH} className="esi-yc-doud__cta">
+                {DOUDING_LABEL}
               </Link>
+              <DoudSurfaceLink href={DOUDS_PATH} className="esi-yc-doud__cta">
+                {DOUDS_LABEL}
+              </DoudSurfaceLink>
               <Link href={DOUD_MODEL_WORLD_PATH} className="esi-yc-doud__cta">
                 Doud Product Story
               </Link>
@@ -90,7 +96,7 @@ export default function YcDoudReviewerPage() {
               <p className="esi-yc-doud__panel-body">
                 OOO is computational memory infrastructure for physical creation: append-only records and
                 content-addressed geometry. {DOOD_NAME} connects your existing tools and writes models like{" "}
-                {DOUD_MODEL_DISPLAY.echo} to the timeline. Esi shows {DOUDING_LABEL}, {DOUDS_DOUDING_LABEL}, vaults,
+                {DOUD_MODEL_DISPLAY.echo} to the timeline. Esi shows {DOUD_TRAVEL_LABEL}, {DOUDING_LABEL}, {DOUDS_LABEL},
                 and collaboration on the web.
               </p>
               <p className="esi-yc-doud__panel-meta">

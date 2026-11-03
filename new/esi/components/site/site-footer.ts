@@ -2,9 +2,11 @@ import { ESI_DESK } from "@/lib/copy/brand";
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
-  DOUDS_DOUDING_LABEL,
-  DOUDS_DOUDING_PATH,
-} from "@/lib/doud/douding-nav";
+  DOUDS_LABEL,
+  DOUDS_PATH,
+  DOUD_TRAVEL_LABEL,
+  DOUD_TRAVEL_PATH,
+} from "@/lib/doud/doud-surface-nav";
 import { TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 
 export type SiteFooterLink = {
@@ -24,10 +26,10 @@ const footerSections = {
     title: "Product",
     links: [
       { label: "Doud", href: "/dood" },
+      { label: DOUD_TRAVEL_LABEL, href: DOUD_TRAVEL_PATH },
       { label: DOUDING_LABEL, href: DOUDING_PATH },
-      { label: DOUDS_DOUDING_LABEL, href: DOUDS_DOUDING_PATH },
+      { label: DOUDS_LABEL, href: DOUDS_PATH },
       { label: "II.I", href: "/dashboard" },
-      { label: "Vault", href: "/projects" },
     ],
   },
   features: {
@@ -35,8 +37,8 @@ const footerSections = {
     links: [
       { label: "Time machine", href: "/studio" },
       { label: "Restore any moment", href: "/studio" },
-      { label: "Project memory", href: "/projects" },
-      { label: DOUDS_DOUDING_LABEL, href: DOUDS_DOUDING_PATH },
+      { label: "Project memory", href: DOUDS_PATH },
+      { label: DOUD_TRAVEL_LABEL, href: DOUD_TRAVEL_PATH },
       { label: "CAD install", href: "/dood" },
     ],
   },

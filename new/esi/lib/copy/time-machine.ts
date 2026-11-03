@@ -2,11 +2,11 @@
  * Time machine copy studio opening, cockpit, landing (single source).
  */
 import { ESI_TAGLINE } from "@/lib/copy/brand";
-import { DOUDING_LABEL } from "@/lib/doud/douding-nav";
+import { DOUDS_LABEL, DOUD_TRAVEL_LABEL } from "@/lib/doud/doud-surface-nav";
 import { VAULT_SHEET_COPY } from "@/lib/ooo/vault-sheet";
 
 export const TIME_MACHINE_BRAND = {
-  eyebrow: DOUDING_LABEL,
+  eyebrow: DOUD_TRAVEL_LABEL,
   title: ESI_TAGLINE.full,
   tagline: "Meaningful saves on one timeline. Scrub versions. Return to a moment.",
   achievements: [
@@ -22,7 +22,7 @@ export const TIME_MACHINE_STUDIO = {
     lede: VAULT_SHEET_COPY.studioCockpitLede,
   },
   loading: {
-    line: `Loading ${DOUDING_LABEL}…`,
+    line: `Loading ${DOUD_TRAVEL_LABEL}…`,
     sub: "Vaults and sheet history coming onto the machine.",
   },
   ignition: {
@@ -50,7 +50,7 @@ export const TIME_MACHINE_STUDIO = {
       activePath: 1,
     },
     path: [
-      { label: "Vault", hint: "Create the project memory container" },
+      { label: DOUDS_LABEL, hint: "Create the project memory container" },
       { label: "Sheet", hint: VAULT_SHEET_COPY.connectPathHint },
       { label: "Scrub", hint: "Jump to any History row on the dial" },
     ] as const,
@@ -61,7 +61,7 @@ export const TIME_MACHINE_STUDIO = {
 /** Landing hero spindle mirrors studio opening language. */
 export const TIME_MACHINE_LANDING = {
   title: TIME_MACHINE_BRAND.title,
-  lede: `Every save on ${DOUDING_LABEL}. Scrub backward, commit forward, restore without losing direction.`,
+  lede: `Every save on ${DOUD_TRAVEL_LABEL}. Scrub backward, commit forward, restore without losing direction.`,
   nowLabel: "NOW",
   liveStamp: "live",
   orbitHint: "Twelve saves orbit the dial. Each mark is a version of your work.",
