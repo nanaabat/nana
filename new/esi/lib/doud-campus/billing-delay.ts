@@ -1,5 +1,3 @@
-import type Stripe from "stripe";
-
 /**
  * Campus billing is off until staff sets ESI_DOUD_CAMPUS_BILLING_ENABLED=true on prod.
  * While off: card may be saved, Stripe must not charge (pause_collection + $0 checkout).
@@ -17,9 +15,10 @@ export function doudCampusSaveCardOnlyAtCheckout(): boolean {
   return isDoudCampusBillingDelayed();
 }
 
-export function stripePauseCollectionForDelayedCampus():
-  | NonNullable<Stripe.SubscriptionCreateParams["pause_collection"]>
-  | undefined {
+/** Matches Stripe subscription pause_collection void behavior (typed loosely for SDK version drift). */
+export type StripePauseCollectionVoid = { behavior: "void" };
+
+export function stripePauseCollectionForDelayedCampus(): StripePauseCollectionVoid | undefined {
   if (!isDoudCampusBillingDelayed()) return undefined;
   return { behavior: "void" };
 }
