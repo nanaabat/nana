@@ -4,6 +4,7 @@ import { LandingHeroIntro } from "@/components/landing-aba/LandingHeroIntro";
 import { LandingSection } from "@/components/landing-aba/LandingSection";
 import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { LandingTimeMachineDemo } from "@/components/landing-aba/LandingTimeMachineDemo";
+import { DOUDING_LABEL } from "@/lib/doud/douding-nav";
 
 /** Must sit directly above LandingScrollStory: the scroll story pulls up under this hero dial. */
 export function LandingHeroBand() {
@@ -23,7 +24,7 @@ export function LandingChronicleBand() {
   return (
     <LandingSection id="workspace" className="esi-landing__band--chronicle esi-landing__workspace">
       <div className="esi-landing__section-intro">
-        <LandingAppleLead strong="Chronicle." soft="Time travel through what Doud captures." />
+        <LandingAppleLead strong={`${DOUDING_LABEL}.`} soft="Time travel through what Doud captures." />
       </div>
       <LandingTimeMachineDemo />
     </LandingSection>

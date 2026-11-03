@@ -5,12 +5,13 @@ import { DoudModelWorldPage } from "@/components/product/DoudModelWorldPage";
 import { ProductThemeForce } from "@/components/product/ProductThemeForce";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { DOUD_MODEL_WORLD_PATH } from "@/lib/doud/model-display";
+import { DOUDING_LABEL } from "@/lib/doud/douding-nav";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Take back your time · Esi",
-  description: `${DOOD_NAME} models inside OOO: Rewind, Fast Forward, Collaborate, and Preserve.`,
+  description: `${DOOD_NAME} models inside OOO: Rewind, Fast Forward, Collaborate, and Preserve. Browse ${DOUDING_LABEL} on the web.`,
   path: DOUD_MODEL_WORLD_PATH,
 });
 

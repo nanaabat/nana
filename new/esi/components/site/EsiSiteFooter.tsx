@@ -7,6 +7,7 @@ import {
   getEsiSiteFooterSections,
   type SiteFooterVariant,
 } from "@/components/site/site-footer";
+import { DOUDING_LABEL } from "@/lib/doud/douding-nav";
 
 type EsiSiteFooterProps = {
   className?: string;
@@ -26,7 +27,7 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
             <span className="esi-site-footer__wordmark">{landing.hero.brandLine}</span>
           </EsiHomeLink>
 
-          <p className="esi-site-footer__eyebrow">Chronicle</p>
+          <p className="esi-site-footer__eyebrow">{DOUDING_LABEL}</p>
           <p className="esi-site-footer__tagline">
             <EsiTagline />
           </p>

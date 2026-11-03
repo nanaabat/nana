@@ -2,6 +2,7 @@
  * Landing keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
  */
 import type { TimeSpineMoment } from "@/components/landing/LandingTimeSpine";
+import { DOUDING_LABEL } from "@/lib/doud/douding-nav";
 
 export const landing = {
   meta: {
@@ -30,10 +31,10 @@ export const landing = {
   },
 
   timeMachineDemo: {
-    eyebrow: "Chronicle",
+    eyebrow: DOUDING_LABEL,
     title: "Your design time machine",
     lede: "Scrub the spindle. Watch the project evolve save by save. Branch, merge, or jump back to any checkpoint.",
-    scrubLabel: "Scrub the Chronicle",
+    scrubLabel: `Scrub ${DOUDING_LABEL}`,
   },
 
   /** Vertical spine past → now → hint of future */
