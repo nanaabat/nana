@@ -45,8 +45,8 @@ export default function YcDoudReviewerPage() {
               </li>
             </ul>
             <div className="esi-yc-doud__actions">
-              <Link href="/explore" className="esi-yc-doud__cta esi-yc-doud__cta--primary">
-                Open Chronicle (Explore)
+              <Link href="/explore/discover" className="esi-yc-doud__cta esi-yc-doud__cta--primary">
+                Open Chronicle
               </Link>
               <Link href={DOUD_MODEL_WORLD_PATH} className="esi-yc-doud__cta">
                 Doud Product Story
