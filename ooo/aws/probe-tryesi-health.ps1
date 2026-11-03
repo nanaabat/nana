@@ -12,6 +12,9 @@ $Targets = @(
   @{ Label = "Vercel site"; Url = "https://tryesi.com/" }
   @{ Label = "Login page"; Url = "https://tryesi.com/login" }
   @{ Label = "YC Doud preview"; Url = "https://tryesi.com/yc/doud" }
+  @{ Label = "Doud Travel (discover)"; Url = "https://tryesi.com/explore/discover" }
+  @{ Label = "Douding (explore)"; Url = "https://tryesi.com/explore" }
+  @{ Label = "Vault anon preview"; Url = "https://vault.tryesi.com/" }
   @{ Label = "GoTrue health"; Url = "https://auth.tryesi.com/auth/v1/health" }
   @{ Label = "Core test"; Url = "https://ooo-esi-test.tryesi.com/health" }
   @{ Label = "Core main"; Url = "https://ooo-esi-main.tryesi.com/health" }
