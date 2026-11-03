@@ -37,6 +37,20 @@ This starts stopped instances, runs `docker compose up -d` on esi-supabase, and 
 
 3. Re-probe until GoTrue health returns **200** with a JSON body.
 
+## DNS drift after Stop/Start (common login timeout)
+
+If instances were **stopped** without an **Elastic IP**, the public IPv4 changes on start. `auth.tryesi.com` must point at the **current** public IP of `i-09370716d37d97e1f`.
+
+```powershell
+aws ec2 describe-instances --region us-east-2 --instance-ids i-09370716d37d97e1f `
+  --query "Reservations[0].Instances[0].PublicIpAddress" --output text
+nslookup auth.tryesi.com
+```
+
+If the A record does not match, update **GoDaddy** (or attach an Elastic IP and point DNS at that EIP permanently).
+
+Compose note: `docker compose up -d` may fail when `storage` / `storage-main` was retired; the recover script falls back to `docker start` on existing `esi-supabase-*` containers.
+
 ## Account suspension
 
 If the AWS account is suspended or EC2 API returns **UnauthorizedOperation** everywhere, fix **billing / reactivation** in the AWS console before instance start will work. See `ooo/aws/support-reactivation-case.txt` for a support case draft.
