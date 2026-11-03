@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   ...buildPageMetadata({
     title: `${DOOD_NAME} reviewer preview`,
     description:
-      `Public preview of Doud for Y Combinator reviewers: web Chronicle, Doud product story, Rhino and Illustrator installs.`,
+      `Y Combinator reviewer preview: Chronicle on the web, the Doud product story, and installs for Rhino and Illustrator. No sign-in required.`,
     path: "/yc/doud",
   }),
   robots: { index: false, follow: false },
@@ -30,8 +30,9 @@ export default function YcDoudReviewerPage() {
               Meet <span className="esi-doud-campus__mark">{DOOD_NAME}</span>.
             </h1>
             <p className="esi-careers-hero-grid__body">
-              {DOOD_NAME} is the CAD adapter for Rhino and Illustrator. It captures saves as moments on a
-              timeline backed by OOO, our geometry memory engine. This page works without sign-in.
+              {DOOD_NAME} lets you use OOO in the software tools you already use. OOO is our computational
+              memory infrastructure for physical creation. Saves become moments on a timeline you can browse on
+              Chronicle. This Y Combinator reviewer preview works without sign-in.
             </p>
             <ul className="esi-yc-doud__steps">
               <li>
@@ -60,8 +61,8 @@ export default function YcDoudReviewerPage() {
                 Doud Live on Rhino and Illustrator
               </h2>
               <p className="esi-yc-doud__download-body">
-                Install the adapter in your CAD host. Rhino 8 on Windows is the primary hands-on path; Illustrator
-                uses the CEP panel bundle.
+                Install {DOOD_NAME} in Rhino or Illustrator. Rhino 8 on Windows is the primary hands-on path;
+                Illustrator uses the CEP panel bundle.
               </p>
               <div className="esi-yc-doud__download-actions">
                 <a href={RHINO8_SETUP} className="esi-yc-doud__cta esi-yc-doud__cta--primary">
@@ -78,8 +79,9 @@ export default function YcDoudReviewerPage() {
               <p className="esi-yc-doud__panel-kicker">What you are seeing</p>
               <h2 className="esi-yc-doud__panel-title">Memory of design work</h2>
               <p className="esi-yc-doud__panel-body">
-                OOO Core stores append-only records and content-addressed geometry. Doud writes from CAD with models
-                like {DOUD_MODEL_DISPLAY.echo} on the timeline; Esi shows Chronicle, vaults, and collaboration on the
+                OOO is computational memory infrastructure for physical creation: append-only records and
+                content-addressed geometry. {DOOD_NAME} connects your existing tools and writes models like{" "}
+                {DOUD_MODEL_DISPLAY.echo} to the timeline. Esi shows Chronicle, vaults, and collaboration on the
                 web.
               </p>
               <p className="esi-yc-doud__panel-meta">
