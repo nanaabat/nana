@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { DocsArticle } from "./DocsArticle";
 import { DocsFooterStrip } from "./DocsFooterStrip";
 import { DocsWelcomeModels } from "./DocsWelcomeModels";
@@ -54,7 +56,8 @@ export function DocsWelcomePage() {
           </span>
           <span className="docs-welcome-card-title">Models</span>
           <span className="docs-welcome-card-desc">
-            Echo (past → present), Orwrd (present → future), Inum (multi-universe scrub).
+            {productPages.echo.name} (past → present), {productPages.orwrd.name} (present → future),{" "}
+            {productPages.inum.name} (multi-universe scrub).
           </span>
         </Link>
         <Link href="/changelog" className="docs-welcome-start-card">
@@ -62,7 +65,9 @@ export function DocsWelcomePage() {
             <IconSparkles />
           </span>
           <span className="docs-welcome-card-title">Changelog</span>
-          <span className="docs-welcome-card-desc">What shipped recently across Studio, desk, and Echo.</span>
+          <span className="docs-welcome-card-desc">
+            What shipped recently across Studio, desk, and {DOOD_NAME}.
+          </span>
         </Link>
       </div>
 
@@ -112,7 +117,7 @@ export function DocsWelcomePage() {
           </span>
           <h3 className="docs-welcome-feature-title">Work across surfaces</h3>
           <p className="docs-welcome-feature-desc">
-            Studio on the web, {ESI_DESK} on Windows, and Echo for Rhino share one vault and one History dial.
+            Studio on the web, {ESI_DESK} on Windows, and {DOOD_NAME} for Rhino share one vault and one History dial.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
@@ -174,7 +179,7 @@ export function DocsWelcomePage() {
           <span className="docs-welcome-resource-ico" aria-hidden>
             <IconLink />
           </span>
-          <span className="docs-welcome-resource-title">Echo for Rhino</span>
+          <span className="docs-welcome-resource-title">{DOOD_NAME} for Rhino</span>
           <span className="docs-welcome-resource-desc">Set up live capture for Rhino 7 &amp; 8.</span>
         </Link>
         <Link href="/pricing" className="docs-welcome-resource-card">

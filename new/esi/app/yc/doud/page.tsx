@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CareersShell } from "@/components/careers/CareersShell";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 import "./yc-doud.css";
 
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   ...buildPageMetadata({
     title: `${DOOD_NAME} reviewer preview`,
     description:
-      "Public preview of Doud for Y Combinator reviewers: web Chronicle, Echo story, optional Rhino install.",
+      `Public preview of Doud for Y Combinator reviewers: web Chronicle, ${DOUD_MODEL_DISPLAY.echo} story, optional Rhino install.`,
     path: "/yc/doud",
   }),
   robots: { index: false, follow: false },
@@ -48,7 +49,7 @@ export default function YcDoudReviewerPage() {
                 Open Chronicle (Explore)
               </Link>
               <Link href="/product/echo" className="esi-yc-doud__cta">
-                Echo product story
+                {DOUD_MODEL_DISPLAY.echo} product story
               </Link>
               <Link href="/meet-doud" className="esi-yc-doud__cta">
                 Book a live demo
@@ -62,7 +63,7 @@ export default function YcDoudReviewerPage() {
             </div>
             <p className="esi-yc-doud__note">
               Sign-in uses Google or email magic link at tryesi.com. If sign-in fails, cloud auth
-              (auth.tryesi.com) may be recovering: use Explore and Echo above, or book Meet Doud.
+              (auth.tryesi.com) may be recovering: use Explore and {DOUD_MODEL_DISPLAY.echo} above, or book Meet Doud.
             </p>
           </div>
           <div className="esi-careers-hero-grid__visual">

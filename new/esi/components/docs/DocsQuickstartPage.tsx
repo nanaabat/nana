@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { DocsArticle } from "./DocsArticle";
 
 const toc = [
@@ -133,7 +135,7 @@ export function DocsQuickstartPage() {
           <p className="docs-prose">
             Optional: set up{" "}
             <Link href="/echo" className="docs-inline-link">
-              Echo for Rhino
+              {DOOD_NAME} for Rhino
             </Link>{" "}
             so Rhino 7/8 (Windows) or Rhino 8 (macOS) saves fill History as you work.
           </p>
@@ -156,7 +158,8 @@ export function DocsQuickstartPage() {
               Studio
             </Link>
             . Use the History dial to scrub checkpoints, compare two moments with previews, and restore when you need
-            exact files from a past state. Branching and rejoining (Orwrd) build on the same vault when your plan
+            exact files from a past state. Branching and rejoining ({productPages.orwrd.name}) build on the same vault
+            when your plan
             includes them.
           </p>
         </div>
@@ -171,13 +174,16 @@ export function DocsQuickstartPage() {
             <IcoGrid />
           </span>
           <span className="docs-quickstart-next-title">Models</span>
-          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Inum past, future, and multi-universe.</span>
+          <span className="docs-quickstart-next-desc">
+            {productPages.echo.name}, {productPages.orwrd.name}, and {productPages.inum.name}: past, future, and
+            multi-universe.
+          </span>
         </Link>
         <Link href="/echo" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
             <IcoPlan />
           </span>
-          <span className="docs-quickstart-next-title">Echo for Rhino</span>
+          <span className="docs-quickstart-next-title">{DOOD_NAME} for Rhino</span>
           <span className="docs-quickstart-next-desc">
             Install live capture for Windows Rhino 7/8 or macOS Rhino 8.
           </span>
@@ -186,7 +192,7 @@ export function DocsQuickstartPage() {
           <span className="docs-quickstart-next-ico" aria-hidden>
             <IcoSearch />
           </span>
-          <span className="docs-quickstart-next-title">Inum</span>
+          <span className="docs-quickstart-next-title">{productPages.inum.name}</span>
           <span className="docs-quickstart-next-desc">Scrub, compare, and restore on the dial.</span>
         </Link>
         <Link href="/docs/ooo/vocabulary" className="docs-quickstart-next-card">

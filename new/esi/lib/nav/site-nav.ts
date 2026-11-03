@@ -1,5 +1,7 @@
 /** Top-level marketing nav: Product dropdown + Enterprise + Pricing, Resources, Contact sales, Download. */
 
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
+
 export type SiteNavLink = {
   label: string;
   href: string;
@@ -12,22 +14,22 @@ export type ProductNavLink = SiteNavLink & {
 
 export const productNavLinks: readonly ProductNavLink[] = [
   {
-    label: "ECHO",
+    label: DOUD_MODEL_DISPLAY.echo.toUpperCase(),
     href: "/product/echo",
     blurb: "Past → present. Meaningful saves become moments.",
   },
   {
-    label: "ORWRD",
+    label: DOUD_MODEL_DISPLAY.orwrd.toUpperCase(),
     href: "/product/orwrd",
     blurb: "Present → future. Complete the next build, with suggestions.",
   },
   {
-    label: "INUM",
+    label: DOUD_MODEL_DISPLAY.inum.toUpperCase(),
     href: "/product/inum",
     blurb: "CAD multiverse, without manual export and re-open.",
   },
   {
-    label: "MIST",
+    label: DOUD_MODEL_DISPLAY.mist.toUpperCase(),
     href: "/product/mist",
     blurb: "Collaboration on the same file, live on one vault.",
   },

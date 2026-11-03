@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ESI_DESK } from "@/lib/copy/brand";
 import { productPages } from "@/lib/product/product-pages";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 
 const ROWS = [
   {
@@ -39,7 +40,7 @@ export function DocsModelsPricingModelTable() {
         <Link href="/pricing" className="docs-inline-link">
           Pricing
         </Link>
-        . Surfaces include Studio, {ESI_DESK}, and Echo for Rhino.
+        . Surfaces include Studio, {ESI_DESK}, and {DOOD_NAME} for Rhino.
       </p>
       <div className="docs-table-wrap">
         <table className="docs-table docs-pricing-model-table">
