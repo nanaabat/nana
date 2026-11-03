@@ -3,6 +3,12 @@ import Link from "next/link";
 import { CareersShell } from "@/components/careers/CareersShell";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import { DOUD_MODEL_DISPLAY, DOUD_MODEL_WORLD_PATH } from "@/lib/doud/model-display";
+import {
+  DOUDING_LABEL,
+  DOUDING_PATH,
+  DOUDS_DOUDING_LABEL,
+  DOUDS_DOUDING_PATH,
+} from "@/lib/doud/douding-nav";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 import "./yc-doud.css";
 
@@ -10,7 +16,7 @@ export const metadata: Metadata = {
   ...buildPageMetadata({
     title: `${DOOD_NAME} reviewer preview`,
     description:
-      `Y Combinator reviewer preview: Chronicle on the web, the Doud product story, and installs for Rhino and Illustrator. No sign-in required.`,
+      `Y Combinator reviewer preview: ${DOUDING_LABEL} on the web, the Doud product story, and installs for Rhino and Illustrator. No sign-in required.`,
     path: "/yc/doud",
   }),
   robots: { index: false, follow: false },
@@ -31,12 +37,12 @@ export default function YcDoudReviewerPage() {
             </h1>
             <p className="esi-careers-hero-grid__body">
               {DOOD_NAME} lets you use OOO in the software tools you already use. OOO is our computational
-              memory infrastructure for physical creation. Saves become moments on a timeline you can browse on
-              Chronicle. This Y Combinator reviewer preview works without sign-in.
+              memory infrastructure for physical creation. Saves become moments on a timeline you can browse with{" "}
+              {DOUDING_LABEL}. This Y Combinator reviewer preview works without sign-in.
             </p>
             <ul className="esi-yc-doud__steps">
               <li>
-                <strong>Web (2 min):</strong> Browse the public Chronicle feed and Doud product story.
+                <strong>Web (2 min):</strong> Browse public {DOUDING_LABEL} and the Doud product story.
               </li>
               <li>
                 <strong>Live call (optional):</strong> Book a 30-minute walkthrough with the team.
@@ -46,8 +52,11 @@ export default function YcDoudReviewerPage() {
               </li>
             </ul>
             <div className="esi-yc-doud__actions">
-              <Link href="/explore/discover" className="esi-yc-doud__cta esi-yc-doud__cta--primary">
-                Open Chronicle
+              <Link href={DOUDING_PATH} className="esi-yc-doud__cta esi-yc-doud__cta--primary">
+                Open {DOUDING_LABEL}
+              </Link>
+              <Link href={DOUDS_DOUDING_PATH} className="esi-yc-doud__cta">
+                {DOUDS_DOUDING_LABEL}
               </Link>
               <Link href={DOUD_MODEL_WORLD_PATH} className="esi-yc-doud__cta">
                 Doud Product Story
@@ -81,8 +90,8 @@ export default function YcDoudReviewerPage() {
               <p className="esi-yc-doud__panel-body">
                 OOO is computational memory infrastructure for physical creation: append-only records and
                 content-addressed geometry. {DOOD_NAME} connects your existing tools and writes models like{" "}
-                {DOUD_MODEL_DISPLAY.echo} to the timeline. Esi shows Chronicle, vaults, and collaboration on the
-                web.
+                {DOUD_MODEL_DISPLAY.echo} to the timeline. Esi shows {DOUDING_LABEL}, {DOUDS_DOUDING_LABEL}, vaults,
+                and collaboration on the web.
               </p>
               <p className="esi-yc-doud__panel-meta">
                 Stack: Rust Core on AWS, Next.js on Vercel, Postgres on AWS, Doud on RhinoCommon 8 and Illustrator CEP.

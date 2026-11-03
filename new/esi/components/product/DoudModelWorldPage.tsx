@@ -5,6 +5,12 @@ import {
   doudModelDisplayName,
   productHref,
 } from "@/lib/doud/model-display";
+import {
+  DOUDING_LABEL,
+  DOUDING_PATH,
+  DOUDS_DOUDING_LABEL,
+  DOUDS_DOUDING_PATH,
+} from "@/lib/doud/douding-nav";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 import { marketingSignupHref } from "@/lib/nav/marketing-signup";
 
@@ -27,6 +33,12 @@ export function DoudModelWorldPage() {
           </Link>
           <Link href="/dood" className="esi-doud-world__cta esi-doud-world__cta--muted">
             Install {DOOD_NAME}
+          </Link>
+          <Link href={DOUDING_PATH} className="esi-doud-world__cta esi-doud-world__cta--muted">
+            Open {DOUDING_LABEL}
+          </Link>
+          <Link href={DOUDS_DOUDING_PATH} className="esi-doud-world__cta esi-doud-world__cta--muted">
+            {DOUDS_DOUDING_LABEL}
           </Link>
         </div>
 
