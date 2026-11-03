@@ -72,3 +72,27 @@ If the AWS account is suspended or EC2 API returns **UnauthorizedOperation** eve
 ## YC reviewers
 
 Use **https://tryesi.com/yc/doud** (no login). Full sign-in still requires healthy `auth.tryesi.com`.
+
+### Public without sign-in (marketing / II.I read)
+
+| Route | Surface |
+| --- | --- |
+| `/yc/doud` | YC reviewer hub (`hideSignIn` header) |
+| `/explore/discover` | Doud Travel (Chronicle reels) |
+| `/explore` | Douding feed (`scope=all`; following tab prompts welcome) |
+| `/explore/search` | Public search |
+| `/u/[handle]` and public vault slugs | Public profiles and vault pages |
+| `/take-back-your-time` | Doud product story |
+| `/meet-doud` | Live demo booking |
+| `/api/rhino/setup/version` | Plugin version probe (not full install script) |
+| `vault.tryesi.com/` (unsigned) | Rewrites to `/explore/discover` (preview, not Verse dock) |
+
+### Still gated (sign-in or entitlements)
+
+| Route | Why |
+| --- | --- |
+| `/workspace`, `/projects`, `/studio`, … | App routes in `proxy.ts` `APP_ROUTES` |
+| `/projects?tab=verse` on tryesi.com | Vault Verse dock |
+| `/api/rhino/setup?download=auto` | Paid beta handoff + session tokens |
+| `/explore/line`, `/explore/create`, `/explore/activity`, profile settings | II.I write / inbox surfaces |
+| `ii.tryesi.com/` unsigned | II.I front door → `/welcome` |

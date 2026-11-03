@@ -40,6 +40,7 @@ import {
 import {
   attachRefreshedGoTrueSession,
 } from "@/lib/auth/gotrue-web-refresh";
+import { vaultAnonHomeRewritePath } from "@/lib/auth/marketing-public-paths";
 
 const APP_ROUTES = [
   "/workspace",
@@ -183,9 +184,15 @@ async function proxyImpl(request: NextRequest) {
     const jar = NextResponse.next();
     ticket = await attachRefreshedGoTrueSession(request, jar, ticket);
     if (!localTicketMeansSignedIn(ticket)) {
-      const login = new URL("/login", request.url);
-      login.searchParams.set("next", "/projects?tab=verse");
-      const response = NextResponse.redirect(login);
+      const publicPreview = request.nextUrl.clone();
+      publicPreview.pathname = vaultAnonHomeRewritePath();
+      publicPreview.search = "";
+      const previewHeaders = new Headers(request.headers);
+      previewHeaders.set("x-pathname", publicPreview.pathname);
+      previewHeaders.set("x-esi-next", publicPreview.pathname);
+      const response = NextResponse.rewrite(publicPreview, {
+        request: { headers: previewHeaders },
+      });
       copyResponseCookies(jar, response);
       return response;
     }
