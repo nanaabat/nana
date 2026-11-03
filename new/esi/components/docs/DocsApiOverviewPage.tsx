@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { productPages } from "@/lib/product/product-pages";
 import { DocsArticle } from "./DocsArticle";
 import { DocsFooterStrip } from "./DocsFooterStrip";
 
@@ -41,7 +42,7 @@ export function DocsApiOverviewPage() {
         </li>
         <li>
           <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
-            Models (Echo, Orwrd, Inum)
+            Models ({productPages.echo.name}, {productPages.orwrd.name}, {productPages.inum.name})
           </Link>
         </li>
         <li>

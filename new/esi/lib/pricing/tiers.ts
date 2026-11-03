@@ -16,6 +16,10 @@ import {
   TEAMS_PREMIUM_MONTHLY_USD,
 } from "@/lib/pricing/teams-plans";
 import type { CheckoutProduct } from "@/lib/pricing/checkout-product";
+import {
+  DOUD_MODEL_REWIND_COLLABORATE_LABEL,
+  DOUD_MODEL_SET_PRICING_LABEL,
+} from "@/lib/doud/model-display";
 import { FLAT_PRICE_FOOTNOTE } from "@/types/billing";
 
 export type { CheckoutProduct } from "@/lib/pricing/checkout-product";
@@ -268,7 +272,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     includesLabel: "Everything in Pro, plus:",
     features: [
       "GOS included",
-      "All models (Echo, ORWD, Mist, Inum, Trace)",
+      `All models (${DOUD_MODEL_SET_PRICING_LABEL})`,
       `Model limits: ${proBeta.usageCaps!.monthly_suggest_calls} suggests / ${proBeta.usageCaps!.monthly_land_count} lands / mo`,
       `Up to ${proBeta.vaults} vaults · ${Math.round(proBeta.storageBytes / (1024 ** 3))} GB storage`,
       "Invite code required (beta code)",
@@ -317,9 +321,9 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     productCheckout: "teams-core",
     inviteRequired: true,
     ctaKind: "get_started",
-    includesLabel: "Studio seats with Echo + Mist:",
+    includesLabel: `Studio seats with ${DOUD_MODEL_REWIND_COLLABORATE_LABEL}:`,
     features: [
-      "Echo + Mist models",
+      `${DOUD_MODEL_REWIND_COLLABORATE_LABEL} models`,
       "Team collaboration on shared timelines",
       "Private team vaults",
       "Invite code required at checkout",
@@ -337,7 +341,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     ctaKind: "get_started",
     includesLabel: "Everything in Teams Core, plus:",
     features: [
-      "Full model set: Echo, ORWD, Mist, Inum, Trace",
+      `Full model set: ${DOUD_MODEL_SET_PRICING_LABEL}`,
       "Team collaboration on shared timelines",
       "Private team vaults",
       "Invite code required at checkout",
@@ -387,7 +391,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     includesLabel: "Discounted Core Plus team pack:",
     features: [
       "5 seats · $300/mo total ($60/seat)",
-      "Full model set (Echo, ORWD, Mist, Inum, Trace)",
+      `Full model set (${DOUD_MODEL_SET_PRICING_LABEL})`,
       "Single-use invite link · invite teammates after pay",
     ],
   },

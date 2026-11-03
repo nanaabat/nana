@@ -11,6 +11,8 @@ import { DocsOooInfrastructurePage } from "@/components/docs/DocsOooInfrastructu
 import { DocsOooVocabularyPage } from "@/components/docs/DocsOooVocabularyPage";
 import { DocsApiOverviewPage } from "@/components/docs/DocsApiOverviewPage";
 import { getModelDetailDoc } from "@/lib/docs/model-detail-registry";
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: "Esi Documentation Esi Docs",
       description:
-        "Esi is a design time machine: vault memory, Echo, Orwrd, Inum, and workflows on web and desk.",
+        `Esi is a design time machine: vault memory, ${DOUD_MODEL_DISPLAY.echo}, ${DOUD_MODEL_DISPLAY.orwrd}, ${DOUD_MODEL_DISPLAY.inum}, ${DOUD_MODEL_DISPLAY.mist}, and workflows on web and desk.`,
     };
   }
   if (path === "get-started/quickstart") {
@@ -36,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "get-started/models-pricing") {
     return {
       title: "Models Esi Docs",
-      description: "Echo, Orwrd, and Inum Esi’s three product models for history, lineage, and time travel.",
+      description: `${DOUD_MODEL_DISPLAY.echo}, ${DOUD_MODEL_DISPLAY.orwrd}, ${DOUD_MODEL_DISPLAY.inum}, and ${DOUD_MODEL_DISPLAY.mist}: Doud models for history, lineage, collaboration, and time travel.`,
     };
   }
   if (path.startsWith("get-started/models-pricing/")) {
@@ -76,13 +78,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "customizing/plugins") {
     return {
       title: "Plugins Esi Docs",
-      description: "Esi does not ship a public plugin marketplace. See Echo, desk, and models instead.",
+      description: `Esi does not ship a public plugin marketplace. See ${DOOD_NAME}, desk, and models instead.`,
     };
   }
   if (path === "help") {
     return {
       title: "Help & support Esi Docs",
-      description: "Echo, Orwrd, Inum, vaults, billing, and support.",
+      description: `${DOUD_MODEL_DISPLAY.echo}, ${DOUD_MODEL_DISPLAY.orwrd}, ${DOUD_MODEL_DISPLAY.inum}, vaults, billing, and support.`,
     };
   }
   const title = path

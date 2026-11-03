@@ -137,7 +137,7 @@ if (-not $SkipSsmRestart) {
     )) {
       $account = (aws sts get-caller-identity --query Account --output text).Trim()
       $image = "$account.dkr.ecr.$Region.amazonaws.com/$($tier.Repo):latest"
-      $body = Get-Content $pullScript -Raw
+      $body = (Get-Content $pullScript -Raw) -replace "`r`n", "`n" -replace "`r", ""
       $cmds = @(
         "export AWS_REGION=$Region",
         "export ECR_IMAGE=$image",

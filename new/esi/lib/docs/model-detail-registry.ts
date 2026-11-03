@@ -47,7 +47,7 @@ const inum = productPages.inum;
 export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
   echo: {
     slug: "echo",
-    displayTitle: "Echo",
+    displayTitle: echo.name,
     modelId: "echo",
     contextWindow: "Past → present",
     maxContext: "Full Chronicle",
@@ -59,19 +59,19 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     intro: echo.subhead,
     strengths: echo.chapters.map((c) => `${c.strong} ${c.soft}: ${c.body}`),
     limitations: [
-      "Echo for Rhino is a beta connector. Keep your usual local saves.",
+      `${echo.name} via Doud for Rhino is a beta connector. Keep your usual local saves.`,
       "Rhino live capture requires Windows and Rhino 7 or 8; Studio works in the browser.",
     ],
     tools: echo.pillars.map((p) => p.title),
     pricing: {
-      name: "Echo (Pro beta)",
+      name: `${echo.name} (Pro beta)`,
       input: "-",
       cacheWrite: "-",
       cacheRead: "-",
       output: "-",
     },
     pricingSectionLeads: [
-      "Echo is included with Pro during beta (invite code). It is a product model, not a token-billed LLM.",
+      `${echo.name} is included with Pro during beta (invite code). It is a product model, not a token-billed LLM.`,
     ],
     pricingNote: "Setup: /echo · Product: /product/echo · Billing: /billing",
     h1Variant: "ai",
@@ -85,7 +85,7 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
   },
   orwrd: {
     slug: "orwrd",
-    displayTitle: "Orwrd",
+    displayTitle: orwrd.name,
     modelId: "orwrd",
     contextWindow: "Present → future",
     maxContext: "Full lineage",
@@ -102,13 +102,15 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     ],
     tools: orwrd.pillars.map((p) => p.title),
     pricing: {
-      name: "Orwrd (plan feature)",
+      name: `${orwrd.name} (plan feature)`,
       input: "-",
       cacheWrite: "-",
       cacheRead: "-",
       output: "-",
     },
-    pricingSectionLeads: ["Orwrd is a product model for design lineage. Availability follows your plan."],
+    pricingSectionLeads: [
+      `${orwrd.name} is a product model for design lineage. Availability follows your plan.`,
+    ],
     pricingNote: "Product: /product/orwrd",
     h1Variant: "ai",
     toc: [
@@ -121,7 +123,7 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
   },
   inum: {
     slug: "inum",
-    displayTitle: "Inum",
+    displayTitle: inum.name,
     modelId: "inum",
     contextWindow: "CAD multiverse",
     maxContext: "Cross-format vault",
@@ -138,14 +140,14 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     ],
     tools: inum.pillars.map((p) => p.title),
     pricing: {
-      name: "Inum (plan feature)",
+      name: `${inum.name} (plan feature)`,
       input: "-",
       cacheWrite: "-",
       cacheRead: "-",
       output: "-",
     },
     pricingSectionLeads: [
-      "Inum is the CAD multiverse. Move across tools without manual export and re-open.",
+      `${inum.name} is the CAD multiverse. Move across tools without manual export and re-open.`,
     ],
     pricingNote: "Open Studio: /studio · Product: /product/inum",
     h1Variant: "ai",
