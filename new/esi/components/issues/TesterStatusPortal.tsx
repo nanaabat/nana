@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
 
 type Issue = {
   id: string;
@@ -132,7 +133,9 @@ export function TesterStatusPortal() {
 
       {!identityLinked ? (
         <div className="esi-report-status__notice">
-          You’re signed in. Keep using Echo / Inum / Orwrd / Mist and the website so the team can see what you love and whether memory is saving.
+          You’re signed in. Keep using {DOUD_MODEL_DISPLAY.echo}, {DOUD_MODEL_DISPLAY.inum},{" "}
+          {DOUD_MODEL_DISPLAY.orwrd}, and {DOUD_MODEL_DISPLAY.mist} on the website and in Doud so the team can see what
+          you love and whether memory is saving.
         </div>
       ) : null}
 

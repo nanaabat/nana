@@ -3,6 +3,7 @@
  */
 import type { TimeSpineMoment } from "@/components/landing-aba/LandingTimeSpine";
 import { ESI_TAGLINE } from "@/lib/copy/brand";
+import { DOUD_TRAVEL_LABEL } from "@/lib/doud/doud-surface-nav";
 import { TIME_MACHINE_LANDING } from "@/lib/copy/time-machine";
 
 export const landing = {
@@ -36,10 +37,10 @@ export const landing = {
 
   /** Workspace band interactive spindle demo. */
   timeMachineDemo: {
-    eyebrow: "Chronicle",
+    eyebrow: DOUD_TRAVEL_LABEL,
     title: ESI_TAGLINE.heading,
     lede: "Scrub the spindle. Watch the project evolve save by save. Branch, merge, or jump back to any checkpoint.",
-    scrubLabel: "Scrub the Chronicle",
+    scrubLabel: `Scrub ${DOUD_TRAVEL_LABEL}`,
   },
 
   /** Vertical spine past → now → hint of future */
@@ -58,7 +59,7 @@ export const landing = {
 
   desktop: {
     title: "On disk, on the web",
-    line: "Pair a folder once. Commit from Desk. Your Chronicle updates as sync completes.",
+    line: "Pair a folder once. Commit from Desk. Your timeline updates as sync completes.",
   },
 
   /** Three beats title + hint only */
