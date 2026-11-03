@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProPlanActiveFoot } from "@/components/billing/ProPlanActiveFoot";
+import { DOOD_NAME } from "@/lib/ooo/dood";
 import { useSubscriptionActivation } from "@/hooks/useSubscriptionActivation";
 import {
   buildCheckoutPath,
@@ -222,7 +223,7 @@ export function BillingPlanGrid({
       <header className="esi-billing-panel__intro">
         {embeddedInSettings ? null : (
           <p className="esi-billing-panel__lede">
-            One account across the time machine: portfolio, Chronicle, Echo, and desk. Switch plan
+            One account across the time machine: portfolio, Chronicle, {DOOD_NAME}, and desk. Switch plan
             tabs like channels; details update in place.
           </p>
         )}

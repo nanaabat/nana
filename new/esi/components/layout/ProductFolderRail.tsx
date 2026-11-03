@@ -10,6 +10,7 @@ import {
 } from "@/lib/ooo/format-vault-display-title";
 import { prefetchProjectChronicle } from "@/lib/media/prefetch-project-chronicle";
 import type { ProjectWithMeta } from "@/types/project";
+import { DOUD_MODEL_DISPLAY } from "@/lib/doud/model-display";
 
 export type ProductFolderId = "chronicle" | "vault" | "portfolio" | "models" | "dood" | "desk";
 
@@ -137,7 +138,7 @@ function folderGroups(
       const items = [
         {
           href: "/echo",
-          label: "Echo",
+          label: DOUD_MODEL_DISPLAY.echo,
           hint: "Seals, Capture, Land",
           isActive: (p: string) => p === "/echo" || p.startsWith("/echo/"),
         },
@@ -146,19 +147,19 @@ function folderGroups(
         items.push(
           {
             href: "/models/orwrd",
-            label: "Orwrd",
+            label: DOUD_MODEL_DISPLAY.orwrd,
             hint: "Forward suggest",
             isActive: (p: string) => p === "/models/orwrd",
           },
           {
             href: "/models/mist",
-            label: "Mist",
+            label: DOUD_MODEL_DISPLAY.mist,
             hint: "Shared canvas",
             isActive: (p: string) => p === "/models/mist",
           },
           {
             href: "/models/inum",
-            label: "Inum",
+            label: DOUD_MODEL_DISPLAY.inum,
             hint: "Multi-CAD",
             isActive: (p: string) => p === "/models/inum",
           },

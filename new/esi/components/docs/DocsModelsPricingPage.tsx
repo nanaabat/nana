@@ -7,10 +7,10 @@ import { DocsModelsPricingModelTable } from "./DocsModelsPricingModelTable";
 
 const toc = [
   { id: "three-models", label: "Product models" },
-  { id: "echo", label: "Echo" },
-  { id: "orwrd", label: "Orwrd" },
-  { id: "inum", label: "Inum" },
-  { id: "mist", label: "Mist" },
+  { id: "echo", label: productPages.echo.name },
+  { id: "orwrd", label: productPages.orwrd.name },
+  { id: "inum", label: productPages.inum.name },
+  { id: "mist", label: productPages.mist.name },
   { id: "platform", label: "Platform" },
   { id: "model-table", label: "At a glance" },
   { id: "plans", label: "Plans" },
@@ -26,8 +26,9 @@ export function DocsModelsPricingPage() {
   return (
     <DocsArticle breadcrumb="Get Started" title="Models" toc={toc}>
       <p className="docs-lead">
-        Esi is built around <strong>Echo</strong>, <strong>Orwrd</strong>, <strong>Inum</strong>, and{" "}
-        <strong>Mist</strong>: past → present, present → future, CAD multiverse, and collaboration on one Chronicle.
+        Doud models inside OOO: <strong>{echo.name}</strong>, <strong>{orwrd.name}</strong>,{" "}
+        <strong>{inum.name}</strong>, and <strong>{mist.name}</strong>. Past to present, present to future, CAD
+        multiverse, and collaboration on one Chronicle.
       </p>
       <p className="docs-prose">
         These are not chat LLMs. They name how vaults remember, branch, move CAD files, and collaborate. For live prices,
@@ -40,20 +41,20 @@ export function DocsModelsPricingPage() {
 
       <h2 id="three-models">Product models</h2>
       <p className="docs-prose">
-        Use <strong>Echo</strong> for past → present capture. Use <strong>Orwrd</strong> for present → future with
-        suggestions. Use <strong>Inum</strong> for CAD multiverse without manual export. Use <strong>Mist</strong> for
-        collaboration on the same file.
+        Use <strong>{echo.name}</strong> for past to present capture. Use <strong>{orwrd.name}</strong> for present to
+        future with suggestions. Use <strong>{inum.name}</strong> for CAD multiverse without manual export. Use{" "}
+        <strong>{mist.name}</strong> for collaboration on the same file.
       </p>
 
-      <h2 id="echo">Echo</h2>
+      <h2 id="echo">{echo.name}</h2>
       <p className="docs-prose">
         {echo.subhead}{" "}
         <Link href="/docs/get-started/models-pricing/echo" className="docs-inline-link">
-          Echo docs
+          {echo.name} docs
         </Link>{" "}
         ·{" "}
         <Link href="/echo" className="docs-inline-link">
-          Echo for Rhino
+          Doud for Rhino
         </Link>{" "}
         ·{" "}
         <Link href="/product/echo" className="docs-inline-link">
@@ -62,11 +63,11 @@ export function DocsModelsPricingPage() {
         .
       </p>
 
-      <h2 id="orwrd">Orwrd</h2>
+      <h2 id="orwrd">{orwrd.name}</h2>
       <p className="docs-prose">
         {orwrd.subhead}{" "}
         <Link href="/docs/get-started/models-pricing/orwrd" className="docs-inline-link">
-          Orwrd docs
+          {orwrd.name} docs
         </Link>{" "}
         ·{" "}
         <Link href="/product/orwrd" className="docs-inline-link">
@@ -75,11 +76,11 @@ export function DocsModelsPricingPage() {
         .
       </p>
 
-      <h2 id="inum">Inum</h2>
+      <h2 id="inum">{inum.name}</h2>
       <p className="docs-prose">
         {inum.subhead}{" "}
         <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
-          Inum docs
+          {inum.name} docs
         </Link>{" "}
         ·{" "}
         <Link href="/product/inum" className="docs-inline-link">
@@ -88,7 +89,7 @@ export function DocsModelsPricingPage() {
         .
       </p>
 
-      <h2 id="mist">Mist</h2>
+      <h2 id="mist">{mist.name}</h2>
       <p className="docs-prose">
         {mist.subhead}{" "}
         <Link href="/product/mist" className="docs-inline-link">
@@ -159,7 +160,9 @@ export function DocsModelsPricingPage() {
               <td>Teams Core</td>
               <td>$39.99/user/mo</td>
               <td>Invite or waitlist</td>
-              <td>Echo + Mist, studio collab and private vaults</td>
+              <td>
+                {echo.name} + {mist.name}, studio collab and private vaults
+              </td>
             </tr>
             <tr>
               <td>Teams Beta Core</td>
@@ -214,7 +217,9 @@ export function DocsModelsPricingPage() {
       <h2 id="faq">FAQ</h2>
       <div className="docs-pricing-faq">
         <details className="docs-quickstart-details">
-          <summary>Are Echo / Orwrd / Inum AI chat models?</summary>
+          <summary>
+            Are {echo.name} / {orwrd.name} / {inum.name} AI chat models?
+          </summary>
           <p className="docs-prose docs-quickstart-details-body">
             No. They are Esi product models for vault memory, lineage, and multi-universe movement on the Chronicle.
           </p>
@@ -222,8 +227,8 @@ export function DocsModelsPricingPage() {
         <details className="docs-quickstart-details">
           <summary>Do I need all three?</summary>
           <p className="docs-prose docs-quickstart-details-body">
-            Most studios start with Echo + Inum (capture and scrub). Add Orwrd when you need inherit, suggestions,
-            rejoin, and licensed forks.
+            Most studios start with {echo.name} + {inum.name} (capture and scrub). Add {orwrd.name} when you need
+            inherit, suggestions, rejoin, and licensed forks.
           </p>
         </details>
         <details className="docs-quickstart-details">
