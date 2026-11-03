@@ -1,4 +1,5 @@
 import { ESI_DESK } from "@/lib/copy/brand";
+import { FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
@@ -51,6 +52,7 @@ const footerSections = {
       { label: "Take back your time", href: TAKE_BACK_YOUR_TIME_PATH },
       { label: "Contact sales", href: "/contact-sales" },
       { label: "Team notes", href: "/time-travel" },
+      { label: "About", href: FOUNDER_STORY_HREF },
       { label: "Careers", href: "/careers" },
       { label: "Legal hub", href: "/legal" },
       { label: "Begin", href: "/begin" },

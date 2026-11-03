@@ -43,7 +43,11 @@ html[data-esi-theme="light"] {
   .esi-contact-sales-split__line,
   .esi-careers-roles__title,
   .esi-careers-founder-teaser__kicker,
-  .esi-founder-story-page__prose p:last-child,
+  .esi-founder-story-page__title,
+  .esi-founder-story-page__lead,
+  .esi-founder-story-page__pull,
+  .esi-founder-story-page__section-title,
+  .esi-founder-story-page__kicker,
   .esi-careers-role__title,
   .esi-careers-role__prose h2,
   .esi-careers-role__prose h3,
@@ -59,6 +63,8 @@ html[data-esi-theme="light"] {
   .esi-enterprise-hero-grid__body,
   .esi-contact-sales-split__body,
   .esi-careers-role__prose,
+  .esi-founder-story-page__body,
+  .esi-founder-story-shell,
   .esi-beta-program__lede,
   .esi-beta-program__step-lede,
   .esi-beta-program__hint,
@@ -70,8 +76,21 @@ html[data-esi-theme="light"] {
     border-top-color: rgba(0, 0, 0, 0.08);
   }
 
-  .esi-careers-founder-teaser__kicker {
+  .esi-careers-founder-teaser__kicker,
+  .esi-founder-story-page__section-kicker {
     color: rgba(29, 29, 31, 0.55);
+  }
+
+  .esi-founder-story-page__section-break {
+    border-top-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-founder-story-page__home-link {
+    color: rgba(29, 29, 31, 0.72);
+  }
+
+  .esi-founder-story-page__home-link:hover {
+    color: #1d1d1f;
   }
 
   .esi-beta-program__kicker,
