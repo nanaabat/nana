@@ -43,11 +43,28 @@ describe("YC reviewer installer bundle", () => {
 
   it("points the reviewer page at the public bundle, not signed-in setup", () => {
     const page = readFileSync(join(process.cwd(), "app", "yc", "doud", "page.tsx"), "utf8");
+    const headline = readFileSync(
+      join(process.cwd(), "components", "brand", "DoudGotYouHeadline.tsx"),
+      "utf8",
+    );
+    const waitlist = readFileSync(
+      join(process.cwd(), "components", "pricing", "WaitlistGotYou.tsx"),
+      "utf8",
+    );
     const route = readFileSync(
       join(process.cwd(), "app", "api", "yc", "doud", "download", "route.ts"),
       "utf8",
     );
     expect(page).toContain("YC_DOUD_DOWNLOAD_PATH");
+    expect(headline).toContain(">DO U D</span>");
+    expect(headline).toContain(">oud got you</span>");
+    expect(page).toContain("DoudGotYouHeadline");
+    expect(waitlist).toContain("DoudGotYouHeadline");
+    expect(page).toContain("vaultAnonHomeRewritePath()");
+    expect(page).toContain("DOUDING_PATH");
+    expect(page).toContain("DOUD_TRAVEL_PATH");
+    expect(page).not.toContain("/login");
+    expect(page).not.toContain("https://vault.tryesi.com");
     expect(YC_DOUD_DOWNLOAD_PATH).toBe("/api/yc/doud/download");
     expect(page).not.toContain("/api/rhino/setup");
     expect(page).not.toContain("/api/illustrator/setup");
@@ -59,9 +76,15 @@ describe("YC reviewer installer bundle", () => {
       section.links.map((link) => link.href),
     );
     expect(hrefs).toContain(YC_DOUD_DOWNLOAD_PATH);
+    expect(hrefs).toContain("/vault");
+    expect(hrefs).toContain("/explore");
+    expect(hrefs).toContain("/explore/discover");
     expect(hrefs).not.toContain("/dood");
     expect(hrefs).not.toContain("/studio");
     expect(hrefs).not.toContain("/dashboard");
     expect(hrefs).not.toContain("#faq");
+    expect(hrefs).not.toContain("/login");
+    expect(hrefs).not.toContain("/begin");
+    expect(hrefs).not.toContain("https://vault.tryesi.com");
   });
 });
