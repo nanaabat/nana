@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { getEsiSiteFooterSections } from "@/components/site/site-footer";
+import {
+  storeZip,
+  YC_DOUD_DOWNLOAD_PATH,
+  YC_DOUD_ILLUSTRATOR_ENTRY,
+  YC_DOUD_RHINO_ENTRY,
+} from "@/lib/yc/reviewer-installers";
+
+function centralNames(zip: Buffer): string[] {
+  const eocd = zip.length - 22;
+  expect(zip.readUInt32LE(eocd)).toBe(0x06054b50);
+  const count = zip.readUInt16LE(eocd + 10);
+  let offset = zip.readUInt32LE(eocd + 16);
+  const names: string[] = [];
+  for (let i = 0; i < count; i++) {
+    expect(zip.readUInt32LE(offset)).toBe(0x02014b50);
+    const nameLen = zip.readUInt16LE(offset + 28);
+    const extraLen = zip.readUInt16LE(offset + 30);
+    const commentLen = zip.readUInt16LE(offset + 32);
+    names.push(zip.subarray(offset + 46, offset + 46 + nameLen).toString("utf8"));
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  return names;
+}
+
+describe("YC reviewer installer bundle", () => {
+  it("stores both installer zips and no session config", () => {
+    const rhino = readFileSync(join(process.cwd(), "data", "rhino-beta", "rhino8.zip"));
+    const illustrator = readFileSync(
+      join(process.cwd(), "data", "illustrator-beta", "echo-illustrator-cep.zip"),
+    );
+    const zip = storeZip([
+      { name: YC_DOUD_RHINO_ENTRY, data: rhino },
+      { name: YC_DOUD_ILLUSTRATOR_ENTRY, data: illustrator },
+    ]);
+
+    expect(centralNames(zip)).toEqual([YC_DOUD_RHINO_ENTRY, YC_DOUD_ILLUSTRATOR_ENTRY]);
+    expect(centralNames(zip).join("\n")).not.toMatch(/config\.json|accessToken/);
+  });
+
+  it("points the reviewer page at the public bundle, not signed-in setup", () => {
+    const page = readFileSync(join(process.cwd(), "app", "yc", "doud", "page.tsx"), "utf8");
+    const route = readFileSync(
+      join(process.cwd(), "app", "api", "yc", "doud", "download", "route.ts"),
+      "utf8",
+    );
+    expect(page).toContain("YC_DOUD_DOWNLOAD_PATH");
+    expect(YC_DOUD_DOWNLOAD_PATH).toBe("/api/yc/doud/download");
+    expect(page).not.toContain("/api/rhino/setup");
+    expect(page).not.toContain("/api/illustrator/setup");
+    expect(route).not.toContain("getCurrentUser");
+    expect(route).not.toContain("requireOooBetaAccess");
+    expect(route).not.toContain("accessToken");
+
+    const hrefs = getEsiSiteFooterSections("review").flatMap((section) =>
+      section.links.map((link) => link.href),
+    );
+    expect(hrefs).toContain(YC_DOUD_DOWNLOAD_PATH);
+    expect(hrefs).not.toContain("/dood");
+    expect(hrefs).not.toContain("/studio");
+    expect(hrefs).not.toContain("/dashboard");
+    expect(hrefs).not.toContain("#faq");
+  });
+});

@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
     "/api/illustrator/download/route": ["./data/illustrator-beta/**/*"],
     "/api/illustrator/setup": ["./data/illustrator-beta/**/*"],
     "/api/illustrator/setup/route": ["./data/illustrator-beta/**/*"],
+    "/api/yc/doud/download": ["./data/rhino-beta/**/*", "./data/illustrator-beta/**/*"],
+    "/api/yc/doud/download/route": ["./data/rhino-beta/**/*", "./data/illustrator-beta/**/*"],
     "/api/echo/setup": ["./data/**/*"],
     "/api/echo/setup/route": ["./data/**/*"],
     "/api/gos/cli/download": ["./packages/gos-cli/**/*"],

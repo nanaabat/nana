@@ -10,5 +10,5 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default function BecomeADoudPage() {
-  return <MarketingSignupPage variant="become-a-doud" />;
+  return <MarketingSignupPage />;
 }
