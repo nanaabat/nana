@@ -7,7 +7,7 @@ import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
 import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
-import { TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
+import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 
 type MarketingSignupCopy = {
   title: string;
@@ -94,7 +94,7 @@ export function LoginShell({
                   <>
                     {FREE_SIGNUP.lede} After signup you&apos;ll pick Free or Pro. Want details first?{" "}
                     <Link href={TAKE_BACK_YOUR_TIME_PATH} className="underline underline-offset-2">
-                      Take back your time
+                      {TAKE_BACK_YOUR_TIME_LABEL}
                     </Link>{" "}
                     or{" "}
                     <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
