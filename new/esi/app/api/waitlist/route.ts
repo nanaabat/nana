@@ -7,7 +7,7 @@ import { sendWaitlistNotify } from "@/lib/email/send-waitlist-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
 import { normalizeWaitlistRef, waitlistSharePath } from "@/lib/waitlist/referral";
-import type { PricingTierId } from "@/lib/pricing/tiers";
+import { isMarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 
 export const maxDuration = 60;
 
@@ -34,7 +34,9 @@ export async function POST(request: Request) {
   const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const rawTier = typeof record.tier === "string" ? record.tier.trim() : "";
   const rawEmail = typeof record.email === "string" ? record.email.trim() : "";
-  const tier = normalizeWaitlistTierId(rawTier) as PricingTierId | null;
+  const tier = isMarketingWaitlistTierId(rawTier)
+    ? rawTier
+    : normalizeWaitlistTierId(rawTier);
   if (!tier) {
     return jsonError(request, 400, {
       code: "invalid_tier",
@@ -54,7 +56,7 @@ export async function POST(request: Request) {
     !assertPublicIntakeRateLimit({
       request,
       email,
-      kind: "pricing-waitlist",
+      kind: isMarketingWaitlistTierId(tier) ? "marketing-waitlist" : "pricing-waitlist",
       ipMaxPerMinute: 10,
       emailMaxPerMinute: 4,
     })
