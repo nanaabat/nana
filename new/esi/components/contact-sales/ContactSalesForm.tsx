@@ -64,7 +64,7 @@ export function ContactSalesForm() {
         <h2 className="esi-contact-sales-form__title">{contactSalesForm.successTitle}</h2>
         <p className="esi-contact-sales-form__success-body">{contactSalesForm.successBody}</p>
         <p className="esi-contact-sales-form__success-meta">
-          <Link href="/enterprise">Enterprise</Link>
+          <Link href="/">Home</Link>
         </p>
       </div>
     );

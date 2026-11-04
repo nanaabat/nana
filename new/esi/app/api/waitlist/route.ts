@@ -2,11 +2,11 @@ import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
-import { insertWaitlistSignup } from "@/lib/db/waitlist";
+import { countWaitlistReferrals, insertWaitlistSignup } from "@/lib/db/waitlist";
 import { sendWaitlistNotify } from "@/lib/email/send-waitlist-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
-import { normalizeWaitlistRef, waitlistSharePath } from "@/lib/waitlist/referral";
+import { normalizeWaitlistRef, waitlistSharePathForTier } from "@/lib/waitlist/referral";
 import { waitlistDisplayPosition } from "@/lib/waitlist/display-position";
 import { isMarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 
@@ -16,12 +16,18 @@ function isValidEmail(value: string): boolean {
   return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-function shareUrl(request: Request, code: string): string {
+function shareUrl(request: Request, tier: string, code: string): string {
+  const path = waitlistSharePathForTier(tier, code);
   const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const host = forwarded || request.headers.get("host")?.trim();
-  if (!host) return `${new URL(request.url).origin}${waitlistSharePath(code)}`;
+  if (!host) return `${new URL(request.url).origin}${path}`;
   const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-  return `${proto}://${host}${waitlistSharePath(code)}`;
+  return `${proto}://${host}${path}`;
+}
+
+function bookingYears(value: unknown): 1 | 2 | 3 | null {
+  const years = Number(value);
+  return years === 1 || years === 2 || years === 3 ? years : null;
 }
 
 export async function POST(request: Request) {
@@ -68,6 +74,9 @@ export async function POST(request: Request) {
     });
   }
 
+  const social = typeof record.social === "string" ? record.social.trim().slice(0, 40) : "";
+  const years = bookingYears(record.years);
+
   const result = await insertWaitlistSignup({
     email,
     tier,
@@ -88,7 +97,7 @@ export async function POST(request: Request) {
   }
 
   if (isResendConfigured() && !result.join.alreadyRegistered) {
-    const notice = { email, tier };
+    const notice = { email, tier, ...(social ? { social } : {}), ...(years ? { years } : {}) };
     after(async () => {
       try {
         const notify = await sendWaitlistNotify(notice);
@@ -101,10 +110,12 @@ export async function POST(request: Request) {
     });
   }
 
+  const referral_count = await countWaitlistReferrals(result.join.referralCode);
   const display_number = waitlistDisplayPosition({
     ordinal: result.join.ordinal,
     email,
     tier,
+    referralCount: referral_count,
   });
 
   return jsonOk(request, {
@@ -112,7 +123,10 @@ export async function POST(request: Request) {
     display_number,
     position: display_number,
     referral_code: result.join.referralCode,
-    share_url: shareUrl(request, result.join.referralCode),
+    referral_count,
+    share_url: shareUrl(request, tier, result.join.referralCode),
     ...(result.join.alreadyRegistered ? { already_registered: true } : {}),
+    ...(years ? { years } : {}),
+    ...(social ? { social } : {}),
   });
 }

@@ -47,6 +47,22 @@ describe("waitlist display position", () => {
     expect(formatWaitlistDisplayPosition(tenth)).toBe("29,999,994,001");
   });
 
+  it("lifts the public number after each 3 referrals", () => {
+    const base = waitlistDisplayPosition({
+      ordinal: 8,
+      email: "alpha@studio.com",
+      tier: "sneak-peek",
+      referralCount: 2,
+    });
+    const moved = waitlistDisplayPosition({
+      ordinal: 8,
+      email: "alpha@studio.com",
+      tier: "sneak-peek",
+      referralCount: 3,
+    });
+    expect(moved).toBe(base + 10_000);
+  });
+
   it("formats large queue numbers with grouping", () => {
     expect(formatWaitlistDisplayPosition(WAITLIST_MARKETING_QUEUE_BASE)).toBe("30,000,000,000");
   });
