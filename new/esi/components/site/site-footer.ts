@@ -1,5 +1,6 @@
 import { ESI_DESK } from "@/lib/copy/brand";
 import { FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
+import { ESI_VAULT_WEB_URL } from "@/lib/config/public-hosts";
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
@@ -9,6 +10,13 @@ import {
   DOUD_TRAVEL_PATH,
 } from "@/lib/doud/doud-surface-nav";
 import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
+import { DOUD_II1_CONNECT_PROFILE_PATH } from "@/lib/nav/marketing-connect-href";
+import {
+  DOUD_INSTAGRAM_HREF,
+  DOUD_X_HREF,
+  PUBLIC_PRODUCT_NAV_LINKS,
+} from "@/lib/nav/public-site-menu";
+import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 
 export type SiteFooterLink = {
   label: string;
@@ -125,6 +133,32 @@ function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVarian
 }
 
 export function getEsiSiteFooterSections(variant: SiteFooterVariant = "login"): SiteFooterSection[] {
+  if (variant === "landing") {
+    return [
+      {
+        title: "Explore",
+        links: PUBLIC_PRODUCT_NAV_LINKS.map((link) => ({ label: link.label, href: link.href })),
+      },
+      {
+        title: "Connect",
+        links: [
+          { label: "Instagram", href: DOUD_INSTAGRAM_HREF },
+          { label: "X", href: DOUD_X_HREF },
+          { label: DOUDING_LABEL, href: DOUD_II1_CONNECT_PROFILE_PATH },
+          { label: DOUDS_LABEL, href: ESI_VAULT_WEB_URL },
+          { label: "Contact", href: CONTACT_SALES_HREF },
+          { label: "Sign in", href: "/login" },
+        ],
+      },
+      {
+        title: "Legal",
+        links: [
+          { label: "Privacy", href: "/legal/privacy" },
+          { label: "Terms", href: "/legal/terms" },
+        ],
+      },
+    ];
+  }
   return Object.values(footerSections).map((block) => ({
     title: block.title,
     links: withVariant(block.links, variant),
@@ -140,4 +174,5 @@ export function getEsiSiteFooterTracks(variant: SiteFooterVariant = "login") {
 export const esiSiteFooter = {
   poweredBy: "aba",
   copyright: "© 2026 aba",
+  marketingCopyright: "© 2026 Aba HQ, Inc.",
 } as const;

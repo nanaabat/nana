@@ -32,11 +32,7 @@ export function marketingConnectProfileHref(
     return `/login?${new URLSearchParams({ next: dest }).toString()}`;
   }
 
-  const vaultProfilePath = doudVaultConnectProfilePathOnVaultHost();
-  if (hasSession) {
-    return doudVaultConnectProfileHref();
-  }
-  return `${ESI_VAULT_WEB_URL}/login?${new URLSearchParams({ next: vaultProfilePath }).toString()}`;
+  return ESI_VAULT_WEB_URL;
 }
 
 export function isMarketingConnectExternalHref(href: string): boolean {
