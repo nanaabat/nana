@@ -272,6 +272,12 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
           </span>
           <span className="esi-site-bar__menu-label">Menu</span>
         </button>
+
+        <div className="esi-site-bar__actions">
+          <Link href="/time-travel/play" className="esi-site-bar__download">
+            Time Travel
+          </Link>
+        </div>
       </div>
       {sheet}
       {!ready ? (
