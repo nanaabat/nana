@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import { readApiJson } from "@/lib/api/read-api-json";
+import { normalizeWaitlistRef } from "@/lib/waitlist/referral";
 
 /** Open list. The page does not ask anyone to pick a future tier first. */
 const OPEN_WAITLIST_TIER = "pro";
 
-export function WaitlistJoin() {
+type Joined = {
+  position: number;
+  shareUrl: string;
+};
+
+export function WaitlistJoin({ referralCode }: { referralCode?: string | null }) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<Joined | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const ref = normalizeWaitlistRef(referralCode);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -20,14 +27,24 @@ export function WaitlistJoin() {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tier: OPEN_WAITLIST_TIER, email: email.trim() }),
+        body: JSON.stringify({
+          tier: OPEN_WAITLIST_TIER,
+          email: email.trim(),
+          ...(ref ? { ref } : {}),
+        }),
       });
       const parsed = await readApiJson(res);
       if (!parsed.ok) {
         setError(parsed.error);
         return;
       }
-      setDone(true);
+      const position = Number(parsed.data.position);
+      const shareUrl = typeof parsed.data.share_url === "string" ? parsed.data.share_url : "";
+      if (!Number.isFinite(position) || position < 1 || !shareUrl) {
+        setError("Could not join the list. Try again.");
+        return;
+      }
+      setDone({ position, shareUrl });
     } catch {
       setError("Could not join the list. Try again.");
     } finally {
@@ -37,9 +54,14 @@ export function WaitlistJoin() {
 
   if (done) {
     return (
-      <p className="esi-gotyou__joined" role="status">
-        You&apos;re on the list. We&apos;ll email you when it opens.
-      </p>
+      <div className="esi-gotyou__joined-block" role="status">
+        <p className="esi-gotyou__joined">
+          You&apos;re #{done.position}. Invite 3 friends to skip the line.
+        </p>
+        <a className="esi-gotyou__share" href={done.shareUrl}>
+          {done.shareUrl}
+        </a>
+      </div>
     );
   }
 
