@@ -10,6 +10,9 @@ describe("marketing public paths", () => {
     expect(isMarketingPublicPath("/yc/doud")).toBe(true);
     expect(isMarketingPublicPath("/vault")).toBe(true);
     expect(isMarketingPublicPath("/become-a-doud")).toBe(true);
+    expect(isMarketingPublicPath("/sneak-peek")).toBe(true);
+    expect(isMarketingPublicPath("/becoming-doud")).toBe(true);
+    expect(isMarketingPublicPath("/doudt-click")).toBe(true);
     expect(isMarketingPublicPath("/waitlist")).toBe(true);
     expect(isMarketingPublicPath("/take-back-your-time")).toBe(true);
     expect(isMarketingPublicPath("/meet-doud")).toBe(true);
