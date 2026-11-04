@@ -13,58 +13,124 @@ export const careersHero = {
   visualCaption: "Studio · timeline · disk + web",
 } as const;
 
-export const FOUNDER_STORY_HREF = "/careers/founder-story" as const;
+/** Canonical About / founder story URL (homepage About links here). */
+export const FOUNDER_STORY_HREF = "/about" as const;
+
+export type FounderStoryBlock =
+  | { kind: "lead"; text: string }
+  | { kind: "body"; text: string }
+  | { kind: "pull"; text: string }
+  | { kind: "section"; title: string; lede?: string };
 
 export const careersFounderStory = {
-  title: "Founder story",
+  pageKicker: "Founder story",
+  title: "Why ESI Exists",
   href: FOUNDER_STORY_HREF,
   /** Careers index teaser (after open roles). */
   teaser: {
-    line: "Design should be easier.",
-    body: "Bringing an idea into the world should not feel like fighting the software at every step. That frustration is why ESI exists.",
+    line: "Designing and engineering physical things should be easier.",
+    body: "The hardest part of creating something should be the idea itself, not the software we use to bring it to life.",
     invite: "Read how it started.",
     cta: "Founder story",
     visualCaption: "Founder · imagination → form",
   },
   /** Quotes shown inside the careers teaser card. */
   careersQuotes: [
-    "Design should be easier.",
-    "I was learning how much friction exists between imagination and form.",
+    "Designing and engineering physical things should be easier.",
+    "So I built OOO.",
     "I want to be challenged by the quality of what I am making, not by the tools I need to make it.",
-    "That is why ESI exists.",
+    "As fast as the idea deserves.",
   ],
   /** Quote shown on the enterprise hero card (different beat). */
   enterpriseQuote:
     "When you need to collaborate across tools and platforms, we make that easier.",
-  paragraphs: [
-    "Design should be easier.",
-    "Bringing an idea into the world should not feel like fighting the software at every step.",
-    "That frustration has followed me for years.",
-    "After I lost my brother, I felt a deep need to contribute to a field that, at the time, still had no cure for the disease that took him from me. So almost every summer in college, and any free time I could find during the semester, I poured myself into robotics. Soft robotics.",
-    "At first, I was scared. Biology was never my strongest subject, yet suddenly I was studying disease research papers and trying to apply biology to build a soft robotic actuator I could test in a lab setting.",
-    "In my mind, the actuator was a personal research idea from that time, separate from what Esi is today.",
-    "I thought biology would be the hardest part.",
-    "But then I realized the idea in my head still had to become a physical thing. I had to design the actuator. I had to figure out its form. I had to create the mold. I had to learn how to 3D-print it. And to do that, I had to learn SolidWorks from scratch.",
-    "That was the first time I felt the gap so clearly.",
-    "The science was difficult, yes. But the process of turning the idea into something I could actually test was just as hard. Every small change required another fight with the software. Every adjustment felt slower than it needed to be. I was not just learning biology anymore. I was learning how much friction exists between imagination and form.",
-    "I am still proud of that first proof of concept.",
-    "But I also remember how frustrating it was to get there.",
-    "Later, I ran into that same feeling again.",
-    "This time, it was another engineering project, more of a passion project. I wanted to design a camera. The idea felt simple at first: a camera box, a form, an object I could hold and build.",
-    "But once again, the idea was not enough.",
-    "To make it real, I needed to design the box. To design the box, I needed software. I searched the internet and found SketchUp, because it was the closest thing I could access and understand at the time.",
-    "And there it was again.",
-    "The idea was clear in my head. The tool made it hard to reach.",
-    "That second encounter made the frustration impossible to ignore. It was not just one project. It was not just SolidWorks. It was not just biology or robotics. It was the whole process of design itself.",
-    "Somewhere along the way, I realized this industry needed a lot of work. So I chose to study design and commit to the craft. But the deeper I got into design, the more intense my frustration with the tools became.",
-    "I love design. I want to be challenged by the quality of what I am making, not by the tools I need to make it.",
-    "That is why ESI exists.",
-    "The process of design is a great high. It is joyful, intense, and alive. ESI exists to protect that feeling. When you are deep in the work and your software crashes, we want recovery to be close. When you need an earlier version, we want it on the timeline. When you need to collaborate across tools and platforms, we make that easier.",
-    "The end goal is simple: to help people bring their imagination to life faster, with less friction, and with more joy.",
-    "Not just a little faster.",
-    "As fast as the idea deserves.",
-    "That is why ESI exists.",
-  ],
+  blocks: [
+    {
+      kind: "lead",
+      text: "Designing and engineering physical things should be easier.",
+    },
+    {
+      kind: "lead",
+      text: "I believe the hardest part of creating something should be the idea itself, not the software we use to bring it to life.",
+    },
+    {
+      kind: "body",
+      text: "I've spent years moving between computer science, engineering, robotics, and architecture, and one frustration has followed me everywhere: our tools make creating physical things harder than they need to be.",
+    },
+    {
+      kind: "body",
+      text: "I first experienced this while building a soft robotic actuator after losing my younger brother to malaria. I wanted to contribute to biomedical research, but turning my idea into something I could test meant learning CAD, designing molds, and figuring out fabrication workflows from scratch.",
+    },
+    {
+      kind: "pull",
+      text: "I thought the science would be the hardest part. Instead, I discovered how much time and energy went into simply navigating the tools.",
+    },
+    {
+      kind: "body",
+      text: "The same thing happened when I tried building a camera. Different project, different software, same frustration.",
+    },
+    {
+      kind: "body",
+      text: "In 2022, I decided to study architecture to understand design more deeply. I wanted to experience how people create, collaborate, and turn ideas into physical things.",
+    },
+    {
+      kind: "body",
+      text: "Four years of studios, competitions, and collaborative projects made the problem impossible to ignore.",
+    },
+    {
+      kind: "body",
+      text: "Software crashes erased hours of work. Design histories disappeared into duplicate files. Teammates rendered outdated versions. Moving between applications meant losing the decisions and iterations that brought us there.",
+    },
+    {
+      kind: "pull",
+      text: "During one competition, I finally got tired of it.",
+    },
+    { kind: "pull", text: "So I built OOO." },
+    {
+      kind: "section",
+      title: "OOO",
+      lede: "Design history that stays with the work",
+    },
+    {
+      kind: "body",
+      text: "I wanted my work to be remembered. I wanted to return to any point in a design's history, make a change, and keep building without searching through dozens of files or starting over.",
+    },
+    {
+      kind: "body",
+      text: "OOO is persistent computational memory for design and engineering. It preserves how a design evolves, making its history accessible and reconstructable across tools. Doud, our first product, brings that memory into the software designers and engineers already use.",
+    },
+    {
+      kind: "body",
+      text: "As AI agents become part of how we design, that memory becomes even more important. Whether a human or an AI is doing the work, the history of what has been created should always be available.",
+    },
+    {
+      kind: "section",
+      title: "ESI",
+      lede: "Easier, faster, more joyful physical creation",
+    },
+    {
+      kind: "body",
+      text: "But ESI's ambition goes beyond memory.",
+    },
+    {
+      kind: "body",
+      text: "I love designing and engineering things. I love the challenge of taking something that exists only in my imagination and making it real.",
+    },
+    {
+      kind: "pull",
+      text: "I want to be challenged by the quality of what I'm making, not by the tools I need to make it.",
+    },
+    { kind: "pull", text: "That is why ESI exists." },
+    {
+      kind: "body",
+      text: "To make design and engineering easier, faster, and more joyful.",
+    },
+    {
+      kind: "body",
+      text: "To let people spend less time fighting software and more time creating.",
+    },
+    { kind: "pull", text: "As fast as the idea deserves." },
+  ] satisfies readonly FounderStoryBlock[],
 } as const;
 
 export type CareersTeam = "Engineering" | "Design";

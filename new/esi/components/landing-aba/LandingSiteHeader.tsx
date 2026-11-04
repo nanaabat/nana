@@ -8,6 +8,7 @@ import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { BECOME_A_DOUD_PATH, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
+import { FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
 import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 
 const PRODUCT_LINKS = [
@@ -15,7 +16,7 @@ const PRODUCT_LINKS = [
   { label: "Take back your time", href: TAKE_BACK_YOUR_TIME_PATH },
   { label: "Developers", href: "/docs" },
   { label: "Enterprise", href: "/enterprise" },
-  { label: "About", href: "/careers" },
+  { label: "About", href: FOUNDER_STORY_HREF },
 ] as const;
 
 /** Laptop / desktop only: the mark expands to "mark + Esi" on click. */
