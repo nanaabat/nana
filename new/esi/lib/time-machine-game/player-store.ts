@@ -1,0 +1,482 @@
+import { createHash, randomBytes } from "node:crypto";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { COMPETITIVE_CHALLENGE } from "@/lib/time-machine-game/challenges";
+import {
+  applyDirection,
+  replayDirections,
+  type MoveDirection,
+} from "@/lib/time-machine-game/creation-history";
+import { revealTierForTime } from "@/lib/time-machine-game/reveal";
+import { validateCompetitiveResult } from "@/lib/time-machine-game/validate-result";
+import { rankPlayers, type RankedPlayer } from "@/lib/time-machine-game/username";
+
+export const TM_PLAYER_COOKIE = "tm_player";
+const EMAIL_TOKEN_MS = 45 * 60 * 1000;
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+
+export type TmPlayer = {
+  id: string;
+  username: string;
+  emailVerifiedAt: string | null;
+};
+
+export type GameMode = "beat-doud" | "beat-player" | "record";
+
+type DbError = { message?: string; details?: string; code?: string };
+
+function admin() {
+  return createSupabaseServiceRoleClient();
+}
+
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export function newToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+function uniqueTarget(error: DbError): "username" | "email" | "other" {
+  const text = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+  if (text.includes("username")) return "username";
+  if (text.includes("email")) return "email";
+  return "other";
+}
+
+function mapPlayer(row: { id: string; username: string; email_verified_at: string | null }): TmPlayer {
+  return {
+    id: row.id,
+    username: row.username,
+    emailVerifiedAt: row.email_verified_at,
+  };
+}
+
+export async function createPlayer(input: {
+  username: string;
+  email: string;
+}): Promise<{ ok: true; player: TmPlayer } | { ok: false; reason: "unavailable" | "username" | "email" }> {
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const { data, error } = await db
+    .from("tm_players")
+    .insert({ username: input.username, email: input.email })
+    .select("id, username, email_verified_at")
+    .single();
+  if (error || !data) {
+    const target = uniqueTarget(error ?? {});
+    if (target === "username" || target === "email") return { ok: false, reason: target };
+    return { ok: false, reason: "unavailable" };
+  }
+  return { ok: true, player: mapPlayer(data) };
+}
+
+export async function findPlayerByEmail(email: string): Promise<TmPlayer | null | "unavailable"> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const { data, error } = await db
+    .from("tm_players")
+    .select("id, username, email_verified_at")
+    .eq("email", email)
+    .maybeSingle();
+  if (error) return "unavailable";
+  return data ? mapPlayer(data) : null;
+}
+
+async function issueEmailToken(playerId: string, purpose: "verify" | "signin"): Promise<string | "unavailable"> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const token = newToken();
+  const { error } = await db.from("tm_email_tokens").insert({
+    player_id: playerId,
+    token_hash: hashToken(token),
+    purpose,
+    expires_at: new Date(Date.now() + EMAIL_TOKEN_MS).toISOString(),
+  });
+  if (error) return "unavailable";
+  return token;
+}
+
+export async function issueVerification(playerId: string): Promise<string | "unavailable"> {
+  return issueEmailToken(playerId, "verify");
+}
+
+export async function issueSignIn(playerId: string): Promise<string | "unavailable"> {
+  return issueEmailToken(playerId, "signin");
+}
+
+export async function consumeEmailToken(token: string): Promise<
+  | { ok: true; player: TmPlayer; purpose: "verify" | "signin" }
+  | { ok: false; reason: "unavailable" | "invalid" }
+> {
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const tokenHash = hashToken(token);
+  const { data, error } = await db
+    .from("tm_email_tokens")
+    .select("id, player_id, purpose, expires_at, consumed_at")
+    .eq("token_hash", tokenHash)
+    .maybeSingle();
+  if (error) return { ok: false, reason: "unavailable" };
+  if (!data || data.consumed_at) return { ok: false, reason: "invalid" };
+  if (Date.parse(data.expires_at) < Date.now()) return { ok: false, reason: "invalid" };
+  if (data.purpose !== "verify" && data.purpose !== "signin") return { ok: false, reason: "invalid" };
+
+  const consumed = await db
+    .from("tm_email_tokens")
+    .update({ consumed_at: new Date().toISOString() })
+    .eq("id", data.id)
+    .is("consumed_at", null)
+    .select("id");
+  if (consumed.error || !consumed.data?.length) return { ok: false, reason: "invalid" };
+
+  if (data.purpose === "verify") {
+    const marked = await db
+      .from("tm_players")
+      .update({ email_verified_at: new Date().toISOString() })
+      .eq("id", data.player_id)
+      .select("id, username, email_verified_at")
+      .single();
+    if (marked.error || !marked.data) return { ok: false, reason: "unavailable" };
+    return { ok: true, player: mapPlayer(marked.data), purpose: "verify" };
+  }
+
+  const { data: player, error: playerError } = await db
+    .from("tm_players")
+    .select("id, username, email_verified_at")
+    .eq("id", data.player_id)
+    .single();
+  if (playerError || !player) return { ok: false, reason: "unavailable" };
+  if (!player.email_verified_at) return { ok: false, reason: "invalid" };
+  return { ok: true, player: mapPlayer(player), purpose: "signin" };
+}
+
+export async function openPlayerSession(playerId: string): Promise<string | "unavailable"> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const token = newToken();
+  const { error } = await db.from("tm_player_sessions").insert({
+    player_id: playerId,
+    token_hash: hashToken(token),
+    expires_at: new Date(Date.now() + SESSION_MS).toISOString(),
+  });
+  if (error) return "unavailable";
+  return token;
+}
+
+export async function playerFromSessionToken(token: string | undefined | null): Promise<TmPlayer | null | "unavailable"> {
+  if (!token) return null;
+  const db = admin();
+  if (!db) return "unavailable";
+  const { data, error } = await db
+    .from("tm_player_sessions")
+    .select("player_id, expires_at")
+    .eq("token_hash", hashToken(token))
+    .maybeSingle();
+  if (error) return "unavailable";
+  if (!data) return null;
+  if (Date.parse(data.expires_at) < Date.now()) return null;
+  const player = await db
+    .from("tm_players")
+    .select("id, username, email_verified_at")
+    .eq("id", data.player_id)
+    .maybeSingle();
+  if (player.error) return "unavailable";
+  return player.data ? mapPlayer(player.data) : null;
+}
+
+export async function closePlayerSession(token: string | undefined | null): Promise<void> {
+  if (!token) return;
+  const db = admin();
+  if (!db) return;
+  await db.from("tm_player_sessions").delete().eq("token_hash", hashToken(token));
+}
+
+export type OpponentRow = { id: string; username: string; bestTimeMs: number; revealTier: number };
+
+export async function listOpponents(): Promise<OpponentRow[] | "unavailable"> {
+  const board = await leaderboard();
+  if (board === "unavailable") return "unavailable";
+  const db = admin();
+  if (!db) return "unavailable";
+  if (board.length === 0) return [];
+  const { data, error } = await db.from("tm_players").select("id, username").in(
+    "username",
+    board.map((row) => row.username),
+  );
+  if (error || !data) return "unavailable";
+  const ids = new Map(data.map((row) => [row.username, row.id]));
+  return board.flatMap((row) => {
+    const id = ids.get(row.username);
+    if (!id) return [];
+    return [{ id, username: row.username, bestTimeMs: row.bestTimeMs, revealTier: row.revealTier }];
+  });
+}
+
+export async function leaderboard(): Promise<RankedPlayer[] | "unavailable"> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const { data, error } = await db
+    .from("tm_results")
+    .select("time_ms, player:tm_players(username)")
+    .eq("challenge_id", COMPETITIVE_CHALLENGE.id)
+    .eq("challenge_version", COMPETITIVE_CHALLENGE.version);
+  if (error) return "unavailable";
+  const best = new Map<string, number>();
+  for (const row of data ?? []) {
+    const player = row.player as { username?: string } | { username?: string }[] | null;
+    const username = Array.isArray(player) ? player[0]?.username : player?.username;
+    if (!username || typeof row.time_ms !== "number") continue;
+    const prev = best.get(username);
+    if (prev == null || row.time_ms < prev) best.set(username, row.time_ms);
+  }
+  return rankPlayers(
+    [...best.entries()].map(([username, bestTimeMs]) => ({ username, bestTimeMs })),
+    revealTierForTime,
+  );
+}
+
+export async function personalBest(playerId: string): Promise<number | null | "unavailable"> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const { data, error } = await db
+    .from("tm_results")
+    .select("time_ms")
+    .eq("player_id", playerId)
+    .eq("challenge_id", COMPETITIVE_CHALLENGE.id)
+    .eq("challenge_version", COMPETITIVE_CHALLENGE.version)
+    .order("time_ms", { ascending: true })
+    .limit(1);
+  if (error) return "unavailable";
+  return data?.[0]?.time_ms ?? null;
+}
+
+export async function startRun(input: {
+  playerId: string;
+  mode: GameMode;
+  opponentId?: string | null;
+}): Promise<
+  | {
+      ok: true;
+      runId: string;
+      startedAtMs: number;
+      opponent: { username: string; timeMs: number } | null;
+    }
+  | { ok: false; reason: "unavailable" | "opponent" | "self" }
+> {
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  let opponent: { username: string; timeMs: number } | null = null;
+  let opponentId: string | null = null;
+  let opponentTime: number | null = null;
+  if (input.mode === "beat-player") {
+    if (!input.opponentId || input.opponentId === input.playerId) return { ok: false, reason: "self" };
+    const { data, error } = await db
+      .from("tm_results")
+      .select("time_ms, player:tm_players(username)")
+      .eq("player_id", input.opponentId)
+      .eq("challenge_id", COMPETITIVE_CHALLENGE.id)
+      .eq("challenge_version", COMPETITIVE_CHALLENGE.version)
+      .order("time_ms", { ascending: true })
+      .limit(1);
+    if (error) return { ok: false, reason: "unavailable" };
+    const row = data?.[0];
+    const related = row?.player as { username?: string } | { username?: string }[] | null;
+    const username = Array.isArray(related) ? related[0]?.username : related?.username;
+    if (!row || typeof row.time_ms !== "number" || !username) return { ok: false, reason: "opponent" };
+    opponent = { username, timeMs: row.time_ms };
+    opponentId = input.opponentId;
+    opponentTime = row.time_ms;
+  }
+
+  const startedAt = new Date();
+  const { data, error } = await db
+    .from("tm_runs")
+    .insert({
+      player_id: input.playerId,
+      challenge_id: COMPETITIVE_CHALLENGE.id,
+      challenge_version: COMPETITIVE_CHALLENGE.version,
+      mode: input.mode,
+      opponent_id: opponentId,
+      opponent_time_ms: opponentTime,
+      started_at: startedAt.toISOString(),
+      status: "open",
+    })
+    .select("id, started_at")
+    .single();
+  if (error || !data) return { ok: false, reason: "unavailable" };
+  return { ok: true, runId: data.id, startedAtMs: Date.parse(data.started_at), opponent };
+}
+
+type OpenRun = {
+  id: string;
+  player_id: string;
+  status: string;
+  started_at: string;
+  mode: GameMode;
+  opponent_time_ms: number | null;
+};
+
+async function openRunForPlayer(runId: string, playerId: string): Promise<OpenRun | "unavailable" | null> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const { data, error } = await db
+    .from("tm_runs")
+    .select("id, player_id, status, started_at, mode, opponent_time_ms")
+    .eq("id", runId)
+    .maybeSingle();
+  if (error) return "unavailable";
+  if (!data || data.player_id !== playerId || data.status !== "open") return null;
+  return data as OpenRun;
+}
+
+export async function recordMove(input: {
+  runId: string;
+  playerId: string;
+  direction: MoveDirection;
+}): Promise<
+  | { ok: true; index: number; solved: boolean }
+  | { ok: false; reason: "unavailable" | "missing" | "edge" | "too_fast" | "illegal_step" }
+> {
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const run = await openRunForPlayer(input.runId, input.playerId);
+  if (run === "unavailable") return { ok: false, reason: "unavailable" };
+  if (!run) return { ok: false, reason: "missing" };
+
+  const { data: moves, error } = await db
+    .from("tm_run_moves")
+    .select("seq, direction, to_index, received_at")
+    .eq("run_id", run.id)
+    .order("seq", { ascending: true });
+  if (error) return { ok: false, reason: "unavailable" };
+  const list = moves ?? [];
+  const index = list.length ? list[list.length - 1].to_index : COMPETITIVE_CHALLENGE.startIndex;
+  const visits = [COMPETITIVE_CHALLENGE.startIndex, ...list.map((move) => move.to_index)];
+  const step = applyDirection(COMPETITIVE_CHALLENGE, index, visits, input.direction);
+  if (!step.ok) return { ok: false, reason: "edge" };
+
+  const now = Date.now();
+  const previous = list.length ? Date.parse(list[list.length - 1].received_at) : Date.parse(run.started_at);
+  if (!Number.isFinite(previous) || now - previous < COMPETITIVE_CHALLENGE.minMoveGapMs) {
+    return { ok: false, reason: "too_fast" };
+  }
+
+  const inserted = await db.from("tm_run_moves").insert({
+    run_id: run.id,
+    seq: list.length + 1,
+    direction: input.direction,
+    from_index: index,
+    to_index: step.index,
+    received_at: new Date(now).toISOString(),
+  });
+  if (inserted.error) return { ok: false, reason: "unavailable" };
+
+  const replay = replayDirections(COMPETITIVE_CHALLENGE, [...list.map((move) => move.direction as MoveDirection), input.direction]);
+  if (!replay.ok) return { ok: false, reason: "illegal_step" };
+  return { ok: true, index: step.index, solved: replay.solved };
+}
+
+export async function finishRun(input: { runId: string; playerId: string }): Promise<
+  | {
+      ok: true;
+      timeMs: number;
+      moveCount: number;
+      beatDoud: boolean;
+      beatOpponent: boolean | null;
+      revealTier: number;
+      rank: number | null;
+    }
+  | { ok: false; reason: "unavailable" | "missing" | "no_moves" | "illegal_step" | "clock" | "too_fast" | "unsolved" }
+> {
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const run = await openRunForPlayer(input.runId, input.playerId);
+  if (run === "unavailable") return { ok: false, reason: "unavailable" };
+  if (!run) return { ok: false, reason: "missing" };
+
+  const { data: moves, error } = await db
+    .from("tm_run_moves")
+    .select("direction, received_at")
+    .eq("run_id", run.id)
+    .order("seq", { ascending: true });
+  if (error) return { ok: false, reason: "unavailable" };
+
+  const verdict = validateCompetitiveResult({
+    challenge: COMPETITIVE_CHALLENGE,
+    startedAtMs: Date.parse(run.started_at),
+    moves: (moves ?? []).map((move) => ({
+      direction: move.direction as MoveDirection,
+      receivedAtMs: Date.parse(move.received_at),
+    })),
+  });
+  if (!verdict.ok) {
+    if (verdict.reason === "too_fast" || verdict.reason === "illegal_step" || verdict.reason === "clock") {
+      await db.from("tm_runs").update({ status: "rejected", finished_at: new Date().toISOString() }).eq("id", run.id);
+    }
+    return verdict;
+  }
+
+  const saved = await db.from("tm_results").insert({
+    run_id: run.id,
+    player_id: input.playerId,
+    challenge_id: COMPETITIVE_CHALLENGE.id,
+    challenge_version: COMPETITIVE_CHALLENGE.version,
+    time_ms: verdict.timeMs,
+    move_count: verdict.moveCount,
+  });
+  if (saved.error) return { ok: false, reason: "unavailable" };
+  await db.from("tm_runs").update({ status: "verified", finished_at: new Date().toISOString() }).eq("id", run.id);
+
+  const board = await leaderboard();
+  const player = await db.from("tm_players").select("username").eq("id", input.playerId).maybeSingle();
+  const username = player.data?.username;
+  const ranked = board === "unavailable" || !username ? null : board.find((row) => row.username === username) ?? null;
+  return {
+    ok: true,
+    timeMs: verdict.timeMs,
+    moveCount: verdict.moveCount,
+    beatDoud: verdict.timeMs < COMPETITIVE_CHALLENGE.benchmarkMs,
+    beatOpponent: run.mode === "beat-player" && run.opponent_time_ms != null ? verdict.timeMs < run.opponent_time_ms : null,
+    revealTier: revealTierForTime(verdict.timeMs),
+    rank: ranked?.rank ?? null,
+  };
+}
+
+export async function readRun(runId: string, playerId: string): Promise<
+  | {
+      ok: true;
+      index: number;
+      startedAt: string;
+      status: string;
+      opponent: { username: string; timeMs: number } | null;
+    }
+  | { ok: false; reason: "unavailable" | "missing" }
+> {
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const { data, error } = await db
+    .from("tm_runs")
+    .select("id, player_id, status, started_at, opponent_id, opponent_time_ms")
+    .eq("id", runId)
+    .maybeSingle();
+  if (error) return { ok: false, reason: "unavailable" };
+  if (!data || data.player_id !== playerId) return { ok: false, reason: "missing" };
+  const { data: moves } = await db
+    .from("tm_run_moves")
+    .select("to_index")
+    .eq("run_id", runId)
+    .order("seq", { ascending: false })
+    .limit(1);
+  let opponent: { username: string; timeMs: number } | null = null;
+  if (data.opponent_id && typeof data.opponent_time_ms === "number") {
+    const named = await db.from("tm_players").select("username").eq("id", data.opponent_id).maybeSingle();
+    if (named.data?.username) opponent = { username: named.data.username, timeMs: data.opponent_time_ms };
+  }
+  return {
+    ok: true,
+    index: moves?.[0]?.to_index ?? COMPETITIVE_CHALLENGE.startIndex,
+    startedAt: data.started_at,
+    status: data.status,
+    opponent,
+  };
+}

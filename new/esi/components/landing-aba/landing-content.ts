@@ -27,8 +27,8 @@ export const landing = {
     /** Shared homepage headline, light and dark. */
     memoryLine: "DOUD.",
     memorySoft: "rewind and fast forward for physical creation.",
-    forDoud: "for doud",
-    forDouds: "for douds",
+    forDoud: "rewind",
+    forDouds: "fast forward",
     remembers:
       "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
   },
