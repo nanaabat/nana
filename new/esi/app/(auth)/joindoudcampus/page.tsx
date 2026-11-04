@@ -6,12 +6,16 @@ import { DoudCampusPrivacyArticle } from "@/app/legal/doud-campus-privacy/page";
 import { DoudCampusTermsArticle } from "@/app/legal/doud-campus-beta/page";
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
-import { buildPageMetadata } from "@/lib/seo/site-metadata";
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  DEFAULT_SITE_TITLE,
+  buildPageMetadata,
+} from "@/lib/seo/site-metadata";
 import "@/app/doud-campus.css";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Join Doud Campus",
-  description: "Join Doud Campus, the student track. Use your school email. Paid student plan, price at checkout.",
+  title: DEFAULT_SITE_TITLE,
+  description: DEFAULT_SITE_DESCRIPTION,
   path: "/joindoudcampus",
 });
 
