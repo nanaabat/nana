@@ -30,6 +30,7 @@ vi.mock("@/lib/auth/require-capability", () => ({
   requireAdminCapability: mocks.requireAdminCapability,
 }));
 
+import { waitlistDisplayPosition } from "@/lib/waitlist/display-position";
 import { POST } from "@/app/api/waitlist/route";
 import {
   DELETE as ADMIN_DELETE,
@@ -100,7 +101,7 @@ describe("pricing waitlist API", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       ok: true,
-      position: 3,
+      position: waitlistDisplayPosition(3),
       referral_code: "k3m9n2pq",
       share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
     });
@@ -138,7 +139,7 @@ describe("pricing waitlist API", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       ok: true,
-      position: 8,
+      position: waitlistDisplayPosition(8),
       referral_code: "k3m9n2pq",
       share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
       already_registered: true,
@@ -193,6 +194,9 @@ describe("admin pricing waitlist API", () => {
         tier: "pro",
         user_id: null,
         created_at: "2026-07-17T12:00:00.000Z",
+        referral_code: "k3m9n2pq",
+        referred_by: null,
+        ordinal: 1,
       },
     ];
     mocks.listWaitlistSignups.mockResolvedValue(signups);
