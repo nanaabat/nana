@@ -29,6 +29,7 @@ const EXACT = new Set([
 
 const PREFIXES = [
   "/explore/discover",
+  "/time-travel",
   "/explore/search",
   "/explore/install",
   "/explore",

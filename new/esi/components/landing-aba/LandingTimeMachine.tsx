@@ -8,7 +8,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { EsiTagline } from "@/components/brand/EsiTagline";
 import { landing } from "@/components/landing-aba/landing-content";
+import { CreationGeometry } from "@/components/time-machine-game/CreationGeometry";
 import { TIME_MACHINE_GLYPHS, TimeMachineGlyph } from "@/components/time-machine/TimeMachineGlyphs";
+import type { CreationForm, MoveDirection } from "@/lib/time-machine-game/creation-history";
 import {
   DEG_PER_VERSION,
   SPINDLE_CX,
@@ -24,6 +26,30 @@ import { TM_HUB_FILL, TM_STAMP_BG, TM_STAMP_FG, tmInk } from "@/lib/theme/svg-in
 
 const { timeMachine: copy } = landing;
 
+function pointerIndex(clientX: number, clientY: number, rect: DOMRect, count: number) {
+  const px = ((clientX - rect.left) / rect.width) * 600;
+  const py = ((clientY - rect.top) / rect.height) * 600;
+  const dx = px - SPINDLE_CX;
+  const dy = py - SPINDLE_CY;
+  const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+  const norm = ((deg % 360) + 360) % 360;
+  return Math.round(norm / (360 / count)) % count;
+}
+
+function glyphForForm(form: CreationForm) {
+  if (form === "idea") return "plan" as const;
+  if (form === "assemble") return "cube" as const;
+  if (form === "change") return "spline" as const;
+  return "exploded" as const;
+}
+
+export type TimeMachinePuzzle = {
+  index: number;
+  forms: readonly CreationForm[];
+  stamps: readonly string[];
+  onStep?: (direction: MoveDirection) => void;
+};
+
 function chronicleArc(cx: number, cy: number, r: number, fromIdx: number, toIdx: number) {
   const start = fromIdx * DEG_PER_VERSION - 90;
   const end = toIdx * DEG_PER_VERSION - 90 + 4;
@@ -34,7 +60,13 @@ function chronicleArc(cx: number, cy: number, r: number, fromIdx: number, toIdx:
 }
 
 /** `quiet` keeps the dial as the hero visual and hides the caption under it. */
-export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
+export function LandingTimeMachine({
+  quiet = false,
+  puzzle = null,
+}: {
+  quiet?: boolean;
+  puzzle?: TimeMachinePuzzle | null;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -64,6 +96,15 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
 
   const onPointerDown = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
+      if (puzzle) {
+        if (!puzzle.onStep) return;
+        const el = rootRef.current;
+        if (!el) return;
+        const target = pointerIndex(e.clientX, e.clientY, el.getBoundingClientRect(), puzzle.forms.length);
+        if (target === puzzle.index) return;
+        puzzle.onStep(target > puzzle.index ? "fast-forward" : "rewind");
+        return;
+      }
       const el = rootRef.current;
       if (!el) return;
       setScrubbing(true);
@@ -71,23 +112,29 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       selectIndex(indexFromPointer(SPINDLE_CX, SPINDLE_CY, e.clientX, e.clientY, el.getBoundingClientRect()));
     },
-    [selectIndex],
+    [puzzle, selectIndex],
   );
 
   const onPointerMove = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
-      if (!scrubbing) return;
+      if (puzzle || !scrubbing) return;
       const el = rootRef.current;
       if (!el) return;
       selectIndex(indexFromPointer(SPINDLE_CX, SPINDLE_CY, e.clientX, e.clientY, el.getBoundingClientRect()));
     },
-    [scrubbing, selectIndex],
+    [scrubbing, selectIndex, puzzle],
   );
 
   const onPointerUp = useCallback(() => setScrubbing(false), []);
 
   const onWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
+      if (puzzle) {
+        if (!puzzle.onStep) return;
+        e.preventDefault();
+        puzzle.onStep(e.deltaY > 0 ? "fast-forward" : "rewind");
+        return;
+      }
       e.preventDefault();
       setIsLive(false);
       setActiveIdx((prev) => {
@@ -97,16 +144,16 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
         return clamped;
       });
     },
-    [bumpPause],
+    [bumpPause, puzzle],
   );
 
   useEffect(() => {
-    if (!isLive || scrubbing) return;
+    if (puzzle || !isLive || scrubbing) return;
     const id = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % VERSION_COUNT);
     }, 2800);
     return () => window.clearInterval(id);
-  }, [isLive, scrubbing]);
+  }, [puzzle, isLive, scrubbing]);
 
   useEffect(() => () => {
     if (pauseTimer.current) clearTimeout(pauseTimer.current);
@@ -125,9 +172,11 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
     setParallax({ x: 0, y: 0, mx: 0, my: 0 });
   }, []);
 
-  const momentRot = -activeIdx * DEG_PER_VERSION;
-  const activePhase = phaseForIndex(activeIdx);
-  const stamp = versionStamp(activeIdx, isLive, scrubbing);
+  const shownIdx = puzzle ? puzzle.index : activeIdx;
+  const stepDeg = puzzle ? 360 / Math.max(puzzle.forms.length, 1) : DEG_PER_VERSION;
+  const momentRot = -shownIdx * stepDeg;
+  const activePhase = phaseForIndex(shownIdx);
+  const stamp = puzzle ? (puzzle.stamps[shownIdx] ?? "") : versionStamp(activeIdx, isLive, scrubbing);
   const ticks = Array.from({ length: 72 }, (_, i) => i);
 
   const stageStyle = {
@@ -240,9 +289,9 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
               strokeDasharray="1 6"
             />
 
-            {activeIdx > 0 ? (
+            {shownIdx > 0 && !puzzle ? (
               <path
-                d={chronicleArc(SPINDLE_CX, SPINDLE_CY, SPINDLE_RING.moment - 6, 0, activeIdx)}
+                d={chronicleArc(SPINDLE_CX, SPINDLE_CY, SPINDLE_RING.moment - 6, 0, shownIdx)}
                 fill="none"
                 stroke={tmInk(0.35)}
                 strokeWidth={1.4}
@@ -251,11 +300,13 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
               />
             ) : null}
 
-            {TIME_MACHINE_GLYPHS.map((kind, idx) => {
-              const angle = idx * DEG_PER_VERSION;
+            {(puzzle
+              ? puzzle.forms.map((form, idx) => ({ idx, kind: glyphForForm(form), angle: idx * stepDeg }))
+              : TIME_MACHINE_GLYPHS.map((kind, idx) => ({ idx, kind, angle: idx * DEG_PER_VERSION }))
+            ).map(({ idx, kind, angle }) => {
               const [x, y] = polar(angle, SPINDLE_RING.moment);
-              const isActive = idx === activeIdx;
-              const passed = idx <= activeIdx;
+              const isActive = idx === shownIdx;
+              const passed = idx <= shownIdx;
               return (
                 <g key={idx} transform={`translate(${x} ${y})`}>
                   {isActive ? (
@@ -372,7 +423,13 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
           <line x1={SPINDLE_CX - 16} y1={SPINDLE_CY} x2={SPINDLE_CX + 16} y2={SPINDLE_CY} stroke={tmInk(0.38)} strokeWidth={0.8} />
           <line x1={SPINDLE_CX} y1={SPINDLE_CY - 16} x2={SPINDLE_CX} y2={SPINDLE_CY + 16} stroke={tmInk(0.38)} strokeWidth={0.8} />
 
-          <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill={TM_HUB_FILL} />
+          {puzzle ? (
+            <g key={puzzle.forms[shownIdx] ?? "idea"} className="esi-tm-geo" transform={`translate(${SPINDLE_CX} ${SPINDLE_CY}) scale(2.15)`}>
+              <CreationGeometry form={puzzle.forms[shownIdx] ?? "idea"} />
+            </g>
+          ) : (
+            <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill={TM_HUB_FILL} />
+          )}
           <circle
             cx={SPINDLE_CX}
             cy={SPINDLE_CY}
@@ -391,16 +448,18 @@ export function LandingTimeMachine({ quiet = false }: { quiet?: boolean }) {
             strokeWidth={0.8}
             className="esi-landing__time-machine-pulse esi-landing__time-machine-pulse--outer"
           />
-          <text
-            x={SPINDLE_CX}
-            y={SPINDLE_CY + 26}
-            textAnchor="middle"
-            fontSize={9}
-            letterSpacing={2.8}
-            fill={tmInk(0.9)}
-          >
-            {copy.nowLabel}
-          </text>
+          {puzzle ? null : (
+            <text
+              x={SPINDLE_CX}
+              y={SPINDLE_CY + 26}
+              textAnchor="middle"
+              fontSize={9}
+              letterSpacing={2.8}
+              fill={tmInk(0.9)}
+            >
+              {copy.nowLabel}
+            </text>
+          )}
         </svg>
       </div>
 
