@@ -8,7 +8,7 @@ import {
   DOUD_TRAVEL_LABEL,
   DOUD_TRAVEL_PATH,
 } from "@/lib/doud/doud-surface-nav";
-import { TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
+import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 
 export type SiteFooterLink = {
   label: string;
@@ -49,7 +49,7 @@ const footerSections = {
       { label: "FAQ", href: "#faq" },
       { label: "Flow", href: "/#story-flow" },
       { label: "Changelog", href: "/changelog" },
-      { label: "Take back your time", href: TAKE_BACK_YOUR_TIME_PATH },
+      { label: TAKE_BACK_YOUR_TIME_LABEL, href: TAKE_BACK_YOUR_TIME_PATH },
       { label: "Contact sales", href: "/contact-sales" },
       { label: "Team notes", href: "/time-travel" },
       { label: "About", href: FOUNDER_STORY_HREF },
