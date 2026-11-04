@@ -6,7 +6,7 @@ import {
   formatWaitlistDisplayPosition,
   waitlistDisplayNumberFromPayload,
 } from "@/lib/waitlist/display-position";
-import { normalizeWaitlistRef } from "@/lib/waitlist/referral";
+import { normalizeWaitlistRef, WAITLIST_REFERRAL_INVITE_LINE } from "@/lib/waitlist/referral";
 import type { MarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 
 type Props = {
@@ -81,7 +81,7 @@ export function MarketingEmailQueue({
           You&apos;re #{formatWaitlistDisplayPosition(joined.displayPosition)}
         </h1>
         <p className="esi-public-queue__subline">
-          Invite 3 friends to skip the line. {successSubline}
+          {WAITLIST_REFERRAL_INVITE_LINE} {successSubline}
         </p>
         <a className="esi-gotyou__share" href={joined.shareUrl}>
           {joined.shareUrl}
