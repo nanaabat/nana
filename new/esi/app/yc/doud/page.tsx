@@ -42,7 +42,6 @@ export default function YcDoudReviewerPage() {
           <LandingSiteHeader hideAuthCtas />
           <main className="esi-yc-doud">
             <DoudGotYouHeadline />
-            <p className="esi-yc-doud__note">No sign-in. One download, both installers.</p>
             <div className="esi-landing__memory-actions">
               <a
                 href={YC_DOUD_DOWNLOAD_PATH}
