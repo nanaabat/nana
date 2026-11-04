@@ -40,10 +40,8 @@ export async function doudCampusSurfaceOpen(email?: string | null): Promise<bool
     if (result.reason === "unknown_flag") return true;
     return result.allowed;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (process.env.NODE_ENV !== "production" && message.includes("SUPABASE_SERVICE_ROLE_KEY")) {
-      return true;
-    }
-    throw error;
+    console.error("[doud-campus/access] surface flag check failed:", error);
+    // Same as unknown_flag: do not 500 the public join surface when rings DB is unreachable.
+    return true;
   }
 }

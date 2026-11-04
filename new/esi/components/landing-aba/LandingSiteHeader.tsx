@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
+import { ESI_MARKETING_LOGO_MARK_SIZE } from "@/components/brand/MarketingHeaderLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { BECOME_A_DOUD_PATH, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
@@ -182,6 +183,7 @@ export function LandingSiteHeader() {
     <header className="esi-landing__header esi-site-bar">
       <div className="esi-site-bar__inner">
         <EsiHomeLink
+          surface="marketing"
           className={`esi-site-bar__logo${logoSpinning ? " is-spinning" : ""}${
             logoOpen ? " is-open" : ""
           }`}
@@ -209,7 +211,7 @@ export function LandingSiteHeader() {
           }}
           onAnimationEnd={() => setLogoSpinning(false)}
         >
-          <EsiLogo markOnly markSize={26} />
+          <EsiLogo markOnly markSize={ESI_MARKETING_LOGO_MARK_SIZE} />
           <span className="esi-site-bar__logo-name" aria-hidden>
             Esi
           </span>
