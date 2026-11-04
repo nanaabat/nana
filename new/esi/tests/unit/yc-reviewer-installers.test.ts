@@ -80,6 +80,7 @@ describe("YC reviewer installer bundle", () => {
     expect(joinForm).toContain('"Join"');
     expect(joinForm).toContain("Get on the list");
     expect(joinForm).toContain("/api/waitlist");
+    expect(page).not.toContain("One download, both installers.");
     expect(page).toContain("vaultAnonHomeRewritePath()");
     expect(page).toContain("DOUDING_PATH");
     expect(page).toContain("DOUD_TRAVEL_PATH");
