@@ -13,7 +13,7 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 type WaitlistPageProps = {
-  searchParams: Promise<{ tier?: string }>;
+  searchParams: Promise<{ tier?: string; ref?: string }>;
 };
 
 export default async function WaitlistPage({ searchParams }: WaitlistPageProps) {
@@ -21,7 +21,7 @@ export default async function WaitlistPage({ searchParams }: WaitlistPageProps) 
   const tierId = normalizeWaitlistTierId(params.tier?.trim());
 
   if (!tierId) {
-    return <WaitlistGotYou />;
+    return <WaitlistGotYou referralCode={params.ref} />;
   }
 
   const user = await getCurrentUser();

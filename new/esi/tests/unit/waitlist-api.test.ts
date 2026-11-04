@@ -48,7 +48,10 @@ describe("pricing waitlist API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getCurrentUser.mockResolvedValue(null);
-    mocks.insertWaitlistSignup.mockResolvedValue({ ok: true });
+    mocks.insertWaitlistSignup.mockResolvedValue({
+      ok: true,
+      join: { position: 3, referralCode: "k3m9n2pq", alreadyRegistered: false },
+    });
     mocks.listWaitlistSignups.mockResolvedValue([]);
     mocks.deleteWaitlistSignup.mockResolvedValue({ ok: true });
     mocks.rateLimit.mockReturnValue(true);
@@ -66,6 +69,7 @@ describe("pricing waitlist API", () => {
       email: "plus@example.com",
       tier: "pro-plus",
       userId: undefined,
+      referredBy: null,
     });
 
     const corePlus = await POST(request({ tier: "core-plus", email: "core@example.com" }));
@@ -74,6 +78,7 @@ describe("pricing waitlist API", () => {
       email: "core@example.com",
       tier: "teams-premium",
       userId: undefined,
+      referredBy: null,
     });
   });
 
@@ -81,11 +86,17 @@ describe("pricing waitlist API", () => {
     const response = await POST(request({ tier: "pro-beta", email: "person@example.com" }));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
+    expect(await response.json()).toEqual({
+      ok: true,
+      position: 3,
+      referral_code: "k3m9n2pq",
+      share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
+    });
     expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
       email: "person@example.com",
       tier: "pro-beta",
       userId: undefined,
+      referredBy: null,
     });
   });
 
@@ -103,18 +114,28 @@ describe("pricing waitlist API", () => {
   });
 
   it("normalizes email and returns duplicate signups as success", async () => {
-    mocks.insertWaitlistSignup.mockResolvedValue({ ok: false, reason: "duplicate" });
+    mocks.insertWaitlistSignup.mockResolvedValue({
+      ok: true,
+      join: { position: 8, referralCode: "k3m9n2pq", alreadyRegistered: true },
+    });
 
     const response = await POST(
-      request({ tier: "teams-premium", email: "  PERSON@Example.COM " })
+      request({ tier: "teams-premium", email: "  PERSON@Example.COM ", ref: " FriendCode " })
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, already_registered: true });
+    expect(await response.json()).toEqual({
+      ok: true,
+      position: 8,
+      referral_code: "k3m9n2pq",
+      share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
+      already_registered: true,
+    });
     expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
       email: "person@example.com",
       tier: "teams-premium",
       userId: undefined,
+      referredBy: "friendcode",
     });
   });
 
