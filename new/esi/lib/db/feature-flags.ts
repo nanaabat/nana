@@ -96,7 +96,8 @@ export async function listFeatureFlags(): Promise<FeatureFlag[]> {
 }
 
 export async function getFeatureFlag(key: string): Promise<FeatureFlag | null> {
-  const admin = requireAdminClient();
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
   const { data, error } = await admin
     .from("feature_flags")
     .select("*")
@@ -196,7 +197,8 @@ export async function updateFeatureFlag(
 }
 
 export async function listFlagGrants(flagKey?: string): Promise<FeatureFlagGrant[]> {
-  const admin = requireAdminClient();
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
   let q = admin.from("feature_flag_grants").select("*").order("created_at", {
     ascending: false,
   });
