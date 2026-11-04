@@ -178,9 +178,11 @@ export function LoginShell({
           </div>
         </div>
 
+        {marketing ? null : (
         <aside className="esi-auth__visual esi-auth__rise esi-auth__rise--delay" aria-hidden>
           <LoginVisual />
         </aside>
+        )}
       </div>
     </div>
   );

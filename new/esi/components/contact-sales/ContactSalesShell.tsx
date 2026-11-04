@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
+import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 type Props = {
   children: ReactNode;
@@ -19,6 +20,7 @@ export function ContactSalesShell({ children }: Props) {
         </div>
       </header>
       <main className="esi-enterprise-page__main esi-contact-sales-page__main">{children}</main>
+      <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
     </div>
   );
 }
