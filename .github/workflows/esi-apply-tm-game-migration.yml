@@ -1,0 +1,45 @@
+# Apply only the Time Machine game migration on esi-test and esi-main.
+# Tables are tm_* only. Does not change auth, billing, waitlist, or OOO data.
+#
+#   gh api -X POST repos/nanaabat/nana/dispatches \
+#     -f event_type=esi-apply-tm-game-migration
+name: Apply Time Machine game migration
+
+on:
+  repository_dispatch:
+    types: [esi-apply-tm-game-migration]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: esi-apply-tm-game-migration
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Apply tm_game_players.sql
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+      AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: esi-tm-game-migration
+
+      - name: Apply 20261104190000_tm_game_players.sql
+        run: node scripts/apply-aws-supabase-migrations.mjs --files 20261104190000_tm_game_players.sql --also-main
