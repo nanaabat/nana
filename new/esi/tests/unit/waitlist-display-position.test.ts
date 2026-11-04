@@ -41,10 +41,10 @@ describe("waitlist display position", () => {
       email: "alpha@studio.com",
       tier: "pro",
     });
-    expect(first).toBe(29_999_992_210);
-    expect(tenth).toBe(29_999_992_201);
-    expect(formatWaitlistDisplayPosition(first)).toBe("29,999,992,210");
-    expect(formatWaitlistDisplayPosition(tenth)).toBe("29,999,992,201");
+    expect(first).toBe(29_999_994_010);
+    expect(tenth).toBe(29_999_994_001);
+    expect(formatWaitlistDisplayPosition(first)).toBe("29,999,994,010");
+    expect(formatWaitlistDisplayPosition(tenth)).toBe("29,999,994,001");
   });
 
   it("formats large queue numbers with grouping", () => {

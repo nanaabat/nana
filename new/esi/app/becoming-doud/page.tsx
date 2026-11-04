@@ -33,8 +33,8 @@ export default async function BecomingDoudPage({ searchParams }: BecomingDoudPag
           />
         </figure>
         <MarketingEmailQueue
-          tier={MARKETING_WAITLIST_TIER_BECOMING_DOUD}
           referralCode={params.ref}
+          tier={MARKETING_WAITLIST_TIER_BECOMING_DOUD}
           headline="Becoming Doud"
           subline="Early access. One line, no checkout."
           ctaLabel="Join the line"

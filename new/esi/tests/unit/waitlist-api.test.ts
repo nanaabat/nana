@@ -51,7 +51,7 @@ describe("pricing waitlist API", () => {
     mocks.getCurrentUser.mockResolvedValue(null);
     mocks.insertWaitlistSignup.mockResolvedValue({
       ok: true,
-      join: { queueOrdinal: 3, referralCode: "k3m9n2pq", alreadyRegistered: false },
+      join: { ordinal: 3, referralCode: "k3m9n2pq", alreadyRegistered: false },
     });
     mocks.listWaitlistSignups.mockResolvedValue([]);
     mocks.deleteWaitlistSignup.mockResolvedValue({ ok: true });
@@ -135,7 +135,7 @@ describe("pricing waitlist API", () => {
   it("normalizes email and returns duplicate signups as success", async () => {
     mocks.insertWaitlistSignup.mockResolvedValue({
       ok: true,
-      join: { queueOrdinal: 8, referralCode: "k3m9n2pq", alreadyRegistered: true },
+      join: { ordinal: 8, referralCode: "k3m9n2pq", alreadyRegistered: true },
     });
 
     const response = await POST(

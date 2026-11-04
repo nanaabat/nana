@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   }
 
   const display_number = waitlistDisplayPosition({
-    ordinal: result.join.queueOrdinal,
+    ordinal: result.join.ordinal,
     email,
     tier,
   });

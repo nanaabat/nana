@@ -162,7 +162,10 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
                   <p className="esi-site-sheet__kicker">Connect</p>
                   <ul className="esi-site-sheet__connect-list">
                     {connectLinks.map((link) => {
-                      const key = `${link.id}-${"href" in link ? link.href : link.handle ?? link.label}`;
+                      const key =
+                        link.id === "douding" || link.id === "douds"
+                          ? `${link.id}-${link.handle}`
+                          : `${link.id}-${"href" in link ? link.href : link.label}`;
 
                       if (link.id === "sign-in" && me) {
                         return (
@@ -224,17 +227,21 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
                         );
                       }
 
-                      return (
-                        <li key={key}>
-                          <Link
-                            href={link.href}
-                            className="esi-site-sheet__connect-link"
-                            onClick={closeMenu}
-                          >
-                            {link.label}
-                          </Link>
-                        </li>
-                      );
+                      if (link.id === "contact" || link.id === "sign-in") {
+                        return (
+                          <li key={key}>
+                            <Link
+                              href={link.href}
+                              className="esi-site-sheet__connect-link"
+                              onClick={closeMenu}
+                            >
+                              {link.label}
+                            </Link>
+                          </li>
+                        );
+                      }
+
+                      return null;
                     })}
                   </ul>
                 </nav>

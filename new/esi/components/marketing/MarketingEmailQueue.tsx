@@ -6,8 +6,8 @@ import {
   formatWaitlistDisplayPosition,
   waitlistDisplayNumberFromPayload,
 } from "@/lib/waitlist/display-position";
-import type { MarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 import { normalizeWaitlistRef, WAITLIST_REFERRAL_INVITE_LINE } from "@/lib/waitlist/referral";
+import type { MarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 
 type Props = {
   tier: MarketingWaitlistTierId;
@@ -21,7 +21,7 @@ type Props = {
 };
 
 type Joined = {
-  displayNumber: number;
+  displayPosition: number;
   shareUrl: string;
 };
 
@@ -60,13 +60,13 @@ export function MarketingEmailQueue({
         setError(parsed.error);
         return;
       }
-      const displayNumber = waitlistDisplayNumberFromPayload(parsed.data);
+      const displayPosition = waitlistDisplayNumberFromPayload(parsed.data);
       const shareUrl = typeof parsed.data.share_url === "string" ? parsed.data.share_url : "";
-      if (displayNumber == null || !shareUrl) {
+      if (displayPosition == null || !shareUrl) {
         setError("Could not join the line. Try again.");
         return;
       }
-      setJoined({ displayNumber, shareUrl });
+      setJoined({ displayPosition, shareUrl });
     } catch {
       setError("Could not join the line. Try again.");
     } finally {
@@ -78,7 +78,7 @@ export function MarketingEmailQueue({
     return (
       <div className="esi-public-queue__done" role="status">
         <h1 className="esi-public-queue__headline">
-          You&apos;re #{formatWaitlistDisplayPosition(joined.displayNumber)}
+          You&apos;re #{formatWaitlistDisplayPosition(joined.displayPosition)}
         </h1>
         <p className="esi-public-queue__subline">
           {WAITLIST_REFERRAL_INVITE_LINE} {successSubline}

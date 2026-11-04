@@ -15,7 +15,7 @@ export type WaitlistSignup = {
 
 export type WaitlistJoinResult = {
   /** Real ascending signup order (1 = earliest). */
-  queueOrdinal: number;
+  ordinal: number;
   referralCode: string;
   alreadyRegistered: boolean;
 };
@@ -30,7 +30,7 @@ function isReferralCodeCollision(error: { message?: string; details?: string }):
   return /referral_code/i.test(`${error.message ?? ""} ${error.details ?? ""}`);
 }
 
-async function queueOrdinalFor(admin: AdminClient, createdAt: string): Promise<number> {
+async function ordinalFor(admin: AdminClient, createdAt: string): Promise<number> {
   const { count, error } = await admin
     .from("waitlist_signups")
     .select("id", { count: "exact", head: true })
@@ -98,7 +98,7 @@ async function savedJoin(
     referral_code: data.referral_code ? String(data.referral_code) : null,
   });
   return {
-    queueOrdinal: await queueOrdinalFor(admin, String(data.created_at)),
+    ordinal: await ordinalFor(admin, String(data.created_at)),
     referralCode,
     alreadyRegistered: true,
   };
@@ -139,7 +139,7 @@ export async function insertWaitlistSignup(params: {
       return {
         ok: true,
         join: {
-          queueOrdinal: await queueOrdinalFor(admin, String(data.created_at)),
+          ordinal: await ordinalFor(admin, String(data.created_at)),
           referralCode: String(data.referral_code),
           alreadyRegistered: false,
         },

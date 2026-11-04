@@ -14,15 +14,15 @@ function waitlistStableHash(input: string): number {
 }
 
 export type WaitlistDisplayPositionInput = {
-  /** Real 1-based signup order (admin `queue_ordinal`). */
+  /** Real 1-based signup order (admin truth). */
   ordinal: number;
   email: string;
   tier: string;
 };
 
 /**
- * Public queue number: 30_000_000_000 - (queue_ordinal - 1) minus stable jitter
- * from hash(email|tier) mod 9_999 (same signup keeps the same number on refresh).
+ * User-facing queue number: descending from WAITLIST_MARKETING_QUEUE_BASE by ordinal,
+ * minus a small stable jitter derived from email + tier (same signup, same number on refresh).
  */
 export function waitlistDisplayPosition(input: WaitlistDisplayPositionInput): number {
   const safeOrdinal = Math.max(1, Math.floor(input.ordinal));
@@ -38,7 +38,7 @@ export function formatWaitlistDisplayPosition(displayPosition: number): string {
 
 /** Parse public waitlist API payload (`display_number` preferred). */
 export function waitlistDisplayNumberFromPayload(data: Record<string, unknown>): number | null {
-  const raw = data.display_number ?? data.position;
+  const raw = data.display_number ?? data.displayPosition ?? data.position;
   const n = Number(raw);
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
 }
