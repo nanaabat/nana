@@ -38,7 +38,7 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
       <div className="docs-topbar-shell">
         <header className="docs-topbar">
           <div className="docs-topbar-left">
-            <MarketingHeaderLogo className="esi-site-bar__logo docs-logo" />
+            <MarketingHeaderLogo />
             <nav className="docs-topnav hidden sm:flex" aria-label="Product">
               <Link href="/docs/get-started/welcome" className={docsActive ? "docs-topnav-active" : ""}>
                 Docs
