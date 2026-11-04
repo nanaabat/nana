@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { EsiTagline } from "@/components/brand/EsiTagline";
-import { EsiLogo } from "@/components/brand/EsiLogo";
-import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
+import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { ESI_DESK } from "@/lib/copy/brand";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
 import { ESI_DESK_DOWNLOAD_HREF } from "@/lib/nav/site-nav";
@@ -42,11 +41,7 @@ export function LoginShell({
       {marketing ? null : (
       <header className="esi-auth__header">
         <div className="esi-landing__header-inner">
-          <EsiHomeLink
-            className="esi-landing__logo-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
-          >
-            <EsiLogo />
-          </EsiHomeLink>
+          <MarketingHeaderLogo className="esi-site-bar__logo esi-landing__logo-link" />
           <nav className="esi-auth__nav" aria-label="Site">
           <Link href="/pricing" className={navLink}>
             Pricing

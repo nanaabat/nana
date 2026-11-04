@@ -40,6 +40,25 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
             </span>
           </Link>
 
+          <nav className="esi-site-footer__social" aria-label="Esi on social">
+            <a
+              href="https://www.instagram.com/wedoudin"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram @wedoudin"
+            >
+              Instagram
+            </a>
+            <a
+              href="https://x.com/wedoudin"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="X @wedoudin"
+            >
+              X
+            </a>
+          </nav>
+
           <p className="esi-site-footer__credit">
             <span className="esi-site-footer__credit-line">
               <span className="esi-site-footer__credit-by">powered by</span>{" "}
