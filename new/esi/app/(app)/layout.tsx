@@ -77,6 +77,15 @@ export default async function AppLayout({
   }
 
   if (configured && !user) {
+    const requestHeaders = await headers();
+    const host = (requestHeaders.get("x-forwarded-host") || requestHeaders.get("host") || "")
+      .split(",")[0]
+      .trim();
+    const bare = (requestHeaders.get("x-pathname") || "").replace(/\/+$/, "") || "/";
+    // Stale vault cookies used to land on /projects and then the sign-in gate.
+    if (isVaultProductHost(host) && (bare === "/" || bare === "/projects")) {
+      redirect("/vault");
+    }
     await redirectToAuth(await requestedAppPath());
   }
 

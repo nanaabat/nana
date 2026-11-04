@@ -8,6 +8,7 @@ import {
 describe("marketing public paths", () => {
   it("lists YC and II.I read routes", () => {
     expect(isMarketingPublicPath("/yc/doud")).toBe(true);
+    expect(isMarketingPublicPath("/vault")).toBe(true);
     expect(isMarketingPublicPath("/become-a-doud")).toBe(true);
     expect(isMarketingPublicPath("/waitlist")).toBe(true);
     expect(isMarketingPublicPath("/take-back-your-time")).toBe(true);
@@ -27,7 +28,7 @@ describe("marketing public paths", () => {
     expect(isMarketingPublicPath("/admin")).toBe(false);
   });
 
-  it("vault anon home rewrites to discover", () => {
-    expect(vaultAnonHomeRewritePath()).toBe("/explore/discover");
+  it("vault anon home rewrites to the public vault index", () => {
+    expect(vaultAnonHomeRewritePath()).toBe("/vault");
   });
 });
