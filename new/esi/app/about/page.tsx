@@ -15,7 +15,7 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default function AboutFounderStoryPage() {
   return (
-    <div className="esi-founder-story-shell">
+    <div className="esi-landing esi-landing--aba esi-founder-story-shell">
       <ProductThemeForce />
       <LandingMeProvider>
         <LandingSiteHeader />
