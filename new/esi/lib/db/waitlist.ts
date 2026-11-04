@@ -9,12 +9,13 @@ export type WaitlistSignup = {
   created_at: string;
   referral_code: string | null;
   referred_by: string | null;
-  /** Real signup order (1 = earliest), not the marketing display number. */
-  ordinal: number;
+  /** Real ascending signup order (1 = earliest). Admin / ops truth. */
+  queue_ordinal: number;
 };
 
 export type WaitlistJoinResult = {
-  position: number;
+  /** Real ascending signup order (1 = earliest). */
+  queueOrdinal: number;
   referralCode: string;
   alreadyRegistered: boolean;
 };
@@ -29,7 +30,7 @@ function isReferralCodeCollision(error: { message?: string; details?: string }):
   return /referral_code/i.test(`${error.message ?? ""} ${error.details ?? ""}`);
 }
 
-async function positionFor(admin: AdminClient, createdAt: string): Promise<number> {
+async function queueOrdinalFor(admin: AdminClient, createdAt: string): Promise<number> {
   const { count, error } = await admin
     .from("waitlist_signups")
     .select("id", { count: "exact", head: true })
@@ -97,7 +98,7 @@ async function savedJoin(
     referral_code: data.referral_code ? String(data.referral_code) : null,
   });
   return {
-    position: await positionFor(admin, String(data.created_at)),
+    queueOrdinal: await queueOrdinalFor(admin, String(data.created_at)),
     referralCode,
     alreadyRegistered: true,
   };
@@ -138,7 +139,7 @@ export async function insertWaitlistSignup(params: {
       return {
         ok: true,
         join: {
-          position: await positionFor(admin, String(data.created_at)),
+          queueOrdinal: await queueOrdinalFor(admin, String(data.created_at)),
           referralCode: String(data.referral_code),
           alreadyRegistered: false,
         },
@@ -182,7 +183,7 @@ export async function listWaitlistSignups(limit = 500): Promise<WaitlistSignup[]
 
   if (error) throw new Error(error.message);
 
-  const rows = (data ?? []) as Omit<WaitlistSignup, "ordinal">[];
+  const rows = (data ?? []) as Omit<WaitlistSignup, "queue_ordinal">[];
   const sortedAsc = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const windowStart = Math.max(1, total - sortedAsc.length + 1);
   const ordinalById = new Map(
@@ -193,7 +194,7 @@ export async function listWaitlistSignups(limit = 500): Promise<WaitlistSignup[]
     ...row,
     referral_code: row.referral_code ? String(row.referral_code) : null,
     referred_by: row.referred_by ? String(row.referred_by) : null,
-    ordinal: ordinalById.get(String(row.id)) ?? windowStart,
+    queue_ordinal: ordinalById.get(String(row.id)) ?? windowStart,
   }));
 }
 

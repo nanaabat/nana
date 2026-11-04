@@ -51,7 +51,7 @@ describe("pricing waitlist API", () => {
     mocks.getCurrentUser.mockResolvedValue(null);
     mocks.insertWaitlistSignup.mockResolvedValue({
       ok: true,
-      join: { position: 3, referralCode: "k3m9n2pq", alreadyRegistered: false },
+      join: { queueOrdinal: 3, referralCode: "k3m9n2pq", alreadyRegistered: false },
     });
     mocks.listWaitlistSignups.mockResolvedValue([]);
     mocks.deleteWaitlistSignup.mockResolvedValue({ ok: true });
@@ -99,9 +99,15 @@ describe("pricing waitlist API", () => {
     const response = await POST(request({ tier: "pro-beta", email: "person@example.com" }));
 
     expect(response.status).toBe(200);
+    const display_number = waitlistDisplayPosition({
+      ordinal: 3,
+      email: "person@example.com",
+      tier: "pro-beta",
+    });
     expect(await response.json()).toEqual({
       ok: true,
-      position: waitlistDisplayPosition(3),
+      display_number,
+      position: display_number,
       referral_code: "k3m9n2pq",
       share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
     });
@@ -129,7 +135,7 @@ describe("pricing waitlist API", () => {
   it("normalizes email and returns duplicate signups as success", async () => {
     mocks.insertWaitlistSignup.mockResolvedValue({
       ok: true,
-      join: { position: 8, referralCode: "k3m9n2pq", alreadyRegistered: true },
+      join: { queueOrdinal: 8, referralCode: "k3m9n2pq", alreadyRegistered: true },
     });
 
     const response = await POST(
@@ -137,9 +143,15 @@ describe("pricing waitlist API", () => {
     );
 
     expect(response.status).toBe(200);
+    const display_number = waitlistDisplayPosition({
+      ordinal: 8,
+      email: "person@example.com",
+      tier: "teams-premium",
+    });
     expect(await response.json()).toEqual({
       ok: true,
-      position: waitlistDisplayPosition(8),
+      display_number,
+      position: display_number,
       referral_code: "k3m9n2pq",
       share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
       already_registered: true,
@@ -196,7 +208,7 @@ describe("admin pricing waitlist API", () => {
         created_at: "2026-07-17T12:00:00.000Z",
         referral_code: "k3m9n2pq",
         referred_by: null,
-        ordinal: 1,
+        queue_ordinal: 1,
       },
     ];
     mocks.listWaitlistSignups.mockResolvedValue(signups);

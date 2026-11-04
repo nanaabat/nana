@@ -101,9 +101,16 @@ export async function POST(request: Request) {
     });
   }
 
+  const display_number = waitlistDisplayPosition({
+    ordinal: result.join.queueOrdinal,
+    email,
+    tier,
+  });
+
   return jsonOk(request, {
     ok: true,
-    position: waitlistDisplayPosition(result.join.position),
+    display_number,
+    position: display_number,
     referral_code: result.join.referralCode,
     share_url: shareUrl(request, result.join.referralCode),
     ...(result.join.alreadyRegistered ? { already_registered: true } : {}),

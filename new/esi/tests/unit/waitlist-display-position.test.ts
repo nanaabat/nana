@@ -1,15 +1,50 @@
 import { describe, expect, it } from "vitest";
 import {
+  WAITLIST_DISPLAY_JITTER_MAX,
   WAITLIST_MARKETING_QUEUE_BASE,
   formatWaitlistDisplayPosition,
   waitlistDisplayPosition,
 } from "@/lib/waitlist/display-position";
 
 describe("waitlist display position", () => {
-  it("counts down from the marketing base for each signup ordinal", () => {
-    expect(waitlistDisplayPosition(1)).toBe(WAITLIST_MARKETING_QUEUE_BASE);
-    expect(waitlistDisplayPosition(2)).toBe(WAITLIST_MARKETING_QUEUE_BASE - 1);
-    expect(waitlistDisplayPosition(48213)).toBe(WAITLIST_MARKETING_QUEUE_BASE - 48212);
+  it("descends from the marketing base by ordinal with stable email jitter", () => {
+    const first = waitlistDisplayPosition({
+      ordinal: 1,
+      email: "first@example.com",
+      tier: "pro",
+    });
+    const second = waitlistDisplayPosition({
+      ordinal: 2,
+      email: "second@example.com",
+      tier: "pro",
+    });
+    expect(first).toBeGreaterThan(second);
+    expect(first).toBeLessThanOrEqual(WAITLIST_MARKETING_QUEUE_BASE);
+    expect(first).toBeGreaterThan(WAITLIST_MARKETING_QUEUE_BASE - WAITLIST_DISPLAY_JITTER_MAX);
+
+    const again = waitlistDisplayPosition({
+      ordinal: 1,
+      email: "first@example.com",
+      tier: "pro",
+    });
+    expect(again).toBe(first);
+  });
+
+  it("documents example values for 1st and 10th signup", () => {
+    const first = waitlistDisplayPosition({
+      ordinal: 1,
+      email: "alpha@studio.com",
+      tier: "pro",
+    });
+    const tenth = waitlistDisplayPosition({
+      ordinal: 10,
+      email: "alpha@studio.com",
+      tier: "pro",
+    });
+    expect(first).toBe(29_999_992_210);
+    expect(tenth).toBe(29_999_992_201);
+    expect(formatWaitlistDisplayPosition(first)).toBe("29,999,992,210");
+    expect(formatWaitlistDisplayPosition(tenth)).toBe("29,999,992,201");
   });
 
   it("formats large queue numbers with grouping", () => {
