@@ -16,7 +16,7 @@ type WaitlistSignup = {
   created_at: string;
   referral_code: string | null;
   referred_by: string | null;
-  ordinal: number;
+  queue_ordinal: number;
 };
 
 function tierLabel(tier: string): string {
@@ -109,7 +109,7 @@ export function AdminWaitlistSignups() {
         "email",
         "tier",
         "tier_label",
-        "ordinal",
+        "queue_ordinal",
         "referral_code",
         "referred_by",
         "signed_in",
@@ -119,7 +119,7 @@ export function AdminWaitlistSignups() {
         signup.email,
         signup.tier,
         tierLabel(signup.tier),
-        String(signup.ordinal),
+        String(signup.queue_ordinal),
         signup.referral_code ?? "",
         signup.referred_by ?? "",
         signup.user_id ? "yes" : "no",
@@ -214,7 +214,7 @@ export function AdminWaitlistSignups() {
                 <tr>
                   <th>Email</th>
                   <th>Plan</th>
-                  <th>Ordinal</th>
+                  <th>Queue #</th>
                   <th>Ref code</th>
                   <th>Referred by</th>
                   <th>Account</th>
@@ -230,7 +230,7 @@ export function AdminWaitlistSignups() {
                       <span className="esi-admin-waitlist__tier">{tierLabel(signup.tier)}</span>
                       <span className="esi-admin-waitlist__tier-id">{signup.tier}</span>
                     </td>
-                    <td>{signup.ordinal}</td>
+                    <td>{signup.queue_ordinal}</td>
                     <td>{signup.referral_code ?? "-"}</td>
                     <td>{signup.referred_by ?? "-"}</td>
                     <td>{signup.user_id ? "Signed in" : "Guest"}</td>
