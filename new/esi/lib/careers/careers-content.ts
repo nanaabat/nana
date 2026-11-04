@@ -21,7 +21,7 @@ export const FOUNDER_NAME_LINE = "Founder, T" as const;
 
 /** Credentials under the founder story title and on quote cards. */
 export const FOUNDER_CREDENTIALS =
-  "M.Arch. Harvard GSD '26, Computer Science, Mount Holyoke '22" as const;
+  "M' Architecture Harvard, Computer Science, MHC" as const;
 
 export type FounderStoryBlock =
   | { kind: "lead"; text: string }
