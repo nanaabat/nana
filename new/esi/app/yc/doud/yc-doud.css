@@ -1,160 +1,50 @@
 /**
- * YC reviewer preview sits on the same landing canvas as the homepage.
- * Type, spacing, and surfaces follow landing tokens so light and dark match.
+ * YC reviewer page sits on the homepage canvas.
+ * Type uses landing tokens so light and dark stay readable.
  */
 
 .esi-landing.esi-landing--aba .esi-yc-doud {
-  width: min(76rem, 100%);
+  width: min(54rem, 100%);
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) max(1.15rem, env(safe-area-inset-right))
+  padding: clamp(2.4rem, 8vw, 5.5rem) max(1.15rem, env(safe-area-inset-right))
     clamp(3rem, 8vw, 5rem) max(1.15rem, env(safe-area-inset-left));
+  text-align: center;
   color: var(--esi-text);
+}
+
+.esi-yc-doud__note {
+  max-width: 28rem;
+  margin: 1.05rem auto 0;
+  color: var(--esi-text-muted);
   font-family: var(--esi-font-sans), system-ui, sans-serif;
-}
-
-.esi-yc-doud__grid {
-  display: grid;
-  gap: clamp(2rem, 5vw, 3rem);
-  align-items: start;
-}
-
-@media (min-width: 900px) {
-  .esi-yc-doud__grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  }
-}
-
-.esi-yc-doud__kicker,
-.esi-yc-doud__panel-kicker {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--esi-text-muted);
-}
-
-.esi-yc-doud__title {
-  margin: 0.45rem 0 0;
-  font-size: clamp(2.05rem, 5.4vw, 3.75rem);
-  font-weight: 600;
-  letter-spacing: -0.048em;
-  line-height: 0.98;
-  color: var(--esi-text);
-}
-
-.esi-yc-doud__mark {
-  color: var(--esi-text);
-}
-
-.esi-yc-doud__lede,
-.esi-yc-doud__steps,
-.esi-yc-doud__download-body,
-.esi-yc-doud__panel-body,
-.esi-yc-doud__panel-meta {
-  color: var(--esi-text-muted);
-}
-
-.esi-yc-doud__lede {
-  max-width: 40rem;
-  margin: 1.05rem 0 0;
   font-size: clamp(1.02rem, 1.4vw, 1.18rem);
   font-weight: 400;
   letter-spacing: -0.012em;
   line-height: 1.45;
 }
 
-.esi-yc-doud__steps {
-  margin: 1.35rem 0 0;
-  padding-left: 1.15rem;
-  max-width: 40rem;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.esi-yc-doud__steps li + li {
-  margin-top: 0.65rem;
-}
-
-.esi-yc-doud__steps strong {
-  color: var(--esi-text);
-  font-weight: 600;
-}
-
-.esi-yc-doud__actions,
-.esi-yc-doud__download-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 1.5rem;
-}
-
-.esi-yc-doud__cta {
-  display: inline-flex;
-  align-items: center;
+.esi-yc-doud .esi-landing__memory-actions {
   justify-content: center;
-  min-height: 2.35rem;
-  padding: 0.45rem 1rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--esi-text) 14%, transparent);
-  background: var(--esi-bg);
+}
+
+.esi-yc-doud__lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 2.4rem;
+}
+
+.esi-yc-doud__line {
   color: var(--esi-text);
   font-family: var(--esi-font-sans), system-ui, sans-serif;
-  font-size: 0.95rem;
+  font-size: clamp(1.2rem, 2.6vw, 1.65rem);
   font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   text-decoration: none;
 }
 
-.esi-yc-doud__cta:hover {
-  border-color: color-mix(in srgb, var(--esi-text) 22%, transparent);
-}
-
-.esi-yc-doud__cta--primary {
-  border-color: transparent;
-  background: var(--esi-text);
-  color: var(--esi-bg);
-}
-
-.esi-yc-doud__cta--primary:hover {
-  background: color-mix(in srgb, var(--esi-text) 86%, var(--esi-bg));
-  color: var(--esi-bg);
-}
-
-.esi-yc-doud__download {
-  margin-top: 1.85rem;
-  padding-top: 1.35rem;
-  border-top: 1px solid color-mix(in srgb, var(--esi-text) 12%, transparent);
-  max-width: 42rem;
-}
-
-.esi-yc-doud__download-title,
-.esi-yc-doud__panel-title {
-  margin: 0.45rem 0 0;
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--esi-text);
-}
-
-.esi-yc-doud__download-body,
-.esi-yc-doud__panel-body,
-.esi-yc-doud__panel-meta {
-  margin: 0.7rem 0 0;
-  font-size: clamp(1.02rem, 1.4vw, 1.12rem);
-  line-height: 1.5;
-}
-
-.esi-yc-doud__panel-meta {
-  font-size: 0.875rem;
-}
-
-.esi-yc-doud__panel {
-  padding: 1.35rem 1.25rem 1.45rem;
-  border-radius: 28px;
-  border: 1px solid color-mix(in srgb, var(--esi-text) 8%, transparent);
-  background: var(--esi-surface);
-  color: var(--esi-text);
+.esi-yc-doud__line:hover {
+  color: var(--esi-text-muted);
 }

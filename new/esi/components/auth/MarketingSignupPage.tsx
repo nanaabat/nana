@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { LoginShell } from "@/components/auth/LoginShell";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
@@ -10,39 +9,13 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
 import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
-import {
-  isWelcomeOnboardingNext,
-  MARKETING_FREE_SIGNUP_NEXT,
-  TAKE_BACK_YOUR_TIME_LABEL,
-} from "@/lib/nav/marketing-signup";
+import { isWelcomeOnboardingNext, MARKETING_FREE_SIGNUP_NEXT } from "@/lib/nav/marketing-signup";
+import "@/app/auth.css";
+import "@/app/become-a-doud.css";
 
-export type MarketingSignupVariant = "take-back-your-time" | "become-a-doud";
-
-const COPY: Record<
-  MarketingSignupVariant,
-  { title: string; lede: string; cardTitle: string; cardLede: string }
-> = {
-  "take-back-your-time": {
-    title: TAKE_BACK_YOUR_TIME_LABEL,
-    lede: "Create a free Esi account. No credit card, no checkout.",
-    cardTitle: "Create your account",
-    cardLede: "Google or email. Pick your public name, then open your workspace.",
-  },
-  "become-a-doud": {
-    title: "Become a Doud.",
-    lede: "Sign up for a free account and start with Doud in your workflow. No billing step.",
-    cardTitle: "Join as a Doud",
-    cardLede: "Same free account door. No card required.",
-  },
-};
-
-type Props = {
-  variant: MarketingSignupVariant;
-};
-
-export async function MarketingSignupPage({ variant }: Props) {
+/** Become a Doud: homepage header, short type, free account. No plan grid. */
+export async function MarketingSignupPage() {
   const user = await getCurrentUser();
-  const copy = COPY[variant];
   const safeNext = sanitizeLoginNext(MARKETING_FREE_SIGNUP_NEXT) ?? MARKETING_FREE_SIGNUP_NEXT;
 
   if (user) {
@@ -62,38 +35,37 @@ export async function MarketingSignupPage({ variant }: Props) {
   }
 
   return (
-    <div className="esi-auth-page">
-      <div className="esi-auth__ambient" aria-hidden>
-        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
-        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
-      </div>
-
+    <div className="esi-landing esi-landing--aba esi-become-doud min-h-screen">
       <LandingMeProvider>
         <LandingSiteHeader />
       </LandingMeProvider>
 
-      <LoginShell mode="signup" marketing copy={copy}>
-        <Suspense
-          fallback={
-            <div className="esi-auth__skeleton" aria-hidden>
-              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--btn" />
-              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--or" />
-              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--input" />
-              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--submit" />
-            </div>
-          }
-        >
-          <LoginForm variant="signup" surface="marketing" authNext={safeNext} />
-        </Suspense>
-        <p className="esi-auth__legal">
+      <main className="esi-become-doud__main">
+        <p className="esi-become-doud__kicker">Doud</p>
+        <h1 className="esi-become-doud__title">
+          <span>Become</span>
+          <span>
+            a <em>Doud</em>.
+          </span>
+        </h1>
+        <p className="esi-become-doud__define">/duːd/ · noun · someone who makes something possible.</p>
+
+        <div className="esi-auth__card esi-become-doud__card">
+          <h2 className="sr-only">Create your account</h2>
+          <Suspense fallback={<p className="esi-become-doud__define">Loading</p>}>
+            <LoginForm variant="signup" surface="marketing" authNext={safeNext} />
+          </Suspense>
+        </div>
+
+        <p className="esi-become-doud__legal">
           We keep a record of Terms and Privacy acceptance when you create an account.
         </p>
-        <p className="esi-auth__signin-link">
+        <p className="esi-become-doud__signin">
           Already on Esi? <Link href="/login">Sign in</Link>
         </p>
-      </LoginShell>
+      </main>
 
-      <EsiSiteFooter className="esi-auth__site-footer" variant="login" />
+      <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
     </div>
   );
 }
