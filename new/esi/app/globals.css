@@ -6615,6 +6615,24 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   line-height: 1;
 }
 
+.esi-site-footer__social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 1.25rem 0 0;
+}
+
+.esi-site-footer__social a {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+}
+
+.esi-site-footer__social a:hover {
+  color: rgba(255, 255, 255, 0.95);
+}
+
 .esi-site-footer__credit {
   display: flex;
   flex-wrap: wrap;

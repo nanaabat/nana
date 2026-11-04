@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
-import { EsiLogo } from "@/components/brand/EsiLogo";
+import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { DocsSidebarNav } from "./DocsSidebarNav";
 
 export function DocsChrome({ children }: { children: React.ReactNode }) {
@@ -39,9 +38,7 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
       <div className="docs-topbar-shell">
         <header className="docs-topbar">
           <div className="docs-topbar-left">
-            <EsiHomeLink className="docs-logo" aria-label="Esi home">
-              <EsiLogo markSize={22} />
-            </EsiHomeLink>
+            <MarketingHeaderLogo className="esi-site-bar__logo docs-logo" />
             <nav className="docs-topnav hidden sm:flex" aria-label="Product">
               <Link href="/docs/get-started/welcome" className={docsActive ? "docs-topnav-active" : ""}>
                 Docs
