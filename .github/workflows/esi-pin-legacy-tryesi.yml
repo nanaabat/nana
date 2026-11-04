@@ -1,0 +1,100 @@
+# Pin legacy.tryesi.com to a specific esi-main deployment.
+# Does not alias tryesi.com or www.tryesi.com.
+#
+#   gh api -X POST repos/nanaabat/nana/dispatches \
+#     -f event_type=esi-pin-legacy \
+#     -f "client_payload[deployment_uid]=dpl_..." \
+#     -f "client_payload[expect_sha]=<40-char sha>"
+name: Pin legacy.tryesi.com
+
+on:
+  repository_dispatch:
+    types: [esi-pin-legacy]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esi-pin-legacy-tryesi
+  cancel-in-progress: false
+
+jobs:
+  pin:
+    name: Alias legacy.tryesi.com only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pin legacy host to the requested deployment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
+          DEPLOY_UID: ${{ github.event.client_payload.deployment_uid }}
+          EXPECT_SHA: ${{ github.event.client_payload.expect_sha }}
+        run: |
+          set -euo pipefail
+          DEPLOY_UID="${DEPLOY_UID:-dpl_GSzrXnQ4tW4oNgSqj4G9gjSpiokm}"
+          EXPECT_SHA="${EXPECT_SHA:-fca364115f59325e989e0a46791c27b7b725e1f8}"
+          HOST="legacy.tryesi.com"
+
+          echo "=== Read ${DEPLOY_UID} ==="
+          curl -fsS \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            "https://api.vercel.com/v13/deployments/${DEPLOY_UID}?teamId=${VERCEL_ORG_ID}" \
+            -o /tmp/legacy-deploy.json
+          node -e "
+            const j = require('/tmp/legacy-deploy.json');
+            const sha = String((j.meta && (j.meta.githubCommitSha || j.meta.gitCommitSha)) || '').toLowerCase();
+            const ready = j.readyState || j.status || '';
+            console.log('uid=' + (j.id || j.uid || '') + ' ready=' + ready + ' sha=' + sha + ' url=' + (j.url || ''));
+            if (sha && sha !== process.argv[1]) {
+              console.error('sha mismatch');
+              process.exit(1);
+            }
+            if (ready && ready !== 'READY') {
+              console.error('deployment is not READY');
+              process.exit(1);
+            }
+          " "$EXPECT_SHA"
+
+          echo "=== Add ${HOST} ==="
+          CODE=$(curl -sS -o /tmp/domain-add.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"name\":\"${HOST}\"}" \
+            "https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains?teamId=${VERCEL_ORG_ID}" || true)
+          echo "add HTTP ${CODE}"
+          node -e "const j=require('/tmp/domain-add.json'); const e=j.error; console.log(e ? (e.code||e.message||'error') : (j.name||'ok'));" || true
+          if [ "$CODE" != "200" ] && [ "$CODE" != "201" ] && [ "$CODE" != "409" ]; then
+            if ! grep -qi 'already' /tmp/domain-add.json; then
+              echo "::error::Could not add ${HOST}"
+              exit 1
+            fi
+          fi
+
+          echo "=== Verify ${HOST} ==="
+          curl -sS -o /tmp/domain-verify.json -w "verify HTTP %{http_code}\n" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains/${HOST}/verify?teamId=${VERCEL_ORG_ID}" || true
+          node -e "const j=require('/tmp/domain-verify.json'); console.log('verified=' + Boolean(j.verified));" || true
+
+          echo "=== Alias ${HOST} only ==="
+          CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"alias\":\"${HOST}\"}" \
+            "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+          echo "alias HTTP ${CODE}"
+          node -e "const j=require('/tmp/alias.json'); console.log('aliasDeployment=' + (j.deploymentId || j.uid || '')); if (j.error) console.log(j.error.code || j.error.message || 'error');" || true
+          if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
+            echo "::error::Could not alias ${HOST}"
+            exit 1
+          fi
+
+          echo "=== Alias check (no changes to apex or www) ==="
+          for host in legacy.tryesi.com tryesi.com www.tryesi.com; do
+            curl -sS \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              "https://api.vercel.com/v4/aliases/${host}?teamId=${VERCEL_ORG_ID}" \
+              -o /tmp/alias-now.json || true
+            node -e "const j=require('/tmp/alias-now.json'); console.log(process.argv[1] + ' deploymentId=' + (j.deploymentId || '-'));" "$host" || echo "${host} lookup failed"
+          done
