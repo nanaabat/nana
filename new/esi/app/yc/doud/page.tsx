@@ -1,38 +1,37 @@
 import type { Metadata } from "next";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
+import { DoudGotYouHeadline } from "@/components/brand/DoudGotYouHeadline";
 import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
-import { DOUD_MODEL_WORLD_PATH } from "@/lib/doud/model-display";
+import { vaultAnonHomeRewritePath } from "@/lib/auth/marketing-public-paths";
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
   DOUDS_LABEL,
-  DOUDS_PATH,
   DOUD_TRAVEL_LABEL,
   DOUD_TRAVEL_PATH,
 } from "@/lib/doud/doud-surface-nav";
-import { TAKE_BACK_YOUR_TIME_LABEL } from "@/lib/nav/marketing-signup";
 import { DOOD_NAME } from "@/lib/ooo/dood";
 import { YC_DOUD_DOWNLOAD_PATH } from "@/lib/yc/reviewer-installers";
+import "@/app/got-you.css";
 import "./yc-doud.css";
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
     title: `${DOOD_NAME} · YC`,
-    description: `${DOOD_NAME} for Rhino and Illustrator. No sign-in.`,
+    description: "DO U Doud got you. No sign-in.",
     path: "/yc/doud",
   }),
   robots: { index: false, follow: false },
 };
 
+/** Three public surfaces. No login, no welcome, no vault host bounce. */
 const LINES = [
-  { href: DOUD_TRAVEL_PATH, label: DOUD_TRAVEL_LABEL },
+  { href: vaultAnonHomeRewritePath(), label: DOUDS_LABEL },
   { href: DOUDING_PATH, label: DOUDING_LABEL },
-  { href: DOUDS_PATH, label: DOUDS_LABEL },
-  { href: "/meet-doud", label: "Meet Doud" },
-  { href: DOUD_MODEL_WORLD_PATH, label: TAKE_BACK_YOUR_TIME_LABEL },
+  { href: DOUD_TRAVEL_PATH, label: DOUD_TRAVEL_LABEL },
 ] as const;
 
 export default function YcDoudReviewerPage() {
@@ -40,14 +39,9 @@ export default function YcDoudReviewerPage() {
     <LandingMeProvider>
       <div className="esi-landing esi-landing--aba min-h-screen">
         <div className="relative z-10">
-          <LandingSiteHeader />
+          <LandingSiteHeader hideAuthCtas />
           <main className="esi-yc-doud">
-            <h1 className="esi-landing__memory">
-              <span className="esi-landing__memory-line">Doud.</span>
-              <span className="esi-landing__memory-line esi-landing__memory-line--soft">
-                Rhino and Illustrator.
-              </span>
-            </h1>
+            <DoudGotYouHeadline />
             <p className="esi-yc-doud__note">No sign-in. One download, both installers.</p>
             <div className="esi-landing__memory-actions">
               <a

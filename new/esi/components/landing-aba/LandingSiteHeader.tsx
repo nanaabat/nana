@@ -52,7 +52,7 @@ function XGlyph() {
  * Phone keeps Time Travel only. Meet Doud stays in the menu and hero.
  * Menu opens a content-sized card (product, explore Esi, contact, FAQ, changelog).
  */
-export function LandingSiteHeader() {
+export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boolean }) {
   const { me, ready } = useLandingMe();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -180,7 +180,7 @@ export function LandingSiteHeader() {
                       <Link href="/workspace" onClick={closeMenu}>
                         {accountLabel}
                       </Link>
-                    ) : (
+                    ) : hideAuthCtas ? null : (
                       <Link href="/login" onClick={closeMenu}>
                         Sign in
                       </Link>
@@ -227,9 +227,11 @@ export function LandingSiteHeader() {
           <Link href="/meet-doud" className="esi-site-bar__demo">
             Meet Doud
           </Link>
-          <Link href={BEGIN_PATH} className="esi-site-bar__download">
-            Time Travel
-          </Link>
+          {hideAuthCtas ? null : (
+            <Link href={BEGIN_PATH} className="esi-site-bar__download">
+              Time Travel
+            </Link>
+          )}
         </div>
       </div>
       {sheet}

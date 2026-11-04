@@ -6,6 +6,7 @@
 const EXACT = new Set([
   "/",
   "/yc/doud",
+  "/vault",
   "/meet-doud",
   "/become-a-doud",
   "/waitlist",
@@ -64,7 +65,10 @@ export function isMarketingPublicPath(pathname: string): boolean {
   return isIi1PublicReadPath(path);
 }
 
-/** Unsigned vault.tryesi.com `/` shows public Chronicle (Doud Travel) instead of login. */
-export function vaultAnonHomeRewritePath(): "/explore/discover" {
-  return "/explore/discover";
+/**
+ * Unsigned vault.tryesi.com `/` and `/projects` show this public vault index.
+ * Chronicle stays on `/explore/discover`. This path never asks for a session.
+ */
+export function vaultAnonHomeRewritePath(): "/vault" {
+  return "/vault";
 }
