@@ -45,7 +45,8 @@ function connectLinkAriaLabel(link: PublicConnectNavLink): string | undefined {
 }
 
 /**
- * Marketing bar: mark-only logo, centered Menu.
+ * Marketing bar: mark-only logo, centered Menu, Meet Doud + Time Travel.
+ * Phone keeps Time Travel only. Meet Doud stays in the bar on wider screens.
  * Menu opens a content-sized card (product links + connect).
  */
 export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boolean }) {
@@ -272,6 +273,15 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
           </span>
           <span className="esi-site-bar__menu-label">Menu</span>
         </button>
+
+        <div className="esi-site-bar__actions">
+          <Link href="/meet-doud" className="esi-site-bar__demo">
+            Meet Doud
+          </Link>
+          <Link href="/time-travel/play" className="esi-site-bar__download">
+            Time Travel
+          </Link>
+        </div>
       </div>
       {sheet}
       {!ready ? (

@@ -17,11 +17,16 @@ type EsiSiteFooterProps = {
 
 export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFooterProps) {
   const sections = getEsiSiteFooterSections(variant);
+  const sectionClass =
+    variant === "landing"
+      ? "esi-site-footer__sections esi-site-footer__sections--marketing"
+      : "esi-site-footer__sections";
 
   return (
     <footer className={`esi-site-footer${className ? ` ${className}` : ""}`}>
       <div className="esi-site-footer__inner">
-        <div className="esi-site-footer__brand">
+        {variant === "landing" ? null : (
+          <div className="esi-site-footer__brand">
           <EsiHomeLink
             className="esi-site-footer__wordmark-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-pop-bg)]"
           >
@@ -70,8 +75,9 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
             <span className="esi-site-footer__credit-year">{esiSiteFooter.copyright}</span>
           </p>
         </div>
+        )}
 
-        <div className="esi-site-footer__sections">
+        <div className={sectionClass}>
           {sections.map((section) => (
             <div key={section.title} className="esi-site-footer__section">
               <h3 className="esi-site-footer__section-title">{section.title}</h3>
@@ -87,6 +93,9 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
             </div>
           ))}
         </div>
+        {variant === "landing" ? (
+          <p className="esi-site-footer__credit-year">{esiSiteFooter.marketingCopyright}</p>
+        ) : null}
       </div>
     </footer>
   );
