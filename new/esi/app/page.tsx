@@ -32,7 +32,7 @@ import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
 
 export const metadata: Metadata = buildPageMetadata({
   title: DEFAULT_SITE_TITLE,
-  description: landing.meta.subtitle || DEFAULT_SITE_DESCRIPTION,
+  description: DEFAULT_SITE_DESCRIPTION,
   path: "/",
 });
 

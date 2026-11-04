@@ -3,10 +3,10 @@ import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
 export const SITE_NAME = "Esi";
 
-export const DEFAULT_SITE_TITLE = "Esi. Digital Time Machine";
+export const DEFAULT_SITE_TITLE = "Doud: rewind your whole making process";
 
 export const DEFAULT_SITE_DESCRIPTION =
-  "A design time machine for creative work. Track versions, collaborate on one timeline, and return to moments you saved.";
+  "Rewind and fast-forward every version of what you make, from sketch to CAD to fabrication. Join the Doud waitlist.";
 
 /** Default link-preview image (relative to site root; Next resolves via metadataBase). */
 export const DEFAULT_OG_IMAGE_PATH = "/brand/esi-time-machine-logo-3d.png";

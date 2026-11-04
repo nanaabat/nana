@@ -44,8 +44,10 @@ describe("site-metadata", () => {
   });
 
   it("exports default site copy and growth path list", () => {
-    expect(DEFAULT_SITE_TITLE).toBe("Esi. Digital Time Machine");
-    expect(DEFAULT_SITE_DESCRIPTION.length).toBeGreaterThan(20);
+    expect(DEFAULT_SITE_TITLE).toBe("Doud: rewind your whole making process");
+    expect(DEFAULT_SITE_DESCRIPTION).toBe(
+      "Rewind and fast-forward every version of what you make, from sketch to CAD to fabrication. Join the Doud waitlist.",
+    );
     expect(GROWTH_OG_PATHS).toContain("/join-beta");
     expect(GROWTH_OG_PATHS).toContain("/");
   });
