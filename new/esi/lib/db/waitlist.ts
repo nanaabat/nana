@@ -1,11 +1,10 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import type { PricingTierId } from "@/lib/pricing/tiers";
 import { newWaitlistReferralCode, normalizeWaitlistRef } from "@/lib/waitlist/referral";
 
 export type WaitlistSignup = {
   id: string;
   email: string;
-  tier: PricingTierId;
+  tier: string;
   user_id: string | null;
   created_at: string;
 };
@@ -80,7 +79,7 @@ async function ensureReferralCode(
 async function savedJoin(
   admin: AdminClient,
   email: string,
-  tier: PricingTierId,
+  tier: string,
 ): Promise<WaitlistJoinResult | null> {
   const { data, error } = await admin
     .from("waitlist_signups")
@@ -102,7 +101,7 @@ async function savedJoin(
 
 export async function insertWaitlistSignup(params: {
   email: string;
-  tier: PricingTierId;
+  tier: string;
   userId?: string | null;
   referredBy?: string | null;
 }): Promise<

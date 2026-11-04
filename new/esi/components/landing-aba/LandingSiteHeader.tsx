@@ -5,25 +5,12 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
-import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import {
-  BECOME_A_DOUD_PATH,
-  TAKE_BACK_YOUR_TIME_LABEL,
-  TAKE_BACK_YOUR_TIME_PATH,
-} from "@/lib/nav/marketing-signup";
-import { FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
-import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
-
-const PRODUCT_LINKS = [
-  { label: "Home", href: "/" },
-  { label: TAKE_BACK_YOUR_TIME_LABEL, href: TAKE_BACK_YOUR_TIME_PATH },
-  { label: "Developers", href: "/docs" },
-  { label: "Enterprise", href: "/enterprise" },
-  { label: "About", href: FOUNDER_STORY_HREF },
-] as const;
-
-const DOUD_INSTAGRAM_HREF = "https://instagram.com/wedoudin";
-const DOUD_X_HREF = "https://x.com/wedoudin";
+  DOUD_INSTAGRAM_HREF,
+  DOUD_X_HREF,
+  PUBLIC_CONNECT_NAV_LINKS,
+  PUBLIC_PRODUCT_NAV_LINKS,
+} from "@/lib/nav/public-site-menu";
 
 function InstagramGlyph() {
   return (
@@ -48,9 +35,8 @@ function XGlyph() {
 }
 
 /**
- * Marketing bar: mark-only logo, centered Menu, Meet Doud + Time Travel.
- * Phone keeps Time Travel only. Meet Doud stays in the menu and hero.
- * Menu opens a content-sized card (product, explore Esi, contact, FAQ, changelog).
+ * Marketing bar: mark-only logo, centered Menu.
+ * Menu opens a content-sized card (product links + connect).
  */
 export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boolean }) {
   const { me, ready } = useLandingMe();
@@ -94,6 +80,11 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
     };
   }, [menuOpen]);
 
+  const connectLinks = PUBLIC_CONNECT_NAV_LINKS.filter((link) => {
+    if (hideAuthCtas && link.label === "Sign in") return false;
+    return true;
+  });
+
   const sheet =
     menuOpen && mounted
       ? createPortal(
@@ -126,11 +117,11 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
                 </button>
               </div>
 
-              <div className="esi-site-sheet__cols">
+              <div className="esi-site-sheet__cols esi-site-sheet__cols--product-only">
                 <nav className="esi-site-sheet__col" aria-label="Product">
                   <p className="esi-site-sheet__kicker">Product</p>
                   <ul className="esi-site-sheet__list">
-                    {PRODUCT_LINKS.map((link) => (
+                    {PUBLIC_PRODUCT_NAV_LINKS.map((link) => (
                       <li key={link.href}>
                         <Link href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
                           {link.label}
@@ -139,62 +130,55 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
                     ))}
                   </ul>
                 </nav>
-
-                <nav className="esi-site-sheet__col" aria-label="Explore Esi">
-                  <p className="esi-site-sheet__kicker">Doud</p>
-                  <Link href={BECOME_A_DOUD_PATH} className="esi-site-sheet__link" onClick={closeMenu}>
-                    Become a Doud
-                  </Link>
-                  <Link href="/meet-doud" className="esi-site-sheet__link" onClick={closeMenu}>
-                    Meet Doud
-                  </Link>
-                </nav>
               </div>
 
               <div className="esi-site-sheet__foot">
-                <div className="esi-site-sheet__social">
-                  <p className="esi-site-sheet__kicker">Social media</p>
-                  <div className="esi-site-sheet__social-row">
-                    <a
-                      className="esi-site-sheet__social-icon"
-                      href={DOUD_INSTAGRAM_HREF}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Instagram @wedoudin"
-                    >
-                      <InstagramGlyph />
-                    </a>
-                    <a
-                      className="esi-site-sheet__social-icon"
-                      href={DOUD_X_HREF}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="X @wedoudin"
-                    >
-                      <XGlyph />
-                    </a>
-                    <Link href={CONTACT_SALES_HREF} onClick={closeMenu}>
-                      Contact
-                    </Link>
-                    {me ? (
-                      <Link href="/workspace" onClick={closeMenu}>
-                        {accountLabel}
-                      </Link>
-                    ) : hideAuthCtas ? null : (
-                      <Link href="/login" onClick={closeMenu}>
-                        Sign in
-                      </Link>
-                    )}
-                  </div>
-                </div>
-                <div className="esi-site-sheet__foot-end">
-                  <Link href="/docs" onClick={closeMenu}>
-                    FAQ
-                  </Link>
-                  <Link href="/changelog" onClick={closeMenu}>
-                    Changelog
-                  </Link>
-                </div>
+                <nav className="esi-site-sheet__connect" aria-label="Connect">
+                  <p className="esi-site-sheet__kicker">Connect</p>
+                  <ul className="esi-site-sheet__connect-list">
+                    {connectLinks.map((link) => (
+                      <li key={`${link.label}-${link.href}`}>
+                        {link.external ? (
+                          <a
+                            href={link.href}
+                            className="esi-site-sheet__connect-link"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={closeMenu}
+                          >
+                            {link.label === "Instagram" ? (
+                              <span className="esi-site-sheet__connect-icon" aria-hidden>
+                                <InstagramGlyph />
+                              </span>
+                            ) : null}
+                            {link.label === "X" ? (
+                              <span className="esi-site-sheet__connect-icon" aria-hidden>
+                                <XGlyph />
+                              </span>
+                            ) : null}
+                            @wedoudin
+                          </a>
+                        ) : link.label === "Sign in" && me ? (
+                          <Link
+                            href="/workspace"
+                            className="esi-site-sheet__connect-link"
+                            onClick={closeMenu}
+                          >
+                            {accountLabel}
+                          </Link>
+                        ) : (
+                          <Link
+                            href={link.href}
+                            className="esi-site-sheet__connect-link"
+                            onClick={closeMenu}
+                          >
+                            {link.label}
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
               </div>
             </div>
           </div>,
@@ -204,7 +188,7 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
 
   return (
     <header className="esi-landing__header esi-site-bar">
-      <div className="esi-site-bar__inner">
+      <div className="esi-site-bar__inner esi-site-bar__inner--menu-only">
         <MarketingHeaderLogo />
 
         <button
@@ -222,17 +206,6 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
           </span>
           <span className="esi-site-bar__menu-label">Menu</span>
         </button>
-
-        <div className="esi-site-bar__actions">
-          <Link href="/meet-doud" className="esi-site-bar__demo">
-            Meet Doud
-          </Link>
-          {hideAuthCtas ? null : (
-            <Link href={BEGIN_PATH} className="esi-site-bar__download">
-              Time Travel
-            </Link>
-          )}
-        </div>
       </div>
       {sheet}
       {!ready ? (
