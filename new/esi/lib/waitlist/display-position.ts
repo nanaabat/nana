@@ -13,11 +13,17 @@ function waitlistStableHash(input: string): number {
   return h >>> 0;
 }
 
+/** Each full set of 3 referrals lifts the public number so the move is visible. */
+export const WAITLIST_REFERRAL_GROUP = 3;
+export const WAITLIST_REFERRAL_LIFT = 10_000;
+
 export type WaitlistDisplayPositionInput = {
   /** Real 1-based signup order (admin truth). */
   ordinal: number;
   email: string;
   tier: string;
+  /** People who joined with this signup's code. */
+  referralCount?: number;
 };
 
 /**
@@ -29,7 +35,8 @@ export function waitlistDisplayPosition(input: WaitlistDisplayPositionInput): nu
   const core = WAITLIST_MARKETING_QUEUE_BASE - (safeOrdinal - 1);
   const key = `${input.email.trim().toLowerCase()}|${input.tier.trim().toLowerCase()}`;
   const jitter = waitlistStableHash(key) % WAITLIST_DISPLAY_JITTER_MAX;
-  return core - jitter;
+  const groups = Math.floor(Math.max(0, input.referralCount ?? 0) / WAITLIST_REFERRAL_GROUP);
+  return core - jitter + groups * WAITLIST_REFERRAL_LIFT;
 }
 
 export function formatWaitlistDisplayPosition(displayPosition: number): string {

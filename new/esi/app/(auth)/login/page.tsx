@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginShell } from "@/components/auth/LoginShell";
-import { LandingPricing } from "@/components/landing/LandingPricing";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 import { readReturningVisitor } from "@/lib/auth/auth-entry";
@@ -92,7 +91,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
       </div>
 
-      <LoginShell returning={returning}>
+      <LoginShell
+        returning={returning}
+        marketing
+        copy={{
+          title: "Open your time machine.",
+          lede: "Google or email. The same sign-in you already use.",
+          cardTitle: "Sign in",
+          cardLede: "Rewind mistakes. Fast forward ideas.",
+        }}
+      >
         <Suspense
           fallback={
             <div className="esi-auth__skeleton" aria-hidden>
@@ -103,11 +111,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </div>
           }
         >
-          <LoginForm variant="login" returning={returning} authNext={safeNext ?? undefined} />
+          <LoginForm
+            variant="login"
+            returning={returning}
+            authNext={safeNext ?? undefined}
+            surface="marketing"
+          />
         </Suspense>
         {pendingDesktop ? (
           <p className="esi-auth__legal">
-            After you sign in, we will connect this session to Desk automatically.
+            After you sign in, this computer's app connects automatically.
           </p>
         ) : null}
         <p className="esi-auth__legal">
@@ -117,11 +130,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </p>
       </LoginShell>
 
-      <section className="esi-auth__pricing-band esi-auth__pricing-rise" aria-label="Plans and pricing">
-        <LandingPricing isLoggedIn={false} variant="auth" />
-      </section>
-
-      <EsiSiteFooter className="esi-auth__site-footer" variant="login" />
+      <EsiSiteFooter className="esi-auth__site-footer" variant="landing" />
     </div>
   );
 }
