@@ -70,7 +70,7 @@ async function checkPath(path) {
   }
   const html = await res.text();
   const title = titleText(html);
-  if (!title || !/esi/i.test(title)) {
+  if (!title || !/(?:esi|doud)/i.test(title)) {
     fail(`${path}: missing or unexpected <title> (${title || "none"})`);
   }
 
