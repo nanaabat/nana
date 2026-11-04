@@ -1,0 +1,24 @@
+const REFERRAL_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+
+/** Short public code. 6 to 16 lowercase letters or digits, no ambiguous characters required. */
+const REFERRAL_CODE_RE = /^[a-z0-9]{6,16}$/;
+
+export function normalizeWaitlistRef(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim().toLowerCase();
+  return REFERRAL_CODE_RE.test(code) ? code : null;
+}
+
+/** Lands back on the open waitlist and attributes the referrer. */
+export function waitlistSharePath(code: string): string {
+  return `/waitlist?ref=${encodeURIComponent(code)}`;
+}
+
+export function newWaitlistReferralCode(random: () => number = Math.random): string {
+  let code = "";
+  for (let i = 0; i < 8; i += 1) {
+    const index = Math.floor(random() * REFERRAL_ALPHABET.length) % REFERRAL_ALPHABET.length;
+    code += REFERRAL_ALPHABET[index];
+  }
+  return code;
+}

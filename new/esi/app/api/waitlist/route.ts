@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
@@ -5,10 +6,21 @@ import { insertWaitlistSignup } from "@/lib/db/waitlist";
 import { sendWaitlistNotify } from "@/lib/email/send-waitlist-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
+import { normalizeWaitlistRef, waitlistSharePath } from "@/lib/waitlist/referral";
 import type { PricingTierId } from "@/lib/pricing/tiers";
+
+export const maxDuration = 60;
 
 function isValidEmail(value: string): boolean {
   return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function shareUrl(request: Request, code: string): string {
+  const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwarded || request.headers.get("host")?.trim();
+  if (!host) return `${new URL(request.url).origin}${waitlistSharePath(code)}`;
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  return `${proto}://${host}${waitlistSharePath(code)}`;
 }
 
 export async function POST(request: Request) {
@@ -53,11 +65,13 @@ export async function POST(request: Request) {
     });
   }
 
-  const result = await insertWaitlistSignup({ email, tier, userId: user?.id });
+  const result = await insertWaitlistSignup({
+    email,
+    tier,
+    userId: user?.id,
+    referredBy: normalizeWaitlistRef(record.ref),
+  });
   if (!result.ok) {
-    if (result.reason === "duplicate") {
-      return jsonOk(request, { ok: true, already_registered: true });
-    }
     if (result.reason === "not_configured") {
       return jsonError(request, 503, {
         code: "not_configured",
@@ -70,12 +84,25 @@ export async function POST(request: Request) {
     });
   }
 
-  if (isResendConfigured()) {
-    const notify = await sendWaitlistNotify({ email, tier });
-    if (!notify.ok) {
-      console.error("[waitlist] admin notify failed", notify.reason);
-    }
+  if (isResendConfigured() && !result.join.alreadyRegistered) {
+    const notice = { email, tier };
+    after(async () => {
+      try {
+        const notify = await sendWaitlistNotify(notice);
+        if (!notify.ok) {
+          console.error("[waitlist] admin notify failed", notify.reason);
+        }
+      } catch {
+        console.error("[waitlist] admin notify failed");
+      }
+    });
   }
 
-  return jsonOk(request, { ok: true });
+  return jsonOk(request, {
+    ok: true,
+    position: result.join.position,
+    referral_code: result.join.referralCode,
+    share_url: shareUrl(request, result.join.referralCode),
+    ...(result.join.alreadyRegistered ? { already_registered: true } : {}),
+  });
 }
