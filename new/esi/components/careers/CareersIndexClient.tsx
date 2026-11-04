@@ -115,7 +115,7 @@ export function CareersIndexClient() {
       >
         <div className="esi-careers-hero-grid">
           <div className="esi-careers-hero-grid__copy">
-            <p className="esi-careers-founder-teaser__kicker">{careersFounderStory.title}</p>
+            <p className="esi-careers-founder-teaser__kicker">{careersFounderStory.pageKicker}</p>
             <h2 id="careers-founder-heading" className="esi-careers-hero-grid__line">
               {teaser.line}
             </h2>
