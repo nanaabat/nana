@@ -2,46 +2,48 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { DoudMachine } from "@/components/doud-film/DoudMachine";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { landing } from "@/components/landing-aba/landing-content";
-import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
+import { VisitorConnect } from "@/components/marketing/VisitorConnect";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
-import { DoudReaction } from "@/components/time-machine-game/DoudReaction";
-import { HOMEPAGE_CHALLENGE } from "@/lib/time-machine-game/challenges";
-import {
-  applyDirection,
-  initialVisits,
-  isChallengeSolved,
-  type MoveDirection,
-} from "@/lib/time-machine-game/creation-history";
+import type { DoudFilmId } from "@/lib/doud-film/clips";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
-import Link from "next/link";
+import { MARKETING_WAITLIST_TIER_SNEAK_PEEK } from "@/lib/waitlist/marketing-tiers";
+
+const TAPE_MAX = 5;
 
 export function HomepageHeroGame() {
   const { me, ready } = useLandingMe();
   const pathname = usePathname();
   const router = useRouter();
-  const challenge = HOMEPAGE_CHALLENGE;
-  const [index, setIndex] = useState<number>(challenge.startIndex);
-  const [visits, setVisits] = useState<number[]>(() => initialVisits(challenge));
+  const [index, setIndex] = useState(2);
+  const [clip, setClip] = useState<DoudFilmId>("slow");
+  const [playId, setPlayId] = useState(0);
+  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
     if (!ready || !me) return;
     if (pathname === "/") router.replace("/workspace");
   }, [ready, me, pathname, router]);
 
-  const solved = isChallengeSolved(challenge, visits, index);
+  useEffect(() => {
+    if (!ended) return;
+    document.getElementById("esi-doud-connect")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [ended]);
 
-  function step(direction: MoveDirection) {
-    const next = applyDirection(challenge, index, visits, direction);
-    if (!next.ok) return;
-    setIndex(next.index);
-    setVisits(next.visits);
-  }
-
-  function replay() {
-    setIndex(challenge.startIndex);
-    setVisits(initialVisits(challenge));
+  function nudge(direction: "rewind" | "forward") {
+    setClip(direction === "rewind" ? "rewind" : "forward");
+    setPlayId((value) => value + 1);
+    if (direction === "rewind") {
+      const next = Math.max(0, index - 1);
+      setIndex(next);
+      if (next === 0) setEnded(true);
+      return;
+    }
+    const next = Math.min(TAPE_MAX, index + 1);
+    setIndex(next);
+    if (next === TAPE_MAX) setEnded(true);
   }
 
   return (
@@ -52,40 +54,17 @@ export function HomepageHeroGame() {
           <span className="esi-landing__memory-line esi-landing__memory-line--soft">{landing.hero.memorySoft}</span>
         </h1>
         <div className="esi-landing__memory-actions">
-          <BracketButton
-            className="esi-landing__begin--highlight group"
-            onClick={() => step("rewind")}
-            disabled={index <= 0}
-          >
+          <BracketButton className="esi-landing__begin--highlight group" onClick={() => nudge("rewind")}>
             {landing.hero.forDoud}
           </BracketButton>
-          <BracketButton
-            className="esi-landing__begin--quiet group"
-            onClick={() => step("fast-forward")}
-            disabled={index >= challenge.nodes.length - 1}
-          >
+          <BracketButton className="esi-landing__begin--quiet group" onClick={() => nudge("forward")}>
             {landing.hero.forDouds}
           </BracketButton>
         </div>
-        {solved ? (
-          <div className="esi-tm-found">
-            <DoudReaction />
-            <p>You found it.</p>
-            <p>Time looks good on you.</p>
-            <BracketButton onClick={replay}>Replay without signing up</BracketButton>
-          </div>
-        ) : null}
+        {ended ? <p className="esi-tm-more__line">The tape ended.</p> : null}
       </div>
       <div className="esi-landing__hero-machine">
-        <LandingTimeMachine
-          quiet
-          puzzle={{
-            index,
-            forms: challenge.nodes.map((node) => node.form),
-            stamps: challenge.nodes.map((node) => node.stamp),
-            onStep: step,
-          }}
-        />
+        <DoudMachine clip={clip} playId={playId} tapeIndex={index} />
       </div>
     </>
   );
@@ -93,20 +72,12 @@ export function HomepageHeroGame() {
 
 export function HomepageGetInLine() {
   return (
-    <section className="esi-tm-more" aria-labelledby="esi-tm-more-heading">
-      <p id="esi-tm-more-heading" className="esi-tm-more__line">
-        Wanna see more?
+    <section className="esi-tm-more" id="esi-doud-connect" aria-labelledby="esi-doud-connect-heading">
+      <p id="esi-doud-connect-heading" className="esi-tm-more__line">
+        Build physical things faster.
       </p>
-      <p className="esi-tm-more__line">Get in line.</p>
-      <Link href={SNEAK_PEEK_PATH} className="esi-landing__begin">
-        <span className="esi-landing__begin-bracket" aria-hidden>
-          [
-        </span>
-        <span className="esi-landing__begin-label">Get in Line</span>
-        <span className="esi-landing__begin-bracket" aria-hidden>
-          ]
-        </span>
-      </Link>
+      <p className="esi-tm-more__line">Rewinds Mistakes, Fast Forward Ideas.</p>
+      <VisitorConnect tier={MARKETING_WAITLIST_TIER_SNEAK_PEEK} nextPath={SNEAK_PEEK_PATH} />
     </section>
   );
 }

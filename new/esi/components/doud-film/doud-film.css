@@ -1,0 +1,185 @@
+.esi-doud-film-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 33%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+
+.esi-doud-film {
+  width: 118%;
+  height: 118%;
+  object-fit: contain;
+  background: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.esi-doud-film--button {
+  width: min(46vw, 220px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
+  background: transparent;
+}
+
+.esi-doud-connect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  width: min(100%, 28rem);
+  margin: 1.4rem auto 0;
+}
+
+.esi-doud-connect__social,
+.esi-doud-share {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1.1rem;
+}
+
+.esi-doud-connect__social a,
+.esi-doud-share button,
+.esi-doud-share a,
+.esi-doud-status {
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.esi-doud-connect__social a,
+.esi-doud-share a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.esi-doud-share button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.esi-doud-connect__google,
+.esi-doud-world button,
+.esi-doud-slots button,
+.esi-doud-mark {
+  min-height: 2.8rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 28%, transparent);
+  background: transparent;
+  color: var(--esi-text);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.esi-doud-connect__google:hover,
+.esi-doud-world button:hover,
+.esi-doud-slots button:hover,
+.esi-doud-mark:hover {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-doud-connect__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: center;
+  width: 100%;
+}
+
+.esi-doud-place {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  letter-spacing: -0.04em;
+  color: var(--esi-text);
+}
+
+.esi-doud-timeline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin: 1.25rem 0 0.4rem;
+  list-style: none;
+  padding: 0;
+}
+
+.esi-doud-timeline li {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 45%, transparent);
+}
+
+.esi-doud-timeline li.is-you {
+  background: var(--esi-text);
+  transform: scale(1.35);
+}
+
+.esi-doud-world,
+.esi-doud-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.esi-doud-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.esi-doud-trap {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--esi-text);
+}
+
+.esi-doud-trap:focus-visible,
+.esi-doud-connect__google:focus-visible,
+.esi-doud-world button:focus-visible,
+.esi-doud-slots button:focus-visible,
+.esi-doud-share button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--esi-text) 45%, transparent);
+  outline-offset: 3px;
+}
+
+.esi-doud-canvas {
+  width: min(100%, 28rem);
+  height: 9rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 22%, transparent);
+  background: transparent;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.esi-doud-machine {
+  width: min(100%, 34rem);
+  margin: 0 auto 0.5rem;
+}
+
+.esi-yc-doud .esi-doud-machine {
+  width: min(100%, 22rem);
+  margin-bottom: 0.5rem;
+}

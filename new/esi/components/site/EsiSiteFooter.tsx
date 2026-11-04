@@ -25,7 +25,12 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
   return (
     <footer className={`esi-site-footer${className ? ` ${className}` : ""}`}>
       <div className="esi-site-footer__inner">
-        {variant === "landing" ? null : (
+        {variant === "landing" ? (
+          <div className="esi-site-footer__brand">
+            <p className="esi-site-footer__wordmark">ESI and II.I</p>
+            <p className="esi-site-footer__tagline">Douding your time machine</p>
+          </div>
+        ) : (
           <div className="esi-site-footer__brand">
           <EsiHomeLink
             className="esi-site-footer__wordmark-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-pop-bg)]"

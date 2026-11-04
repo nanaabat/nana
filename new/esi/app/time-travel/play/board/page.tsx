@@ -1,7 +1,5 @@
-import { PublicBoard } from "@/components/time-machine-game/PublicBoard";
-
-export const metadata = { title: "Rankings", robots: { index: false, follow: false } };
+import { redirect } from "next/navigation";
 
 export default function TimeTravelBoardPage() {
-  return <PublicBoard />;
+  redirect("/time-travel/play");
 }

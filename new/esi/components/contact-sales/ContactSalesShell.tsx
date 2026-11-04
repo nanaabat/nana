@@ -14,8 +14,6 @@ export function ContactSalesShell({ children }: Props) {
           <MarketingHeaderLogo />
           <nav className="esi-enterprise-page__nav" aria-label="Site">
             <Link href="/">Home</Link>
-            <Link href="/enterprise">Enterprise</Link>
-            <Link href="/pricing">Pricing</Link>
             <Link href="/login">Sign in</Link>
           </nav>
         </div>

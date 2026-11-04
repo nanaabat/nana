@@ -147,6 +147,7 @@ export function LoginShell({
               {children}
             </div>
 
+            {marketing ? null : (
             <Link href={ESI_DESK_DOWNLOAD_HREF} className="esi-auth__desktop-link">
               <span className="esi-auth__desktop-icon" aria-hidden>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -156,10 +157,13 @@ export function LoginShell({
               </span>
               Download {ESI_DESK}
             </Link>
+            )}
 
+            {marketing ? null : (
             <Link href="/demo" className="esi-auth__desktop-link">
               See live preview: public profile &amp; time machine
             </Link>
+            )}
 
             {marketing ? null : (
               <p className="esi-auth__scroll-hint-wrap">
