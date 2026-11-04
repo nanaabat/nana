@@ -67,6 +67,10 @@ type VaultverseVault = VerseVaultHit & {
 interface ProjectListProps {
   projects: ProjectWithMeta[];
   canCreateProject: boolean;
+  /** Public /vault home opens Verse instead of the signed-in Vaurs desk. */
+  initialSurface?: VaultsDockSurface;
+  /** Phone vault chrome (verse dock) for guests on /vault and vault.tryesi.com. */
+  vaultPhone?: boolean;
   createProjectHref?: string;
   onCreateProject?: () => void;
   pinIds?: string[] | null;
@@ -192,20 +196,29 @@ function VaultCardPill({
   );
 }
 
+function isPublicVaultHomePath(pathname: string | null | undefined): boolean {
+  const path = (pathname || "").replace(/\/+$/, "") || "/";
+  return path === "/vault";
+}
+
 function defaultSurface(): VaultsDockSurface {
   if (typeof window === "undefined") return "vaurs";
   const fromQuery = new URLSearchParams(window.location.search).get("tab");
   if (fromQuery === "vaultverse" || fromQuery === "verse" || fromQuery === "vaults" || fromQuery === "vaurs") {
     return fromQuery;
   }
-  // vault.tryesi.com phone home opens on Verse.
-  if (isVaultProductHost(window.location.hostname)) return "verse";
+  // vault.tryesi.com and the public /vault index open on Verse.
+  if (isVaultProductHost(window.location.hostname) || isPublicVaultHomePath(window.location.pathname)) {
+    return "verse";
+  }
   return "vaurs";
 }
 
 export function ProjectList({
   projects,
   canCreateProject,
+  initialSurface,
+  vaultPhone = false,
   createProjectHref = "/projects/new",
   onCreateProject,
   pinIds = null,
@@ -216,7 +229,7 @@ export function ProjectList({
   refreshing = false,
 }: ProjectListProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<VaultsDockSurface>("vaurs");
+  const [tab, setTab] = useState<VaultsDockSurface>(initialSurface ?? "vaurs");
   const [vvMode, setVvMode] = useState<VaultverseMode>("trending");
   const [vvWorld, setVvWorld] = useState<VaultWorldId | "all">("all");
   const [query, setQuery] = useState("");
@@ -234,7 +247,11 @@ export function ProjectList({
   const [traceOpen, setTraceOpen] = useState(false);
   const [traceTarget, setTraceTarget] = useState<VerseTraceTarget | null>(null);
   const [vaultAppHost, setVaultAppHost] = useState(
-    () => typeof window !== "undefined" && isVaultProductHost(window.location.hostname),
+    () =>
+      vaultPhone ||
+      (typeof window !== "undefined" &&
+        (isVaultProductHost(window.location.hostname) ||
+          isPublicVaultHomePath(window.location.pathname))),
   );
 
   const restoredVerse = useRef(false);
@@ -244,7 +261,10 @@ export function ProjectList({
   returnRef.current = { tab, versePosts, nextOffset, query, vvMode, vvWorld };
 
   useEffect(() => {
-    setVaultAppHost(isVaultProductHost(window.location.hostname));
+    setVaultAppHost(
+      isVaultProductHost(window.location.hostname) ||
+        isPublicVaultHomePath(window.location.pathname),
+    );
     const surface = defaultSurface();
     setTab(surface);
     const back = readVerseReturn<VerseFeedCard, VaultverseMode, VaultWorldId | "all">(surface);

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { isDoudSurfaceExternalHref } from "@/lib/doud/doud-surface-nav";
 
@@ -9,19 +8,16 @@ type Props = {
   onClick?: () => void;
 };
 
-/** Internal routes use Next Link; vault.tryesi.com and other absolutes use a plain anchor. */
+/** Document navigation, so a click leaves the reviewer page for Vault and II.I. */
 export function DoudSurfaceLink({ href, className, children, onClick }: Props) {
-  if (isDoudSurfaceExternalHref(href)) {
-    return (
-      <a href={href} className={className} rel="noopener noreferrer" onClick={onClick}>
-        {children}
-      </a>
-    );
-  }
-
   return (
-    <Link href={href} className={className} onClick={onClick}>
+    <a
+      href={href}
+      className={className}
+      rel={isDoudSurfaceExternalHref(href) ? "noopener noreferrer" : undefined}
+      onClick={onClick}
+    >
       {children}
-    </Link>
+    </a>
   );
 }
