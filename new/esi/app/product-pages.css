@@ -2260,69 +2260,23 @@ html[data-esi-theme="light"] .esi-ps__cta-ghost {
   border-bottom-color: rgba(29, 29, 31, 0.35);
 }
 
-/* Doud model world (Take back your time) */
+/* Doud characteristics (Your Time Back): four traits sit in the first view. */
 .esi-doud-world {
-  padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.25rem, 4vw, 2.5rem) 4rem;
+  padding: 0.85rem clamp(1.25rem, 4vw, 2.5rem) 3rem;
 }
 
 .esi-doud-world__inner {
-  max-width: 56rem;
+  max-width: 72rem;
   margin: 0 auto;
 }
 
-.esi-doud-world__kicker {
-  margin: 0 0 0.75rem;
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--esi-ps-muted, var(--esi-text-muted));
-}
-
 .esi-doud-world__title {
-  margin: 0 0 1rem;
-  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.08;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   color: var(--esi-ps-ink, var(--esi-text));
-}
-
-.esi-doud-world__lede {
-  margin: 0 0 1.75rem;
-  max-width: 40rem;
-  font-size: 1.125rem;
-  line-height: 1.55;
-  color: var(--esi-ps-muted, var(--esi-text-muted));
-}
-
-.esi-doud-world__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 2.5rem;
-}
-
-.esi-doud-world__cta {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.65rem 1.15rem;
-  border-radius: 999px;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-decoration: none;
-  border: 1px solid var(--esi-ps-line, var(--esi-border-subtle));
-  color: var(--esi-ps-ink, var(--esi-text));
-  background: transparent;
-}
-
-.esi-doud-world__cta--primary {
-  background: var(--esi-ps-ink, var(--esi-accent));
-  color: var(--esi-ps-bg, var(--esi-on-accent));
-  border-color: transparent;
-}
-
-.esi-doud-world__cta--muted {
-  opacity: 0.85;
 }
 
 .esi-doud-world__grid {
@@ -2330,56 +2284,38 @@ html[data-esi-theme="light"] .esi-ps__cta-ghost {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .esi-doud-world__card {
-  display: block;
-  height: 100%;
-  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.05rem 1.15rem;
   border-radius: 1rem;
   border: 1px solid var(--esi-ps-line, var(--esi-border-subtle));
   background: var(--esi-ps-bg-elev, var(--esi-surface));
-  text-decoration: none;
   color: inherit;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.esi-doud-world__card:hover {
-  border-color: var(--esi-ps-accent-soft, var(--esi-accent));
-  transform: translateY(-2px);
 }
 
 .esi-doud-world__card-name {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.4rem;
   font-size: 1.125rem;
   font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--esi-ps-ink, var(--esi-text));
 }
 
 .esi-doud-world__card-blurb {
-  margin: 0 0 0.75rem;
-  font-size: 0.9375rem;
+  margin: 0;
+  font-size: 0.95rem;
   line-height: 1.45;
   color: var(--esi-ps-muted, var(--esi-text-muted));
 }
 
-.esi-doud-world__card-link {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--esi-ps-ink, var(--esi-accent));
-  opacity: 0.9;
-}
-
-.esi-doud-world__foot {
-  margin: 2rem 0 0;
-  font-size: 0.9375rem;
-  color: var(--esi-ps-muted, var(--esi-text-muted));
-}
-
-.esi-doud-world__inline {
-  color: var(--esi-ps-ink, var(--esi-text));
-  text-underline-offset: 3px;
+@media (min-width: 1100px) {
+  .esi-doud-world__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
