@@ -16,7 +16,7 @@ export const DOUD_MODEL_SET_PRICING_LABEL = `${DOUD_MODEL_DISPLAY.echo}, ${DOUD_
 
 export const DOUD_MODEL_REWIND_COLLABORATE_LABEL = `${DOUD_MODEL_DISPLAY.echo} + ${DOUD_MODEL_DISPLAY.mist}`;
 
-/** Marketing entry for the Doud + OOO model line (Rewind, Fast Forward, …). */
+/** Doud characteristics page: Rewind, Fast Forward, Collaborate, Preserve. */
 export const DOUD_MODEL_WORLD_PATH = "/take-back-your-time";
 
 export function doudModelDisplayName(slug: string): string {
@@ -30,24 +30,26 @@ export function productHref(slug: DoudModelSlug): string {
   return `/product/${slug}`;
 }
 
+/** Characteristics of Doud. Names come from DOUD_MODEL_DISPLAY, not separate products. */
 export const DOUD_MODEL_WORLD_CARDS: readonly {
   slug: DoudModelSlug;
   blurb: string;
 }[] = [
   {
     slug: "echo",
-    blurb: "Past to present. Saves become moments you can return to.",
+    blurb: "Doud rewinds meaningful saves into moments, and returns you to a point you can keep.",
   },
   {
     slug: "orwrd",
-    blurb: "Present to future. Inherit a checkpoint and build what comes next.",
+    blurb:
+      "Doud fast-forwards from the present, and builds the next step from work you already have.",
   },
   {
     slug: "mist",
-    blurb: "Shared vault canvas. Same file, live with your team.",
+    blurb: "Doud collaborates on the same file, and keeps the team live on one vault.",
   },
   {
     slug: "inum",
-    blurb: "CAD multiverse on one timeline, without the export loop.",
+    blurb: "Doud preserves the design across CAD tools, and holds every handoff on one timeline.",
   },
 ] as const;

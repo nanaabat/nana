@@ -13,6 +13,7 @@ import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import {
   isWelcomeOnboardingNext,
   MARKETING_FREE_SIGNUP_NEXT,
+  TAKE_BACK_YOUR_TIME_LABEL,
 } from "@/lib/nav/marketing-signup";
 
 export type MarketingSignupVariant = "take-back-your-time" | "become-a-doud";
@@ -22,7 +23,7 @@ const COPY: Record<
   { title: string; lede: string; cardTitle: string; cardLede: string }
 > = {
   "take-back-your-time": {
-    title: "Take back your time.",
+    title: TAKE_BACK_YOUR_TIME_LABEL,
     lede: "Create a free Esi account. No credit card, no checkout.",
     cardTitle: "Create your account",
     cardLede: "Google or email. Pick your public name, then open your workspace.",
