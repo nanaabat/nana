@@ -319,7 +319,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.55);
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
 }
 
 .esi-founder-story-page__title {
@@ -328,6 +328,7 @@
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.035em;
+  color: var(--esi-text, #f5f5f7);
 }
 
 .esi-founder-story-page__byline {
@@ -341,14 +342,14 @@
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: rgba(245, 245, 247, 0.92);
+  color: var(--esi-text, #f5f5f7);
 }
 
 .esi-founder-story-page__byline-creds {
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.4;
-  color: rgba(245, 245, 247, 0.78);
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.78));
 }
 
 .esi-founder-story-page__lead {
@@ -357,7 +358,7 @@
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: -0.02em;
-  color: #f5f5f7;
+  color: var(--esi-text, #f5f5f7);
 }
 
 .esi-founder-story-page__lead + .esi-founder-story-page__lead {
@@ -368,7 +369,7 @@
   margin: 0;
   font-size: clamp(1rem, 1.85vw, 1.0625rem);
   line-height: 1.6;
-  color: rgba(245, 245, 247, 0.82);
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.82));
 }
 
 .esi-founder-story-page__prose > * + * {
@@ -383,13 +384,13 @@
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.025em;
-  color: #f5f5f7;
+  color: var(--esi-text, #f5f5f7);
 }
 
 .esi-founder-story-page__section-break {
   margin: clamp(2rem, 5vw, 2.75rem) 0 clamp(0.5rem, 2vw, 0.75rem);
   padding-top: clamp(1.5rem, 4vw, 2rem);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid color-mix(in srgb, var(--esi-text, #fff) 12%, transparent);
 }
 
 .esi-founder-story-page__section-kicker {
@@ -398,7 +399,7 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.55);
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
 }
 
 .esi-founder-story-page__section-title {
@@ -407,17 +408,18 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
+  color: var(--esi-text, #f5f5f7);
 }
 
 .esi-founder-story-page__home-link {
   font-size: 0.875rem;
   font-weight: 500;
-  color: rgba(245, 245, 247, 0.72);
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.72));
   text-decoration: none;
 }
 
 .esi-founder-story-page__home-link:hover {
-  color: #f5f5f7;
+  color: var(--esi-text, #f5f5f7);
 }
 
 .esi-founder-story-page__prose .esi-founder-story-page__pull:last-child {

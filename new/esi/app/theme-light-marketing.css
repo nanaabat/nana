@@ -85,6 +85,18 @@ html[data-esi-theme="light"] {
     border-top-color: rgba(0, 0, 0, 0.08);
   }
 
+  .esi-founder-story-shell {
+    background: #ffffff;
+  }
+
+  .esi-founder-story-page__byline-name {
+    color: #1d1d1f;
+  }
+
+  .esi-founder-story-page__byline-creds {
+    color: rgba(29, 29, 31, 0.78);
+  }
+
   .esi-founder-story-page__home-link {
     color: rgba(29, 29, 31, 0.72);
   }
@@ -135,7 +147,11 @@ html[data-esi-theme="light"] {
   }
 
   .esi-founder-quote-card__attr {
-    color: rgba(245, 245, 247, 0.55);
+    color: rgba(245, 245, 247, 0.72);
+  }
+
+  .esi-founder-quote-card__creds {
+    color: rgba(245, 245, 247, 0.88);
   }
 
   .esi-founder-quote-card__link:hover .esi-careers-hero-grid__visual-frame,
