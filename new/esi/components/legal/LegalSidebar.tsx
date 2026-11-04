@@ -14,7 +14,7 @@ export function LegalSidebar() {
 
   return (
     <aside className="esi-careers-page__sidebar" aria-label="Legal">
-      {LEGAL_NAV.map((item) => {
+      {LEGAL_NAV.filter((item) => item.href === "/legal/privacy" || item.href === "/legal/terms").map((item) => {
         const active = isActive(pathname, item.href);
         return (
           <Link

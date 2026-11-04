@@ -13,9 +13,9 @@ export function PublicMarketingShell({ children }: Props) {
       <ProductThemeForce />
       <LandingMeProvider>
         <LandingSiteHeader />
+        <main className="esi-public-marketing__main">{children}</main>
+        <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
       </LandingMeProvider>
-      <main className="esi-public-marketing__main">{children}</main>
-      <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
     </div>
   );
 }

@@ -17,6 +17,13 @@ export function waitlistSharePath(code: string): string {
   return `/waitlist?ref=${encodeURIComponent(code)}`;
 }
 
+/** Marketing tiers share back onto the page that joined them. */
+export function waitlistSharePathForTier(tier: string, code: string): string {
+  if (tier === "sneak-peek") return `/sneak-peek?ref=${encodeURIComponent(code)}`;
+  if (tier === "becoming-doud") return `/becoming-doud?ref=${encodeURIComponent(code)}`;
+  return waitlistSharePath(code);
+}
+
 export function newWaitlistReferralCode(random: () => number = Math.random): string {
   let code = "";
   for (let i = 0; i < 8; i += 1) {

@@ -15,7 +15,6 @@ export function LegalShell({ children }: Props) {
           <MarketingHeaderLogo />
           <nav className="esi-careers-page__nav" aria-label="Site">
             <Link href="/">Home</Link>
-            <Link href="/pricing">Pricing</Link>
             <Link href="/login">Sign in</Link>
           </nav>
         </div>
