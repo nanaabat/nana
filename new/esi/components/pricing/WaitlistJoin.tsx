@@ -60,8 +60,7 @@ export function WaitlistJoin({ referralCode }: { referralCode?: string | null })
     return (
       <div className="esi-gotyou__joined-block" role="status">
         <p className="esi-gotyou__joined">
-          You&apos;re #{formatWaitlistDisplayPosition(done.position)}. Invite 3 friends to skip the
-          line.
+          You&apos;re #{formatWaitlistDisplayPosition(done.position)}. Invite 3 friends to skip the line.
         </p>
         <a className="esi-gotyou__share" href={done.shareUrl}>
           {done.shareUrl}
