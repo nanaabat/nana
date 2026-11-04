@@ -1,11 +1,15 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
+import {
+  isMarketingWaitlistTierId,
+  marketingWaitlistTierLabel,
+} from "@/lib/waitlist/marketing-tiers";
 import { escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type WaitlistNotifyInput = {
   email: string;
-  tier: PricingTierId;
+  tier: string;
 };
 
 export async function sendWaitlistNotify(input: WaitlistNotifyInput) {
@@ -14,7 +18,9 @@ export async function sendWaitlistNotify(input: WaitlistNotifyInput) {
     return { ok: false as const, reason: "no_admins" as const };
   }
 
-  const tierLabel = pricingTiers[input.tier]?.label ?? input.tier;
+  const tierLabel = isMarketingWaitlistTierId(input.tier)
+    ? marketingWaitlistTierLabel(input.tier)
+    : (pricingTiers[input.tier as PricingTierId]?.label ?? input.tier);
   const subject = `Esi waitlist: ${tierLabel} (${input.email})`;
 
   const text = `New waitlist signup
