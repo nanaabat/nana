@@ -82,6 +82,18 @@ describe("pricing waitlist API", () => {
     });
   });
 
+  it("accepts marketing Sneak Peek waitlist signups", async () => {
+    const response = await POST(request({ tier: "sneak-peek", email: "peek@example.com" }));
+
+    expect(response.status).toBe(200);
+    expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
+      email: "peek@example.com",
+      tier: "sneak-peek",
+      userId: undefined,
+      referredBy: null,
+    });
+  });
+
   it("accepts Beta Individual waitlist signups", async () => {
     const response = await POST(request({ tier: "pro-beta", email: "person@example.com" }));
 
