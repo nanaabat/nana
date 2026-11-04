@@ -3,13 +3,20 @@ import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
 export const SITE_NAME = "Esi";
 
-export const DEFAULT_SITE_TITLE = "Doud: rewind your whole making process";
+export const DEFAULT_SITE_TITLE = "doud. make it real, faster.";
 
 export const DEFAULT_SITE_DESCRIPTION =
-  "Rewind and fast-forward every version of what you make, from sketch to CAD to fabrication. Join the Doud waitlist.";
+  "Rewind and fast forward for physical creation, from sketch to CAD to sim to fab. Join the waitlist.";
 
-/** Default link-preview image (relative to site root; Next resolves via metadataBase). */
-export const DEFAULT_OG_IMAGE_PATH = "/brand/esi-time-machine-logo-3d.png";
+/** Default link-preview image. Absolute so crawlers always hit tryesi.com. */
+export const DEFAULT_OG_IMAGE_PATH = "/brand/doud-og.png";
+export const DEFAULT_OG_IMAGE_URL = "https://tryesi.com/brand/doud-og.png";
+export const DEFAULT_OG_IMAGE_WIDTH = 1200;
+export const DEFAULT_OG_IMAGE_HEIGHT = 630;
+export const DEFAULT_OG_IMAGE_ALT = "make it real. faster. — doud";
+
+/** Twitter account for summary cards. */
+export const TWITTER_SITE = "@wedoudin";
 
 /** Public growth surfaces checked by smoke-growth-metadata.mjs */
 export const GROWTH_OG_PATHS = [
@@ -54,8 +61,15 @@ function normalizePath(path: string): string {
  */
 export function buildPageMetadata(input: PageMetadataInput): Metadata {
   const path = normalizePath(input.path);
-  const imagePath = input.imagePath ?? DEFAULT_OG_IMAGE_PATH;
   const description = input.description.trim();
+  const image = input.imagePath
+    ? { url: input.imagePath }
+    : {
+        url: DEFAULT_OG_IMAGE_URL,
+        width: DEFAULT_OG_IMAGE_WIDTH,
+        height: DEFAULT_OG_IMAGE_HEIGHT,
+        alt: DEFAULT_OG_IMAGE_ALT,
+      };
 
   return {
     title: input.title,
@@ -70,13 +84,14 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
       title: input.title,
       description,
       url: path,
-      images: [{ url: imagePath }],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
+      site: TWITTER_SITE,
       title: input.title,
       description,
-      images: [imagePath],
+      images: [image],
     },
   };
 }
