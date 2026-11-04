@@ -1,8 +1,7 @@
 import { DoudRememberPair } from "@/components/landing-aba/DoudRememberPair";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
-import { LandingHeroIntro } from "@/components/landing-aba/LandingHeroIntro";
+import { HomepageHeroGame } from "@/components/time-machine-game/HomepageHeroGame";
 import { LandingSection } from "@/components/landing-aba/LandingSection";
-import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { LandingTimeMachineDemo } from "@/components/landing-aba/LandingTimeMachineDemo";
 import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import { DOUD_SURFACE_NAV, DOUD_TRAVEL_LABEL } from "@/lib/doud/doud-surface-nav";
@@ -12,10 +11,7 @@ export function LandingHeroBand() {
   return (
     <section className="esi-landing__hero esi-landing__hero--drawer relative px-6 md:px-10">
       <div className="esi-landing__hero-motion esi-landing__hero-drawer relative mx-auto w-full">
-        <LandingHeroIntro />
-        <div className="esi-landing__hero-machine">
-          <LandingTimeMachine quiet />
-        </div>
+        <HomepageHeroGame />
       </div>
     </section>
   );

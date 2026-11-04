@@ -1,0 +1,223 @@
+button.esi-landing__begin {
+  cursor: pointer;
+  appearance: none;
+  font-family: var(--esi-font-mono);
+}
+
+button.esi-landing__begin:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
+}
+
+.esi-tm-geo {
+  animation: esi-tm-geo-in 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes esi-tm-geo-in {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+
+.esi-tm-found {
+  margin-top: 1.75rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+}
+
+.esi-tm-found p {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  color: var(--esi-text);
+}
+
+.esi-tm-found p:first-of-type {
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+}
+
+.esi-tm-doud,
+.esi-tm-doud-slot {
+  display: inline-block;
+  width: 4.75rem;
+  height: 4.75rem;
+}
+
+.esi-tm-doud {
+  overflow: hidden;
+  border-radius: 999px;
+  clip-path: inset(0 0 var(--tm-doud-hide, 0%) 0);
+  animation: esi-tm-geo-in 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esi-tm-doud img {
+  width: 280%;
+  height: 280%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 72%;
+  margin-left: -90%;
+  margin-top: -28%;
+}
+
+.esi-tm-more {
+  padding: clamp(6.5rem, 16vh, 11rem) 1.5rem clamp(5.5rem, 12vh, 8rem);
+  text-align: center;
+}
+
+.esi-tm-more__line {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  color: var(--esi-text);
+}
+
+.esi-tm-more__line + .esi-tm-more__line {
+  margin-top: 0.35rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-more .esi-landing__begin {
+  margin-top: 2.75rem;
+}
+
+.esi-tm-game {
+  min-height: 72vh;
+  padding: clamp(2.5rem, 8vh, 5rem) 1.25rem 5rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 1.1rem;
+}
+
+.esi-tm-game h1,
+.esi-tm-game h2 {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  color: var(--esi-text);
+}
+
+.esi-tm-game h1 {
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+}
+
+.esi-tm-game h2 {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.esi-tm-game p {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--esi-text-muted);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.esi-tm-stage {
+  width: min(100%, 34rem);
+}
+
+.esi-tm-game--stack {
+  align-content: start;
+  padding-top: clamp(4rem, 10vh, 7rem);
+  gap: 2.75rem;
+}
+
+.esi-tm-choice,
+.esi-tm-board {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  width: min(100%, 36rem);
+}
+
+.esi-tm-form {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 22rem);
+}
+
+.esi-tm-form input {
+  width: 100%;
+  background: transparent;
+  color: var(--esi-text);
+  border: 1px solid color-mix(in srgb, var(--esi-text) 22%, transparent);
+  border-radius: 999px;
+  padding: 0.85rem 1.1rem;
+  font: inherit;
+  text-align: center;
+}
+
+.esi-tm-form input::placeholder {
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-text {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.esi-tm-clock {
+  font-family: var(--esi-font-mono);
+  letter-spacing: 0.12em;
+  color: var(--esi-text);
+}
+
+.esi-tm-opponent {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: none;
+  border: 0;
+  color: var(--esi-text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.esi-tm-board ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 28rem);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.esi-tm-board li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--esi-text);
+}
+
+.esi-tm-board .esi-tm-doud {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+@media (min-width: 900px) {
+  .esi-site-footer__sections.esi-site-footer__sections--marketing {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-tm-geo,
+  .esi-tm-doud {
+    animation: none;
+  }
+}

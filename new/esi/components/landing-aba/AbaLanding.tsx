@@ -1,43 +1,17 @@
 import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
-import {
-  LandingChronicleBand,
-  LandingHeroBand,
-  LandingRememberBand,
-} from "@/components/landing-aba/LandingBands";
-import {
-  LandingDeferredAfterChronicle,
-  LandingDeferredStory,
-} from "@/components/landing-aba/LandingDeferredSections";
+import { LandingHeroBand } from "@/components/landing-aba/LandingBands";
 import { LandingHomeScroll } from "@/components/landing-aba/LandingHomeScroll";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
-import { LandingChangelog } from "@/components/landing-aba/LandingChangelog";
-import { LandingTimeTravelInvite } from "@/components/landing-aba/LandingTimeTravelInvite";
-import { LandingJoinTeam } from "@/components/landing-aba/LandingJoinTeam";
-import { LandingTeamThoughts } from "@/components/landing-aba/LandingTeamThoughts";
 import { LandingArcBody, type LandingArc } from "@/components/landing-aba/landing-arcs";
+import { HomepageGetInLine } from "@/components/time-machine-game/HomepageHeroGame";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 function CurrentStory() {
   return (
     <>
       <LandingHeroBand />
-
-      <LandingDeferredStory />
-
-      <LandingChronicleBand />
-
-      <LandingDeferredAfterChronicle />
-
-      <LandingRememberBand />
-
-      <LandingTimeTravelInvite />
-
-      <LandingChangelog />
-
-      <LandingJoinTeam />
-
-      <LandingTeamThoughts />
+      <HomepageGetInLine />
     </>
   );
 }

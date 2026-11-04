@@ -14,14 +14,9 @@ describe("marketing connect profile hrefs", () => {
     expect(marketingConnectProfileHref("douding", false)).toBe("/login?next=%2Fu%2Fdoud");
   });
 
-  it("Douds signed-in opens vault.tryesi.com/u/doud", () => {
-    expect(marketingConnectProfileHref("douds", true)).toBe(doudVaultConnectProfileHref());
+  it("Douds opens the vault home", () => {
+    expect(marketingConnectProfileHref("douds", true)).toBe("https://vault.tryesi.com");
+    expect(marketingConnectProfileHref("douds", false)).toBe("https://vault.tryesi.com");
     expect(doudVaultConnectProfileHref()).toBe("https://vault.tryesi.com/u/doud");
-  });
-
-  it("Douds guest routes through vault login with next back to the profile", () => {
-    expect(marketingConnectProfileHref("douds", false)).toBe(
-      "https://vault.tryesi.com/login?next=%2Fu%2Fdoud",
-    );
   });
 });
