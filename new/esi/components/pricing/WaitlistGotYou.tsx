@@ -5,7 +5,7 @@ import { WaitlistJoin } from "@/components/pricing/WaitlistJoin";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 /** Short waitlist moment. Not a plan picker. */
-export function WaitlistGotYou() {
+export function WaitlistGotYou({ referralCode }: { referralCode?: string | null }) {
   return (
     <div className="esi-landing esi-landing--aba esi-gotyou min-h-screen">
       <LandingMeProvider>
@@ -14,7 +14,7 @@ export function WaitlistGotYou() {
       <main className="esi-gotyou__stage">
         <div className="esi-gotyou__lockup">
           <DoudGotYouHeadline />
-          <WaitlistJoin />
+          <WaitlistJoin referralCode={referralCode} />
         </div>
       </main>
       <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />

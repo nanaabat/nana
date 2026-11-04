@@ -1,6 +1,7 @@
 /**
  * /waitlist and /yc/doud.
- * DO rises, U slides in, D lands, then "oud got you" drifts away.
+ * Three-beat loop, 4.5s: entrance, hold the full line while "oud got you" leaves,
+ * hold bold DO U D, then restart. Reduced motion stays on a still DO U D.
  * Ink follows landing tokens so light and dark both stay readable.
  */
 
@@ -49,24 +50,30 @@
   -webkit-text-fill-color: var(--esi-text);
 }
 
+.esi-gotyou__do,
+.esi-gotyou__u,
+.esi-gotyou__d,
+.esi-gotyou__rest {
+  animation-duration: 4.5s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
 .esi-gotyou__do {
-  animation: esi-gotyou-do 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-name: esi-gotyou-do;
 }
 
 .esi-gotyou__u {
   margin-left: 0.18em;
   font-weight: 500;
   font-style: italic;
-  animation:
-    esi-gotyou-u 0.95s cubic-bezier(0.16, 0.84, 0.24, 1) both,
-    esi-gotyou-u-plain 0.38s ease both;
-  animation-delay: 0.42s, 1.42s;
+  animation-name: esi-gotyou-u;
 }
 
 .esi-gotyou__d {
   margin-left: 0.16em;
-  animation: esi-gotyou-d 0.68s cubic-bezier(0.16, 0.84, 0.24, 1) both;
-  animation-delay: 1.42s;
+  animation-name: esi-gotyou-d;
 }
 
 .esi-gotyou__rest {
@@ -77,83 +84,125 @@
   -webkit-text-fill-color: var(--esi-text-muted);
   white-space: nowrap;
   vertical-align: baseline;
-  animation: esi-gotyou-rest 2.45s cubic-bezier(0.4, 0, 0.2, 1) both;
-  animation-delay: 1.48s;
+  animation-name: esi-gotyou-rest;
 }
 
+/* Beat 1 (0-33%): DO rises, U slides in, D lands, "oud got you" appears.
+   Beat 2 (33-66%): hold the full line, then the lighter words leave.
+   Beat 3 (66-100%): hold bold DO U D, then return to the start. */
 @keyframes esi-gotyou-do {
-  from {
+  0% {
     opacity: 0;
     transform: translateY(0.28em);
   }
-  to {
+  12% {
     opacity: 1;
     transform: none;
+  }
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0.28em);
   }
 }
 
 @keyframes esi-gotyou-u {
-  from {
+  0%,
+  8% {
     opacity: 0;
     transform: translateX(0.45em) rotate(-8deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes esi-gotyou-u-plain {
-  from {
     font-style: italic;
     font-weight: 500;
   }
-  to {
+  22% {
+    opacity: 1;
+    transform: none;
+    font-style: italic;
+    font-weight: 500;
+  }
+  32% {
+    opacity: 1;
+    transform: none;
     font-style: normal;
     font-weight: 600;
+  }
+  90% {
+    opacity: 1;
+    transform: none;
+    font-style: normal;
+    font-weight: 600;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0.45em) rotate(-8deg);
+    font-style: italic;
+    font-weight: 500;
   }
 }
 
 @keyframes esi-gotyou-d {
-  0% {
+  0%,
+  20% {
     opacity: 0;
     transform: translateY(-0.42em) scale(0.82);
   }
-  62% {
+  28% {
     opacity: 1;
     transform: translateY(0.03em) scale(1.06);
   }
-  100% {
+  33% {
     opacity: 1;
     transform: none;
+  }
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.42em) scale(0.82);
   }
 }
 
 @keyframes esi-gotyou-rest {
-  0% {
+  0%,
+  24% {
     opacity: 0;
     max-width: 0;
     letter-spacing: 0.2em;
     transform: translateY(0.16em);
+    filter: none;
   }
-  18% {
+  33% {
     opacity: 1;
     max-width: 12em;
     letter-spacing: -0.045em;
     transform: none;
+    filter: none;
   }
-  58% {
+  48% {
     opacity: 1;
     max-width: 12em;
     letter-spacing: -0.045em;
     transform: none;
+    filter: none;
   }
-  100% {
+  66% {
     opacity: 0;
     max-width: 0;
     letter-spacing: 0.32em;
     transform: translate(0.55em, -0.62em);
     filter: blur(7px);
+  }
+  100% {
+    opacity: 0;
+    max-width: 0;
+    letter-spacing: 0.2em;
+    transform: translateY(0.16em);
+    filter: none;
   }
 }
 
@@ -179,6 +228,21 @@
   margin-bottom: 0;
   letter-spacing: -0.02em;
   text-transform: none;
+}
+
+.esi-gotyou__joined-block {
+  margin-top: clamp(1.75rem, 4vw, 2.75rem);
+  text-align: center;
+}
+
+.esi-gotyou__share {
+  display: inline-block;
+  margin-top: 0.85rem;
+  color: var(--esi-text);
+  -webkit-text-fill-color: var(--esi-text);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  word-break: break-all;
 }
 
 .esi-gotyou__join-row {
@@ -264,8 +328,10 @@ html[data-esi-theme="dark"] .esi-gotyou__u,
 html[data-esi-theme="dark"] .esi-gotyou__d,
 html[data-esi-theme="light"] .esi-gotyou__join-label,
 html[data-esi-theme="light"] .esi-gotyou__joined,
+html[data-esi-theme="light"] .esi-gotyou__share,
 html[data-esi-theme="dark"] .esi-gotyou__join-label,
 html[data-esi-theme="dark"] .esi-gotyou__joined,
+html[data-esi-theme="dark"] .esi-gotyou__share,
 html[data-esi-theme="light"] .esi-gotyou__input,
 html[data-esi-theme="dark"] .esi-gotyou__input {
   color: var(--esi-text);

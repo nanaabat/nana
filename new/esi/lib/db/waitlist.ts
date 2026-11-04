@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { PricingTierId } from "@/lib/pricing/tiers";
+import { newWaitlistReferralCode, normalizeWaitlistRef } from "@/lib/waitlist/referral";
 
 export type WaitlistSignup = {
   id: string;
@@ -9,12 +10,104 @@ export type WaitlistSignup = {
   created_at: string;
 };
 
+export type WaitlistJoinResult = {
+  position: number;
+  referralCode: string;
+  alreadyRegistered: boolean;
+};
+
+type AdminClient = NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>;
+
+function isUniqueViolation(error: { code?: string; message?: string }): boolean {
+  return error.code === "23505" || /duplicate|unique/i.test(error.message ?? "");
+}
+
+function isReferralCodeCollision(error: { message?: string; details?: string }): boolean {
+  return /referral_code/i.test(`${error.message ?? ""} ${error.details ?? ""}`);
+}
+
+async function positionFor(admin: AdminClient, createdAt: string): Promise<number> {
+  const { count, error } = await admin
+    .from("waitlist_signups")
+    .select("id", { count: "exact", head: true })
+    .lte("created_at", createdAt);
+  if (error || count == null) return 1;
+  return Math.max(1, count);
+}
+
+async function referrerCodeFor(
+  admin: AdminClient,
+  rawRef: string | null | undefined,
+  email: string,
+): Promise<string | null> {
+  const code = normalizeWaitlistRef(rawRef);
+  if (!code) return null;
+  const { data, error } = await admin
+    .from("waitlist_signups")
+    .select("email, referral_code")
+    .eq("referral_code", code)
+    .maybeSingle();
+  if (error || !data?.referral_code) return null;
+  if (String(data.email ?? "").trim().toLowerCase() === email) return null;
+  return String(data.referral_code);
+}
+
+async function ensureReferralCode(
+  admin: AdminClient,
+  row: { id: string; referral_code: string | null },
+): Promise<string> {
+  if (row.referral_code) return row.referral_code;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const referralCode = newWaitlistReferralCode();
+    const { data, error } = await admin
+      .from("waitlist_signups")
+      .update({ referral_code: referralCode })
+      .eq("id", row.id)
+      .is("referral_code", null)
+      .select("referral_code")
+      .maybeSingle();
+    if (!error && data?.referral_code) return String(data.referral_code);
+    if (error && !isReferralCodeCollision(error)) break;
+  }
+  const { data } = await admin
+    .from("waitlist_signups")
+    .select("referral_code")
+    .eq("id", row.id)
+    .maybeSingle();
+  return data?.referral_code ? String(data.referral_code) : newWaitlistReferralCode();
+}
+
+async function savedJoin(
+  admin: AdminClient,
+  email: string,
+  tier: PricingTierId,
+): Promise<WaitlistJoinResult | null> {
+  const { data, error } = await admin
+    .from("waitlist_signups")
+    .select("id, created_at, referral_code")
+    .eq("email", email)
+    .eq("tier", tier)
+    .maybeSingle();
+  if (error || !data?.id || !data.created_at) return null;
+  const referralCode = await ensureReferralCode(admin, {
+    id: String(data.id),
+    referral_code: data.referral_code ? String(data.referral_code) : null,
+  });
+  return {
+    position: await positionFor(admin, String(data.created_at)),
+    referralCode,
+    alreadyRegistered: true,
+  };
+}
+
 export async function insertWaitlistSignup(params: {
   email: string;
   tier: PricingTierId;
   userId?: string | null;
+  referredBy?: string | null;
 }): Promise<
-  { ok: true } | { ok: false; reason: "duplicate" | "not_configured" | "db_error" }
+  | { ok: true; join: WaitlistJoinResult }
+  | { ok: false; reason: "not_configured" | "db_error" }
 > {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "not_configured" };
@@ -22,21 +115,47 @@ export async function insertWaitlistSignup(params: {
   const email = params.email.trim().toLowerCase();
   if (!email) return { ok: false, reason: "db_error" };
 
-  const { error } = await admin.from("waitlist_signups").insert({
-    email,
-    tier: params.tier,
-    user_id: params.userId ?? null,
-  });
+  const referredBy = await referrerCodeFor(admin, params.referredBy, email);
 
-  if (error) {
-    if (error.code === "23505" || /duplicate|unique/i.test(error.message)) {
-      return { ok: false, reason: "duplicate" };
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const referralCode = newWaitlistReferralCode();
+    const { data, error } = await admin
+      .from("waitlist_signups")
+      .insert({
+        email,
+        tier: params.tier,
+        user_id: params.userId ?? null,
+        referral_code: referralCode,
+        referred_by: referredBy,
+      })
+      .select("id, created_at, referral_code")
+      .single();
+
+    if (!error && data?.created_at && data.referral_code) {
+      return {
+        ok: true,
+        join: {
+          position: await positionFor(admin, String(data.created_at)),
+          referralCode: String(data.referral_code),
+          alreadyRegistered: false,
+        },
+      };
     }
-    console.error("[waitlist] insert failed", error.message);
-    return { ok: false, reason: "db_error" };
+
+    if (error && isUniqueViolation(error)) {
+      if (isReferralCodeCollision(error)) continue;
+      const existing = await savedJoin(admin, email, params.tier);
+      if (existing) return { ok: true, join: existing };
+      return { ok: false, reason: "db_error" };
+    }
+
+    if (error) {
+      console.error("[waitlist] insert failed", error.code ?? "unknown");
+      return { ok: false, reason: "db_error" };
+    }
   }
 
-  return { ok: true };
+  return { ok: false, reason: "db_error" };
 }
 
 export async function listWaitlistSignups(limit = 500): Promise<WaitlistSignup[] | null> {
@@ -68,7 +187,7 @@ export async function deleteWaitlistSignup(
     .maybeSingle();
 
   if (error) {
-    console.error("[waitlist] delete failed", error.message);
+    console.error("[waitlist] delete failed", error.code ?? "unknown");
     return { ok: false, reason: "db_error" };
   }
   return data ? { ok: true } : { ok: false, reason: "not_found" };
