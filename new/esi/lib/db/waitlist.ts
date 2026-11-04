@@ -7,6 +7,10 @@ export type WaitlistSignup = {
   tier: string;
   user_id: string | null;
   created_at: string;
+  referral_code: string | null;
+  referred_by: string | null;
+  /** Real signup order (1 = earliest), not the marketing display number. */
+  ordinal: number;
 };
 
 export type WaitlistJoinResult = {
@@ -162,14 +166,35 @@ export async function listWaitlistSignups(limit = 500): Promise<WaitlistSignup[]
   if (!admin) return null;
 
   const safeLimit = Math.max(1, Math.min(Math.floor(limit), 1000));
+
+  const { count: totalCount, error: countError } = await admin
+    .from("waitlist_signups")
+    .select("id", { count: "exact", head: true });
+  if (countError) throw new Error(countError.message);
+
+  const total = Math.max(0, totalCount ?? 0);
+
   const { data, error } = await admin
     .from("waitlist_signups")
-    .select("id,email,tier,user_id,created_at")
+    .select("id,email,tier,user_id,created_at,referral_code,referred_by")
     .order("created_at", { ascending: false })
     .limit(safeLimit);
 
   if (error) throw new Error(error.message);
-  return (data ?? []) as WaitlistSignup[];
+
+  const rows = (data ?? []) as Omit<WaitlistSignup, "ordinal">[];
+  const sortedAsc = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const windowStart = Math.max(1, total - sortedAsc.length + 1);
+  const ordinalById = new Map(
+    sortedAsc.map((row, index) => [String(row.id), windowStart + index]),
+  );
+
+  return rows.map((row) => ({
+    ...row,
+    referral_code: row.referral_code ? String(row.referral_code) : null,
+    referred_by: row.referred_by ? String(row.referred_by) : null,
+    ordinal: ordinalById.get(String(row.id)) ?? windowStart,
+  }));
 }
 
 export async function deleteWaitlistSignup(
