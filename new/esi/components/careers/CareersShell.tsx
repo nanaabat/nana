@@ -15,7 +15,7 @@ export function CareersShell({ children, variant = "index", hideSignIn = false }
     <div className="esi-careers-page min-h-screen">
       <header className="esi-careers-page__header">
         <div className="esi-careers-page__header-inner">
-          <EsiHomeLink className="esi-careers-page__logo" aria-label="Esi home">
+          <EsiHomeLink className="esi-careers-page__logo" aria-label="Esi home" surface="marketing">
             <EsiLogo />
           </EsiHomeLink>
           <nav className="esi-careers-page__nav" aria-label="Site">

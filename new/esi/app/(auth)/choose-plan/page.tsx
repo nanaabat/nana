@@ -39,7 +39,7 @@ export default async function ChoosePlanPage() {
 
       <header className="esi-auth__header">
         <div className="esi-landing__header-inner">
-          <EsiHomeLink className="esi-landing__logo-link">
+          <EsiHomeLink className="esi-landing__logo-link" surface="app" signedIn>
             <EsiLogo />
           </EsiHomeLink>
           <nav className="esi-auth__nav" aria-label="Site">
