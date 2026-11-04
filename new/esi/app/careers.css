@@ -278,6 +278,14 @@
   color: rgba(29, 29, 31, 0.55);
 }
 
+.esi-founder-quote-card__creds {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgba(29, 29, 31, 0.72);
+}
+
 .esi-founder-story-shell {
   min-height: 100dvh;
   display: flex;
@@ -320,6 +328,27 @@
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.035em;
+}
+
+.esi-founder-story-page__byline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.85rem 0 0;
+}
+
+.esi-founder-story-page__byline-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgba(245, 245, 247, 0.92);
+}
+
+.esi-founder-story-page__byline-creds {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(245, 245, 247, 0.78);
 }
 
 .esi-founder-story-page__lead {
