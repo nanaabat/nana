@@ -20,7 +20,7 @@ export type SiteFooterSection = {
   links: readonly SiteFooterLink[];
 };
 
-export type SiteFooterVariant = "login" | "landing";
+export type SiteFooterVariant = "login" | "landing" | "review";
 
 const footerSections = {
   product: {
@@ -80,8 +80,22 @@ const footerSections = {
   },
 } as const;
 
+/** Reviewer pages stay signed-out. App routes become the public surface. */
+function reviewHref(link: SiteFooterLink): string {
+  if (link.label === "CAD install") return "/api/yc/doud/download";
+  if (link.href === "/dood") return TAKE_BACK_YOUR_TIME_PATH;
+  if (link.href === "/dashboard") return DOUDING_PATH;
+  if (link.href === "/studio") return DOUD_TRAVEL_PATH;
+  if (link.href === "#faq") return "/docs";
+  if (link.label === "Begin" || link.label === "Get started") return "/begin";
+  return link.href;
+}
+
 function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVariant): SiteFooterLink[] {
   return links.map((link) => {
+    if (variant === "review") {
+      return { ...link, href: reviewHref(link) };
+    }
     if (variant === "login") {
       if (link.label === "Sign in" || link.label === "Begin") {
         return { ...link, href: "#esi-login-heading" };

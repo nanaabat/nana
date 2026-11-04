@@ -8,6 +8,8 @@ import {
 describe("marketing public paths", () => {
   it("lists YC and II.I read routes", () => {
     expect(isMarketingPublicPath("/yc/doud")).toBe(true);
+    expect(isMarketingPublicPath("/become-a-doud")).toBe(true);
+    expect(isMarketingPublicPath("/waitlist")).toBe(true);
     expect(isMarketingPublicPath("/take-back-your-time")).toBe(true);
     expect(isMarketingPublicPath("/meet-doud")).toBe(true);
     expect(isMarketingPublicPath("/about")).toBe(true);

@@ -7,6 +7,8 @@ const EXACT = new Set([
   "/",
   "/yc/doud",
   "/meet-doud",
+  "/become-a-doud",
+  "/waitlist",
   "/take-back-your-time",
   "/welcome",
   "/login",

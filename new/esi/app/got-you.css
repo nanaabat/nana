@@ -1,0 +1,97 @@
+/**
+ * /waitlist with no tier: DO U, then Doud got you.
+ * Ink follows landing tokens so light and dark both stay readable.
+ */
+
+.esi-gotyou__stage {
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - 4.5rem);
+  padding: clamp(2rem, 8vw, 4rem) max(1.15rem, env(safe-area-inset-right))
+    clamp(3rem, 8vw, 5rem) max(1.15rem, env(safe-area-inset-left));
+  color: var(--esi-text);
+}
+
+.esi-gotyou__lockup {
+  text-align: center;
+}
+
+.esi-gotyou__title {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(4.6rem, 18vw, 11.5rem);
+  font-weight: 600;
+  letter-spacing: -0.075em;
+  line-height: 0.82;
+  color: var(--esi-text);
+}
+
+.esi-gotyou__do,
+.esi-gotyou__u {
+  display: inline-block;
+}
+
+.esi-gotyou__do {
+  animation: esi-gotyou-do 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.esi-gotyou__u {
+  margin-left: 0.06em;
+  font-weight: 500;
+  font-style: italic;
+  animation: esi-gotyou-u 0.95s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+  animation-delay: 0.42s;
+}
+
+.esi-gotyou__got {
+  margin: 1.15rem 0 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.35rem, 3.6vw, 2.35rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  color: var(--esi-text-muted);
+  animation: esi-gotyou-line 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: 1.15s;
+}
+
+@keyframes esi-gotyou-do {
+  from {
+    opacity: 0;
+    transform: translateY(0.28em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-gotyou-u {
+  from {
+    opacity: 0;
+    transform: translateX(0.45em) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-gotyou-line {
+  from {
+    opacity: 0;
+    letter-spacing: 0.18em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: -0.04em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-gotyou__do,
+  .esi-gotyou__u,
+  .esi-gotyou__got {
+    animation: none;
+  }
+}
