@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { AUTH_INTENT_COOKIE } from "@/lib/auth/auth-intent-shared";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
@@ -412,7 +413,7 @@ export function LoginForm({
           ) : surface !== "default" ? null : (
             <>
               After you sign up, you&apos;ll pick Free or Pro, then land in your dashboard. Want Pro
-              details first? <Link href="/take-back-your-time">Take back your time</Link> or{" "}
+              details first? <Link href={TAKE_BACK_YOUR_TIME_PATH}>{TAKE_BACK_YOUR_TIME_LABEL}</Link> or{" "}
               <Link href={buildBetaProgramPath()}>join the beta program</Link>.
             </>
           )
