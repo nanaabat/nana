@@ -13,7 +13,13 @@ export const metadata: Metadata = buildPageMetadata({
   path: BECOMING_DOUD_PATH,
 });
 
-export default function BecomingDoudPage() {
+type BecomingDoudPageProps = {
+  searchParams: Promise<{ ref?: string }>;
+};
+
+export default async function BecomingDoudPage({ searchParams }: BecomingDoudPageProps) {
+  const params = await searchParams;
+
   return (
     <PublicMarketingShell>
       <div className="esi-becoming-doud">
@@ -27,6 +33,7 @@ export default function BecomingDoudPage() {
           />
         </figure>
         <MarketingEmailQueue
+          referralCode={params.ref}
           tier={MARKETING_WAITLIST_TIER_BECOMING_DOUD}
           headline="Becoming Doud"
           subline="Early access. One line, no checkout."

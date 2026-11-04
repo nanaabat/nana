@@ -4,7 +4,10 @@ import { useState } from "react";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
 import { readApiJson } from "@/lib/api/read-api-json";
 import { normalizeWaitlistTierId, waitlistContentForTier } from "@/lib/pricing/waitlist-content";
-import { formatWaitlistDisplayPosition } from "@/lib/waitlist/display-position";
+import {
+  formatWaitlistDisplayPosition,
+  waitlistDisplayNumberFromPayload,
+} from "@/lib/waitlist/display-position";
 
 type WaitlistFormProps = {
   tierId?: PricingTierId | null;
@@ -54,12 +57,12 @@ export function WaitlistForm({
         setError(parsed.error);
         return;
       }
-      const position = Number(parsed.data.position);
-      if (!Number.isFinite(position) || position < 1) {
+      const displayNumber = waitlistDisplayNumberFromPayload(parsed.data);
+      if (displayNumber == null) {
         setError("Could not join waitlist");
         return;
       }
-      setDone(position);
+      setDone(displayNumber);
       onSuccess?.();
     } catch {
       setError("Network error try again");

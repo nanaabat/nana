@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { readApiJson } from "@/lib/api/read-api-json";
-import { formatWaitlistDisplayPosition } from "@/lib/waitlist/display-position";
+import {
+  formatWaitlistDisplayPosition,
+  waitlistDisplayNumberFromPayload,
+} from "@/lib/waitlist/display-position";
+import { normalizeWaitlistRef } from "@/lib/waitlist/referral";
 import type { MarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 
 type Props = {
@@ -13,6 +17,12 @@ type Props = {
   successHeadline: string;
   successSubline: string;
   formAriaLabel: string;
+  referralCode?: string | null;
+};
+
+type Joined = {
+  displayPosition: number;
+  shareUrl: string;
 };
 
 export function MarketingEmailQueue({
@@ -23,11 +33,13 @@ export function MarketingEmailQueue({
   successHeadline: _successHeadline,
   successSubline,
   formAriaLabel,
+  referralCode,
 }: Props) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [displayPosition, setDisplayPosition] = useState<number | null>(null);
+  const [joined, setJoined] = useState<Joined | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const ref = normalizeWaitlistRef(referralCode);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -40,6 +52,7 @@ export function MarketingEmailQueue({
         body: JSON.stringify({
           tier,
           email: email.trim(),
+          ...(ref ? { ref } : {}),
         }),
       });
       const parsed = await readApiJson(res);
@@ -47,12 +60,13 @@ export function MarketingEmailQueue({
         setError(parsed.error);
         return;
       }
-      const position = Number(parsed.data.position);
-      if (!Number.isFinite(position) || position < 1) {
+      const displayPosition = waitlistDisplayNumberFromPayload(parsed.data);
+      const shareUrl = typeof parsed.data.share_url === "string" ? parsed.data.share_url : "";
+      if (displayPosition == null || !shareUrl) {
         setError("Could not join the line. Try again.");
         return;
       }
-      setDisplayPosition(position);
+      setJoined({ displayPosition, shareUrl });
     } catch {
       setError("Could not join the line. Try again.");
     } finally {
@@ -60,13 +74,18 @@ export function MarketingEmailQueue({
     }
   }
 
-  if (displayPosition != null) {
+  if (joined != null) {
     return (
       <div className="esi-public-queue__done" role="status">
         <h1 className="esi-public-queue__headline">
-          You&apos;re #{formatWaitlistDisplayPosition(displayPosition)}
+          You&apos;re #{formatWaitlistDisplayPosition(joined.displayPosition)}
         </h1>
-        <p className="esi-public-queue__subline">{successSubline}</p>
+        <p className="esi-public-queue__subline">
+          Invite 3 friends to skip the line. {successSubline}
+        </p>
+        <a className="esi-gotyou__share" href={joined.shareUrl}>
+          {joined.shareUrl}
+        </a>
       </div>
     );
   }

@@ -12,11 +12,18 @@ export const metadata: Metadata = buildPageMetadata({
   path: SNEAK_PEEK_PATH,
 });
 
-export default function SneakPeekPage() {
+type SneakPeekPageProps = {
+  searchParams: Promise<{ ref?: string }>;
+};
+
+export default async function SneakPeekPage({ searchParams }: SneakPeekPageProps) {
+  const params = await searchParams;
+
   return (
     <PublicMarketingShell>
       <MarketingEmailQueue
         tier={MARKETING_WAITLIST_TIER_SNEAK_PEEK}
+        referralCode={params.ref}
         headline="Wanna sneak a peek?"
         subline="Get in line."
         ctaLabel="Get in Line"

@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { readApiJson } from "@/lib/api/read-api-json";
-import { formatWaitlistDisplayPosition } from "@/lib/waitlist/display-position";
+import {
+  formatWaitlistDisplayPosition,
+  waitlistDisplayNumberFromPayload,
+} from "@/lib/waitlist/display-position";
 import { normalizeWaitlistRef } from "@/lib/waitlist/referral";
 
 /** Open list. The page does not ask anyone to pick a future tier first. */
@@ -39,9 +42,9 @@ export function WaitlistJoin({ referralCode }: { referralCode?: string | null })
         setError(parsed.error);
         return;
       }
-      const position = Number(parsed.data.position);
+      const position = waitlistDisplayNumberFromPayload(parsed.data);
       const shareUrl = typeof parsed.data.share_url === "string" ? parsed.data.share_url : "";
-      if (!Number.isFinite(position) || position < 1 || !shareUrl) {
+      if (position == null || !shareUrl) {
         setError("Could not join the list. Try again.");
         return;
       }
