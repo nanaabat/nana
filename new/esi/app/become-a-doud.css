@@ -1,0 +1,129 @@
+/**
+ * Become a Doud: homepage type, short lines, one account door.
+ * Form colors follow theme tokens in light and dark.
+ */
+
+.esi-become-doud__main {
+  width: min(36rem, 100%);
+  margin: 0 auto;
+  padding: clamp(1.6rem, 6vw, 4.2rem) max(1.15rem, env(safe-area-inset-right))
+    clamp(3rem, 8vw, 5rem) max(1.15rem, env(safe-area-inset-left));
+  text-align: center;
+  color: var(--esi-text);
+}
+
+.esi-become-doud__kicker {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-become-doud__title {
+  margin: 0.45rem 0 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(3.1rem, 9vw, 5.6rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
+  color: var(--esi-text);
+}
+
+.esi-become-doud__title span {
+  display: block;
+}
+
+.esi-become-doud__title em {
+  font-style: italic;
+  font-weight: 500;
+}
+
+.esi-become-doud__define {
+  margin: 1rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  letter-spacing: -0.012em;
+  line-height: 1.45;
+}
+
+.esi-become-doud__card {
+  margin-top: 1.75rem;
+  text-align: left;
+}
+
+.esi-become-doud__legal,
+.esi-become-doud__signin {
+  margin: 0.85rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.esi-become-doud__signin a,
+.esi-become-doud__legal a {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__card,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__card {
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  border: 1px solid color-mix(in srgb, var(--esi-text) 12%, transparent);
+  box-shadow: none;
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__google,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__google {
+  background: transparent;
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-text) 18%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__google:hover:not(:disabled),
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__google:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-text) 28%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__input,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__input {
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-text) 18%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__input::placeholder,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__input::placeholder {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__input:focus,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__input:focus {
+  border-color: color-mix(in srgb, var(--esi-text) 40%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__submit,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__submit,
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__submit:hover:not(:disabled),
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__submit:hover:not(:disabled) {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__divider::before,
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__divider::after,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__divider::before,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__divider::after {
+  background: color-mix(in srgb, var(--esi-text) 16%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__signup-note,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__signup-note,
+html[data-esi-theme="light"] .esi-become-doud .esi-auth__legal-check,
+html[data-esi-theme="dark"] .esi-become-doud .esi-auth__legal-check {
+  color: var(--esi-text-muted);
+}
