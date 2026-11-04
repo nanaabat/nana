@@ -51,15 +51,35 @@ describe("YC reviewer installer bundle", () => {
       join(process.cwd(), "components", "pricing", "WaitlistGotYou.tsx"),
       "utf8",
     );
+    const joinForm = readFileSync(
+      join(process.cwd(), "components", "pricing", "WaitlistJoin.tsx"),
+      "utf8",
+    );
+    const motion = readFileSync(join(process.cwd(), "app", "got-you.css"), "utf8");
     const route = readFileSync(
       join(process.cwd(), "app", "api", "yc", "doud", "download", "route.ts"),
       "utf8",
     );
     expect(page).toContain("YC_DOUD_DOWNLOAD_PATH");
-    expect(headline).toContain(">DO U D</span>");
+    expect(headline).toContain("esi-gotyou__do");
+    expect(headline).toContain(">DO</span>");
+    expect(headline).toContain("esi-gotyou__u");
+    expect(headline).toContain(">U</span>");
+    expect(headline).toContain("esi-gotyou__d");
+    expect(headline).toContain(">D</span>");
     expect(headline).toContain(">oud got you</span>");
+    expect(motion).toContain("@keyframes esi-gotyou-do");
+    expect(motion).toContain("@keyframes esi-gotyou-u");
+    expect(motion).toContain("@keyframes esi-gotyou-d");
+    expect(motion).toContain("@keyframes esi-gotyou-rest");
+    expect(motion).toContain("prefers-reduced-motion");
     expect(page).toContain("DoudGotYouHeadline");
     expect(waitlist).toContain("DoudGotYouHeadline");
+    expect(waitlist).toContain("WaitlistJoin");
+    expect(waitlist).not.toContain("Future tiers");
+    expect(joinForm).toContain('"Join"');
+    expect(joinForm).toContain("Get on the list");
+    expect(joinForm).toContain("/api/waitlist");
     expect(page).toContain("vaultAnonHomeRewritePath()");
     expect(page).toContain("DOUDING_PATH");
     expect(page).toContain("DOUD_TRAVEL_PATH");

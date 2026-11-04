@@ -1,5 +1,6 @@
 /**
- * /waitlist and /yc/doud: DO U Doud got you. "DO U D" is heavy. "oud got you" is regular.
+ * /waitlist and /yc/doud.
+ * DO rises, U slides in, D lands, then "oud got you" drifts away.
  * Ink follows landing tokens so light and dark both stay readable.
  */
 
@@ -13,27 +14,71 @@
 }
 
 .esi-gotyou__lockup {
+  width: min(100%, 72rem);
   text-align: center;
 }
 
 .esi-gotyou__title {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: center;
   margin: 0;
   font-family: var(--esi-font-sans), system-ui, sans-serif;
-  font-size: clamp(4.6rem, 18vw, 11.5rem);
-  font-weight: 400;
+  position: relative;
+  font-size: clamp(2.7rem, 7.6vw, 6.6rem);
+  font-weight: 600;
   letter-spacing: -0.075em;
-  line-height: 0.82;
+  line-height: 0.86;
   color: var(--esi-text);
+  -webkit-text-fill-color: var(--esi-text);
+}
+
+.esi-gotyou__do,
+.esi-gotyou__u,
+.esi-gotyou__d,
+.esi-gotyou__rest {
+  display: inline-block;
+}
+
+.esi-gotyou__do,
+.esi-gotyou__u,
+.esi-gotyou__d {
+  font-weight: 600;
+  color: var(--esi-text);
+  -webkit-text-fill-color: var(--esi-text);
+}
+
+.esi-gotyou__do {
   animation: esi-gotyou-do 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* "DO U D" stays the heavy weight. "oud got you" is the same size, not bold. */
-.esi-gotyou__strong {
-  font-weight: 600;
+.esi-gotyou__u {
+  margin-left: 0.18em;
+  font-weight: 500;
+  font-style: italic;
+  animation:
+    esi-gotyou-u 0.95s cubic-bezier(0.16, 0.84, 0.24, 1) both,
+    esi-gotyou-u-plain 0.38s ease both;
+  animation-delay: 0.42s, 1.42s;
+}
+
+.esi-gotyou__d {
+  margin-left: 0.16em;
+  animation: esi-gotyou-d 0.68s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+  animation-delay: 1.42s;
 }
 
 .esi-gotyou__rest {
+  margin-left: -0.05em;
+  overflow: hidden;
   font-weight: 400;
+  color: var(--esi-text-muted);
+  -webkit-text-fill-color: var(--esi-text-muted);
+  white-space: nowrap;
+  vertical-align: baseline;
+  animation: esi-gotyou-rest 2.45s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: 1.48s;
 }
 
 @keyframes esi-gotyou-do {
@@ -47,8 +92,229 @@
   }
 }
 
+@keyframes esi-gotyou-u {
+  from {
+    opacity: 0;
+    transform: translateX(0.45em) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-gotyou-u-plain {
+  from {
+    font-style: italic;
+    font-weight: 500;
+  }
+  to {
+    font-style: normal;
+    font-weight: 600;
+  }
+}
+
+@keyframes esi-gotyou-d {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.42em) scale(0.82);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(0.03em) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-gotyou-rest {
+  0% {
+    opacity: 0;
+    max-width: 0;
+    letter-spacing: 0.2em;
+    transform: translateY(0.16em);
+  }
+  18% {
+    opacity: 1;
+    max-width: 12em;
+    letter-spacing: -0.045em;
+    transform: none;
+  }
+  58% {
+    opacity: 1;
+    max-width: 12em;
+    letter-spacing: -0.045em;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    max-width: 0;
+    letter-spacing: 0.32em;
+    transform: translate(0.55em, -0.62em);
+    filter: blur(7px);
+  }
+}
+
+.esi-gotyou__join {
+  width: min(32rem, 100%);
+  margin: clamp(1.75rem, 4vw, 2.75rem) auto 0;
+}
+
+.esi-gotyou__join-label,
+.esi-gotyou__joined {
+  margin: 0 0 0.8rem;
+  color: var(--esi-text);
+  -webkit-text-fill-color: var(--esi-text);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.esi-gotyou__joined {
+  margin-bottom: 0;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.esi-gotyou__join-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: center;
+}
+
+.esi-gotyou__email {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.esi-gotyou__input {
+  width: 100%;
+  border: 1px solid var(--esi-border);
+  border-radius: 999px;
+  background: var(--esi-surface);
+  color: var(--esi-text);
+  -webkit-text-fill-color: var(--esi-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+  padding: 0.78rem 1rem;
+}
+
+.esi-gotyou__input::placeholder {
+  color: var(--esi-text-muted);
+  -webkit-text-fill-color: var(--esi-text-muted);
+  opacity: 1;
+}
+
+.esi-gotyou__input:focus {
+  outline: 2px solid var(--esi-text);
+  outline-offset: 2px;
+}
+
+.esi-gotyou__submit {
+  border: none;
+  border-radius: 999px;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  -webkit-text-fill-color: var(--esi-on-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  min-width: 6.75rem;
+  padding: 0.78rem 1.35rem;
+}
+
+.esi-gotyou__submit:hover:not(:disabled) {
+  background: var(--esi-accent-hover, var(--esi-accent));
+}
+
+.esi-gotyou__submit:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.esi-gotyou__submit:focus-visible {
+  outline: 2px solid var(--esi-text);
+  outline-offset: 3px;
+}
+
+.esi-gotyou__error {
+  margin: 0.75rem 0 0;
+  color: var(--esi-text);
+  -webkit-text-fill-color: var(--esi-text);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+html[data-esi-theme="light"] .esi-gotyou__title,
+html[data-esi-theme="light"] .esi-gotyou__do,
+html[data-esi-theme="light"] .esi-gotyou__u,
+html[data-esi-theme="light"] .esi-gotyou__d,
+html[data-esi-theme="dark"] .esi-gotyou__title,
+html[data-esi-theme="dark"] .esi-gotyou__do,
+html[data-esi-theme="dark"] .esi-gotyou__u,
+html[data-esi-theme="dark"] .esi-gotyou__d,
+html[data-esi-theme="light"] .esi-gotyou__join-label,
+html[data-esi-theme="light"] .esi-gotyou__joined,
+html[data-esi-theme="dark"] .esi-gotyou__join-label,
+html[data-esi-theme="dark"] .esi-gotyou__joined,
+html[data-esi-theme="light"] .esi-gotyou__input,
+html[data-esi-theme="dark"] .esi-gotyou__input {
+  color: var(--esi-text);
+  -webkit-text-fill-color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-gotyou__rest,
+html[data-esi-theme="dark"] .esi-gotyou__rest {
+  color: var(--esi-text-muted);
+  -webkit-text-fill-color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"] .esi-gotyou__submit,
+html[data-esi-theme="dark"] .esi-gotyou__submit {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  -webkit-text-fill-color: var(--esi-on-accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .esi-gotyou__title {
+  .esi-gotyou__do,
+  .esi-gotyou__u,
+  .esi-gotyou__d,
+  .esi-gotyou__rest {
     animation: none;
+  }
+
+  .esi-gotyou__do,
+  .esi-gotyou__u,
+  .esi-gotyou__d {
+    font-style: normal;
+    font-weight: 600;
+    opacity: 1;
+    transform: none;
+  }
+
+  .esi-gotyou__rest {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    max-width: none;
+    opacity: 0;
+    filter: none;
+    transform: none;
   }
 }
