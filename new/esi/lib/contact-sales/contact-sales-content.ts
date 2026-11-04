@@ -1,8 +1,8 @@
 export const CONTACT_SALES_PATH = "/contact-sales";
 
 export const contactSalesHero = {
-  line: "Design memory for the whole organization",
-  body: "Enterprise is built around a shared Chronicle for the organization. SSO, roles, and human support are available to discuss when the org needs more than self-serve.",
+  line: "Write to the time machine.",
+  body: "A note is enough. Tell us what you are making, and we will write back.",
 } as const;
 
 export const contactSalesProof = {
@@ -14,10 +14,10 @@ export const contactSalesProof = {
 } as const;
 
 export const contactSalesTopics = [
-  { id: "enterprise", label: "Enterprise / org Chronicle" },
-  { id: "security", label: "Security review / DPA" },
-  { id: "licensing", label: "Volume licensing" },
-  { id: "pilot", label: "Studio pilot / Teams invite" },
+  { id: "enterprise", label: "A project" },
+  { id: "security", label: "A private question" },
+  { id: "licensing", label: "Working together" },
+  { id: "pilot", label: "A time to talk" },
   { id: "other", label: "Something else" },
 ] as const;
 
@@ -32,19 +32,18 @@ export function contactSalesTopicLabel(id: ContactSalesTopicId): string {
 }
 
 export const contactSalesForm = {
-  title: "Contact our team",
-  emailLabel: "Work email",
-  emailPlaceholder: "jane@studio.co",
-  companyLabel: "Company",
-  companyPlaceholder: "Studio or organization",
-  topicLabel: "What can we help you with?",
+  title: "Send a note",
+  emailLabel: "Email",
+  emailPlaceholder: "you@studio.com",
+  companyLabel: "Studio",
+  companyPlaceholder: "Optional",
+  topicLabel: "What is this about?",
   topicPlaceholder: "Select one",
-  messageLabel: "Anything else?",
-  messagePlaceholder: "Team size, timeline, or what you’re trying to solve",
-  submitLabel: "Continue",
-  successTitle: "Message received",
-  successBody:
-    "Thanks. Check your work email for confirmation and open times to book a call.",
+  messageLabel: "Note",
+  messagePlaceholder: "What are you making?",
+  submitLabel: "Send",
+  successTitle: "We have it.",
+  successBody: "We will write back.",
 } as const;
 
 export const contactSalesMarks = ["ECHO", "ORWRD", "INUM", "MIST"] as const;

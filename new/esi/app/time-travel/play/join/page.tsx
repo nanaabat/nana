@@ -1,7 +1,5 @@
-import { PlayerJoin } from "@/components/time-machine-game/PlayerJoin";
-
-export const metadata = { title: "Join the Players", robots: { index: false, follow: false } };
+import { redirect } from "next/navigation";
 
 export default function TimeTravelJoinPage() {
-  return <PlayerJoin />;
+  redirect("/time-travel/play");
 }

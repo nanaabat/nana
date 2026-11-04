@@ -198,6 +198,18 @@ export async function listWaitlistSignups(limit = 500): Promise<WaitlistSignup[]
   }));
 }
 
+export async function countWaitlistReferrals(code: string): Promise<number> {
+  const admin = createSupabaseServiceRoleClient();
+  const normalized = code.trim().toLowerCase();
+  if (!admin || !normalized) return 0;
+  const { count, error } = await admin
+    .from("waitlist_signups")
+    .select("id", { count: "exact", head: true })
+    .eq("referred_by", normalized);
+  if (error || count == null) return 0;
+  return count;
+}
+
 export async function deleteWaitlistSignup(
   id: string,
 ): Promise<{ ok: true } | { ok: false; reason: "not_configured" | "not_found" | "db_error" }> {

@@ -5,7 +5,16 @@
  * Drag or scroll to jump versions; release to return to live.
  */
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import "@/components/doud-film/doud-film.css";
 import { EsiTagline } from "@/components/brand/EsiTagline";
 import { landing } from "@/components/landing-aba/landing-content";
 import { CreationGeometry } from "@/components/time-machine-game/CreationGeometry";
@@ -63,9 +72,15 @@ function chronicleArc(cx: number, cy: number, r: number, fromIdx: number, toIdx:
 export function LandingTimeMachine({
   quiet = false,
   puzzle = null,
+  center = null,
+  tapeIndex = null,
 }: {
   quiet?: boolean;
   puzzle?: TimeMachinePuzzle | null;
+  /** Film sitting in the inner dial. Chrome around it stays. */
+  center?: ReactNode | null;
+  /** Controlled needle position. Stops the idle spin. */
+  tapeIndex?: number | null;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -96,6 +111,7 @@ export function LandingTimeMachine({
 
   const onPointerDown = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
+      if (tapeIndex != null) return;
       if (puzzle) {
         if (!puzzle.onStep) return;
         const el = rootRef.current;
@@ -112,23 +128,24 @@ export function LandingTimeMachine({
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       selectIndex(indexFromPointer(SPINDLE_CX, SPINDLE_CY, e.clientX, e.clientY, el.getBoundingClientRect()));
     },
-    [puzzle, selectIndex],
+    [puzzle, selectIndex, tapeIndex],
   );
 
   const onPointerMove = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
-      if (puzzle || !scrubbing) return;
+      if (tapeIndex != null || puzzle || !scrubbing) return;
       const el = rootRef.current;
       if (!el) return;
       selectIndex(indexFromPointer(SPINDLE_CX, SPINDLE_CY, e.clientX, e.clientY, el.getBoundingClientRect()));
     },
-    [scrubbing, selectIndex, puzzle],
+    [scrubbing, selectIndex, puzzle, tapeIndex],
   );
 
   const onPointerUp = useCallback(() => setScrubbing(false), []);
 
   const onWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
+      if (tapeIndex != null) return;
       if (puzzle) {
         if (!puzzle.onStep) return;
         e.preventDefault();
@@ -144,16 +161,16 @@ export function LandingTimeMachine({
         return clamped;
       });
     },
-    [bumpPause, puzzle],
+    [bumpPause, puzzle, tapeIndex],
   );
 
   useEffect(() => {
-    if (puzzle || !isLive || scrubbing) return;
+    if (puzzle || tapeIndex != null || !isLive || scrubbing) return;
     const id = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % VERSION_COUNT);
     }, 2800);
     return () => window.clearInterval(id);
-  }, [puzzle, isLive, scrubbing]);
+  }, [puzzle, tapeIndex, isLive, scrubbing]);
 
   useEffect(() => () => {
     if (pauseTimer.current) clearTimeout(pauseTimer.current);
@@ -172,7 +189,11 @@ export function LandingTimeMachine({
     setParallax({ x: 0, y: 0, mx: 0, my: 0 });
   }, []);
 
-  const shownIdx = puzzle ? puzzle.index : activeIdx;
+  const shownIdx = puzzle
+    ? puzzle.index
+    : tapeIndex != null
+      ? ((tapeIndex % VERSION_COUNT) + VERSION_COUNT) % VERSION_COUNT
+      : activeIdx;
   const stepDeg = puzzle ? 360 / Math.max(puzzle.forms.length, 1) : DEG_PER_VERSION;
   const momentRot = -shownIdx * stepDeg;
   const activePhase = phaseForIndex(shownIdx);
@@ -420,6 +441,8 @@ export function LandingTimeMachine({
             );
           })}
 
+          {center ? null : (
+            <>
           <line x1={SPINDLE_CX - 16} y1={SPINDLE_CY} x2={SPINDLE_CX + 16} y2={SPINDLE_CY} stroke={tmInk(0.38)} strokeWidth={0.8} />
           <line x1={SPINDLE_CX} y1={SPINDLE_CY - 16} x2={SPINDLE_CX} y2={SPINDLE_CY + 16} stroke={tmInk(0.38)} strokeWidth={0.8} />
 
@@ -429,6 +452,8 @@ export function LandingTimeMachine({
             </g>
           ) : (
             <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill={TM_HUB_FILL} />
+          )}
+            </>
           )}
           <circle
             cx={SPINDLE_CX}
@@ -461,6 +486,7 @@ export function LandingTimeMachine({
             </text>
           )}
         </svg>
+        {center ? <div className="esi-doud-film-slot">{center}</div> : null}
       </div>
 
       {quiet ? (

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   insertWaitlistSignup: vi.fn(),
+  countWaitlistReferrals: vi.fn(),
   listWaitlistSignups: vi.fn(),
   deleteWaitlistSignup: vi.fn(),
   rateLimit: vi.fn(),
@@ -14,6 +15,7 @@ vi.mock("@/lib/auth/session", () => ({
 }));
 vi.mock("@/lib/db/waitlist", () => ({
   insertWaitlistSignup: mocks.insertWaitlistSignup,
+  countWaitlistReferrals: mocks.countWaitlistReferrals,
   listWaitlistSignups: mocks.listWaitlistSignups,
   deleteWaitlistSignup: mocks.deleteWaitlistSignup,
 }));
@@ -53,6 +55,7 @@ describe("pricing waitlist API", () => {
       ok: true,
       join: { ordinal: 3, referralCode: "k3m9n2pq", alreadyRegistered: false },
     });
+    mocks.countWaitlistReferrals.mockResolvedValue(0);
     mocks.listWaitlistSignups.mockResolvedValue([]);
     mocks.deleteWaitlistSignup.mockResolvedValue({ ok: true });
     mocks.rateLimit.mockReturnValue(true);
@@ -109,6 +112,7 @@ describe("pricing waitlist API", () => {
       display_number,
       position: display_number,
       referral_code: "k3m9n2pq",
+      referral_count: 0,
       share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
     });
     expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
@@ -153,6 +157,7 @@ describe("pricing waitlist API", () => {
       display_number,
       position: display_number,
       referral_code: "k3m9n2pq",
+      referral_count: 0,
       share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
       already_registered: true,
     });

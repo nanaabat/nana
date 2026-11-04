@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { DoudGotYouHeadline } from "@/components/brand/DoudGotYouHeadline";
+import { YcDoudTape } from "@/components/yc/YcDoudTape";
 import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
@@ -41,7 +42,10 @@ export default function YcDoudReviewerPage() {
         <div className="relative z-10">
           <LandingSiteHeader hideAuthCtas />
           <main className="esi-yc-doud">
+            <YcDoudTape />
             <DoudGotYouHeadline />
+            <p className="esi-yc-doud__note">Rewind mistakes. Fast forward ideas.</p>
+            <p className="esi-yc-doud__note">Build things faster for physical creation.</p>
             <div className="esi-landing__memory-actions">
               <a
                 href={YC_DOUD_DOWNLOAD_PATH}
