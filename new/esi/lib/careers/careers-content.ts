@@ -16,6 +16,13 @@ export const careersHero = {
 /** Canonical About / founder story URL (homepage About links here). */
 export const FOUNDER_STORY_HREF = "/about" as const;
 
+/** Name line on the founder story and careers quote card. */
+export const FOUNDER_NAME_LINE = "Founder, T" as const;
+
+/** Credentials under the founder story title and on quote cards. */
+export const FOUNDER_CREDENTIALS =
+  "M.Arch. Harvard GSD '26, Computer Science, Mount Holyoke '22" as const;
+
 export type FounderStoryBlock =
   | { kind: "lead"; text: string }
   | { kind: "body"; text: string }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FOUNDER_CREDENTIALS, FOUNDER_NAME_LINE } from "@/lib/careers/careers-content";
 
 type Props = {
   quotes: readonly string[];
@@ -51,7 +52,10 @@ export function FounderQuoteCard({
         >
           {quote}
         </blockquote>
-        <p className="esi-founder-quote-card__attr">Founder, T</p>
+        <p className="esi-founder-quote-card__attr">
+          {FOUNDER_NAME_LINE}
+          <span className="esi-founder-quote-card__creds">{FOUNDER_CREDENTIALS}</span>
+        </p>
       </div>
     </div>
   );
