@@ -7,6 +7,7 @@ import { sendWaitlistNotify } from "@/lib/email/send-waitlist-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
 import { normalizeWaitlistRef, waitlistSharePath } from "@/lib/waitlist/referral";
+import { waitlistDisplayPosition } from "@/lib/waitlist/display-position";
 import { isMarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 
 export const maxDuration = 60;
@@ -102,7 +103,7 @@ export async function POST(request: Request) {
 
   return jsonOk(request, {
     ok: true,
-    position: result.join.position,
+    position: waitlistDisplayPosition(result.join.position),
     referral_code: result.join.referralCode,
     share_url: shareUrl(request, result.join.referralCode),
     ...(result.join.alreadyRegistered ? { already_registered: true } : {}),
