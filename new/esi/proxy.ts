@@ -175,33 +175,48 @@ async function proxyImpl(request: NextRequest) {
     });
   }
 
-  // vault.tryesi.com: vault phone home (Verse dock), not II.I social.
-  if (isVaultProductHost(host) && (pathname === "/" || pathname === "")) {
-    const vaultHome = request.nextUrl.clone();
-    vaultHome.pathname = "/projects";
-    vaultHome.searchParams.set("tab", "verse");
-    let ticket = await trustLocalCookieSession(request.cookies.getAll());
-    const jar = NextResponse.next();
-    ticket = await attachRefreshedGoTrueSession(request, jar, ticket);
-    if (!localTicketMeansSignedIn(ticket)) {
-      const publicPreview = request.nextUrl.clone();
-      publicPreview.pathname = vaultAnonHomeRewritePath();
-      publicPreview.search = "";
-      const previewHeaders = new Headers(request.headers);
-      previewHeaders.set("x-pathname", publicPreview.pathname);
-      previewHeaders.set("x-esi-next", publicPreview.pathname);
-      const response = NextResponse.rewrite(publicPreview, {
-        request: { headers: previewHeaders },
-      });
-      copyResponseCookies(jar, response);
-      return response;
+  // vault.tryesi.com phone home. Guests, and /projects without a session, stay on the public vault index.
+  if (isVaultProductHost(host)) {
+    const bare = pathname.replace(/\/+$/, "") || "/";
+    if (bare === "/" || bare === "/projects") {
+      let ticket = await trustLocalCookieSession(request.cookies.getAll());
+      const signedIn = localTicketMeansSignedIn(ticket);
+      if (!signedIn || bare === "/") {
+        const jar = NextResponse.next();
+        ticket = await attachRefreshedGoTrueSession(request, jar, ticket);
+        if (!localTicketMeansSignedIn(ticket)) {
+          const publicPreview = request.nextUrl.clone();
+          publicPreview.pathname = vaultAnonHomeRewritePath();
+          publicPreview.search = "";
+          const previewHeaders = new Headers(request.headers);
+          previewHeaders.set("x-pathname", publicPreview.pathname);
+          previewHeaders.set("x-esi-next", publicPreview.pathname);
+          const response = NextResponse.rewrite(publicPreview, {
+            request: { headers: previewHeaders },
+          });
+          copyResponseCookies(jar, response);
+          return response;
+        }
+        if (bare === "/") {
+          const vaultHome = request.nextUrl.clone();
+          vaultHome.pathname = "/projects";
+          vaultHome.searchParams.set("tab", "verse");
+          const vaultHeaders = new Headers(request.headers);
+          vaultHeaders.set("x-pathname", "/projects");
+          vaultHeaders.set("x-esi-next", `/projects${vaultHome.search}`);
+          const response = NextResponse.rewrite(vaultHome, { request: { headers: vaultHeaders } });
+          copyResponseCookies(jar, response);
+          return response;
+        }
+        // Refresh recovered a session on /projects. Keep those cookies and do not rotate again.
+        const continuedHeaders = new Headers(request.headers);
+        continuedHeaders.set("x-pathname", "/projects");
+        continuedHeaders.set("x-esi-next", `/projects${request.nextUrl.search}`);
+        const continued = NextResponse.next({ request: { headers: continuedHeaders } });
+        copyResponseCookies(jar, continued);
+        return continued;
+      }
     }
-    const vaultHeaders = new Headers(request.headers);
-    vaultHeaders.set("x-pathname", "/projects");
-    vaultHeaders.set("x-esi-next", `/projects${vaultHome.search}`);
-    const response = NextResponse.rewrite(vaultHome, { request: { headers: vaultHeaders } });
-    copyResponseCookies(jar, response);
-    return response;
   }
 
   // ii.tryesi.com / /ii.i / /II.I: welcome unless this browser is signed in.

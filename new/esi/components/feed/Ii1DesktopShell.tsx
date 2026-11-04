@@ -511,8 +511,17 @@ export function Ii1DesktopShell({
   ]
     .filter(Boolean)
     .join(" ");
+  const onPublicRead =
+    pathname === "/explore" ||
+    pathname?.startsWith("/explore/discover") ||
+    pathname === "/vault" ||
+    pathname?.startsWith("/u/");
   const brandHref =
-    signedIn === true ? "/explore" : signedIn === false ? authEntryPathFromCookie("/explore") : "/explore";
+    signedIn === true || onPublicRead
+      ? "/explore"
+      : signedIn === false
+        ? authEntryPathFromCookie("/explore")
+        : "/explore";
 
   const pathProfileHandle = (() => {
     if (!pathname?.startsWith("/u/")) return null;

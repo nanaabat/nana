@@ -8,7 +8,7 @@ import "@/app/got-you.css";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "DO U · Esi",
-  description: "Doud got you.",
+  description: "DO U Doud got you.",
   path: "/waitlist",
 });
 

@@ -80,21 +80,34 @@ const footerSections = {
   },
 } as const;
 
-/** Reviewer pages stay signed-out. App routes become the public surface. */
-function reviewHref(link: SiteFooterLink): string {
+/** Reviewer pages stay signed-out. Auth entry points are omitted. */
+function reviewHref(link: SiteFooterLink): string | null {
+  if (
+    link.label === "Sign in" ||
+    link.label === "Begin" ||
+    link.label === "Get started" ||
+    link.label === "Web workspace" ||
+    link.href === "/login" ||
+    link.href === "/begin" ||
+    link.href === "/signup" ||
+    link.href === "/welcome"
+  ) {
+    return null;
+  }
   if (link.label === "CAD install") return "/api/yc/doud/download";
   if (link.href === "/dood") return TAKE_BACK_YOUR_TIME_PATH;
   if (link.href === "/dashboard") return DOUDING_PATH;
   if (link.href === "/studio") return DOUD_TRAVEL_PATH;
+  if (link.href === DOUDS_PATH || link.label === DOUDS_LABEL) return "/vault";
   if (link.href === "#faq") return "/docs";
-  if (link.label === "Begin" || link.label === "Get started") return "/begin";
   return link.href;
 }
 
 function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVariant): SiteFooterLink[] {
-  return links.map((link) => {
+  return links.flatMap((link) => {
     if (variant === "review") {
-      return { ...link, href: reviewHref(link) };
+      const href = reviewHref(link);
+      return href ? [{ ...link, href }] : [];
     }
     if (variant === "login") {
       if (link.label === "Sign in" || link.label === "Begin") {
