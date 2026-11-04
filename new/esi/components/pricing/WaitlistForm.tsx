@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
+import { readApiJson } from "@/lib/api/read-api-json";
 import { normalizeWaitlistTierId, waitlistContentForTier } from "@/lib/pricing/waitlist-content";
+import { formatWaitlistDisplayPosition } from "@/lib/waitlist/display-position";
 
 type WaitlistFormProps = {
   tierId?: PricingTierId | null;
@@ -28,7 +30,7 @@ export function WaitlistForm({
   const tierName = (normalizedTier && waitlistContentForTier(normalizedTier)?.kicker) || tier?.label;
   const [email, setEmail] = useState(userEmail ?? "");
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isCheckout = variant === "checkout";
 
@@ -47,12 +49,17 @@ export function WaitlistForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tier: normalizedTier, email: email.trim() || undefined }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? data.message ?? "Could not join waitlist");
+      const parsed = await readApiJson(res);
+      if (!parsed.ok) {
+        setError(parsed.error);
         return;
       }
-      setDone(true);
+      const position = Number(parsed.data.position);
+      if (!Number.isFinite(position) || position < 1) {
+        setError("Could not join waitlist");
+        return;
+      }
+      setDone(position);
       onSuccess?.();
     } catch {
       setError("Network error try again");
@@ -61,7 +68,7 @@ export function WaitlistForm({
     }
   }
 
-  if (done) {
+  if (done != null) {
     return (
       <p
         className={
@@ -70,7 +77,8 @@ export function WaitlistForm({
             : `esi-waitlist__success${compact ? " esi-waitlist__success--compact" : ""}`
         }
       >
-        You&apos;re on the list{tierName ? ` for ${tierName}` : ""}. We&apos;ll ping you when it ships.
+        You&apos;re #{formatWaitlistDisplayPosition(done)}
+        {tierName ? ` for ${tierName}` : ""}. We&apos;ll ping you when it ships.
       </p>
     );
   }

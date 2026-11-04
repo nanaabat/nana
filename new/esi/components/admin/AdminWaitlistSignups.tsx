@@ -2,18 +2,26 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
+import {
+  isMarketingWaitlistTierId,
+  marketingWaitlistTierLabel,
+} from "@/lib/waitlist/marketing-tiers";
 import "@/app/admin-analytics.css";
 
 type WaitlistSignup = {
   id: string;
   email: string;
-  tier: PricingTierId;
+  tier: string;
   user_id: string | null;
   created_at: string;
+  referral_code: string | null;
+  referred_by: string | null;
+  ordinal: number;
 };
 
-function tierLabel(tier: PricingTierId): string {
-  return pricingTiers[tier]?.label ?? tier;
+function tierLabel(tier: string): string {
+  if (isMarketingWaitlistTierId(tier)) return marketingWaitlistTierLabel(tier);
+  return pricingTiers[tier as PricingTierId]?.label ?? tier;
 }
 
 function csvCell(value: string): string {
@@ -25,7 +33,7 @@ export function AdminWaitlistSignups() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [tier, setTier] = useState<"all" | PricingTierId>("all");
+  const [tier, setTier] = useState<"all" | string>("all");
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -97,11 +105,23 @@ export function AdminWaitlistSignups() {
 
   function exportCsv() {
     const rows = [
-      ["email", "tier", "tier_label", "signed_in", "created_at"],
+      [
+        "email",
+        "tier",
+        "tier_label",
+        "ordinal",
+        "referral_code",
+        "referred_by",
+        "signed_in",
+        "created_at",
+      ],
       ...filtered.map((signup) => [
         signup.email,
         signup.tier,
         tierLabel(signup.tier),
+        String(signup.ordinal),
+        signup.referral_code ?? "",
+        signup.referred_by ?? "",
         signup.user_id ? "yes" : "no",
         signup.created_at,
       ]),
@@ -194,6 +214,9 @@ export function AdminWaitlistSignups() {
                 <tr>
                   <th>Email</th>
                   <th>Plan</th>
+                  <th>Ordinal</th>
+                  <th>Ref code</th>
+                  <th>Referred by</th>
                   <th>Account</th>
                   <th>Joined</th>
                   <th aria-label="Actions" />
@@ -207,6 +230,9 @@ export function AdminWaitlistSignups() {
                       <span className="esi-admin-waitlist__tier">{tierLabel(signup.tier)}</span>
                       <span className="esi-admin-waitlist__tier-id">{signup.tier}</span>
                     </td>
+                    <td>{signup.ordinal}</td>
+                    <td>{signup.referral_code ?? "-"}</td>
+                    <td>{signup.referred_by ?? "-"}</td>
                     <td>{signup.user_id ? "Signed in" : "Guest"}</td>
                     <td>{new Date(signup.created_at).toLocaleString()}</td>
                     <td>
