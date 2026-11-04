@@ -75,7 +75,7 @@ describe("YC reviewer installer bundle", () => {
     expect(motion).toContain("prefers-reduced-motion");
     expect(motion).toContain("animation-iteration-count: infinite");
     expect(motion).toContain("animation-duration: 4.5s");
-    expect(joinForm).toContain("Invite 3 friends to skip the line.");
+    expect(joinForm).toContain("Invite 3 friends to move up the line.");
     expect(joinForm).toContain("share_url");
     expect(page).toContain("DoudGotYouHeadline");
     expect(waitlist).toContain("DoudGotYouHeadline");
