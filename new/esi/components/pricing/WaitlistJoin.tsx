@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { readApiJson } from "@/lib/api/read-api-json";
+import { formatWaitlistDisplayPosition } from "@/lib/waitlist/display-position";
 import { normalizeWaitlistRef } from "@/lib/waitlist/referral";
 
 /** Open list. The page does not ask anyone to pick a future tier first. */
@@ -56,7 +57,8 @@ export function WaitlistJoin({ referralCode }: { referralCode?: string | null })
     return (
       <div className="esi-gotyou__joined-block" role="status">
         <p className="esi-gotyou__joined">
-          You&apos;re #{done.position}. Invite 3 friends to skip the line.
+          You&apos;re #{formatWaitlistDisplayPosition(done.position)}. Invite 3 friends to skip the
+          line.
         </p>
         <a className="esi-gotyou__share" href={done.shareUrl}>
           {done.shareUrl}

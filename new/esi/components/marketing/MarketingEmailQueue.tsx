@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { readApiJson } from "@/lib/api/read-api-json";
+import { formatWaitlistDisplayPosition } from "@/lib/waitlist/display-position";
 import type { MarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
 
 type Props = {
@@ -19,13 +20,13 @@ export function MarketingEmailQueue({
   headline,
   subline,
   ctaLabel,
-  successHeadline,
+  successHeadline: _successHeadline,
   successSubline,
   formAriaLabel,
 }: Props) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [displayPosition, setDisplayPosition] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(event: React.FormEvent) {
@@ -46,7 +47,12 @@ export function MarketingEmailQueue({
         setError(parsed.error);
         return;
       }
-      setDone(true);
+      const position = Number(parsed.data.position);
+      if (!Number.isFinite(position) || position < 1) {
+        setError("Could not join the line. Try again.");
+        return;
+      }
+      setDisplayPosition(position);
     } catch {
       setError("Could not join the line. Try again.");
     } finally {
@@ -54,10 +60,12 @@ export function MarketingEmailQueue({
     }
   }
 
-  if (done) {
+  if (displayPosition != null) {
     return (
       <div className="esi-public-queue__done" role="status">
-        <h1 className="esi-public-queue__headline">{successHeadline}</h1>
+        <h1 className="esi-public-queue__headline">
+          You&apos;re #{formatWaitlistDisplayPosition(displayPosition)}
+        </h1>
         <p className="esi-public-queue__subline">{successSubline}</p>
       </div>
     );
