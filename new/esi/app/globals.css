@@ -6534,8 +6534,8 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 }
 
 .esi-site-footer__inner {
-  display: flex;
-  justify-content: center;
+  display: block;
+  width: 100%;
   max-width: 72rem;
   margin-inline: auto;
 }
@@ -6698,8 +6698,16 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-site-footer .esi-
 
 @media (min-width: 900px) {
   .esi-site-footer__sections {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.esi-site-footer__copyright {
+  margin: 0.85rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--esi-on-pop-link);
 }
 
 .esi-site-footer__section-title {

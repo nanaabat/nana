@@ -100,16 +100,21 @@ describe("YC reviewer installer bundle", () => {
     const hrefs = getEsiSiteFooterSections("review").flatMap((section) =>
       section.links.map((link) => link.href),
     );
-    expect(hrefs).toContain(YC_DOUD_DOWNLOAD_PATH);
-    expect(hrefs).toContain("/vault");
-    expect(hrefs).toContain("/explore");
-    expect(hrefs).toContain("/explore/discover");
-    expect(hrefs).not.toContain("/dood");
-    expect(hrefs).not.toContain("/studio");
-    expect(hrefs).not.toContain("/dashboard");
-    expect(hrefs).not.toContain("#faq");
-    expect(hrefs).not.toContain("/login");
-    expect(hrefs).not.toContain("/begin");
-    expect(hrefs).not.toContain("https://vault.tryesi.com");
+    expect(hrefs).toEqual([
+      "/",
+      "/sneak-peek",
+      "/doudt-click",
+      "/becoming-doud",
+      "https://instagram.com/wedoudin",
+      "https://x.com/wedoudin",
+      "/u/doud",
+      "https://vault.tryesi.com",
+      "/contact-sales",
+      "/login",
+      "/legal/privacy",
+      "/legal/terms",
+    ]);
+    expect(getEsiSiteFooterSections("landing")).toEqual(getEsiSiteFooterSections("review"));
+    expect(getEsiSiteFooterSections("login")).toEqual(getEsiSiteFooterSections("review"));
   });
 });
