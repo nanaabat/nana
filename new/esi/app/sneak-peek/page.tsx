@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { SneakPeekStage } from "@/components/marketing/SneakPeekStage";
 import { PublicMarketingShell } from "@/components/marketing/PublicMarketingShell";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
@@ -17,10 +18,12 @@ type SneakPeekPageProps = {
 
 export default async function SneakPeekPage({ searchParams }: SneakPeekPageProps) {
   const params = await searchParams;
+  const h = await headers();
+  const theme = h.get("x-esi-theme") === "dark" ? "dark" : "light";
 
   return (
     <PublicMarketingShell>
-      <SneakPeekStage referralCode={params.ref} />
+      <SneakPeekStage referralCode={params.ref} theme={theme} />
     </PublicMarketingShell>
   );
 }
