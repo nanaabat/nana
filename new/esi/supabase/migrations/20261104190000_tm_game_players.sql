@@ -100,3 +100,29 @@ grant select, insert, update, delete on table public.tm_player_sessions to servi
 grant select, insert, update, delete on table public.tm_runs to service_role;
 grant select, insert, update, delete on table public.tm_run_moves to service_role;
 grant select, insert, update, delete on table public.tm_results to service_role;
+
+-- RLS with no policy denies service_role when that role does not bypass RLS.
+-- Grants alone also stay invisible until PostgREST reloads its schema cache.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'tm_players',
+    'tm_email_tokens',
+    'tm_player_sessions',
+    'tm_runs',
+    'tm_run_moves',
+    'tm_results'
+  ]
+  loop
+    execute format('drop policy if exists %I on public.%I', t || '_service_all', t);
+    execute format(
+      'create policy %I on public.%I for all to service_role using (true) with check (true)',
+      t || '_service_all',
+      t
+    );
+  end loop;
+end $$;
+
+notify pgrst, 'reload schema';
