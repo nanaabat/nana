@@ -3,20 +3,22 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
-import { useEsiTheme } from "@/lib/theme/use-esi-theme";
+import { MarketingEmailQueue } from "@/components/marketing/MarketingEmailQueue";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
+import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import { joinWaitlist, type WaitlistJoined } from "@/lib/waitlist/join-client";
 import { MARKETING_WAITLIST_TIER_SNEAK_PEEK } from "@/lib/waitlist/marketing-tiers";
 
 type Props = {
   referralCode?: string | null;
+  theme?: EsiTheme;
 };
 
 const EMPTY_NAMES = ["", "", ""];
 
-export function SneakPeekStage({ referralCode }: Props) {
-  const theme = useEsiTheme();
+function SneakPeekDark({ referralCode }: Props) {
   const { me } = useLandingMe();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -73,7 +75,7 @@ export function SneakPeekStage({ referralCode }: Props) {
 
   return (
     <div className="esi-doud-stage">
-      {theme === "dark" ? <TransparentDoudClip kind="travel" framed /> : null}
+      <TransparentDoudClip kind="travel" framed />
       {joined ? (
         <div className="esi-doud-connect" role="status">
           <p className="esi-doud-place">#{joined.displayLabel}</p>
@@ -148,4 +150,25 @@ export function SneakPeekStage({ referralCode }: Props) {
       ) : null}
     </div>
   );
+}
+
+function SneakPeekStill({ referralCode }: Props) {
+  return (
+    <MarketingEmailQueue
+      tier={MARKETING_WAITLIST_TIER_SNEAK_PEEK}
+      referralCode={referralCode}
+      headline="Wanna sneak a peek?"
+      subline="Get in line."
+      ctaLabel="Get in Line"
+      successHeadline="You're in line."
+      successSubline="We'll let you know when it's your turn."
+      formAriaLabel="Join the Sneak Peek line"
+    />
+  );
+}
+
+export function SneakPeekStage({ referralCode, theme = "light" }: Props) {
+  const live = useEsiTheme(theme);
+  if (live !== "dark") return <SneakPeekStill referralCode={referralCode} />;
+  return <SneakPeekDark referralCode={referralCode} />;
 }

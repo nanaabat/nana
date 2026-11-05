@@ -32,6 +32,7 @@ import {
   versionStamp,
 } from "@/lib/time-machine/spindle";
 import { TM_HUB_FILL, TM_STAMP_BG, TM_STAMP_FG, tmInk } from "@/lib/theme/svg-ink";
+import { useMarketingStill } from "@/lib/theme/use-marketing-still";
 
 const { timeMachine: copy } = landing;
 
@@ -84,6 +85,7 @@ export function LandingTimeMachine({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const still = useMarketingStill();
   const [activeIdx, setActiveIdx] = useState(0);
   const [isLive, setIsLive] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
@@ -165,25 +167,30 @@ export function LandingTimeMachine({
   );
 
   useEffect(() => {
-    if (puzzle || tapeIndex != null || !isLive || scrubbing) return;
+    if (still || puzzle || tapeIndex != null || !isLive || scrubbing) return;
     const id = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % VERSION_COUNT);
     }, 2800);
     return () => window.clearInterval(id);
-  }, [puzzle, tapeIndex, isLive, scrubbing]);
+  }, [still, puzzle, tapeIndex, isLive, scrubbing]);
 
   useEffect(() => () => {
     if (pauseTimer.current) clearTimeout(pauseTimer.current);
   }, []);
 
+  useEffect(() => {
+    if (!still) return;
+    setParallax({ x: 0, y: 0, mx: 0, my: 0 });
+  }, [still]);
+
   const onMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const el = rootRef.current;
-    if (!el || scrubbing) return;
+    if (!el || scrubbing || still) return;
     const r = el.getBoundingClientRect();
     const nx = (e.clientX - r.left) / r.width - 0.5;
     const ny = (e.clientY - r.top) / r.height - 0.5;
     setParallax({ x: nx * 4.5, y: ny * -3.5, mx: nx, my: ny });
-  }, [scrubbing]);
+  }, [scrubbing, still]);
 
   const onLeave = useCallback(() => {
     setParallax({ x: 0, y: 0, mx: 0, my: 0 });

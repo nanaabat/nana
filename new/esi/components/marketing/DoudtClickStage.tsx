@@ -1,13 +1,48 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { DoudFilm } from "@/components/doud-film/DoudFilm";
-import { useEsiTheme } from "@/lib/theme/use-esi-theme";
+import { DoudMachine } from "@/components/doud-film/DoudMachine";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
+import { DOUD_FILM_WORLD, type DoudFilmId } from "@/lib/doud-film/clips";
 import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF, DOUDT_CLICK_PATH } from "@/lib/nav/public-site-menu";
+import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { WaitlistJoined } from "@/lib/waitlist/join-client";
 import { MARKETING_WAITLIST_TIER_SNEAK_PEEK } from "@/lib/waitlist/marketing-tiers";
 import "@/components/doud-film/doud-film.css";
+
+function DoudtClickStill() {
+  const [clicked, setClicked] = useState(false);
+
+  return (
+    <div className="esi-doudt-click">
+      {!clicked ? (
+        <button
+          type="button"
+          className="esi-doudt-click__trap"
+          onClick={() => setClicked(true)}
+          aria-label="Do not click"
+        >
+          <span className="esi-doudt-click__hint">Doud&apos;t click.</span>
+        </button>
+      ) : (
+        <div className="esi-doudt-click__reveal" role="status">
+          <Image
+            src="/landing/doud-campus-douding.png"
+            alt=""
+            width={280}
+            height={280}
+            className="esi-doudt-click__doud"
+            priority
+          />
+          <p className="esi-doudt-click__line">I told you Doud&apos;t.</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type Step = "warn" | "caught" | "world" | "book";
 type Years = 1 | 2 | 3;
@@ -15,9 +50,10 @@ type Years = 1 | 2 | 3;
 const BOOKING_KEY = "esi-doud-booking";
 const DRAFT_KEY = "esi-doud-booking-draft";
 
-export function DoudtClickStage() {
-  const theme = useEsiTheme();
+function DoudtClickDark() {
   const [step, setStep] = useState<Step>("warn");
+  const [playId, setPlayId] = useState(0);
+  const [clip, setClip] = useState<DoudFilmId>("slow");
   const [years, setYears] = useState<Years | null>(null);
   const [social, setSocial] = useState("");
   const [joined, setJoined] = useState<WaitlistJoined | null>(null);
@@ -86,15 +122,20 @@ export function DoudtClickStage() {
             type="button"
             className="esi-doud-trap"
             aria-label="I told you Doud't"
-            onClick={() => setStep("caught")}
+            onClick={() => {
+              setClip("laugh");
+              setPlayId((value) => value + 1);
+              setStep("caught");
+            }}
           >
-            {theme === "dark" ? <DoudFilm clip="slow" button /> : "I told you Doud't"}
+            <DoudFilm clip="slow" button />
           </button>
         </>
       ) : null}
 
       {step === "caught" ? (
         <>
+          <DoudFilm clip="laugh" playId={playId} button />
           <p className="esi-doudt-click__line">oooh you d&apos;ud</p>
           <button type="button" className="esi-doud-connect__google" onClick={() => setStep("world")}>
             click anyway
@@ -104,6 +145,21 @@ export function DoudtClickStage() {
 
       {step === "world" ? (
         <>
+          <DoudMachine clip={clip} playId={playId} tapeIndex={playId} />
+          <div className="esi-doud-world" aria-label="Doud animations">
+            {DOUD_FILM_WORLD.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setClip(item.id);
+                  setPlayId((value) => value + 1);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <p className="esi-public-queue__subline">Pick a time that is still far away.</p>
           <div className="esi-doud-slots" aria-label="Years out">
             {([1, 2, 3] as const).map((value) => (
@@ -193,4 +249,10 @@ export function DoudtClickStage() {
       ) : null}
     </div>
   );
+}
+
+export function DoudtClickStage({ theme = "light" }: { theme?: EsiTheme }) {
+  const live = useEsiTheme(theme);
+  if (live !== "dark") return <DoudtClickStill />;
+  return <DoudtClickDark />;
 }

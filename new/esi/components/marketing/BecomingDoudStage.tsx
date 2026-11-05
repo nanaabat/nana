@@ -1,19 +1,23 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState, type PointerEvent } from "react";
+import { DoudMachine } from "@/components/doud-film/DoudMachine";
+import { MarketingEmailQueue } from "@/components/marketing/MarketingEmailQueue";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
-import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import "@/components/doud-film/doud-film.css";
 import { BECOMING_DOUD_PATH } from "@/lib/nav/public-site-menu";
+import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { WaitlistJoined } from "@/lib/waitlist/join-client";
 import { MARKETING_WAITLIST_TIER_BECOMING_DOUD } from "@/lib/waitlist/marketing-tiers";
 
 type Props = {
   referralCode?: string | null;
+  theme?: EsiTheme;
 };
 
-export function BecomingDoudStage({ referralCode }: Props) {
-  const theme = useEsiTheme();
+function BecomingDoudDark({ referralCode }: Props) {
   const [joined, setJoined] = useState<WaitlistJoined | null>(null);
   const [marked, setMarked] = useState(false);
   const drawing = useRef(false);
@@ -56,13 +60,12 @@ export function BecomingDoudStage({ referralCode }: Props) {
 
   return (
     <div className="esi-doud-stage">
+      <DoudMachine clip="forward" tapeIndex={4} />
       <h1 className="esi-public-queue__headline">Becoming Doud</h1>
       <p className="esi-public-queue__subline">Help shape a new way to create your dream car.</p>
       {joined ? (
         <>
           <p className="esi-doud-place">#{joined.displayLabel}</p>
-          {theme === "dark" ? (
-            <>
           <p className="esi-public-queue__subline">Leave the first line of the car.</p>
           <canvas
             ref={canvasRef}
@@ -77,8 +80,6 @@ export function BecomingDoudStage({ referralCode }: Props) {
             }}
           />
           <p className="esi-doud-status">{marked ? "That line is yours." : "One stroke is enough."}</p>
-            </>
-          ) : null}
         </>
       ) : (
         <VisitorConnect
@@ -92,4 +93,30 @@ export function BecomingDoudStage({ referralCode }: Props) {
       )}
     </div>
   );
+}
+
+function BecomingDoudStill({ referralCode }: Props) {
+  return (
+    <div className="esi-becoming-doud">
+      <figure className="esi-becoming-doud__figure">
+        <Image src="/landing/doud-campus-chair.png" alt="" width={220} height={220} priority />
+      </figure>
+      <MarketingEmailQueue
+        referralCode={referralCode}
+        tier={MARKETING_WAITLIST_TIER_BECOMING_DOUD}
+        headline="Becoming Doud"
+        subline="Early access. One line, no checkout."
+        ctaLabel="Join the line"
+        successHeadline="You're on the Becoming Doud list."
+        successSubline="We will email you when early access opens."
+        formAriaLabel="Join the Becoming Doud early access line"
+      />
+    </div>
+  );
+}
+
+export function BecomingDoudStage({ referralCode, theme = "light" }: Props) {
+  const live = useEsiTheme(theme);
+  if (live !== "dark") return <BecomingDoudStill referralCode={referralCode} />;
+  return <BecomingDoudDark referralCode={referralCode} />;
 }

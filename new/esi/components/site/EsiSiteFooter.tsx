@@ -1,6 +1,10 @@
-import Link from "next/link";
-import type { SiteFooterVariant } from "@/components/site/site-footer";
-import { getEsiSiteFooterSections } from "@/components/site/site-footer";
+import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
+import {
+  esiSiteFooter,
+  getEsiSiteFooterSections,
+  type SiteFooterVariant,
+} from "@/components/site/site-footer";
+import { isDoudSurfaceExternalHref } from "@/lib/doud/doud-surface-nav";
 
 type EsiSiteFooterProps = {
   className?: string;
@@ -16,30 +20,37 @@ export function EsiSiteFooter({ className = "", variant = "landing" }: EsiSiteFo
       className={`esi-site-footer${className ? ` ${className}` : ""}`}
       data-variant={variant}
     >
-      <div className="esi-site-footer__inner">
+      <div className="esi-site-footer__inner esi-site-footer__inner--explore">
         <div className="esi-site-footer__sections esi-site-footer__sections--marketing">
           {sections.map((section) => (
-            <nav key={section.title} className="esi-site-footer__section" aria-label={section.title}>
-              <p className="esi-site-footer__section-title">{section.title}</p>
+            <div key={section.title} className="esi-site-footer__section">
+              <h3 className="esi-site-footer__section-title">{section.title}</h3>
               <ul className="esi-site-footer__links">
                 {section.links.map((link) => (
                   <li key={`${section.title}-${link.label}`}>
-                    {link.href.startsWith("http") ? (
-                      <a className="esi-site-footer__link" href={link.href} target="_blank" rel="noopener noreferrer">
+                    {isDoudSurfaceExternalHref(link.href) ? (
+                      <a
+                        href={link.href}
+                        className="esi-site-footer__link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         {link.label}
                       </a>
                     ) : (
-                      <Link className="esi-site-footer__link" href={link.href}>
+                      <DoudSurfaceLink href={link.href} className="esi-site-footer__link">
                         {link.label}
-                      </Link>
+                      </DoudSurfaceLink>
                     )}
                   </li>
                 ))}
               </ul>
-            </nav>
+              {section.title === "Legal" ? (
+                <p className="esi-site-footer__copyright">{esiSiteFooter.marketingCopyright}</p>
+              ) : null}
+            </div>
           ))}
         </div>
-        <p className="esi-site-footer__credit">© 2026 Aba HQ, Inc.</p>
       </div>
     </footer>
   );
