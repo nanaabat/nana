@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, type PointerEvent } from "react";
-import { DoudMachine } from "@/components/doud-film/DoudMachine";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
+import "@/components/doud-film/doud-film.css";
 import { BECOMING_DOUD_PATH } from "@/lib/nav/public-site-menu";
 import type { WaitlistJoined } from "@/lib/waitlist/join-client";
 import { MARKETING_WAITLIST_TIER_BECOMING_DOUD } from "@/lib/waitlist/marketing-tiers";
@@ -54,7 +54,6 @@ export function BecomingDoudStage({ referralCode }: Props) {
 
   return (
     <div className="esi-doud-stage">
-      <DoudMachine clip="forward" tapeIndex={4} />
       <h1 className="esi-public-queue__headline">Becoming Doud</h1>
       <p className="esi-public-queue__subline">Help shape a new way to create your dream car.</p>
       {joined ? (
