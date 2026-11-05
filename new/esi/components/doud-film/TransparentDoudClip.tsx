@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "@/components/doud-film/doud-film.css";
+import { useDarkThemeMotion } from "@/lib/theme/use-dark-motion";
 
 export type TransparentClipKind = "travel" | "rewind" | "forward";
 
@@ -39,13 +40,32 @@ function cornerIsClear(video: HTMLVideoElement) {
   return pixel[3] < 16;
 }
 
-/** VP9 alpha clip. If a browser paints the field, the alpha WebP plays instead. */
+function holdFrame(video: HTMLVideoElement) {
+  const duration = Number.isFinite(video.duration) ? video.duration : 0;
+  const at = duration > 0.3 ? Math.min(0.45, duration * 0.25) : 0;
+  const park = () => video.pause();
+  if (at > 0.05) {
+    video.addEventListener("seeked", park, { once: true });
+    try {
+      video.currentTime = at;
+    } catch {
+      park();
+    }
+    return;
+  }
+  park();
+}
+
+/** VP9 alpha clip. Light theme holds one frame. Dark theme plays. */
 export function TransparentDoudClip({ kind, playId = 0, framed = false }: Props) {
+  const play = useDarkThemeMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [mode, setMode] = useState<"probe" | "webm" | "webp">("probe");
   const file = CLIPS[kind];
+  const rootClass = framed ? "esi-doud-clip esi-doud-clip--frame" : "esi-doud-clip";
 
   useEffect(() => {
+    if (!play) return;
     setMode("probe");
     const video = videoRef.current;
     if (!video) return;
@@ -60,9 +80,23 @@ export function TransparentDoudClip({ kind, playId = 0, framed = false }: Props)
       cancelled = true;
       video.removeEventListener("loadeddata", decide);
     };
-  }, [kind, playId]);
+  }, [kind, play, playId]);
 
-  const rootClass = framed ? "esi-doud-clip esi-doud-clip--frame" : "esi-doud-clip";
+  if (!play) {
+    return (
+      <span className={rootClass}>
+        <video
+          className="esi-doud-clip__media"
+          src={file.webm}
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden
+          onLoadedData={(event) => holdFrame(event.currentTarget)}
+        />
+      </span>
+    );
+  }
 
   return (
     <span className={rootClass}>
