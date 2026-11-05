@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { landing } from "@/components/landing-aba/landing-content";
@@ -18,8 +17,6 @@ export function HomepageHeroGame() {
   const pathname = usePathname();
   const router = useRouter();
   const [index, setIndex] = useState(2);
-  const [clip, setClip] = useState<"rewind" | "forward" | null>(null);
-  const [playId, setPlayId] = useState(0);
   const [ended, setEnded] = useState(false);
 
   useEffect(() => {
@@ -33,8 +30,6 @@ export function HomepageHeroGame() {
   }, [ended]);
 
   function nudge(direction: "rewind" | "forward") {
-    setClip(direction === "rewind" ? "rewind" : "forward");
-    setPlayId((value) => value + 1);
     if (direction === "rewind") {
       const next = Math.max(0, index - 1);
       setIndex(next);
@@ -64,20 +59,7 @@ export function HomepageHeroGame() {
         {ended ? <p className="esi-tm-more__line">The tape ended.</p> : null}
       </div>
       <div className="esi-landing__hero-machine">
-        <div className="esi-doud-machine">
-          <LandingTimeMachine
-            quiet
-            tapeIndex={index}
-            center={
-              clip ? (
-                <TransparentDoudClip
-                  kind={clip === "rewind" ? "rewind" : "forward"}
-                  playId={playId}
-                />
-              ) : null
-            }
-          />
-        </div>
+        <LandingTimeMachine quiet tapeIndex={index} />
       </div>
     </>
   );
