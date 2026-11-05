@@ -19,6 +19,11 @@ describe("light still pages versus dark films", () => {
     expect(dark).toContain('<TransparentDoudClip kind="travel" framed />');
     expect(dark).toContain("See what is possible when physical creation moves with time");
     expect(still).toContain("Wanna sneak a peek?");
+    expect(still).toContain("You have to.");
+    expect(still).toContain('ctaLabel="Continue"');
+    expect(still).toContain("/landing/doud-campus-douding.png");
+    expect(still).not.toContain("Get in line");
+    expect(still).not.toContain("Get in Line");
     expect(still).not.toContain("TransparentDoudClip");
     expect(still).not.toContain("doud-time-travel");
     expect(stage).toContain('if (live !== "dark") return <SneakPeekStill');
@@ -51,6 +56,29 @@ describe("light still pages versus dark films", () => {
     expect(dark).toContain("<DoudFilm");
     expect(dark).toContain("<DoudMachine");
     expect(stage).toContain("if (live !== \"dark\") return <DoudtClickStill />");
+  });
+
+  it("asks Time Travel players if they are ready and reloads the player store", () => {
+    const join = read("components/time-machine-game/PlayerJoin.tsx");
+    const sql = read("supabase/migrations/20261104190000_tm_game_players.sql");
+    expect(join).toContain("<h1>Ready?</h1>");
+    expect(join).not.toContain("Ready, human?");
+    expect(sql).toContain("notify pgrst, 'reload schema'");
+    expect(sql).toContain("to service_role using (true) with check (true)");
+  });
+
+  it("keeps the YC Doud time-travel clip on dark only", () => {
+    const tape = read("components/yc/YcDoudTape.tsx");
+    const page = read("app/yc/doud/page.tsx");
+    const gate = tape.indexOf('if (live !== "dark") return null');
+    const clip = tape.indexOf('<TransparentDoudClip kind="travel" framed />');
+
+    expect(page).toContain("<YcDoudTape />");
+    expect(page).toContain("DoudGotYouHeadline");
+    expect(page).toContain("download");
+    expect(tape).toContain("useEsiTheme()");
+    expect(gate).toBeGreaterThan(-1);
+    expect(clip).toBeGreaterThan(gate);
   });
 
   it("forwards the theme header before the page renders", () => {

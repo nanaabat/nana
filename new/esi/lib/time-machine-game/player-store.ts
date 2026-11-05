@@ -65,6 +65,7 @@ export async function createPlayer(input: {
   if (error || !data) {
     const target = uniqueTarget(error ?? {});
     if (target === "username" || target === "email") return { ok: false, reason: target };
+    console.error("[tm-players] create", error?.code ?? "none");
     return { ok: false, reason: "unavailable" };
   }
   return { ok: true, player: mapPlayer(data) };
@@ -78,7 +79,10 @@ export async function findPlayerByEmail(email: string): Promise<TmPlayer | null 
     .select("id, username, email_verified_at")
     .eq("email", email)
     .maybeSingle();
-  if (error) return "unavailable";
+  if (error) {
+    console.error("[tm-players] lookup", error.code ?? "none");
+    return "unavailable";
+  }
   return data ? mapPlayer(data) : null;
 }
 
@@ -92,7 +96,10 @@ async function issueEmailToken(playerId: string, purpose: "verify" | "signin"): 
     purpose,
     expires_at: new Date(Date.now() + EMAIL_TOKEN_MS).toISOString(),
   });
-  if (error) return "unavailable";
+  if (error) {
+    console.error("[tm-players] token", error.code ?? "none");
+    return "unavailable";
+  }
   return token;
 }
 
