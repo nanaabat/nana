@@ -5,15 +5,17 @@ import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine"
 import { BracketLink } from "@/components/time-machine-game/BracketControl";
 import { DoudReaction } from "@/components/time-machine-game/DoudReaction";
 import { HOMEPAGE_CHALLENGE, INTRO_BEATS, INTRO_CTA_MS, INTRO_DOUD_MS } from "@/lib/time-machine-game/challenges";
+import { useMarketingStill } from "@/lib/theme/use-marketing-still";
 
 export function TimeTravelIntro() {
+  const still = useMarketingStill();
   const [index, setIndex] = useState<number>(0);
   const [showDoud, setShowDoud] = useState(false);
   const [showCta, setShowCta] = useState(false);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
+    if (reduce || still) {
       setIndex(1);
       setShowDoud(true);
       setShowCta(true);
@@ -34,7 +36,7 @@ export function TimeTravelIntro() {
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [still]);
 
   return (
     <div className="esi-tm-game">
