@@ -68,7 +68,7 @@ export default function YcDoudReviewerPage() {
               ))}
             </nav>
           </main>
-          <EsiSiteFooter className="esi-landing__site-footer" variant="review" />
+          <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
         </div>
       </div>
     </LandingMeProvider>
