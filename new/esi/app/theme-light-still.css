@@ -42,3 +42,8 @@ html[data-esi-theme="light"] :is(
   animation: none !important;
   transition: none !important;
 }
+
+/* Closer-look cursor drift stays on dark. Light holds the cursors still. */
+html[data-esi-theme="light"] .esi-closer-idea__cursor {
+  animation: none !important;
+}
