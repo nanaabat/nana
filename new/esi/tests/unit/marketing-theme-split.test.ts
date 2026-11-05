@@ -53,6 +53,14 @@ describe("light still pages versus dark films", () => {
     expect(stage).toContain("if (live !== \"dark\") return <DoudtClickStill />");
   });
 
+  it("forwards the theme header before the page renders", () => {
+    const proxy = read("proxy.ts");
+    const setAt = proxy.indexOf('requestHeaders.set("x-esi-theme", theme)');
+    const nextAt = proxy.indexOf("let response = NextResponse.next", setAt);
+    expect(setAt).toBeGreaterThan(0);
+    expect(nextAt).toBeGreaterThan(setAt);
+  });
+
   it("stops the closer-look cursor drift in light theme", () => {
     const still = read("app/theme-light-still.css");
     expect(still).toContain('html[data-esi-theme="light"] .esi-closer-idea__cursor');
