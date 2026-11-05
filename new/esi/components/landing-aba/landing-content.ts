@@ -29,9 +29,6 @@ export const landing = {
     memorySoft: "rewind and fast forward for physical creation.",
     forDoud: "rewind",
     forDouds: "fast forward",
-    /** Light homepage, the dial before the tape clips. */
-    forDoudStill: "for doud",
-    forDoudsStill: "for douds",
     remembers:
       "Doud remembers what came before, keeps track of what changes, and helps you move forward without losing the path that got you there.",
   },

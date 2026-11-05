@@ -42,7 +42,7 @@ export default async function LandingArcPage({ params, searchParams }: ArcPagePr
 
   return (
     <>
-      <AbaLanding arc={arc} theme={serverTheme} />
+      <AbaLanding arc={arc} />
       <LandingArcSwitch active={arc} />
       <LandingThemeSync serverTheme={serverTheme} />
     </>
