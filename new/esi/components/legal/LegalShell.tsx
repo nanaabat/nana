@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { LegalSidebar } from "@/components/legal/LegalSidebar";
+import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 type Props = {
   children: ReactNode;
@@ -23,6 +24,7 @@ export function LegalShell({ children }: Props) {
         <LegalSidebar />
         <main className="esi-careers-page__main">{children}</main>
       </div>
+      <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
     </div>
   );
 }
