@@ -7,8 +7,9 @@ import { landing } from "@/components/landing-aba/landing-content";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 
 /**
- * Light homepage, before the tape clips.
- * [for doud] opens Meet Doud. [for douds] opens Doud Campus.
+ * First screen on the time machine.
+ * Both themes: DOUD. / rewind and fast forward for physical creation.
+ * [rewind] and [fast forward] step the homepage creation states.
  * Signed-in visits to / leave for the workspace.
  */
 export function LandingHeroIntro() {
@@ -34,7 +35,7 @@ export function LandingHeroIntro() {
           <span className="esi-landing__begin-bracket" aria-hidden>
             [
           </span>
-          <span className="esi-landing__begin-label">{landing.hero.forDoudStill}</span>
+          <span className="esi-landing__begin-label">{landing.hero.forDoud}</span>
           <span className="esi-landing__begin-bracket" aria-hidden>
             ]
           </span>
@@ -43,7 +44,7 @@ export function LandingHeroIntro() {
           <span className="esi-landing__begin-bracket" aria-hidden>
             [
           </span>
-          <span className="esi-landing__begin-label">{landing.hero.forDoudsStill}</span>
+          <span className="esi-landing__begin-label">{landing.hero.forDouds}</span>
           <span className="esi-landing__begin-bracket" aria-hidden>
             ]
           </span>

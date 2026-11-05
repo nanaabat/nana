@@ -60,7 +60,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
     }
     return (
       <>
-        <AbaLanding theme={serverTheme} />
+        <AbaLanding />
         <LandingThemeSync serverTheme={serverTheme} />
       </>
     );

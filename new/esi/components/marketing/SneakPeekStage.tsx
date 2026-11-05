@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
@@ -71,7 +70,6 @@ export function SneakPeekStage({ referralCode }: Props) {
 
   return (
     <div className="esi-doud-stage">
-      <TransparentDoudClip kind="travel" framed />
       {joined ? (
         <div className="esi-doud-connect" role="status">
           <p className="esi-doud-place">#{joined.displayLabel}</p>
