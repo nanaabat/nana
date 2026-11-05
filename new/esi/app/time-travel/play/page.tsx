@@ -1,4 +1,4 @@
-import { TimeTravelDoodle } from "@/components/time-machine-game/TimeTravelDoodle";
+import { PlayerJoin } from "@/components/time-machine-game/PlayerJoin";
 import "@/app/public-marketing.css";
 
 export const metadata = {
@@ -7,5 +7,5 @@ export const metadata = {
 };
 
 export default function TimeTravelPlayPage() {
-  return <TimeTravelDoodle />;
+  return <PlayerJoin />;
 }
