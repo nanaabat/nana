@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { DoudFilm } from "@/components/doud-film/DoudFilm";
+import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { landing } from "@/components/landing-aba/landing-content";
-import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
@@ -19,7 +20,7 @@ export function HomepageHeroGame() {
   const pathname = usePathname();
   const router = useRouter();
   const [index, setIndex] = useState(2);
-  const [clip, setClip] = useState<"rewind" | "forward" | null>(null);
+  const [clip, setClip] = useState<"slow" | "rewind" | "forward">("slow");
   const [playId, setPlayId] = useState(0);
   const [ended, setEnded] = useState(false);
   const still = useMarketingStill();
@@ -72,7 +73,13 @@ export function HomepageHeroGame() {
         <LandingTimeMachine
           quiet
           tapeIndex={index}
-          center={clip ? <TransparentDoudClip kind={clip} playId={playId} /> : null}
+          center={
+            clip === "slow" ? (
+              <DoudFilm clip="slow" playId={playId} />
+            ) : (
+              <TransparentDoudClip kind={clip} playId={playId} />
+            )
+          }
         />
       </div>
     </>
