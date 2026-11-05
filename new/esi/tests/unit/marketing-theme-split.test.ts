@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+
+function read(path: string) {
+  return readFileSync(join(root, path), "utf8");
+}
+
+describe("light still pages versus dark films", () => {
+  it("keeps the Sneak Peek time-travel clip on dark only", () => {
+    const stage = read("components/marketing/SneakPeekStage.tsx");
+    const page = read("app/sneak-peek/page.tsx");
+    const dark = stage.slice(stage.indexOf("function SneakPeekDark"), stage.indexOf("function SneakPeekStill"));
+    const still = stage.slice(stage.indexOf("function SneakPeekStill"));
+
+    expect(page).toContain('h.get("x-esi-theme") === "dark"');
+    expect(dark).toContain('<TransparentDoudClip kind="travel" framed />');
+    expect(dark).toContain("See what is possible when physical creation moves with time");
+    expect(still).toContain("Wanna sneak a peek?");
+    expect(still).not.toContain("TransparentDoudClip");
+    expect(still).not.toContain("doud-time-travel");
+    expect(stage).toContain('if (live !== "dark") return <SneakPeekStill');
+  });
+
+  it("keeps Becoming Doud's dial on dark and the chair still on light", () => {
+    const stage = read("components/marketing/BecomingDoudStage.tsx");
+    const dark = stage.slice(
+      stage.indexOf("function BecomingDoudDark"),
+      stage.indexOf("function BecomingDoudStill"),
+    );
+    const still = stage.slice(stage.indexOf("function BecomingDoudStill"));
+
+    expect(dark).toContain('<DoudMachine clip="forward" tapeIndex={4} />');
+    expect(still).toContain("/landing/doud-campus-chair.png");
+    expect(still).toContain("Early access. One line, no checkout.");
+    expect(still).not.toContain("DoudMachine");
+    expect(stage).toContain('if (live !== "dark") return <BecomingDoudStill');
+  });
+
+  it("keeps Doud't Click films on dark and the still trap on light", () => {
+    const stage = read("components/marketing/DoudtClickStage.tsx");
+    const still = stage.slice(stage.indexOf("function DoudtClickStill"), stage.indexOf("function DoudtClickDark"));
+    const dark = stage.slice(stage.indexOf("function DoudtClickDark"), stage.indexOf("export function DoudtClickStage"));
+
+    expect(still).toContain("/landing/doud-campus-douding.png");
+    expect(still).toContain("Doud&apos;t click.");
+    expect(still).not.toContain("DoudFilm");
+    expect(still).not.toContain("DoudMachine");
+    expect(dark).toContain("<DoudFilm");
+    expect(dark).toContain("<DoudMachine");
+    expect(stage).toContain("if (live !== \"dark\") return <DoudtClickStill />");
+  });
+
+  it("stops the closer-look cursor drift in light theme", () => {
+    const still = read("app/theme-light-still.css");
+    expect(still).toContain('html[data-esi-theme="light"] .esi-closer-idea__cursor');
+    expect(still).toContain("animation: none !important");
+    expect(still).not.toContain('html[data-esi-theme="dark"]');
+  });
+});

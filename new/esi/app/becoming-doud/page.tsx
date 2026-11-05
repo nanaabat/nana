@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { BecomingDoudStage } from "@/components/marketing/BecomingDoudStage";
 import { PublicMarketingShell } from "@/components/marketing/PublicMarketingShell";
 import { BECOMING_DOUD_PATH } from "@/lib/nav/public-site-menu";
@@ -17,10 +18,12 @@ type BecomingDoudPageProps = {
 
 export default async function BecomingDoudPage({ searchParams }: BecomingDoudPageProps) {
   const params = await searchParams;
+  const h = await headers();
+  const theme = h.get("x-esi-theme") === "dark" ? "dark" : "light";
 
   return (
     <PublicMarketingShell>
-      <BecomingDoudStage referralCode={params.ref} />
+      <BecomingDoudStage referralCode={params.ref} theme={theme} />
     </PublicMarketingShell>
   );
 }
