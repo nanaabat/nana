@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
 
 type Delivery = {
@@ -12,7 +11,6 @@ type Delivery = {
 };
 
 export function PlayerJoin() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [returnEmail, setReturnEmail] = useState("");
@@ -20,19 +18,6 @@ export function PlayerJoin() {
   const [previewPath, setPreviewPath] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"join" | "return">("join");
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/tm-game/session")
-      .then((res) => res.json())
-      .then((data: { player?: { verified?: boolean } | null }) => {
-        if (!cancelled && data.player?.verified) router.replace("/time-travel/play/challenges");
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
 
   async function onJoin(event: FormEvent) {
     event.preventDefault();
@@ -125,7 +110,9 @@ export function PlayerJoin() {
               required
             />
           </label>
-          <BracketButton disabled={busy}>Join the Players</BracketButton>
+          <BracketButton type="submit" disabled={busy}>
+            JOIN THE PLAYERS
+          </BracketButton>
         </form>
       ) : (
         <form className="esi-tm-form" onSubmit={onReturn}>
@@ -141,7 +128,9 @@ export function PlayerJoin() {
               required
             />
           </label>
-          <BracketButton disabled={busy}>Send my link</BracketButton>
+          <BracketButton type="submit" disabled={busy}>
+            Send my link
+          </BracketButton>
         </form>
       )}
       <button type="button" className="esi-tm-text" onClick={() => setMode(mode === "join" ? "return" : "join")}>
