@@ -103,14 +103,9 @@ function copyResponseCookies(from: NextResponse, to: NextResponse) {
   });
 }
 
-function applyEsiTheme(
-  request: NextRequest,
-  requestHeaders: Headers,
-  response: NextResponse,
-) {
-  const pathname = request.nextUrl.pathname;
-  const theme = resolveLandingThemeFromInputs({
-    pathname,
+function landingThemeForRequest(request: NextRequest) {
+  return resolveLandingThemeFromInputs({
+    pathname: request.nextUrl.pathname,
     host: request.nextUrl.hostname,
     forcedTheme: request.nextUrl.searchParams.get("esi-theme"),
     cookieTheme: request.cookies.get(THEME_COOKIE)?.value ?? null,
@@ -118,9 +113,9 @@ function applyEsiTheme(
       request.headers.get("sec-ch-prefers-color-scheme"),
     ),
   });
+}
 
-  requestHeaders.set("x-esi-theme", theme);
-
+function rememberLandingTheme(response: NextResponse, theme: string) {
   response.cookies.set(THEME_COOKIE, theme, {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
@@ -239,12 +234,14 @@ async function proxyImpl(request: NextRequest) {
       ? `${pathname}${request.nextUrl.search}`
       : pathname;
   requestHeaders.set("x-esi-next", pathWithSearch);
+  const theme = landingThemeForRequest(request);
+  requestHeaders.set("x-esi-theme", theme);
 
   let response = NextResponse.next({
     request: { headers: requestHeaders },
   });
 
-  applyEsiTheme(request, requestHeaders, response);
+  rememberLandingTheme(response, theme);
   applyCrawlHeaders(request, response);
 
   const isAdminBetaHost = host === ESI_BETA_PREVIEW_HOST;
