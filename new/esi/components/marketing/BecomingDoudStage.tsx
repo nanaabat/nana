@@ -5,6 +5,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { DoudMachine } from "@/components/doud-film/DoudMachine";
 import { MarketingEmailQueue } from "@/components/marketing/MarketingEmailQueue";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
+import "@/components/doud-film/doud-film.css";
 import { BECOMING_DOUD_PATH } from "@/lib/nav/public-site-menu";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
 import { useEsiTheme } from "@/lib/theme/use-esi-theme";
