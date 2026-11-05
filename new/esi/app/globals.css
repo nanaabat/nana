@@ -6534,27 +6534,19 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 }
 
 .esi-site-footer__inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(2rem, 4vw, 3rem);
+  display: flex;
+  justify-content: center;
   max-width: 72rem;
   margin-inline: auto;
-}
-
-@media (min-width: 900px) {
-  .esi-site-footer__inner {
-    grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
-    gap: clamp(2.5rem, 5vw, 4rem);
-    align-items: start;
-  }
 }
 
 .esi-site-footer__brand {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
   gap: 0;
-  max-width: 16rem;
+  max-width: 22rem;
 }
 
 .esi-site-footer__wordmark-link {
@@ -6563,14 +6555,26 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 }
 
 .esi-site-footer__wordmark {
-  display: inline-block;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.95em;
   font-family: var(--esi-font-mono);
   font-size: clamp(0.68rem, 1vw, 0.78rem);
   font-weight: 600;
-  letter-spacing: 0.38em;
+  letter-spacing: 0.42em;
   text-transform: uppercase;
   color: var(--esi-on-pop);
   font-feature-settings: "tnum" 1, "ss01" 1;
+}
+
+.esi-site-footer__wordmark-version {
+  letter-spacing: 0.42em;
+}
+
+.esi-site-footer .esi-signature-text,
+.esi-landing.esi-landing--aba .esi-site-footer .esi-signature-text,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-site-footer .esi-signature-text {
+  color: #ff5722;
 }
 
 .esi-site-footer__eyebrow {
