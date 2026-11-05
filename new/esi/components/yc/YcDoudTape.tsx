@@ -1,7 +1,11 @@
 "use client";
 
-import { DoudMachine } from "@/components/doud-film/DoudMachine";
+import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 
 export function YcDoudTape() {
-  return <DoudMachine clip="slow" tapeIndex={2} />;
+  return (
+    <div className="esi-yc-doud__film">
+      <TransparentDoudClip kind="travel" framed />
+    </div>
+  );
 }

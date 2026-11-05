@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { DoudMachine } from "@/components/doud-film/DoudMachine";
+import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
+import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { landing } from "@/components/landing-aba/landing-content";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
-import type { DoudFilmId } from "@/lib/doud-film/clips";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
 import { MARKETING_WAITLIST_TIER_SNEAK_PEEK } from "@/lib/waitlist/marketing-tiers";
 
@@ -18,7 +18,7 @@ export function HomepageHeroGame() {
   const pathname = usePathname();
   const router = useRouter();
   const [index, setIndex] = useState(2);
-  const [clip, setClip] = useState<DoudFilmId>("slow");
+  const [clip, setClip] = useState<"rewind" | "forward" | null>(null);
   const [playId, setPlayId] = useState(0);
   const [ended, setEnded] = useState(false);
 
@@ -64,7 +64,20 @@ export function HomepageHeroGame() {
         {ended ? <p className="esi-tm-more__line">The tape ended.</p> : null}
       </div>
       <div className="esi-landing__hero-machine">
-        <DoudMachine clip={clip} playId={playId} tapeIndex={index} />
+        <div className="esi-doud-machine">
+          <LandingTimeMachine
+            quiet
+            tapeIndex={index}
+            center={
+              clip ? (
+                <TransparentDoudClip
+                  kind={clip === "rewind" ? "rewind" : "forward"}
+                  playId={playId}
+                />
+              ) : null
+            }
+          />
+        </div>
       </div>
     </>
   );
