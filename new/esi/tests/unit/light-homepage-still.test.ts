@@ -21,8 +21,9 @@ describe("light homepage still", () => {
     expect(landing).toContain("<HomepageGetInLine />");
     expect(hero).toContain("TransparentDoudClip");
     expect(hero).toContain('kind={clip === "rewind" ? "rewind" : "forward"}');
-    expect(film).toContain("useDarkThemeMotion");
-    expect(clip).toContain("useDarkThemeMotion");
-    expect(clip).toContain("holdFrame");
+    expect(film).toContain("useMarketingStill");
+    expect(clip).toContain("useMarketingStill");
+    expect(clip).toContain("autoPlay={!still}");
+    expect(clip).toContain("video.pause()");
   });
 });

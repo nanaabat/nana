@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DOUD_FILM, type DoudFilmId } from "@/lib/doud-film/clips";
-import { useDarkThemeMotion } from "@/lib/theme/use-dark-motion";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
+import { useMarketingStill } from "@/lib/theme/use-marketing-still";
 
 type Props = {
   clip: DoudFilmId;
@@ -44,23 +45,19 @@ function WebpStill({ src, className }: { src: string; className: string }) {
 
 /** Transparent Doud loop. Light theme holds one frame. Dark theme plays. */
 export function DoudFilm({ clip, playId = 0, button = false }: Props) {
-  const play = useDarkThemeMotion();
-  const [reduced, setReduced] = useState(false);
+  const marketingStill = useMarketingStill();
+  const theme = useEsiTheme();
+  const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => setReduced(media.matches);
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, []);
+  useEffect(() => setReady(true), []);
 
+  const still = !ready || marketingStill;
   const className = button ? "esi-doud-film esi-doud-film--button" : "esi-doud-film";
 
-  if (!play || reduced) {
-    if (reduced && play) {
-      return <img className={className} src={DOUD_FILM.poster} alt="" draggable={false} />;
-    }
+  if (still && ready && theme === "dark") {
+    return <img className={className} src={DOUD_FILM.poster} alt="" draggable={false} />;
+  }
+  if (still) {
     return <WebpStill className={className} src={DOUD_FILM[clip]} />;
   }
 

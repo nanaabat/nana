@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "@/components/doud-film/doud-film.css";
-import { useDarkThemeMotion } from "@/lib/theme/use-dark-motion";
+import { useMarketingStill } from "@/lib/theme/use-marketing-still";
 
 export type TransparentClipKind = "travel" | "rewind" | "forward";
 
@@ -58,17 +58,24 @@ function holdFrame(video: HTMLVideoElement) {
 
 /** VP9 alpha clip. Light theme holds one frame. Dark theme plays. */
 export function TransparentDoudClip({ kind, playId = 0, framed = false }: Props) {
-  const play = useDarkThemeMotion();
+  const marketingStill = useMarketingStill();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<"probe" | "webm" | "webp">("probe");
   const file = CLIPS[kind];
   const rootClass = framed ? "esi-doud-clip esi-doud-clip--frame" : "esi-doud-clip";
+  const still = !ready || marketingStill;
+
+  useEffect(() => setReady(true), []);
 
   useEffect(() => {
-    if (!play) return;
-    setMode("probe");
     const video = videoRef.current;
     if (!video) return;
+    if (still) {
+      video.pause();
+      return;
+    }
+    setMode("probe");
     let cancelled = false;
     const decide = () => {
       if (cancelled || video.videoWidth < 2) return;
@@ -80,39 +87,26 @@ export function TransparentDoudClip({ kind, playId = 0, framed = false }: Props)
       cancelled = true;
       video.removeEventListener("loadeddata", decide);
     };
-  }, [kind, play, playId]);
-
-  if (!play) {
-    return (
-      <span className={rootClass}>
-        <video
-          className="esi-doud-clip__media"
-          src={file.webm}
-          muted
-          playsInline
-          preload="auto"
-          aria-hidden
-          onLoadedData={(event) => holdFrame(event.currentTarget)}
-        />
-      </span>
-    );
-  }
+  }, [kind, playId, still]);
 
   return (
     <span className={rootClass}>
       <video
         key={`${kind}-webm-${playId}`}
         ref={videoRef}
-        className={mode === "webm" ? "esi-doud-clip__media" : "esi-doud-clip__probe"}
+        className={mode === "webm" || still ? "esi-doud-clip__media" : "esi-doud-clip__probe"}
         src={`${file.webm}?p=${playId}`}
         muted
         playsInline
-        autoPlay
-        loop
+        autoPlay={!still}
+        loop={!still}
         preload="auto"
         aria-hidden
+        onLoadedData={(event) => {
+          if (still) holdFrame(event.currentTarget);
+        }}
       />
-      {mode === "webp" ? (
+      {!still && mode === "webp" ? (
         <img
           key={`${kind}-webp-${playId}`}
           className="esi-doud-clip__media"
