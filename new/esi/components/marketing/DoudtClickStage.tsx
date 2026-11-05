@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DoudFilm } from "@/components/doud-film/DoudFilm";
-import { DoudMachine } from "@/components/doud-film/DoudMachine";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
-import { DOUD_FILM_WORLD, type DoudFilmId } from "@/lib/doud-film/clips";
 import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF, DOUDT_CLICK_PATH } from "@/lib/nav/public-site-menu";
 import type { WaitlistJoined } from "@/lib/waitlist/join-client";
 import { MARKETING_WAITLIST_TIER_SNEAK_PEEK } from "@/lib/waitlist/marketing-tiers";
@@ -18,8 +16,6 @@ const DRAFT_KEY = "esi-doud-booking-draft";
 
 export function DoudtClickStage() {
   const [step, setStep] = useState<Step>("warn");
-  const [playId, setPlayId] = useState(0);
-  const [clip, setClip] = useState<DoudFilmId>("slow");
   const [years, setYears] = useState<Years | null>(null);
   const [social, setSocial] = useState("");
   const [joined, setJoined] = useState<WaitlistJoined | null>(null);
@@ -88,11 +84,7 @@ export function DoudtClickStage() {
             type="button"
             className="esi-doud-trap"
             aria-label="I told you Doud't"
-            onClick={() => {
-              setClip("laugh");
-              setPlayId((value) => value + 1);
-              setStep("caught");
-            }}
+            onClick={() => setStep("caught")}
           >
             <DoudFilm clip="slow" button />
           </button>
@@ -101,7 +93,6 @@ export function DoudtClickStage() {
 
       {step === "caught" ? (
         <>
-          <DoudFilm clip="laugh" playId={playId} button />
           <p className="esi-doudt-click__line">oooh you d&apos;ud</p>
           <button type="button" className="esi-doud-connect__google" onClick={() => setStep("world")}>
             click anyway
@@ -111,21 +102,6 @@ export function DoudtClickStage() {
 
       {step === "world" ? (
         <>
-          <DoudMachine clip={clip} playId={playId} tapeIndex={playId} />
-          <div className="esi-doud-world" aria-label="Doud animations">
-            {DOUD_FILM_WORLD.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setClip(item.id);
-                  setPlayId((value) => value + 1);
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
           <p className="esi-public-queue__subline">Pick a time that is still far away.</p>
           <div className="esi-doud-slots" aria-label="Years out">
             {([1, 2, 3] as const).map((value) => (
