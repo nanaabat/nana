@@ -27,6 +27,12 @@
   color: var(--esi-text);
 }
 
+.esi-sneak-peek__headline {
+  width: min(18em, calc(100vw - 2.5rem));
+  text-align: center;
+  text-wrap: balance;
+}
+
 .esi-public-queue__subline,
 .esi-becoming-doud__subline {
   margin: 0 0 1.75rem;
