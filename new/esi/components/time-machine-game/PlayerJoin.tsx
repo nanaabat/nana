@@ -83,7 +83,7 @@ export function PlayerJoin() {
 
   return (
     <div className="esi-tm-game">
-      <h1>Ready, human?</h1>
+      <h1>Ready?</h1>
       <p>What should we call you?</p>
       {mode === "join" ? (
         <form className="esi-tm-form" onSubmit={onJoin}>
