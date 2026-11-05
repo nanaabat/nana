@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "@/components/doud-film/doud-film.css";
+import { useMarketingStill } from "@/lib/theme/use-marketing-still";
 
 export type TransparentClipKind = "travel" | "rewind" | "forward";
 
@@ -19,6 +20,9 @@ const CLIPS: Record<TransparentClipKind, { webm: string; webp: string }> = {
     webp: "/doud-clips/doud-fast-forward.webp",
   },
 };
+
+/** Shared still when a browser cannot paint the paused WebM's first frame. */
+const STILL_POSTER = "/doud-film/poster.png";
 
 type Props = {
   kind: TransparentClipKind;
@@ -39,16 +43,40 @@ function cornerIsClear(video: HTMLVideoElement) {
   return pixel[3] < 16;
 }
 
-/** VP9 alpha clip. If a browser paints the field, the alpha WebP plays instead. */
+/** VP9 alpha clip. Light theme holds a still frame. Dark theme plays. */
 export function TransparentDoudClip({ kind, playId = 0, framed = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [mode, setMode] = useState<"probe" | "webm" | "webp">("probe");
+  const still = useMarketingStill();
+  const [mode, setMode] = useState<"probe" | "webm" | "webp" | "poster">(still ? "poster" : "probe");
   const file = CLIPS[kind];
 
   useEffect(() => {
-    setMode("probe");
     const video = videoRef.current;
     if (!video) return;
+    if (still) {
+      setMode("poster");
+      let cancelled = false;
+      const freeze = () => {
+        if (cancelled) return;
+        video.pause();
+        if (video.currentTime > 0) {
+          try {
+            video.currentTime = 0;
+          } catch {
+            /* metadata may not be ready for a seek yet */
+          }
+        }
+        if (video.videoWidth >= 2 && cornerIsClear(video)) setMode("webm");
+      };
+      video.addEventListener("loadeddata", freeze);
+      freeze();
+      return () => {
+        cancelled = true;
+        video.removeEventListener("loadeddata", freeze);
+      };
+    }
+
+    setMode("probe");
     let cancelled = false;
     const decide = () => {
       if (cancelled || video.videoWidth < 2) return;
@@ -60,25 +88,30 @@ export function TransparentDoudClip({ kind, playId = 0, framed = false }: Props)
       cancelled = true;
       video.removeEventListener("loadeddata", decide);
     };
-  }, [kind, playId]);
+  }, [kind, playId, still]);
 
   const rootClass = framed ? "esi-doud-clip esi-doud-clip--frame" : "esi-doud-clip";
+  const showFrame = mode === "webm";
 
   return (
     <span className={rootClass}>
       <video
-        key={`${kind}-webm-${playId}`}
+        key={still ? `${kind}-still` : `${kind}-webm-${playId}`}
         ref={videoRef}
-        className={mode === "webm" ? "esi-doud-clip__media" : "esi-doud-clip__probe"}
-        src={`${file.webm}?p=${playId}`}
+        className={showFrame ? "esi-doud-clip__media" : "esi-doud-clip__probe"}
+        src={still ? file.webm : `${file.webm}?p=${playId}`}
+        poster={still ? STILL_POSTER : undefined}
         muted
         playsInline
-        autoPlay
-        loop
+        autoPlay={!still}
+        loop={!still}
         preload="auto"
         aria-hidden
       />
-      {mode === "webp" ? (
+      {still && !showFrame ? (
+        <img className="esi-doud-clip__media" src={STILL_POSTER} alt="" draggable={false} />
+      ) : null}
+      {!still && mode === "webp" ? (
         <img
           key={`${kind}-webp-${playId}`}
           className="esi-doud-clip__media"

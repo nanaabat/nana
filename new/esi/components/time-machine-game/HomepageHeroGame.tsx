@@ -5,9 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { landing } from "@/components/landing-aba/landing-content";
+import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
+import { useMarketingStill } from "@/lib/theme/use-marketing-still";
 import { MARKETING_WAITLIST_TIER_SNEAK_PEEK } from "@/lib/waitlist/marketing-tiers";
 
 const TAPE_MAX = 5;
@@ -17,7 +19,10 @@ export function HomepageHeroGame() {
   const pathname = usePathname();
   const router = useRouter();
   const [index, setIndex] = useState(2);
+  const [clip, setClip] = useState<"rewind" | "forward" | null>(null);
+  const [playId, setPlayId] = useState(0);
   const [ended, setEnded] = useState(false);
+  const still = useMarketingStill();
 
   useEffect(() => {
     if (!ready || !me) return;
@@ -26,10 +31,15 @@ export function HomepageHeroGame() {
 
   useEffect(() => {
     if (!ended) return;
-    document.getElementById("esi-doud-connect")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [ended]);
+    document.getElementById("esi-doud-connect")?.scrollIntoView({
+      behavior: still ? "auto" : "smooth",
+      block: "center",
+    });
+  }, [ended, still]);
 
   function nudge(direction: "rewind" | "forward") {
+    setClip(direction);
+    setPlayId((value) => value + 1);
     if (direction === "rewind") {
       const next = Math.max(0, index - 1);
       setIndex(next);
@@ -59,7 +69,11 @@ export function HomepageHeroGame() {
         {ended ? <p className="esi-tm-more__line">The tape ended.</p> : null}
       </div>
       <div className="esi-landing__hero-machine">
-        <LandingTimeMachine quiet tapeIndex={index} />
+        <LandingTimeMachine
+          quiet
+          tapeIndex={index}
+          center={clip ? <TransparentDoudClip kind={clip} playId={playId} /> : null}
+        />
       </div>
     </>
   );
