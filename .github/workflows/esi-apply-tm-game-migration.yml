@@ -43,3 +43,6 @@ jobs:
 
       - name: Apply 20261104190000_tm_game_players.sql
         run: node scripts/apply-aws-supabase-migrations.mjs --files 20261104190000_tm_game_players.sql --also-main
+
+      - name: Reload PostgREST schema cache
+        run: node scripts/apply-aws-pgrst-reload-schema.mjs
