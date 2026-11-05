@@ -98,7 +98,9 @@ export function SneakPeekStage({ referralCode }: Props) {
         </div>
       ) : (
         <>
-          <h1 className="esi-public-queue__headline">Want to see more?</h1>
+          <h1 className="esi-public-queue__headline esi-sneak-peek__headline">
+            See what is possible when physical creation moves with time
+          </h1>
           {held ? (
             <button
               type="button"
