@@ -2,6 +2,7 @@
 
 import { useRef, useState, type PointerEvent } from "react";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import "@/components/doud-film/doud-film.css";
 import { BECOMING_DOUD_PATH } from "@/lib/nav/public-site-menu";
 import type { WaitlistJoined } from "@/lib/waitlist/join-client";
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function BecomingDoudStage({ referralCode }: Props) {
+  const theme = useEsiTheme();
   const [joined, setJoined] = useState<WaitlistJoined | null>(null);
   const [marked, setMarked] = useState(false);
   const drawing = useRef(false);
@@ -59,6 +61,8 @@ export function BecomingDoudStage({ referralCode }: Props) {
       {joined ? (
         <>
           <p className="esi-doud-place">#{joined.displayLabel}</p>
+          {theme === "dark" ? (
+            <>
           <p className="esi-public-queue__subline">Leave the first line of the car.</p>
           <canvas
             ref={canvasRef}
@@ -73,6 +77,8 @@ export function BecomingDoudStage({ referralCode }: Props) {
             }}
           />
           <p className="esi-doud-status">{marked ? "That line is yours." : "One stroke is enough."}</p>
+            </>
+          ) : null}
         </>
       ) : (
         <VisitorConnect

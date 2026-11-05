@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DoudFilm } from "@/components/doud-film/DoudFilm";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import { VisitorConnect } from "@/components/marketing/VisitorConnect";
 import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF, DOUDT_CLICK_PATH } from "@/lib/nav/public-site-menu";
 import type { WaitlistJoined } from "@/lib/waitlist/join-client";
@@ -15,6 +16,7 @@ const BOOKING_KEY = "esi-doud-booking";
 const DRAFT_KEY = "esi-doud-booking-draft";
 
 export function DoudtClickStage() {
+  const theme = useEsiTheme();
   const [step, setStep] = useState<Step>("warn");
   const [years, setYears] = useState<Years | null>(null);
   const [social, setSocial] = useState("");
@@ -86,7 +88,7 @@ export function DoudtClickStage() {
             aria-label="I told you Doud't"
             onClick={() => setStep("caught")}
           >
-            <DoudFilm clip="slow" button />
+            {theme === "dark" ? <DoudFilm clip="slow" button /> : "I told you Doud't"}
           </button>
         </>
       ) : null}

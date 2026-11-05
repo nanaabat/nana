@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
 import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
 import { joinWaitlist, type WaitlistJoined } from "@/lib/waitlist/join-client";
@@ -15,6 +16,7 @@ type Props = {
 const EMPTY_NAMES = ["", "", ""];
 
 export function SneakPeekStage({ referralCode }: Props) {
+  const theme = useEsiTheme();
   const { me } = useLandingMe();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -71,7 +73,7 @@ export function SneakPeekStage({ referralCode }: Props) {
 
   return (
     <div className="esi-doud-stage">
-      <TransparentDoudClip kind="travel" framed />
+      {theme === "dark" ? <TransparentDoudClip kind="travel" framed /> : null}
       {joined ? (
         <div className="esi-doud-connect" role="status">
           <p className="esi-doud-place">#{joined.displayLabel}</p>
