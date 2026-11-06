@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+import { WelcomePlayer } from "@/components/time-machine-game/WelcomePlayer";
+
+export const metadata = { title: "Welcome", robots: { index: false, follow: false } };
 
 export default function TimeTravelWelcomePage() {
-  redirect("/time-travel/play");
+  return <WelcomePlayer />;
 }
