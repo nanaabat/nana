@@ -159,12 +159,29 @@ Render disk snapshots (Dashboard → Disks) or periodic offline copy of `/data`.
 | Symptom | Fix |
 |---------|-----|
 | `/health` 502 / timeout | Free tier waking up - wait 60s and retry, or upgrade to Starter |
+| `/health` **Service Suspended** (`x-render-routing: suspend`) | Service is suspended on Render (not a cold start). Resume via dashboard **Manual Deploy / Resume**, or run **Actions → OOO Core deploy → `resume_only=true`** for that tier. Requires a valid `RENDER_API_KEY`. If `suspenders` includes `billing`, fix payment first. |
+| CI `Render API auth failed HTTP 401` | Rotate/create API key in Render → Account Settings → API Keys; update GitHub secret `RENDER_API_KEY`. Without this, durable ensure + auto-resume cannot run. |
 | Rhino `connection refused` | Wrong `ESI_OOO_CORE_URL` on Vercel - redeploy |
 | `401` on Core API | `OOO_CORE_AUTH_SECRET` mismatch between Render and Vercel |
 | Chronicle empty after redeploy | Free/ephemeral `/data` - ensure Phase B disk is attached |
 | CI missing `ha_profile=durable_single` | Ensure script failed or env not applied - check `RENDER_API_KEY` / service id |
 | CI rolled back after deploy | Bad binary or disk not writable - fix commit, confirm test `/health`, redeploy |
 | Main blocked by test gate | Repair `ooo-esi-test` first, or emergency `skip_test_gate=true` |
+
+### Core-down remediator (suspended services)
+
+When both `ooo-esi-test` and `ooo-esi-main` return HTML "This service has been suspended":
+
+1. Confirm Render billing is current (billing suspend cannot be cleared by API alone).
+2. Set a working `RENDER_API_KEY` in GitHub Actions secrets.
+3. Run workflow_dispatch on **OOO Core deploy** with `tier=test`, `resume_only=true`, then the same for `tier=main`.
+4. Verify:
+   ```bash
+   curl -sS https://ooo-esi-test.onrender.com/health
+   curl -sS https://ooo-esi-main.onrender.com/health
+   ```
+   Expect `status: ok`, `disk_writable: true`, `ha_profile: "durable_single"`.
+5. If resume API succeeds but plan is still free, the ensure step upgrades to Starter + `/data` on the next full deploy (not `resume_only`).
 
 ---
 
