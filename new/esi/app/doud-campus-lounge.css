@@ -1,0 +1,41 @@
+.esi-doud-lounge {
+  display: flex;
+  flex-direction: column;
+  height: min(44rem, calc(100dvh - 8.5rem));
+  min-height: 24rem;
+}
+
+.esi-doud-lounge .ii1-msgs--sheet {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.esi-doud-lounge--closed {
+  display: block;
+  height: auto;
+  min-height: 0;
+  color: var(--esi-text);
+}
+
+.esi-doud-lounge--closed h1 {
+  margin: 0 0 0.6rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.esi-doud-lounge--closed p {
+  margin: 0 0 1rem;
+  max-width: 36rem;
+  color: var(--esi-text-muted);
+  line-height: 1.45;
+}
+
+.esi-doud-lounge__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  text-decoration: none;
+}

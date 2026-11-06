@@ -176,6 +176,13 @@ describe("doud campus student eligibility", () => {
       chromeMode: "dood",
     });
     expect(workspaceNav.metaForWorkspacePath("/dood").title).toBe("Doud");
+    expect(workspaceNav.DOUDS_LOUNGE_PATH).toBe("/doudcampus/lounge");
+    expect(workspaceNav.isDoudsLoungePath("/doudcampus/lounge")).toBe(true);
+    expect(workspaceNav.isDoudCampusPath("/doudcampus/lounge")).toBe(true);
+    expect(workspaceNav.metaForWorkspacePath("/doudcampus/lounge")).toEqual({
+      title: "Douds Lounge",
+      chromeMode: "dood",
+    });
   });
 
   it("lets an admin open the campus experience when the ring is closed", () => {
