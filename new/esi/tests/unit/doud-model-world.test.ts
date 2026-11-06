@@ -3,8 +3,8 @@ import { DOUD_MODEL_DISPLAY, DOUD_MODEL_WORLD_CARDS } from "@/lib/doud/model-dis
 import { TAKE_BACK_YOUR_TIME_LABEL } from "@/lib/nav/marketing-signup";
 
 describe("Doud characteristics page", () => {
-  it("names the nav label Take Your Time Back", () => {
-    expect(TAKE_BACK_YOUR_TIME_LABEL).toBe("Take Your Time Back");
+  it("names the nav label Your Time Back", () => {
+    expect(TAKE_BACK_YOUR_TIME_LABEL).toBe("Your Time Back");
   });
 
   it("speaks as characteristics of Doud, using display names", () => {
