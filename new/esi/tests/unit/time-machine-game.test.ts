@@ -11,10 +11,12 @@ import { revealThresholds, revealTierForTime } from "@/lib/time-machine-game/rev
 import { beatsBenchmark, validateCompetitiveResult } from "@/lib/time-machine-game/validate-result";
 import {
   isUsernameTaken,
+  playerUsernameCandidates,
   rankPlayers,
   toPublicPlayer,
   validateUsername,
 } from "@/lib/time-machine-game/username";
+import { verifiedAccountEmail } from "@/lib/time-machine-game/verified-account-email";
 
 function movesAt(directions: readonly ("rewind" | "fast-forward")[], start: number, gap: number) {
   return directions.map((direction, index) => ({
@@ -191,6 +193,25 @@ describe("reveal thresholds", () => {
     expect(revealTierForTime(7360)).toBe(5);
     expect(revealTierForTime(6120)).toBe(6);
     expect(revealTierForTime(5000)).toBe(6);
+  });
+
+  it("builds a playable name from an email without using reserved words", () => {
+    expect(playerUsernameCandidates("Ada.Maker@studio.com")[0]).toBe("adamaker");
+    expect(playerUsernameCandidates("player@studio.com")[0]).toBe("human");
+    for (const name of playerUsernameCandidates("a@b.co")) {
+      expect(validateUsername(name).ok).toBe(true);
+    }
+  });
+
+  it("accepts a confirmed account email and refuses an unconfirmed one", () => {
+    expect(verifiedAccountEmail({ email: "Ada@Studio.com", email_confirmed_at: "2026-11-06T00:00:00Z" })).toBe(
+      "ada@studio.com",
+    );
+    expect(verifiedAccountEmail({ email: "ada@studio.com", identities: [{ provider: "google" }] })).toBe(
+      "ada@studio.com",
+    );
+    expect(verifiedAccountEmail({ email: "ada@studio.com" })).toBeNull();
+    expect(verifiedAccountEmail(null)).toBeNull();
   });
 
   it("ranks only the rows it is given", () => {

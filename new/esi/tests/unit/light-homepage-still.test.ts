@@ -15,11 +15,20 @@ describe("light homepage still", () => {
       "utf8",
     );
 
+    const lightStart = landing.indexOf("<LandingHeroBand still />");
+    const dark = landing.slice(landing.indexOf('if (theme === "dark")'), lightStart);
+    const light = landing.slice(lightStart, landing.indexOf("/**"));
+
     expect(landing).toContain('theme === "dark"');
-    expect(landing).toContain("<LandingHeroBand still />");
-    expect(landing).toContain("<LandingDeferredStory />");
-    expect(landing).toContain("<HomepageGetInLine />");
+    expect(light).toContain("<LandingHeroBand still />");
+    expect(light).toContain("<HomepageGetInLine />");
+    expect(light).toContain("<HomepageHeroGame still />");
+    expect(light.indexOf("<HomepageGetInLine />")).toBeLessThan(light.indexOf("<HomepageHeroGame still />"));
+    expect(light).not.toContain("<LandingDeferredStory />");
+    expect(dark).toContain("<LandingHeroBand />");
+    expect(dark.indexOf("<HomepageGetInLine />")).toBeLessThan(dark.indexOf("<LandingDeferredStory />"));
     expect(hero).toContain("TransparentDoudClip");
+    expect(hero).toContain("!still && clip");
     expect(hero).toContain('kind={clip === "rewind" ? "rewind" : "forward"}');
     expect(film).toContain("useMarketingStill");
     expect(clip).toContain("useMarketingStill");

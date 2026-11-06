@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
+import { PLAY_LINK_MESSAGE, requestPlayEmail } from "@/lib/time-machine-game/request-play-link";
 
 type Delivery = {
   delivery?: "sent" | "preview" | "failed" | "unavailable";
@@ -18,6 +19,12 @@ export function PlayerJoin() {
   const [previewPath, setPreviewPath] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"join" | "return">("join");
+
+  useEffect(() => {
+    const error = new URLSearchParams(window.location.search).get("error");
+    if (error === "unavailable") setMessage("Player store is not configured.");
+    if (error === "verify") setMessage("Confirm your email, then the game opens.");
+  }, []);
 
   async function onJoin(event: FormEvent) {
     event.preventDefault();
@@ -40,11 +47,16 @@ export function PlayerJoin() {
         setMessage("This host is not sending mail. Open the preview link to verify. It is not a verified flag.");
         return;
       }
-      if (data.delivery === "sent") {
-        setMessage("Check your email. The game opens after you verify.");
+      const link = await requestPlayEmail(email);
+      if (!link.ok) {
+        if (data.delivery === "sent") {
+          setMessage("Check your email. The game opens after you verify.");
+          return;
+        }
+        setMessage("The account is saved, and the email is not verified yet. Mail is not available on this host.");
         return;
       }
-      setMessage("The account is saved, and the email is not verified yet. Mail is not available on this host.");
+      setMessage(PLAY_LINK_MESSAGE);
     } finally {
       setBusy(false);
     }
@@ -62,8 +74,13 @@ export function PlayerJoin() {
         body: JSON.stringify({ email: returnEmail }),
       });
       const data = (await res.json()) as Delivery;
+      const link = await requestPlayEmail(returnEmail);
+      if (link.ok) {
+        setMessage(PLAY_LINK_MESSAGE);
+        return;
+      }
       if (!res.ok) {
-        setMessage(data.error ?? "Could not send a link.");
+        setMessage(data.error ?? link.error);
         return;
       }
       if (data.delivery === "preview" && data.previewPath) {
@@ -83,7 +100,7 @@ export function PlayerJoin() {
 
   return (
     <div className="esi-tm-game">
-      <h1>Ready?</h1>
+      <h1>Ready, human?</h1>
       <p>What should we call you?</p>
       {mode === "join" ? (
         <form className="esi-tm-form" onSubmit={onJoin}>
