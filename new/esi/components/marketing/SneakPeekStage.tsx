@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { TransparentDoudClip } from "@/components/doud-film/TransparentDoudClip";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
@@ -154,16 +155,28 @@ function SneakPeekDark({ referralCode }: Props) {
 
 function SneakPeekStill({ referralCode }: Props) {
   return (
-    <MarketingEmailQueue
-      tier={MARKETING_WAITLIST_TIER_SNEAK_PEEK}
-      referralCode={referralCode}
-      headline="Wanna sneak a peek?"
-      subline="Get in line."
-      ctaLabel="Get in Line"
-      successHeadline="You're in line."
-      successSubline="We'll let you know when it's your turn."
-      formAriaLabel="Join the Sneak Peek line"
-    />
+    <div className="esi-sneak-peek">
+      <figure className="esi-sneak-peek__figure">
+        <Image
+          src="/landing/doud-campus-douding.png"
+          alt=""
+          width={280}
+          height={280}
+          className="esi-doudt-click__doud"
+          priority
+        />
+      </figure>
+      <MarketingEmailQueue
+        tier={MARKETING_WAITLIST_TIER_SNEAK_PEEK}
+        referralCode={referralCode}
+        headline="Wanna sneak a peek?"
+        subline="You have to."
+        ctaLabel="Continue"
+        successHeadline="You're in line."
+        successSubline="We'll let you know when it's your turn."
+        formAriaLabel="Sneak Peek"
+      />
+    </div>
   );
 }
 
