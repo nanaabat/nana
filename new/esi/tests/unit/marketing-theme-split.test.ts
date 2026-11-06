@@ -27,6 +27,13 @@ describe("light still pages versus dark films", () => {
     expect(still).not.toContain("TransparentDoudClip");
     expect(still).not.toContain("doud-time-travel");
     expect(stage).toContain('if (live !== "dark") return <SneakPeekStill');
+    expect(dark).toContain("<PlayConnect");
+    expect(still).toContain('ctaLabel="Continue"');
+    expect(read("components/time-machine-game/PlaySignup.tsx")).toContain("TIME_TRAVEL_ENTER_PATH");
+    expect(read("lib/time-machine-game/verified-account-email.ts")).toContain('"/time-travel/play/enter"');
+    expect(read("app/time-travel/play/challenges/page.tsx")).toContain("<ChallengeSelect />");
+    expect(read("app/time-travel/play/run/page.tsx")).toContain("<CompetitivePlay />");
+    expect(read("app/time-travel/play/enter/route.ts")).toContain("ensureVerifiedPlayerForEmail");
   });
 
   it("keeps Becoming Doud's dial on dark and the chair still on light", () => {
@@ -61,8 +68,7 @@ describe("light still pages versus dark films", () => {
   it("asks Time Travel players if they are ready and reloads the player store", () => {
     const join = read("components/time-machine-game/PlayerJoin.tsx");
     const sql = read("supabase/migrations/20261104190000_tm_game_players.sql");
-    expect(join).toContain("<h1>Ready?</h1>");
-    expect(join).not.toContain("Ready, human?");
+    expect(join).toContain("<h1>Ready, human?</h1>");
     expect(sql).toContain("notify pgrst, 'reload schema'");
     expect(sql).toContain("to service_role using (true) with check (true)");
   });

@@ -8,7 +8,7 @@ import {
 } from "@/lib/time-machine-game/creation-history";
 import { revealTierForTime } from "@/lib/time-machine-game/reveal";
 import { validateCompetitiveResult } from "@/lib/time-machine-game/validate-result";
-import { rankPlayers, type RankedPlayer } from "@/lib/time-machine-game/username";
+import { playerUsernameCandidates, rankPlayers, type RankedPlayer } from "@/lib/time-machine-game/username";
 
 export const TM_PLAYER_COOKIE = "tm_player";
 const EMAIL_TOKEN_MS = 45 * 60 * 1000;
@@ -69,6 +69,49 @@ export async function createPlayer(input: {
     return { ok: false, reason: "unavailable" };
   }
   return { ok: true, player: mapPlayer(data) };
+}
+
+async function markPlayerVerified(player: TmPlayer): Promise<
+  { ok: true; player: TmPlayer } | { ok: false; reason: "unavailable" }
+> {
+  if (player.emailVerifiedAt) return { ok: true, player };
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const marked = await db
+    .from("tm_players")
+    .update({ email_verified_at: new Date().toISOString() })
+    .eq("id", player.id)
+    .select("id, username, email_verified_at")
+    .single();
+  if (marked.error || !marked.data) {
+    console.error("[tm-players] verify", marked.error?.code ?? "none");
+    return { ok: false, reason: "unavailable" };
+  }
+  return { ok: true, player: mapPlayer(marked.data) };
+}
+
+/**
+ * Open a verified tm player for an email that another system already proved.
+ * Does not write product users, workspaces, or billing.
+ */
+export async function ensureVerifiedPlayerForEmail(email: string): Promise<
+  { ok: true; player: TmPlayer } | { ok: false; reason: "unavailable" }
+> {
+  const existing = await findPlayerByEmail(email);
+  if (existing === "unavailable") return { ok: false, reason: "unavailable" };
+  if (existing) return markPlayerVerified(existing);
+
+  for (const username of playerUsernameCandidates(email)) {
+    const created = await createPlayer({ username, email });
+    if (created.ok) return markPlayerVerified(created.player);
+    if (created.reason === "email") {
+      const again = await findPlayerByEmail(email);
+      if (again && again !== "unavailable") return markPlayerVerified(again);
+      return { ok: false, reason: "unavailable" };
+    }
+    if (created.reason === "unavailable") return { ok: false, reason: "unavailable" };
+  }
+  return { ok: false, reason: "unavailable" };
 }
 
 export async function findPlayerByEmail(email: string): Promise<TmPlayer | null | "unavailable"> {
