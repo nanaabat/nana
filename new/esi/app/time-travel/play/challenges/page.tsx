@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+import { ChallengeSelect } from "@/components/time-machine-game/ChallengeSelect";
+
+export const metadata = { title: "Choose your challenge", robots: { index: false, follow: false } };
 
 export default function TimeTravelChallengesPage() {
-  redirect("/time-travel/play");
+  return <ChallengeSelect />;
 }

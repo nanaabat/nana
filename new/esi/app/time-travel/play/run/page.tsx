@@ -1,5 +1,12 @@
-import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { CompetitivePlay } from "@/components/time-machine-game/CompetitivePlay";
+
+export const metadata = { title: "Time Travel", robots: { index: false, follow: false } };
 
 export default function TimeTravelRunPage() {
-  redirect("/time-travel/play");
+  return (
+    <Suspense fallback={<p className="esi-tm-game">Opening the dial.</p>}>
+      <CompetitivePlay />
+    </Suspense>
+  );
 }

@@ -30,6 +30,25 @@ export function normalizePlayerEmail(raw: string): string | null {
   return email;
 }
 
+/** Names to try when an email signup has not chosen a username. */
+export function playerUsernameCandidates(email: string): string[] {
+  const local = (email.split("@")[0] ?? "").toLowerCase();
+  let stem = local.replace(/[^a-z0-9_]/g, "").replace(/^[^a-z]+/, "");
+  if (stem.length < 3) stem = `play${stem}`;
+  stem = stem.slice(0, 12);
+  const fallback = validateUsername(stem);
+  if (!fallback.ok) stem = "human";
+  const tail = [...email].reduce((sum, char) => (sum + char.charCodeAt(0)) % 46656, 0).toString(36);
+  const names = [stem, `${stem}${tail}`.slice(0, 20), `h${tail}${stem}`.slice(0, 20)];
+  const unique: string[] = [];
+  for (const name of names) {
+    const parsed = validateUsername(name);
+    if (!parsed.ok || unique.includes(parsed.username)) continue;
+    unique.push(parsed.username);
+  }
+  return unique;
+}
+
 export type RankedPlayer = {
   username: string;
   bestTimeMs: number;
