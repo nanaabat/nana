@@ -16,7 +16,7 @@ import { LandingTimeTravelInvite } from "@/components/landing-aba/LandingTimeTra
 import { LandingJoinTeam } from "@/components/landing-aba/LandingJoinTeam";
 import { LandingTeamThoughts } from "@/components/landing-aba/LandingTeamThoughts";
 import { LandingArcBody, type LandingArc } from "@/components/landing-aba/landing-arcs";
-import { HomepageGetInLine } from "@/components/time-machine-game/HomepageHeroGame";
+import { HomepageGetInLine, HomepageHeroGame } from "@/components/time-machine-game/HomepageHeroGame";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
 
@@ -26,6 +26,14 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
       <>
         <LandingHeroBand />
         <HomepageGetInLine />
+        <LandingDeferredStory />
+        <LandingChronicleBand />
+        <LandingDeferredAfterChronicle />
+        <LandingRememberBand />
+        <LandingTimeTravelInvite />
+        <LandingChangelog />
+        <LandingJoinTeam />
+        <LandingTeamThoughts />
       </>
     );
   }
@@ -33,22 +41,12 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
   return (
     <>
       <LandingHeroBand still />
-
-      <LandingDeferredStory />
-
-      <LandingChronicleBand />
-
-      <LandingDeferredAfterChronicle />
-
-      <LandingRememberBand />
-
-      <LandingTimeTravelInvite />
-
-      <LandingChangelog />
-
-      <LandingJoinTeam />
-
-      <LandingTeamThoughts />
+      <HomepageGetInLine />
+      <section className="esi-landing__hero esi-landing__hero--drawer relative px-6 md:px-10">
+        <div className="esi-landing__hero-motion esi-landing__hero-drawer relative mx-auto w-full">
+          <HomepageHeroGame still />
+        </div>
+      </section>
     </>
   );
 }
@@ -56,7 +54,8 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
 /**
  * ABA storyline landing (light + dark via data-esi-theme). Isolated under
  * landing-aba so production scroll-machine can keep components/landing.
- * Light keeps the pre-tape homepage. Dark keeps the tape clips.
+ * Light: still first view, then the signup block, then rewind and fast forward with no film.
+ * Dark: film hero, the same signup block, then the scroll story.
  * `arc` is for local order studies under /dev/arc/*; `/` renders without it.
  */
 export function AbaLanding({
