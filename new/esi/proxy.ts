@@ -20,8 +20,11 @@ import {
 import {
   ESI_BETA_PREVIEW_HOST,
   doudExperienceRedirectUrl,
+  isNanaAbaTurksonHost,
   isVaultProductHost,
   marketingApexRedirectUrl,
+  nanaAbaTurksonOnlyPageUrl,
+  nanaAbaTurksonWwwRedirectUrl,
 } from "@/lib/config/public-hosts";
 import { isIi1FrontDoor, ii1FrontDoorDestination } from "@/lib/auth/ii1-entry";
 import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
@@ -132,6 +135,20 @@ async function proxyImpl(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const ua = request.headers.get("user-agent");
   const host = request.nextUrl.hostname.toLowerCase();
+
+  // nanaabaturkson.com is one personal page. www 308s to the apex.
+  // This host does not go to esixvv.com or wedoudin.com, and it does not sign in.
+  const personalWww = nanaAbaTurksonWwwRedirectUrl(request.nextUrl);
+  if (personalWww) {
+    return NextResponse.redirect(personalWww, 308);
+  }
+  const personalPage = nanaAbaTurksonOnlyPageUrl(request.nextUrl);
+  if (personalPage) {
+    return NextResponse.redirect(personalPage, 308);
+  }
+  if (isNanaAbaTurksonHost(host)) {
+    return NextResponse.next();
+  }
 
   // Doud pages on the ESI host open on wedoudin.com. tryesi.com still 308s to esixvv.com.
   const doudExperience = doudExperienceRedirectUrl(request.nextUrl);
