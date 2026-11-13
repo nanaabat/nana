@@ -77,3 +77,31 @@ export function MarketingHeaderLogo({
     </EsiHomeLink>
   );
 }
+
+/** Doud header mark: the mascot image only. No ESI logo and no circle. */
+export function DoudHeaderLogo({
+  className = "esi-site-bar__doud-logo",
+}: {
+  className?: string;
+}) {
+  return (
+    <EsiHomeLink surface="marketing" className={className} aria-label="Doud">
+      <span className="esi-site-bar__doud-mark" aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element -- theme poster, no layout frame */}
+        <img
+          className="esi-site-bar__doud-mark-img esi-site-bar__doud-mark-img--dark"
+          src="/doud-film/poster.png"
+          alt=""
+          draggable={false}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element -- theme poster, no layout frame */}
+        <img
+          className="esi-site-bar__doud-mark-img esi-site-bar__doud-mark-img--light"
+          src="/doud-film/poster-light.png?v=2"
+          alt=""
+          draggable={false}
+        />
+      </span>
+    </EsiHomeLink>
+  );
+}

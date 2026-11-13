@@ -20,8 +20,7 @@ import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session"
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
-import { EsiHome } from "@/components/esi/EsiHome";
-import { isDoudMarketingHost, isEsiMarketingHost } from "@/lib/config/public-hosts";
+import { isDoudMarketingHost } from "@/lib/config/public-hosts";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import {
@@ -31,11 +30,18 @@ import {
 import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
 import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Doud · Esi",
-  description: DEFAULT_SITE_DESCRIPTION,
-  path: "/",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const host = ((await headers()).get("host") ?? "").split(":")[0];
+  const title = isDoudMarketingHost(host) ? "Doud" : "Esi";
+  return {
+    ...buildPageMetadata({
+      title,
+      description: DEFAULT_SITE_DESCRIPTION,
+      path: "/",
+    }),
+    title: { absolute: title },
+  };
+}
 
 type LandingPageProps = {
   searchParams: Promise<{ "esi-theme"?: string }>;
@@ -53,12 +59,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   const h = await headers();
   const host = (h.get("host") ?? "").split(":")[0];
 
-  /* esixvv.com is ESI. The Doud scroll stays on wedoudin.com. */
-  if (isEsiMarketingHost(host)) {
-    return <EsiHome />;
-  }
-
-  /* wedoudin.com, esi-test, and esi-main: the current Doud homepage. */
+  /* esixvv.com keeps the full homepage with ESI chrome. wedoudin.com is Doud. */
   if (hostFollowsOs(host)) {
     const sessionUser = await getCurrentUser();
     if (sessionUser) {
@@ -66,7 +67,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
     }
     return (
       <>
-        <AbaLanding theme={serverTheme} doudSocialMenu={isDoudMarketingHost(host)} />
+        <AbaLanding theme={serverTheme} chrome={isDoudMarketingHost(host) ? "doud" : "esi"} />
         <LandingThemeSync serverTheme={serverTheme} />
       </>
     );
