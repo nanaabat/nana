@@ -25,7 +25,9 @@ describe("light homepage still", () => {
     expect(light).toContain("<HomepageHeroGame still />");
     expect(light.indexOf("<HomepageGetInLine />")).toBeLessThan(light.indexOf("<HomepageHeroGame still />"));
     expect(light).not.toContain("<LandingDeferredStory />");
-    expect(dark).toContain("<LandingHeroBand />");
+    expect(dark).toContain("<DarkHueHero");
+    expect(dark).not.toContain("<LandingHeroBand />");
+    expect(dark.indexOf("<DarkHueHero")).toBeLessThan(dark.indexOf("<HomepageGetInLine />"));
     expect(dark.indexOf("<HomepageGetInLine />")).toBeLessThan(dark.indexOf("<LandingDeferredStory />"));
     expect(hero).toContain("TransparentDoudClip");
     expect(hero).toContain("!still && clip");
