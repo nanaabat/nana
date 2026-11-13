@@ -11,6 +11,8 @@ export type WaitlistSignup = {
   referred_by: string | null;
   /** Real ascending signup order (1 = earliest). Admin / ops truth. */
   queue_ordinal: number;
+  /** People who joined with this signup's code. Existing referred_by rows. */
+  referral_count: number;
 };
 
 export type WaitlistJoinResult = {
@@ -162,7 +164,9 @@ export async function insertWaitlistSignup(params: {
   return { ok: false, reason: "db_error" };
 }
 
-export async function listWaitlistSignups(limit = 500): Promise<WaitlistSignup[] | null> {
+export async function listWaitlistSignups(
+  limit = 500,
+): Promise<{ signups: WaitlistSignup[]; total: number } | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
@@ -183,19 +187,41 @@ export async function listWaitlistSignups(limit = 500): Promise<WaitlistSignup[]
 
   if (error) throw new Error(error.message);
 
-  const rows = (data ?? []) as Omit<WaitlistSignup, "queue_ordinal">[];
+  const { data: referralRows, error: referralError } = await admin
+    .from("waitlist_signups")
+    .select("referred_by")
+    .not("referred_by", "is", null);
+  if (referralError) throw new Error(referralError.message);
+
+  const referralCountByCode = new Map<string, number>();
+  for (const row of referralRows ?? []) {
+    const code = String(row.referred_by ?? "").trim().toLowerCase();
+    if (!code) continue;
+    referralCountByCode.set(code, (referralCountByCode.get(code) ?? 0) + 1);
+  }
+
+  const rows = (data ?? []) as Omit<WaitlistSignup, "queue_ordinal" | "referral_count">[];
   const sortedAsc = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const windowStart = Math.max(1, total - sortedAsc.length + 1);
   const ordinalById = new Map(
     sortedAsc.map((row, index) => [String(row.id), windowStart + index]),
   );
 
-  return rows.map((row) => ({
-    ...row,
-    referral_code: row.referral_code ? String(row.referral_code) : null,
-    referred_by: row.referred_by ? String(row.referred_by) : null,
-    queue_ordinal: ordinalById.get(String(row.id)) ?? windowStart,
-  }));
+  return {
+    total,
+    signups: rows.map((row) => {
+      const referralCode = row.referral_code ? String(row.referral_code) : null;
+      return {
+        ...row,
+        referral_code: referralCode,
+        referred_by: row.referred_by ? String(row.referred_by) : null,
+        queue_ordinal: ordinalById.get(String(row.id)) ?? windowStart,
+        referral_count: referralCode
+          ? (referralCountByCode.get(referralCode.trim().toLowerCase()) ?? 0)
+          : 0,
+      };
+    }),
+  };
 }
 
 export async function countWaitlistReferrals(code: string): Promise<number> {

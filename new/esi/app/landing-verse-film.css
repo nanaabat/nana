@@ -4,41 +4,52 @@
  * at that same size, and those two scale down so all three sit in the viewport.
  */
 
-.esi-vf-headline {
+.esi-vf-headline,
+.esi-vf-close {
   position: relative;
   z-index: 9;
-  margin: 0 0 0.35rem;
+  flex: 0 0 auto;
+  margin: 0;
   padding: 0 1.25rem;
   text-align: center;
+  color: var(--esi-text);
+}
+
+.esi-vf-headline {
   font-family: var(--esi-font-sans), system-ui, sans-serif;
   font-size: clamp(1.7rem, 3.4vw, 2.6rem);
   font-weight: 500;
   letter-spacing: -0.045em;
   line-height: 1.05;
-  color: var(--esi-text);
 }
 
-.esi-vf-bridge {
+.esi-vf-close {
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.esi-vf-exchange {
   position: absolute;
-  inset: 12% 8% auto;
-  z-index: 6;
-  width: 84%;
-  height: 70%;
+  z-index: 9;
+  top: 54%;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: -0.275rem;
+  border-radius: 50%;
+  background: var(--esi-text);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--esi-text) 16%, transparent);
   pointer-events: none;
 }
 
-.esi-vf-bridge path {
-  fill: none;
-  stroke: color-mix(in srgb, var(--esi-text) 45%, transparent);
-  stroke-width: 1.25;
+.esi-vf-exchange--to-model {
+  left: calc(70% - var(--vf-pass-draw, 0) * 40%);
 }
 
-.esi-vf-bridge circle {
-  fill: var(--esi-text);
-}
-
-.esi-vf-preview {
-  z-index: 9;
+.esi-vf-exchange--to-draw {
+  left: calc(30% + var(--vf-pass-model, 0) * 40%);
 }
 
 .esi-vf-vault {
@@ -59,8 +70,9 @@
 .esi-landing__film--verse .esi-landing__film-sticky {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding-top: 1.5rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4.75rem 0 2.25rem;
 }
 
 .esi-vf-track {
@@ -72,9 +84,11 @@
 }
 
 .esi-landing__film--verse .esi-vf-stage {
+  position: relative;
   width: min(96vw, 1500px);
   max-width: 96vw;
-  height: min(84vh, 780px);
+  height: min(62vh, 620px);
+  flex: 1 1 auto;
   --vf-monitor: min(980px, 92.16vw);
   --vf-shine: 1.04;
   --vf-edge: 16px;
@@ -116,7 +130,10 @@
 
 .esi-landing__film--verse .esi-vf-stage .esi-vf-sat--left {
   transform: translate(
-      calc(-50% + (1 - var(--fc-james-enter, 0)) * -130% - var(--vf-fit, 0) * var(--vf-park)),
+      calc(
+        -50% + (1 - var(--fc-james-enter, 0)) * -130% - var(--vf-fit, 0) * var(--vf-park) +
+          var(--vf-meet, 0) * var(--vf-park) * 0.58
+      ),
       -50%
     )
     scale(
@@ -129,7 +146,10 @@
 
 .esi-landing__film--verse .esi-vf-stage .esi-vf-sat--right {
   transform: translate(
-      calc(-50% + (1 - var(--fc-james-enter, 0)) * 130% + var(--vf-fit, 0) * var(--vf-park)),
+      calc(
+        -50% + (1 - var(--fc-james-enter, 0)) * 130% + var(--vf-fit, 0) * var(--vf-park) -
+          var(--vf-meet, 0) * var(--vf-park) * 0.58
+      ),
       -50%
     )
     scale(
@@ -138,6 +158,56 @@
           var(--vf-rest-scale) * var(--vf-fit, 0)
       )
     );
+}
+
+.esi-vf-tool {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: var(--esi-text);
+}
+
+.esi-vf-tool__label,
+.esi-vf-tool__mark {
+  position: absolute;
+  z-index: 2;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.esi-vf-tool__label {
+  left: 0.75rem;
+  bottom: 0.65rem;
+}
+
+.esi-vf-tool__mark {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  opacity: var(--vf-landed, 0);
+}
+
+.esi-vf-tool__mark span {
+  width: 1.4rem;
+  height: 1px;
+  background: currentColor;
+}
+
+.esi-vf-tool--rhino .esi-vf-tool__mark {
+  left: 34%;
+  top: 58%;
+}
+
+.esi-vf-tool--illustrator .esi-vf-tool__mark {
+  right: 12%;
+  bottom: 22%;
+}
+
+.esi-landing__film--verse .esi-vf-stage.is-meeting .esi-fc-grid-desktop__monitor {
+  transform: scale(0.78);
 }
 
 .esi-vf-art {
@@ -166,15 +236,21 @@
 
 .esi-vf-vault {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 1fr;
   grid-template-rows: auto 1fr;
   align-items: center;
-  column-gap: clamp(0.2rem, 1vw, 0.6rem);
+  column-gap: clamp(0.35rem, 1.4vw, 0.9rem);
   width: 100%;
   height: 100%;
-  padding: 2% 8% 1%;
+  padding: 1% 6% 2%;
   box-sizing: border-box;
   color: var(--esi-text);
+}
+
+.esi-vf-vault__keep {
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
 }
 
 .esi-vf-vault__kicker {
@@ -225,10 +301,12 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-vf-stage .esi-fc-
 }
 
 @media (max-width: 768px) {
-  .esi-landing__film--verse .esi-vf-stage,
-  .esi-landing__film--verse .esi-vf-stage.is-collab {
-    width: 94vw;
-    max-width: 94vw;
-    height: min(68vh, 560px);
+  .esi-landing__film--verse .esi-vf-headline,
+  .esi-landing__film--verse .esi-vf-close {
+    padding: calc(var(--esi-header-h) + 0.75rem) 1.25rem 0.5rem;
+  }
+
+  .esi-landing__film--verse .esi-vf-close {
+    padding: 0.5rem 1.25rem 2rem;
   }
 }
