@@ -38,7 +38,7 @@ html[data-esi-theme="light"] :is(
     .esi-site-footer,
     .esi-site-sheet-root
   )
-  :is(*, *::before, *::after):not(.esi-hue-hero):not(.esi-hue-hero *):not(.esi-hue-splash):not(.esi-hue-splash *):not(.esi-note-play):not(.esi-note-play *):not(.esi-buddy):not(.esi-buddy *) {
+  :is(*, *::before, *::after):not(.esi-hue-hero):not(.esi-hue-hero *):not(.esi-hue-splash):not(.esi-hue-splash *):not(.esi-note-play):not(.esi-note-play *):not(.esi-buddy):not(.esi-buddy *):not(.esi-gotyou__title):not(.esi-gotyou__title *) {
   animation: none !important;
   transition: none !important;
 }
