@@ -28,27 +28,35 @@ export function LandingHeroBand({ still = false }: { still?: boolean }) {
   );
 }
 
-export function LandingChronicleBand() {
+export function LandingChronicleBand({
+  travel = true,
+  pillars = true,
+}: {
+  travel?: boolean;
+  pillars?: boolean;
+} = {}) {
   return (
     <LandingSection id="workspace" className="esi-landing__band--chronicle esi-landing__workspace">
-      <div className="esi-landing__section-intro">
-        <LandingAppleLead strong={`${DOUD_TRAVEL_LABEL}.`} soft="Time travel through what Doud captures." />
-        <p className="esi-landing__surface-links">
-          {Object.values(DOUD_SURFACE_NAV).map((surface, index) => (
-            <span key={surface.label}>
-              {index > 0 ? (
-                <span className="esi-landing__surface-links-sep" aria-hidden>
-                  {" · "}
-                </span>
-              ) : null}
-              <DoudSurfaceLink href={surface.path} className="esi-landing__surface-link">
-                {surface.label}
-              </DoudSurfaceLink>
-            </span>
-          ))}
-        </p>
-      </div>
-      <LandingTimeMachineDemo />
+      {travel ? (
+        <div className="esi-landing__section-intro">
+          <LandingAppleLead strong={`${DOUD_TRAVEL_LABEL}.`} soft="Time travel through what Doud captures." />
+          <p className="esi-landing__surface-links">
+            {Object.values(DOUD_SURFACE_NAV).map((surface, index) => (
+              <span key={surface.label}>
+                {index > 0 ? (
+                  <span className="esi-landing__surface-links-sep" aria-hidden>
+                    {" · "}
+                  </span>
+                ) : null}
+                <DoudSurfaceLink href={surface.path} className="esi-landing__surface-link">
+                  {surface.label}
+                </DoudSurfaceLink>
+              </span>
+            ))}
+          </p>
+        </div>
+      ) : null}
+      <LandingTimeMachineDemo pillars={pillars} />
     </LandingSection>
   );
 }

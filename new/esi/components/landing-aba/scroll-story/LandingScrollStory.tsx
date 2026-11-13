@@ -278,6 +278,7 @@ export function LandingScrollStory() {
   return (
     <section
       ref={ref}
+      id="meet-doud"
       className="esi-scroll-story"
       style={{ height: `${SCROLL_STORY_TOTAL_VH}vh` }}
       aria-label="Esi scroll story"
