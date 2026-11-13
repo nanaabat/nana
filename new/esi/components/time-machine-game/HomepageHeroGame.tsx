@@ -97,6 +97,44 @@ export function HomepageHeroGame({ still = false }: { still?: boolean }) {
   );
 }
 
+function MeetDoudCue() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const phone = window.matchMedia("(max-width: 767px)");
+    const tick = () => {
+      if (!phone.matches) {
+        setVisible(false);
+        return;
+      }
+      const vh = window.innerHeight;
+      const heroBottom = document.querySelector(".esi-hue-hero")?.getBoundingClientRect().bottom ?? 0;
+      const section = document.getElementById("esi-doud-connect")?.getBoundingClientRect();
+      const heyTop = document.getElementById("hey-doud")?.getBoundingClientRect().top ?? vh + 1;
+      const sectionSeen = !!section && section.top < vh * 0.86 && section.bottom > 48;
+      const heroStillCovers = heroBottom > vh * 0.78;
+      const heyUp = heyTop < vh * 0.78;
+      setVisible(sectionSeen && !heroStillCovers && !heyUp);
+    };
+    tick();
+    window.addEventListener("scroll", tick, { passive: true });
+    window.addEventListener("resize", tick);
+    phone.addEventListener("change", tick);
+    return () => {
+      window.removeEventListener("scroll", tick);
+      window.removeEventListener("resize", tick);
+      phone.removeEventListener("change", tick);
+    };
+  }, []);
+
+  return (
+    <p className={`esi-tm-more__cue${visible ? " is-on" : ""}`}>
+      <span>Meet Doud in Action</span>
+      <span className="esi-tm-more__cue-arrow" aria-hidden="true" />
+    </p>
+  );
+}
+
 export function HomepageGetInLine() {
   return (
     <section className="esi-tm-more" id="esi-doud-connect" aria-labelledby="esi-doud-connect-heading">
@@ -104,6 +142,7 @@ export function HomepageGetInLine() {
         Build physical things faster.
       </p>
       <p className="esi-tm-more__line">Rewind mistakes. Fast-forward ideas.</p>
+      <MeetDoudCue />
     </section>
   );
 }

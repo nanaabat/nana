@@ -85,6 +85,58 @@ button.esi-landing__begin:disabled {
   margin-top: 2.75rem;
 }
 
+.esi-tm-more__cue {
+  display: none;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .esi-tm-more__cue.is-on {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    color: var(--esi-text-muted);
+    font-family: var(--esi-font-sans), system-ui, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    pointer-events: none;
+  }
+
+  .esi-tm-more__cue-arrow {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    animation: esi-tm-cue-bob 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes esi-tm-cue-bob {
+  0%,
+  100% {
+    transform: rotate(45deg) translateY(0);
+  }
+  50% {
+    transform: rotate(45deg) translateY(4px);
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .esi-tm-more__cue-arrow {
+    animation: none;
+  }
+}
+
 .esi-tm-game {
   min-height: 72vh;
   padding: clamp(2.5rem, 8vh, 5rem) 1.25rem 5rem;

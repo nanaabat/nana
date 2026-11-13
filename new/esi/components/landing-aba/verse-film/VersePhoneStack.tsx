@@ -1,50 +1,46 @@
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
-import { FashionJamesDesktop } from "@/components/landing-aba/fashion-collab/FashionJamesDesktop";
-import { VerseToolArt, VerseVaultArt } from "@/components/landing-aba/verse-film/VerseSheetArt";
+import { FashionHfStill } from "@/components/landing-aba/fashion-collab/FashionHfStill";
 
 /**
- * Phone tools film. Rhino, then the drawings, then the overlap, each in its own scroll beat.
+ * Phone tools film. Three full-width computers, same as the dresses film.
  */
 export function VersePhoneStack() {
   return (
     <div className="esi-phone-beats">
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>Rhino develops the garment.</strong> The form, in the tool you already use.
+          <strong>Ksenia builds the form in Rhino.</strong>
         </p>
-        <FashionJamesDesktop enter={1} join={0} hold={1} title="doud.rhino">
-          <VerseToolArt role="rhino" draw={1} landed={0} />
-        </FashionJamesDesktop>
+        <FashionGridDesktop gridReveal={1} desktopForm={1} title="ksenia.rhino">
+          <div className="esi-fc-sketch-dock">
+            <FashionHfStill variant="complete" progress={1} fit />
+          </div>
+        </FashionGridDesktop>
       </section>
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>Illustrator develops the drawings.</strong> Look I, II, and III.
+          <strong>Ksenia draws the looks in Illustrator.</strong>
         </p>
-        <FashionJamesDesktop enter={1} join={0} hold={1} title="doud.illustrator">
-          <VerseToolArt role="illustrator" draw={1} landed={0} />
-        </FashionJamesDesktop>
+        <FashionGridDesktop gridReveal={1} desktopForm={1} title="ksenia.illustrator">
+          <div className="esi-fc-sketch-dock">
+            <FashionHfStill variant="dresses" progress={1} fit />
+          </div>
+        </FashionGridDesktop>
       </section>
-      <section className="esi-phone-beat esi-phone-beat--overlap">
+      <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>They refine each other.</strong> The drawing updates the model. The model updates the drawing. Vault keeps both.
+          <strong>Doud carries the drawings back to Rhino.</strong>
         </p>
-        <div className="esi-phone-overlap">
-          <FashionGridDesktop gridReveal={1} desktopForm={1} title="vault">
-            <div className="esi-fc-sketch-dock">
-              <VerseVaultArt form={1} flats={1} />
+        <FashionGridDesktop gridReveal={1} desktopForm={1} title="ksenia.rhino">
+          <div className="esi-fc-sketch-dock esi-vf-screen is-linked">
+            <div className="esi-vf-screen__form">
+              <FashionHfStill variant="complete" progress={1} fit />
             </div>
-          </FashionGridDesktop>
-          <div className="esi-phone-overlap__tool">
-            <FashionJamesDesktop enter={1} join={0} hold={1} title="doud.rhino">
-              <VerseToolArt role="rhino" draw={1} landed={1} />
-            </FashionJamesDesktop>
+            <div className="esi-vf-screen__looks">
+              <FashionHfStill variant="dresses" progress={1} fit />
+            </div>
           </div>
-          <div className="esi-phone-overlap__tool">
-            <FashionJamesDesktop enter={1} join={0} hold={1} title="doud.illustrator">
-              <VerseToolArt role="illustrator" draw={1} landed={1} />
-            </FashionJamesDesktop>
-          </div>
-        </div>
+        </FashionGridDesktop>
       </section>
     </div>
   );
