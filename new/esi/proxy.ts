@@ -162,9 +162,12 @@ async function proxyImpl(request: NextRequest) {
   const host = request.nextUrl.hostname.toLowerCase();
 
   // wedoudin.com must not answer /favicon.ico with the shared ESI file.
-  // Other hosts, including ii, vault, legacy, and the personal page, keep that file.
+  // The personal archive uses its own mark. Other hosts keep the ESI file.
   // This runs before the personal-page redirect so /favicon.ico is not sent to /.
   if (pathname === "/favicon.ico" || pathname === "/favicon.svg") {
+    if (isNanaAbaTurksonHost(host)) {
+      return NextResponse.rewrite(new URL("/nana-archive-mark.svg", request.url));
+    }
     const asset = doudWellKnownIconPath(
       host,
       resolveDoudFaviconTheme(
@@ -176,8 +179,8 @@ async function proxyImpl(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // nanaabaturkson.com is one personal page. www 308s to the apex.
-  // This host does not go to esixvv.com or wedoudin.com, and it does not sign in.
+  // nanaabaturkson.com is the personal archive. www 308s to the apex.
+  // Product and auth paths 308 home. This host does not sign in.
   const personalWww = nanaAbaTurksonWwwRedirectUrl(request.nextUrl);
   if (personalWww) {
     return NextResponse.redirect(personalWww, 308);
