@@ -89,6 +89,46 @@ html[data-esi-theme="dark"] .esi-product-shell .esi-landing__header.esi-site-bar
   }
 }
 
+.esi-site-bar__doud-logo {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  line-height: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.esi-site-bar__doud-mark {
+  display: block;
+  width: auto;
+  height: auto;
+}
+
+.esi-site-bar__doud-mark-img {
+  display: block;
+  width: auto;
+  height: 2.65rem;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-esi-theme="dark"] .esi-site-bar__doud-mark-img--light,
+html[data-esi-theme="light"] .esi-site-bar__doud-mark-img--dark {
+  display: none;
+}
+
 .esi-site-bar__logo .esi-logo__mark {
   transform-origin: center center;
 }

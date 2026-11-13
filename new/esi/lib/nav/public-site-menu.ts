@@ -5,6 +5,13 @@ import {
   doudVaultConnectProfileHref,
 } from "@/lib/nav/marketing-connect-href";
 import { DOUDING_LABEL, DOUDS_LABEL } from "@/lib/doud/doud-surface-nav";
+import {
+  ESI_DOUD_IT_HREF,
+  ESI_II1_WEB_URL,
+  ESI_INSTAGRAM_HREF,
+  ESI_VAULT_WEB_URL,
+  ESI_X_HREF,
+} from "@/lib/config/public-hosts";
 
 export const SNEAK_PEEK_PATH = "/sneak-peek";
 export const DOUDT_CLICK_PATH = "/doudt-click";
@@ -20,6 +27,23 @@ export const PUBLIC_PRODUCT_NAV_LINKS = [
 
 export const DOUD_INSTAGRAM_HREF = "https://instagram.com/wedoudin";
 export const DOUD_X_HREF = "https://x.com/wedoudin";
+
+/** ESI menu products. Doud opens wedoudin.com. Sneak peek stays on the Doud menu. */
+export const ESI_PRODUCT_NAV_LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Doud", href: ESI_DOUD_IT_HREF },
+  { label: "OOO", href: "/ooo" },
+] as const;
+
+/** ESI menu socials. Instagram and X are esixvv. II.I and Vault are the esi profile. */
+export const ESI_CONNECT_NAV_LINKS = [
+  { id: "instagram", label: "Instagram", href: ESI_INSTAGRAM_HREF, handle: "esixvv" },
+  { id: "x", label: "X", href: ESI_X_HREF, handle: "esixvv" },
+  { id: "iii", label: "II.I", href: `${ESI_II1_WEB_URL}/u/esi` },
+  { id: "vault", label: "Vault", href: `${ESI_VAULT_WEB_URL}/u/esi` },
+  { id: "contact", label: "Contact", href: CONTACT_SALES_HREF },
+  { id: "sign-in", label: "Sign in", href: "/login" },
+] as const;
 
 export type PublicConnectLinkId =
   | "instagram"
