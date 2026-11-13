@@ -1,8 +1,7 @@
 import { readLoginNextCookie } from "@/lib/auth/login-next-cookie";
 import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
 import { parseAuthIntent } from "@/lib/auth/auth-intent-shared";
 import {
   OAUTH_FLOW_COOKIE,
@@ -54,11 +53,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
-  const headerStore = await headers();
-  const forwarded = headerStore.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const host = forwarded || headerStore.get("host")?.trim() || "tryesi.com";
-  const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-  const origin = canonicalWebOrigin(`${proto}://${host}`);
+  const origin = authReturnOrigin(request);
+  const host = new URL(origin).host;
 
   const { verifier, challenge } = createPkcePair();
   const flow = sealOAuthFlow({ verifier, intent, next: productLoginDestination(host, typeof rec.next === "string" ? rec.next : await readLoginNextCookie()) });
