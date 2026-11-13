@@ -497,6 +497,22 @@
 }
 
 @media (max-width: 734px) {
+  .esi-landing-scroll-note__intro,
+  .esi-landing-scroll-note__chapter {
+    min-height: 100svh;
+    padding-top: calc(var(--esi-header-h) + 1.5rem);
+    box-sizing: border-box;
+  }
+
+  .esi-landing-scroll-note__intro h2,
+  .esi-landing-scroll-note__chapter h2 {
+    font-size: clamp(2.05rem, 9vw, 2.8rem);
+  }
+
+  .esi-landing-scroll-note__dock {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
   .esi-note-sheet__panel {
     min-height: calc(100dvh - 12px);
     margin: 12px 0 0;
