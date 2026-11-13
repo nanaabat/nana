@@ -65,6 +65,25 @@ describe("buildGoogleAuthorizeUrl", () => {
       "https://esixvv.com/auth/callback?intent=login&f=sealed",
     );
   });
+
+  it("returns Google sign-in to the host that started it", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://auth.tryesi.com");
+    for (const host of ["wedoudin.com", "esixvv.com", "ii.tryesi.com", "vault.tryesi.com"]) {
+      const url = new URL(
+        buildGoogleAuthorizeUrl({
+          origin: `https://${host}`,
+          intent: "signup",
+          flow: "sealed",
+          challenge: "abc",
+        }),
+      );
+      expect(url.origin).toBe("https://auth.tryesi.com");
+      expect(url.pathname).toBe("/auth/v1/authorize");
+      expect(url.searchParams.get("redirect_to")).toBe(
+        `https://${host}/auth/callback?intent=signup&f=sealed`,
+      );
+    }
+  });
 });
 
 describe("gotrue session cookies", () => {
