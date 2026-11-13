@@ -4,9 +4,8 @@ type EsiLogoMarkProps = {
 };
 
 /**
- * Geometric isometric "e" mark.
- * Theme-aware: white transparent mark on dark UI, black transparent mark on light UI.
- * No black tile background.
+ * Die-cut Esi mark. Light pages use the black outline.
+ * Dark pages use the white outline so the mark reads on black.
  */
 export function EsiLogoMark({ size = 28, className = "" }: EsiLogoMarkProps) {
   const cls = `esi-logo__mark shrink-0 ${className}`.trim();
@@ -14,16 +13,16 @@ export function EsiLogoMark({ size = 28, className = "" }: EsiLogoMarkProps) {
     <span className={cls} style={{ width: size, height: size }} aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny brand mark; avoid layout shift */}
       <img
-        src="/brand/esi-e-iso-transparent-light.png"
+        src="/brand/esi-mark-light-theme.svg"
         width={size}
         height={size}
-        alt=""
+        alt="Esi"
         draggable={false}
         className="esi-logo__mark-img esi-logo__mark-img--light"
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/brand/esi-e-iso-transparent-dark.png"
+        src="/brand/esi-mark-dark-theme.svg"
         width={size}
         height={size}
         alt=""

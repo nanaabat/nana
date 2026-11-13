@@ -351,38 +351,7 @@ html[data-esi-theme="dark"] .esi-gotyou__submit {
   -webkit-text-fill-color: var(--esi-on-accent);
 }
 
-/* Light theme holds the settled DO U D. Reduced motion below is unchanged. */
-html[data-esi-theme="light"] .esi-gotyou__do,
-html[data-esi-theme="light"] .esi-gotyou__u,
-html[data-esi-theme="light"] .esi-gotyou__d,
-html[data-esi-theme="light"] .esi-gotyou__rest {
-  animation: none;
-}
-
-html[data-esi-theme="light"] .esi-gotyou__do,
-html[data-esi-theme="light"] .esi-gotyou__u,
-html[data-esi-theme="light"] .esi-gotyou__d {
-  font-style: normal;
-  font-weight: 600;
-  opacity: 1;
-  transform: none;
-}
-
-html[data-esi-theme="light"] .esi-gotyou__rest {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-  max-width: none;
-  opacity: 0;
-  filter: none;
-  transform: none;
-}
+/* Light uses the same DOUD got you motion as dark. Reduced motion below still settles. */
 
 @media (prefers-reduced-motion: reduce) {
   .esi-gotyou__do,

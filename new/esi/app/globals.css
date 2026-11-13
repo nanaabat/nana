@@ -227,25 +227,25 @@ body {
   object-fit: contain;
 }
 
-/* White mark on dark UI; black mark on light UI */
+/* Light page: black outline. Dark page: white outline. */
 .esi-logo__mark-img--dark {
   display: none;
 }
 
 html[data-esi-theme="light"] .esi-logo__mark-img--light {
-  display: none;
+  display: block;
 }
 
 html[data-esi-theme="light"] .esi-logo__mark-img--dark {
-  display: block;
+  display: none;
 }
 
 html[data-esi-theme="dark"] .esi-logo__mark-img--light {
-  display: block;
+  display: none;
 }
 
 html[data-esi-theme="dark"] .esi-logo__mark-img--dark {
-  display: none;
+  display: block;
 }
 
 /* II.I wordmark — transparent, theme-aware (default: dark UI → light ink) */
