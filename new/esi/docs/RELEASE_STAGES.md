@@ -1,6 +1,6 @@
 # Release stages developer → admin preview → production
 
-Four URLs, three gates. **Public users only see esixvv.com after gate 3.** tryesi.com and www.tryesi.com 308 to that apex. vault.tryesi.com, ii.tryesi.com, and legacy.tryesi.com stay on those hosts.
+Four URLs, three gates. **ESI is esixvv.com. Doud is wedoudin.com.** tryesi.com and www.tryesi.com 308 to esixvv.com. vault.tryesi.com, ii.tryesi.com, and legacy.tryesi.com stay on those hosts.
 
 **Feature owners:** how one engineer ships one feature (deploy ≠ release, rings, DoD) → [`FEATURE_SHIPPING.md`](FEATURE_SHIPPING.md).
 
@@ -10,12 +10,12 @@ Stage hosts are **opaque subdomains** (not `dev` / `beta` / `staging`) so they a
 |-------|-----|------------|----------|-----|
 | **1. Developer** | **https://m7k9n2.tryesi.com** · [esi-test.vercel.app](https://esi-test.vercel.app) | `staging` | Test Supabase · `ooo-esi-test` | Team |
 | **2. Admin preview** | **https://p4x2q8.tryesi.com** | `main` (preview deploy) | Prod Supabase · `ooo-esi-main` | `ESI_ADMIN_EMAILS` only |
-| **3. Production** | [esixvv.com](https://esixvv.com) | `main` (promoted) | Production | Everyone |
+| **3. Production** | [esixvv.com](https://esixvv.com) ESI · [wedoudin.com](https://wedoudin.com) Doud | `main` (promoted) | Production | Everyone |
 
 ```
 feature PR → staging  →  m7k9n2.tryesi.com / esi-test
 release PR staging → main  →  p4x2q8.tryesi.com  (+ auto FF staging when safe)
-Promote workflow → esixvv.com + www.esixvv.com  (tryesi.com and www.tryesi.com 308 here; vault, ii, and legacy stay put; blocked unless staging contains main)
+Promote workflow → wedoudin.com + www.wedoudin.com (Doud) and esixvv.com (ESI). tryesi.com 308s to esixvv.com. vault, ii, and legacy stay put. Blocked unless staging contains main.
 ```
 
 Canonical host constants: `new/esi/lib/config/public-hosts.ts` (`ESI_DEV_PREVIEW_HOST`, `ESI_BETA_PREVIEW_HOST`).
@@ -85,7 +85,7 @@ Requires:
 |------|---------|--------------|-----------|
 | 1 | Merge PR → `staging` | m7k9n2 / esi-test | PR CI; esi-test migration gate when SQL changes |
 | 2 | Merge PR → `main` | p4x2q8 / esi-main | PR CI; env sync; parity vs esi-test |
-| 3 | Manual Promote **or** agent `repository_dispatch` (`esi-promote-tryesi` / `npm run promote:tryesi`) | esixvv.com + www.esixvv.com (same deployment as tryesi.com, which 308s to https://esixvv.com). Does not alias legacy.tryesi.com, vault.tryesi.com, or ii.tryesi.com | Migrations confirm; staging contains main; parity; smoke |
+| 3 | Manual Promote **or** agent `repository_dispatch` (`esi-promote-tryesi` / `npm run promote:tryesi`) | wedoudin.com + www.wedoudin.com and esixvv.com + www.esixvv.com. tryesi.com 308s to https://esixvv.com. Does not alias legacy.tryesi.com, vault.tryesi.com, or ii.tryesi.com | Migrations confirm; staging contains main; parity; smoke |
 
 **Hobby / Vercel (team `esi-57eb`, stay on Hobby — do not assume Pro):**
 
