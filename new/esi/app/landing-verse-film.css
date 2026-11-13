@@ -1,6 +1,6 @@
 /**
- * Ksenia's tools. One small centered frame, the weight of the timeline graphic.
- * The swipe stays inside the frame. Lines follow the theme.
+ * Ksenia's tools. One dresses-film computer, centered.
+ * The swipe moves the drawing inside the screen.
  */
 
 .esi-landing__film--verse {
@@ -11,7 +11,7 @@
 
 .esi-vf-track {
   position: relative;
-  height: max(168vh, calc(100svh + 68vh));
+  height: max(220vh, calc(100svh + 110vh));
 }
 
 .esi-vf-sticky {
@@ -22,8 +22,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.9rem;
-  padding: 4.5rem 1.25rem 2.5rem;
+  gap: 0.85rem;
+  padding: calc(var(--esi-header-h, 4.5rem) + 0.5rem) 1.25rem 1.25rem;
   box-sizing: border-box;
   background: transparent;
 }
@@ -31,22 +31,22 @@
 .esi-vf-headline,
 .esi-vf-close {
   margin: 0;
-  max-width: 22rem;
+  max-width: 36rem;
   padding: 0;
   text-align: center;
   color: var(--esi-text);
   font-family: var(--esi-font-sans), system-ui, sans-serif;
   font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
 }
 
 .esi-vf-headline {
-  font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+  font-size: clamp(1.7rem, 3.6vw, 2.6rem);
 }
 
 .esi-vf-close {
-  font-size: clamp(0.95rem, 1.6vw, 1.12rem);
+  font-size: clamp(1rem, 2vw, 1.25rem);
   color: var(--esi-text-muted, var(--esi-text));
 }
 
@@ -54,22 +54,37 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  width: min(72vw, 17.5rem);
+  gap: 0.85rem;
+  width: min(100%, 1040px);
 }
 
-.esi-vf-frame {
-  width: 100%;
-  color: var(--esi-text);
-  background: transparent;
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  border-radius: 12px;
+.esi-vf-machine.esi-fc-stage {
+  width: min(100%, 1040px);
+  height: min(58vh, 560px);
+  margin: 0;
+}
+
+.esi-vf-machine .esi-fc-grid-desktop__grid {
+  opacity: 0;
+}
+
+.esi-landing__film--verse .esi-fc-grid-desktop__screen {
   overflow: hidden;
 }
 
-.esi-vf-frame__viewport {
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__screen {
+  background: #f7f7f8;
+}
+
+.esi-vf-screen {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  height: 15.25rem;
+  color: #141416;
+}
+
+html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
+  color: #f4f4f5;
 }
 
 .esi-vf-reel {
@@ -84,35 +99,21 @@
   width: 33.3333%;
   height: 100%;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 0.55rem 0.65rem 0.45rem;
-  box-sizing: border-box;
-}
-
-.esi-vf-label {
-  margin: 0 0 0.15rem;
-  font-family: var(--esi-font-mono), ui-monospace, monospace;
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--esi-text-muted, var(--esi-text));
+  justify-content: center;
 }
 
 .esi-vf-sketch {
   display: block;
   width: auto;
-  max-width: 100%;
-  height: calc(100% - 1.15rem);
-  flex: 1 1 auto;
-  min-height: 0;
+  height: 86%;
+  max-width: 46%;
 }
 
 .esi-vf-captions {
   position: relative;
-  width: 100%;
-  min-height: 2.4em;
+  width: min(100%, 36rem);
+  min-height: 1.4em;
 }
 
 .esi-vf-caption {
@@ -123,7 +124,7 @@
   margin: 0;
   text-align: center;
   font-family: var(--esi-font-sans), system-ui, sans-serif;
-  font-size: 0.92rem;
+  font-size: clamp(0.95rem, 1.8vw, 1.12rem);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -132,7 +133,7 @@
 
 @media (max-width: 768px) {
   .esi-landing__film--verse .esi-vf-track {
-    height: max(168vh, calc(100svh + 68vh));
+    height: max(200vh, calc(100svh + 90vh));
   }
 
   .esi-landing__film--verse .esi-vf-sticky {
@@ -143,16 +144,26 @@
     overflow: hidden;
     justify-content: center;
     align-items: center;
-    padding: calc(var(--esi-header-h) + 0.75rem) 1.25rem 1.25rem;
+    padding: calc(var(--esi-header-h, 4.5rem) + 0.6rem) 0.85rem 1rem;
     background: transparent;
   }
 
-  .esi-vf-stage {
-    width: min(70vw, 16.5rem);
+  .esi-vf-stage,
+  .esi-vf-machine.esi-fc-stage {
+    width: 100%;
   }
 
-  .esi-vf-frame__viewport {
-    height: 14rem;
+  .esi-vf-machine.esi-fc-stage {
+    height: min(46vh, 380px);
+  }
+
+  .esi-landing__film--verse .esi-fc-grid-desktop__monitor {
+    width: 100%;
+    max-width: none;
+  }
+
+  .esi-vf-headline {
+    padding: 0 0.75rem;
   }
 }
 
