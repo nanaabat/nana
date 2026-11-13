@@ -1,0 +1,394 @@
+/**
+ * Dark opening only. Light theme never mounts this hero.
+ * Canvas matches Hue Factory's #111 field. The beveled band is white.
+ */
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: 0;
+  overflow: visible;
+  background: #111111;
+  color: #ffffff;
+}
+
+.esi-hue-hero__canvas {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: calc(100svh - var(--esi-header-h));
+  background: #111111;
+  color: #ffffff;
+}
+
+.esi-hue-hero__stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(72rem, 100%);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vh, 2.5rem) 1.5rem 0.5rem;
+  text-align: center;
+}
+
+.esi-hue-hero__title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+
+.esi-hue-hero__your {
+  color: #ffffff;
+}
+
+.esi-hue-roles {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+  margin-top: 0.08em;
+  white-space: nowrap;
+}
+
+.esi-hue-roles__spacer,
+.esi-hue-roles__active {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.esi-hue-roles__spacer {
+  visibility: hidden;
+}
+
+.esi-hue-roles__active {
+  overflow: hidden;
+  padding-block: 0.2em;
+  margin-block: -0.2em;
+}
+
+.esi-hue-role {
+  display: block;
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.esi-hue-role.is-enter {
+  transform: translateY(16px);
+  opacity: 0;
+  transition: none;
+}
+
+.esi-hue-role.is-show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.esi-hue-role.is-exit {
+  transform: translateY(-16px);
+  opacity: 0;
+}
+
+.esi-hue-wordmark {
+  width: min(18rem, 76vw);
+  margin: 1.35rem auto 0;
+}
+
+.esi-hue-word {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.esi-hue-word__fills {
+  color: rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transition: color 500ms ease-out;
+}
+
+.esi-hue-word.is-draft .esi-hue-word__fills,
+.esi-hue-word.is-rest .esi-hue-word__fills {
+  opacity: 1;
+}
+
+.esi-hue-word.is-draft .esi-hue-word__fills {
+  color: #ff4200;
+  animation: esi-hue-fill 0.6s linear forwards;
+}
+
+.esi-hue-word.is-rest .esi-hue-word__fills {
+  color: rgba(255, 255, 255, 0.08);
+}
+
+.esi-hue-word:hover .esi-hue-word__fills,
+.esi-hue-word:focus-visible .esi-hue-word__fills {
+  color: #ff4200;
+}
+
+.esi-hue-letter {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+}
+
+.esi-hue-stroke {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.esi-hue-word.is-draft .esi-hue-stroke {
+  opacity: 1;
+  animation: esi-hue-draw 0.6s ease forwards;
+}
+
+.esi-hue-word.is-draft .esi-hue-stroke:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.esi-hue-word.is-draft .esi-hue-stroke:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.esi-hue-word.is-draft .esi-hue-stroke:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.esi-hue-word.is-draft .esi-hue-stroke:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.esi-hue-word.is-rest .esi-hue-stroke,
+.esi-hue-word.is-rest .esi-hue-guide,
+.esi-hue-word.is-rest .esi-hue-node {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.esi-hue-guide {
+  fill: none;
+  stroke: #adadad;
+  stroke-opacity: 0.1;
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.esi-hue-word.is-draft .esi-hue-guide {
+  animation: esi-hue-draw 0.5s ease forwards;
+}
+
+.esi-hue-node {
+  fill: #ff4200;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+}
+
+.esi-hue-word.is-draft .esi-hue-node {
+  animation: esi-hue-node 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation-delay: calc(var(--nx) * 0.6s);
+}
+
+.esi-hue-hero__links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 1.15rem 0 0;
+}
+
+.esi-hue-hero__links a {
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.esi-hue-hero__links a:hover,
+.esi-hue-hero__links a:focus-visible {
+  color: #ff4200;
+}
+
+.esi-hue-hero__links a:focus-visible {
+  outline: 2px solid #ff4200;
+  outline-offset: 4px;
+}
+
+.esi-hue-bevel-wrap {
+  margin-top: auto;
+  width: 100%;
+}
+
+.esi-hue-bevel {
+  height: 8dvh;
+  min-height: 4.75rem;
+  background: #ffffff;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  overflow: hidden;
+  clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%, 0 20px);
+}
+
+@supports (corner-shape: bevel) {
+  .esi-hue-bevel {
+    corner-top-left-shape: bevel;
+    corner-top-right-shape: bevel;
+    clip-path: none;
+  }
+}
+
+.esi-hue-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #111111;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+  pointer-events: all;
+}
+
+.esi-hue-splash.is-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.esi-hue-splash__mark,
+.esi-hue-splash__mascot {
+  display: block;
+  background: transparent;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.esi-hue-splash__mark {
+  width: 120px;
+  height: 120px;
+}
+
+.esi-hue-splash.is-live .esi-hue-splash__mark {
+  animation: esi-hue-mark-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+}
+
+.esi-hue-splash__mascot {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 200px;
+  height: 200px;
+  object-position: center bottom;
+}
+
+.esi-hue-splash.is-live .esi-hue-splash__mascot {
+  animation: esi-hue-peek 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both;
+}
+
+@keyframes esi-hue-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes esi-hue-peek {
+  from {
+    transform: translateX(-50%) translateY(100%);
+  }
+  to {
+    transform: translateX(-50%) translateY(42%);
+  }
+}
+
+@keyframes esi-hue-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes esi-hue-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes esi-hue-node {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (min-width: 768px) {
+  .esi-hue-hero__title {
+    font-size: 3.75rem;
+  }
+
+  .esi-hue-splash__mascot {
+    width: 380px;
+    height: 380px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-hue-splash {
+    display: none;
+  }
+
+  .esi-hue-role,
+  .esi-hue-stroke,
+  .esi-hue-guide,
+  .esi-hue-node,
+  .esi-hue-word__fills,
+  .esi-hue-splash__mark,
+  .esi-hue-splash__mascot {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .esi-hue-word__fills {
+    opacity: 1;
+    clip-path: none;
+    color: rgba(255, 255, 255, 0.08);
+  }
+
+  .esi-hue-stroke,
+  .esi-hue-guide,
+  .esi-hue-node {
+    opacity: 0;
+  }
+
+  .esi-hue-role {
+    transform: none;
+    opacity: 1;
+  }
+}
