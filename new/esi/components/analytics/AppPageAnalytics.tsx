@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { surfaceForPath } from "@/lib/analytics/app-surfaces";
+import { useSiteDataAnalyticsEnabled } from "@/components/analytics/use-site-data-analytics";
 
 const SESSION_KEY = "esi_app_sid";
 
@@ -25,8 +26,10 @@ function detectTheme(): "dark" | "light" {
 export function AppPageAnalytics() {
   const pathname = usePathname() ?? "/";
   const lastPathRef = useRef<string | null>(null);
+  const siteDataEnabled = useSiteDataAnalyticsEnabled();
 
   useEffect(() => {
+    if (!siteDataEnabled) return;
     if (!pathname || pathname === lastPathRef.current) return;
     lastPathRef.current = pathname;
 
@@ -53,7 +56,7 @@ export function AppPageAnalytics() {
       body,
       keepalive: true,
     });
-  }, [pathname]);
+  }, [pathname, siteDataEnabled]);
 
   return null;
 }

@@ -23,6 +23,15 @@ import {
   isVaultProductHost,
   marketingApexRedirectUrl,
 } from "@/lib/config/public-hosts";
+import {
+  ANALYTICS_VISITOR_COOKIE,
+  SITE_DATA_COOKIE,
+  siteDataAnalyticsAllowed,
+} from "@/lib/cookies/site-data-choice";
+import {
+  doudWellKnownIconPath,
+  resolveDoudFaviconTheme,
+} from "@/lib/seo/host-tab-icons";
 import { isIi1FrontDoor, ii1FrontDoorDestination } from "@/lib/auth/ii1-entry";
 import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
 import { authEntryPath } from "@/lib/auth/auth-entry";
@@ -128,10 +137,40 @@ function rememberLandingTheme(response: NextResponse, theme: string) {
   });
 }
 
+function stripAnalyticsVisitorUntilAccept(request: NextRequest, response: NextResponse) {
+  const host = request.nextUrl.hostname;
+  if (siteDataAnalyticsAllowed(host, request.cookies.get(SITE_DATA_COOKIE)?.value)) {
+    return response;
+  }
+  if (!request.cookies.has(ANALYTICS_VISITOR_COOKIE)) return response;
+  response.cookies.set(ANALYTICS_VISITOR_COOKIE, "", {
+    path: "/",
+    maxAge: 0,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: request.nextUrl.protocol === "https:",
+  });
+  return response;
+}
+
 async function proxyImpl(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const ua = request.headers.get("user-agent");
   const host = request.nextUrl.hostname.toLowerCase();
+
+  // wedoudin.com must not answer /favicon.ico with the shared ESI file.
+  // Other hosts, including ii, vault, and legacy, keep that file.
+  if (pathname === "/favicon.ico" || pathname === "/favicon.svg") {
+    const asset = doudWellKnownIconPath(
+      host,
+      resolveDoudFaviconTheme(
+        request.cookies.get(THEME_COOKIE)?.value,
+        prefersLightFromClientHint(request.headers.get("sec-ch-prefers-color-scheme")),
+      ),
+    );
+    if (asset) return NextResponse.rewrite(new URL(asset, request.url));
+    return NextResponse.next();
+  }
 
   // Doud pages on the ESI host open on wedoudin.com. tryesi.com still 308s to esixvv.com.
   const doudExperience = doudExperienceRedirectUrl(request.nextUrl);
@@ -426,15 +465,17 @@ async function proxyImpl(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Run on all app routes except Next static assets and common image/font files.
+     * Favicon paths are host-routed. The rest skips Next static assets and images.
      * Needed so AI crawler blocks + product source 404s apply outside the old app-only list.
      */
+    "/favicon.ico",
+    "/favicon.svg",
     "/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|woff2)$).*)",
   ],
 };
 
 export async function proxy(request: NextRequest) {
   const originalCookie = request.headers.get("cookie");
-  const response = await proxyImpl(request);
+  const response = stripAnalyticsVisitorUntilAccept(request, await proxyImpl(request));
   return migrateVaultSessionCookies(response, new URL(request.url).hostname, originalCookie);
 }
