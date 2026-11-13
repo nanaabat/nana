@@ -39,11 +39,14 @@ describe("host tab icons", () => {
       "ii.tryesi.com",
       "vault.tryesi.com",
       "legacy.tryesi.com",
-      "nanaabaturkson.com",
     ]) {
       expect(tabIconsForHost(host)).toEqual(ESI_TAB_ICONS);
       expect(doudWellKnownIconPath(host, "dark")).toBeNull();
     }
+
+    expect(JSON.stringify(tabIconsForHost("nanaabaturkson.com"))).toContain("/nana-archive-mark.svg");
+    expect(JSON.stringify(tabIconsForHost("www.nanaabaturkson.com"))).toContain("/nana-archive-mark.svg");
+    expect(doudWellKnownIconPath("nanaabaturkson.com", "dark")).toBeNull();
 
     expect(doudWellKnownIconPath("wedoudin.com", "light")).toBe(DOUD_TAB_ICON_LIGHT);
     expect(doudWellKnownIconPath("www.wedoudin.com", null)).toBe(DOUD_TAB_ICON_DARK);
