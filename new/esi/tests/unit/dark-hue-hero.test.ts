@@ -8,25 +8,24 @@ describe("dark hue hero", () => {
   const landing = readFileSync(join(process.cwd(), "components", "landing-aba", "AbaLanding.tsx"), "utf8");
 
   it("gates the opening on dark and leaves the light still hero in place", () => {
-    const lightStart = landing.indexOf("<LandingHeroBand still />");
-    const dark = landing.slice(landing.indexOf('if (theme === "dark")'), lightStart);
-    const light = landing.slice(lightStart, landing.indexOf("/**"));
-
-    expect(hero).toContain('useEsiTheme');
-    expect(hero).toContain('if (theme !== "dark") return null');
     const rest = landing.slice(landing.indexOf("function HomepageRest"), landing.indexOf("function CurrentStory"));
 
-    expect(dark).toContain("<DarkHueHero");
-    expect(dark).toContain("<HomepageRest />");
-    expect(dark.indexOf("<DarkHueHero")).toBeLessThan(dark.indexOf("<HomepageRest />"));
-    expect(light).toContain("<LandingHeroBand still />");
-    expect(light).toContain("<HomepageRest />");
-    expect(light).not.toContain("<HomepageHeroGame still />");
+    expect(hero).toContain("useEsiTheme");
+    expect(hero).not.toContain('if (theme !== "dark") return null');
+    expect(hero).toContain("data-hue-hero={theme}");
+    expect(landing.match(/<DarkHueHero/g)?.length).toBe(2);
+    expect(landing).not.toContain("<LandingHeroBand still />");
     expect(rest.indexOf("<HomepageGetInLine />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
     expect(rest.indexOf("<LandingOneMoreThing />")).toBeLessThan(rest.indexOf("<LandingScrollStory />"));
-    expect(rest.indexOf("<HomepagePossible />")).toBeLessThan(rest.indexOf("<LandingOooReveal />"));
-    expect(rest.indexOf("<LandingOooReveal />")).toBeLessThan(rest.indexOf("<LandingChronicleBand"));
-    expect(rest.indexOf("<LandingChronicleBand")).toBeLessThan(rest.indexOf("<HomepageClose />"));
+    expect(rest.indexOf("<LandingScrollStory />")).toBeLessThan(rest.indexOf("<LandingFilm />"));
+    expect(rest.indexOf("<LandingFilm />")).toBeLessThan(rest.indexOf("<LandingVerseFilm />"));
+    expect(rest.indexOf("<LandingVerseFilm />")).toBeLessThan(rest.indexOf("<LandingCompareWays />"));
+    expect(rest.indexOf("<LandingCompareWays />")).toBeLessThan(rest.indexOf("<LandingFeatureStories />"));
+    expect(rest.indexOf("<LandingFeatureStories />")).toBeLessThan(rest.indexOf("<LandingOooReveal />"));
+    expect(rest.indexOf("<LandingOooReveal />")).toBeLessThan(rest.indexOf("<HomepageClose />"));
+    expect(rest).not.toContain("<LandingChronicleBand");
+    expect(css).toContain("html[data-esi-theme=\"dark\"] .esi-hue-bevel");
+    expect(css).toContain("background: #000000");
     expect(hero).not.toContain("esi-landing__hero-machine");
     expect(hero).not.toContain("LandingTimeMachine");
     expect(hero).not.toContain("rewind and fast forward for physical creation");

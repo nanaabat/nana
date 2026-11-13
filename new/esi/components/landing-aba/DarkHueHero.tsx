@@ -229,10 +229,8 @@ export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }
     return () => window.clearTimeout(settle);
   }, [phase]);
 
-  if (theme !== "dark") return null;
-
   return (
-    <section className={`esi-landing__hero esi-hue-hero ${chakraPetch.className}`} data-hue-hero="dark">
+    <section className={`esi-landing__hero esi-hue-hero ${chakraPetch.className}`} data-hue-hero={theme}>
       <div className="esi-hue-hero__canvas">
         <div className="esi-hue-hero__stage">
           <div className="esi-hue-hero__copy">

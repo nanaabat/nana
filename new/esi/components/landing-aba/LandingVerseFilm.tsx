@@ -45,8 +45,8 @@ export function LandingVerseFilm() {
     <section className="esi-landing__film esi-landing__film--fashion esi-landing__film--verse" aria-labelledby="verse-film-title">
       <div ref={trackRef} className="esi-landing__film-track esi-landing__film-track--fashion esi-vf-track" id="doud-verse">
         <div className="esi-landing__film-sticky">
-          <h2 id="verse-film-title" className="sr-only">
-            Doud on Rhino is Sheet 1. Doud on Illustrator is Sheet 2. Both sit in the Doud verse vault.
+          <h2 id="verse-film-title" className="esi-vf-headline">
+            Different tools. One creative history.
           </h2>
           <VerseFilmStage progress={ready ? progress : 0} />
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useLayoutEffect, useRef, type Ref } from "react";
+import { useLayoutEffect, useRef, useState, type Ref } from "react";
+import { ScrollNoteSheet, type NoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
 import {
   OOO_REVEAL,
   OOO_TRACES,
@@ -12,6 +12,22 @@ import {
   oooPoseAt,
   oooRamp,
 } from "@/lib/landing/ooo-reveal";
+
+const OOO_SHEET: NoteSheet = {
+  headline: ["OOO.", "Memory for physical creation."],
+  hero: { kind: "video", caption: "Underneath Doud, every moment of the work is kept." },
+  tiles: [
+    { caption: "The first line" },
+    { caption: "Every change" },
+    { caption: "Every Seal" },
+    { caption: "Every branch" },
+    { caption: "Every tool" },
+    { caption: "Land any moment" },
+    { caption: "Years later" },
+    { caption: "Still exact" },
+  ],
+  pair: [{ caption: "What you made" }, { caption: "How it became" }],
+};
 
 /** Where the traces resolve, as a fraction of the stage height. */
 const TRACE_LINE_Y = 0.86;
@@ -29,6 +45,8 @@ export function LandingOooReveal() {
   const markRef = useRef<HTMLDivElement>(null);
   const traceRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lineRef = useRef<HTMLSpanElement>(null);
+  const learnRef = useRef<HTMLButtonElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -170,15 +188,32 @@ export function LandingOooReveal() {
             <p className="esi-ooo__line esi-ooo__line--became">
               What you make should remember how it became.
             </p>
-            <Link href="/ooo" className="esi-ooo__learn">
+            <button
+              ref={learnRef}
+              type="button"
+              className="esi-ooo__learn"
+              aria-haspopup="dialog"
+              aria-expanded={sheetOpen}
+              onClick={() => setSheetOpen(true)}
+            >
               <span>Learn about OOO</span>
               <span className="esi-ooo__learn-plus" aria-hidden="true">
                 <span className="esi-ooo__learn-plus-icon" />
               </span>
-            </Link>
+            </button>
           </div>
         </div>
       </div>
+
+      {sheetOpen ? (
+        <ScrollNoteSheet
+          sheet={OOO_SHEET}
+          onClose={() => {
+            setSheetOpen(false);
+            learnRef.current?.focus();
+          }}
+        />
+      ) : null}
     </section>
   );
 }
