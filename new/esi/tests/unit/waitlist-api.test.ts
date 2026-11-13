@@ -56,7 +56,7 @@ describe("pricing waitlist API", () => {
       join: { ordinal: 3, referralCode: "k3m9n2pq", alreadyRegistered: false },
     });
     mocks.countWaitlistReferrals.mockResolvedValue(0);
-    mocks.listWaitlistSignups.mockResolvedValue([]);
+    mocks.listWaitlistSignups.mockResolvedValue({ signups: [], total: 0 });
     mocks.deleteWaitlistSignup.mockResolvedValue({ ok: true });
     mocks.rateLimit.mockReturnValue(true);
     mocks.requireAdminCapability.mockResolvedValue({
@@ -194,7 +194,7 @@ describe("pricing waitlist API", () => {
 describe("admin pricing waitlist API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.listWaitlistSignups.mockResolvedValue([]);
+    mocks.listWaitlistSignups.mockResolvedValue({ signups: [], total: 0 });
     mocks.deleteWaitlistSignup.mockResolvedValue({ ok: true });
     mocks.requireAdminCapability.mockResolvedValue({
       ok: true,
@@ -214,14 +214,15 @@ describe("admin pricing waitlist API", () => {
         referral_code: "k3m9n2pq",
         referred_by: null,
         queue_ordinal: 1,
+        referral_count: 0,
       },
     ];
-    mocks.listWaitlistSignups.mockResolvedValue(signups);
+    mocks.listWaitlistSignups.mockResolvedValue({ signups, total: 1 });
 
     const response = await ADMIN_GET(new Request("https://tryesi.com/api/admin/waitlist"));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, signups, count: 1 });
+    expect(await response.json()).toEqual({ ok: true, signups, count: 1, total: 1 });
     expect(mocks.requireAdminCapability).toHaveBeenCalledWith(
       expect.any(Request),
       "admin_console",

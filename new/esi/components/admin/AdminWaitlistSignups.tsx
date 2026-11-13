@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
 import {
+  formatWaitlistDisplayPosition,
+  waitlistDisplayPosition,
+} from "@/lib/waitlist/display-position";
+import {
   isMarketingWaitlistTierId,
   marketingWaitlistTierLabel,
 } from "@/lib/waitlist/marketing-tiers";
@@ -17,6 +21,7 @@ type WaitlistSignup = {
   referral_code: string | null;
   referred_by: string | null;
   queue_ordinal: number;
+  referral_count?: number;
 };
 
 function tierLabel(tier: string): string {
@@ -30,6 +35,7 @@ function csvCell(value: string): string {
 
 export function AdminWaitlistSignups() {
   const [signups, setSignups] = useState<WaitlistSignup[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -46,7 +52,9 @@ export function AdminWaitlistSignups() {
         setError(data.error ?? data.message ?? "Could not load waitlist signups");
         return;
       }
-      setSignups(data.signups ?? []);
+      const rows = (data.signups ?? []) as WaitlistSignup[];
+      setSignups(rows);
+      setTotal(typeof data.total === "number" ? data.total : rows.length);
     } catch {
       setError("Network error loading waitlist signups");
     } finally {
@@ -96,6 +104,7 @@ export function AdminWaitlistSignups() {
         return;
       }
       setSignups((current) => current.filter((row) => row.id !== signup.id));
+      setTotal((current) => Math.max(0, current - 1));
     } catch {
       setError("Network error deleting waitlist signup");
     } finally {
@@ -110,6 +119,8 @@ export function AdminWaitlistSignups() {
         "tier",
         "tier_label",
         "queue_ordinal",
+        "waitlist_count",
+        "shown_to_visitor",
         "referral_code",
         "referred_by",
         "signed_in",
@@ -120,6 +131,15 @@ export function AdminWaitlistSignups() {
         signup.tier,
         tierLabel(signup.tier),
         String(signup.queue_ordinal),
+        String(total),
+        formatWaitlistDisplayPosition(
+          waitlistDisplayPosition({
+            ordinal: signup.queue_ordinal,
+            email: signup.email,
+            tier: signup.tier,
+            referralCount: signup.referral_count ?? 0,
+          }),
+        ),
         signup.referral_code ?? "",
         signup.referred_by ?? "",
         signup.user_id ? "yes" : "no",
@@ -140,7 +160,7 @@ export function AdminWaitlistSignups() {
       <div className="esi-admin__stats">
         <div className="esi-admin-stat">
           <p className="esi-admin-stat__label">Signups</p>
-          <p className="esi-admin-stat__value">{signups.length}</p>
+          <p className="esi-admin-stat__value">{total}</p>
         </div>
         <div className="esi-admin-stat">
           <p className="esi-admin-stat__label">Unique emails</p>
@@ -214,7 +234,14 @@ export function AdminWaitlistSignups() {
                 <tr>
                   <th>Email</th>
                   <th>Plan</th>
-                  <th>Queue #</th>
+                  <th>
+                    Real queue
+                    <span className="esi-admin-waitlist__th-note">Backend position of count</span>
+                  </th>
+                  <th>
+                    Shown to visitor
+                    <span className="esi-admin-waitlist__th-note">Public display number</span>
+                  </th>
                   <th>Ref code</th>
                   <th>Referred by</th>
                   <th>Account</th>
@@ -230,7 +257,19 @@ export function AdminWaitlistSignups() {
                       <span className="esi-admin-waitlist__tier">{tierLabel(signup.tier)}</span>
                       <span className="esi-admin-waitlist__tier-id">{signup.tier}</span>
                     </td>
-                    <td>{signup.queue_ordinal}</td>
+                    <td>
+                      {signup.queue_ordinal} of {total}
+                    </td>
+                    <td>
+                      {formatWaitlistDisplayPosition(
+                        waitlistDisplayPosition({
+                          ordinal: signup.queue_ordinal,
+                          email: signup.email,
+                          tier: signup.tier,
+                          referralCount: signup.referral_count ?? 0,
+                        }),
+                      )}
+                    </td>
                     <td>{signup.referral_code ?? "-"}</td>
                     <td>{signup.referred_by ?? "-"}</td>
                     <td>{signup.user_id ? "Signed in" : "Guest"}</td>
