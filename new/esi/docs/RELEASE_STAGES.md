@@ -15,7 +15,7 @@ Stage hosts are **opaque subdomains** (not `dev` / `beta` / `staging`) so they a
 ```
 feature PR → staging  →  m7k9n2.tryesi.com / esi-test
 release PR staging → main  →  p4x2q8.tryesi.com  (+ auto FF staging when safe)
-Promote workflow → esixvv.com  (tryesi.com 308s here; blocked unless staging contains main)
+Promote workflow → esixvv.com + www.esixvv.com  (tryesi.com and www.tryesi.com 308 here; vault, ii, and legacy stay put; blocked unless staging contains main)
 ```
 
 Canonical host constants: `new/esi/lib/config/public-hosts.ts` (`ESI_DEV_PREVIEW_HOST`, `ESI_BETA_PREVIEW_HOST`).
@@ -85,7 +85,7 @@ Requires:
 |------|---------|--------------|-----------|
 | 1 | Merge PR → `staging` | m7k9n2 / esi-test | PR CI; esi-test migration gate when SQL changes |
 | 2 | Merge PR → `main` | p4x2q8 / esi-main | PR CI; env sync; parity vs esi-test |
-| 3 | Manual Promote **or** agent `repository_dispatch` (`esi-promote-tryesi` / `npm run promote:tryesi`) | esixvv.com + www, tryesi.com 308, not legacy.tryesi.com | Migrations confirm; staging contains main; parity; smoke |
+| 3 | Manual Promote **or** agent `repository_dispatch` (`esi-promote-tryesi` / `npm run promote:tryesi`) | esixvv.com + www.esixvv.com (same deployment as tryesi.com, which 308s to https://esixvv.com). Does not alias legacy.tryesi.com, vault.tryesi.com, or ii.tryesi.com | Migrations confirm; staging contains main; parity; smoke |
 
 **Hobby / Vercel (team `esi-57eb`, stay on Hobby — do not assume Pro):**
 
