@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
 import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
 import {
   applyGoTrueSessionCookies,
@@ -50,11 +49,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
-  const headerStore = await headers();
-  const forwarded = headerStore.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const hostHeader = forwarded || headerStore.get("host")?.trim() || "tryesi.com";
-  const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-  const origin = canonicalWebOrigin(`${proto}://${hostHeader}`);
+  const origin = authReturnOrigin(request);
+  const hostHeader = new URL(origin).host;
   const redirectTo = buildAuthCallbackUrl(origin, "signup");
 
   const { session, needsEmail, error } = await gotrueSignUpEmail({

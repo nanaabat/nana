@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
-import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import { authReturnOrigin, canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
 import {
   isSupabaseAuthErrorRedirect,
   loginErrorFromSupabaseAuth,
@@ -16,11 +16,43 @@ describe("canonicalWebOrigin", () => {
     expect(canonicalWebOrigin("https://esixvv.com")).toBe("https://esixvv.com");
   });
 
-  it("leaves preview, II.I, and local origins unchanged", () => {
+  it("leaves Doud, II.I, Vault, legacy, preview, and local origins unchanged", () => {
+    expect(canonicalWebOrigin("https://wedoudin.com")).toBe("https://wedoudin.com");
+    expect(canonicalWebOrigin("https://www.wedoudin.com")).toBe("https://www.wedoudin.com");
     expect(canonicalWebOrigin("https://p4x2q8.tryesi.com")).toBe("https://p4x2q8.tryesi.com");
     expect(canonicalWebOrigin("https://ii.tryesi.com")).toBe("https://ii.tryesi.com");
     expect(canonicalWebOrigin("https://vault.tryesi.com")).toBe("https://vault.tryesi.com");
+    expect(canonicalWebOrigin("https://legacy.tryesi.com")).toBe("https://legacy.tryesi.com");
     expect(canonicalWebOrigin("http://localhost:3000")).toBe("http://localhost:3000");
+  });
+});
+
+describe("authReturnOrigin", () => {
+  function request(host: string, url = "https://esixvv.com/api/auth/google") {
+    return authReturnOrigin({
+      url,
+      headers: new Headers({
+        "x-forwarded-host": host,
+        "x-forwarded-proto": host.startsWith("localhost") ? "http" : "https",
+      }),
+    });
+  }
+
+  it("uses the visited host even when the request URL is the ESI origin", () => {
+    expect(request("wedoudin.com")).toBe("https://wedoudin.com");
+    expect(request("esixvv.com")).toBe("https://esixvv.com");
+    expect(request("ii.tryesi.com")).toBe("https://ii.tryesi.com");
+    expect(request("vault.tryesi.com")).toBe("https://vault.tryesi.com");
+    expect(request("legacy.tryesi.com")).toBe("https://legacy.tryesi.com");
+    expect(request("localhost:3000", "https://esixvv.com/api/auth/google")).toBe(
+      "http://localhost:3000",
+    );
+  });
+
+  it("keeps tryesi.com callbacks on esixvv.com because those hosts 308", () => {
+    expect(request("tryesi.com")).toBe("https://esixvv.com");
+    expect(request("www.tryesi.com")).toBe("https://esixvv.com");
+    expect(request("www.esixvv.com")).toBe("https://esixvv.com");
   });
 });
 
@@ -34,6 +66,33 @@ describe("buildAuthCallbackUrl", () => {
   it("attaches the server flow token", () => {
     expect(buildAuthCallbackUrl("https://tryesi.com", "signup", "abc")).toBe(
       "https://esixvv.com/auth/callback?intent=signup&f=abc",
+    );
+  });
+
+  it("finishes each production host on that host", () => {
+    expect(buildAuthCallbackUrl("https://wedoudin.com", "login")).toBe(
+      "https://wedoudin.com/auth/callback?intent=login",
+    );
+    expect(buildAuthCallbackUrl("https://wedoudin.com", "signup")).toBe(
+      "https://wedoudin.com/auth/callback?intent=signup",
+    );
+    expect(buildAuthCallbackUrl("https://esixvv.com", "login")).toBe(
+      "https://esixvv.com/auth/callback?intent=login",
+    );
+    expect(buildAuthCallbackUrl("https://esixvv.com", "signup")).toBe(
+      "https://esixvv.com/auth/callback?intent=signup",
+    );
+    expect(buildAuthCallbackUrl("https://ii.tryesi.com", "login")).toBe(
+      "https://ii.tryesi.com/auth/callback?intent=login",
+    );
+    expect(buildAuthCallbackUrl("https://ii.tryesi.com", "signup")).toBe(
+      "https://ii.tryesi.com/auth/callback?intent=signup",
+    );
+    expect(buildAuthCallbackUrl("https://vault.tryesi.com", "login")).toBe(
+      "https://vault.tryesi.com/auth/callback?intent=login",
+    );
+    expect(buildAuthCallbackUrl("https://vault.tryesi.com", "signup")).toBe(
+      "https://vault.tryesi.com/auth/callback?intent=signup",
     );
   });
 });
