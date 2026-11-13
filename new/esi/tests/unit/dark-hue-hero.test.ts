@@ -52,7 +52,7 @@ describe("dark hue hero", () => {
     expect(roles.indexOf('"making buddy"')).toBeLessThan(roles.indexOf('"Everything"'));
     expect(css).toContain("z-index: 600");
     expect(css).toContain("cubic-bezier(0.34, 1.56, 0.64, 1)");
-    expect(css).toContain("translateY(42%)");
+    expect(css).toContain("translateY(16%)");
     expect(css).toContain("corner-top-left-shape: bevel");
     expect(css).toContain("clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%, 0 20px)");
     expect(css).toContain("background: #ffffff");
