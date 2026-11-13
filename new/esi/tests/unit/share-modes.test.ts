@@ -12,13 +12,13 @@ describe("share modes", () => {
     const origin = "https://tryesi.com";
     expect(
       buildShareUrl({ origin, postId: "abc", handle: "nana", mode: "post" }),
-    ).toBe("https://tryesi.com/m/abc");
+    ).toBe("https://esixvv.com/m/abc");
     expect(
       buildShareUrl({ origin: "https://m7k9n2.tryesi.com", postId: "abc", handle: "nana", mode: "post" }),
-    ).toBe("https://tryesi.com/m/abc");
+    ).toBe("https://esixvv.com/m/abc");
     expect(
       buildShareUrl({ origin, postId: "abc", handle: "nana", mode: "playstrip" }),
-    ).toBe("https://tryesi.com/m/abc?view=playstrip");
+    ).toBe("https://esixvv.com/m/abc?view=playstrip");
     expect(
       buildShareUrl({
         origin,
@@ -30,7 +30,7 @@ describe("share modes", () => {
         vaultSlug: "studio",
         vaultVisibility: "public",
       }),
-    ).toBe("https://tryesi.com/u/nana/studio");
+    ).toBe("https://esixvv.com/u/nana/studio");
     expect(
       buildShareUrl({
         origin,
@@ -43,7 +43,7 @@ describe("share modes", () => {
         vaultVisibility: "public",
         stateId: "st-1",
       }),
-    ).toBe("https://tryesi.com/u/nana/studio?tab=chronicle&state=st-1");
+    ).toBe("https://esixvv.com/u/nana/studio?tab=chronicle&state=st-1");
   });
 
   it("filters modes by post capabilities", () => {

@@ -32,6 +32,8 @@ export function resolveEchoProfileId(appUrl: string | null | undefined): string 
     return "esi-test";
   }
   if (
+    host === "esixvv.com" ||
+    host === "www.esixvv.com" ||
     host === "tryesi.com" ||
     host === "www.tryesi.com" ||
     host.startsWith("p4x2q8") ||
@@ -67,7 +69,7 @@ function Resolve-EchoProfileId([string]$Url) {
   } catch {}
   $h = ([string]$hostName).ToLowerInvariant()
   if ($h -eq 'esi-test.vercel.app' -or $h.StartsWith('esi-test') -or $h.StartsWith('m7k9n2')) { return 'esi-test' }
-  if ($h -eq 'tryesi.com' -or $h -eq 'www.tryesi.com' -or $h.StartsWith('p4x2q8') -or $h.Contains('tryesi')) { return 'tryesi' }
+  if ($h -eq 'esixvv.com' -or $h -eq 'www.esixvv.com' -or $h -eq 'tryesi.com' -or $h -eq 'www.tryesi.com' -or $h.StartsWith('p4x2q8') -or $h.Contains('tryesi')) { return 'tryesi' }
   $slug = ($h -replace '[^a-z0-9.-]+','-').Trim('-')
   if ([string]::IsNullOrWhiteSpace($slug)) { return 'unknown' }
   if ($slug.Length -gt 64) { $slug = $slug.Substring(0, 64) }
@@ -337,7 +339,7 @@ resolve_echo_profile_id() {
     printf 'esi-test'
     return
   fi
-  if [ "$host" = "tryesi.com" ] || [ "$host" = "www.tryesi.com" ] || [[ "$host" == p4x2q8* ]] || [[ "$host" == *tryesi* ]]; then
+  if [ "$host" = "esixvv.com" ] || [ "$host" = "www.esixvv.com" ] || [ "$host" = "tryesi.com" ] || [ "$host" = "www.tryesi.com" ] || [[ "$host" == p4x2q8* ]] || [[ "$host" == *tryesi* ]]; then
     printf 'tryesi'
     return
   fi

@@ -31,7 +31,7 @@ describe("buildAuthCallbackUrl flow", () => {
   it("puts the sealed flow on the callback so Safari tabs are not required", () => {
     expect(
       buildAuthCallbackUrl("https://www.tryesi.com", "login", "sealed-flow"),
-    ).toBe("https://tryesi.com/auth/callback?intent=login&f=sealed-flow");
+    ).toBe("https://esixvv.com/auth/callback?intent=login&f=sealed-flow");
   });
 });
 
@@ -62,7 +62,7 @@ describe("buildGoogleAuthorizeUrl", () => {
     expect(url.searchParams.get("code_challenge")).toBe("abc");
     expect(url.searchParams.get("code_challenge_method")).toBe("s256");
     expect(url.searchParams.get("redirect_to")).toBe(
-      "https://tryesi.com/auth/callback?intent=login&f=sealed",
+      "https://esixvv.com/auth/callback?intent=login&f=sealed",
     );
   });
 });

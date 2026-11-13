@@ -5,6 +5,7 @@ import {
   isValidProfileHandle,
   normalizeProfileHandle,
 } from "@/lib/db/profiles";
+import { isReservedBrandHandle } from "@/lib/profile/reserved-brand-profiles";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -13,6 +14,10 @@ export async function GET(request: Request) {
 
   if (!handle) {
     return jsonOk(request, { handle: "", available: false, reason: "empty" as const });
+  }
+
+  if (isReservedBrandHandle(handle)) {
+    return jsonOk(request, { handle, available: false, reason: "taken" as const });
   }
 
   if (!isValidProfileHandle(handle)) {

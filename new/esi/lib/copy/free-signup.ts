@@ -33,6 +33,7 @@ export const FREE_SIGNUP = {
 } as const;
 
 export const RESERVED_PROFILE_HANDLES = new Set([
+  "aba",
   "admin",
   "api",
   "app",
@@ -43,6 +44,7 @@ export const RESERVED_PROFILE_HANDLES = new Set([
   "dashboard",
   "demo",
   "docs",
+  "esi",
   "explore",
   "iii",
   "join",
