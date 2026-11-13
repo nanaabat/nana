@@ -10,12 +10,12 @@ export async function GET(request: Request) {
   const play = new URL("/time-travel/play", request.url);
   const user = await getCurrentUser();
   const email = verifiedAccountEmail(user);
-  if (!email) {
+  if (!user || !email) {
     play.searchParams.set("error", "verify");
     return NextResponse.redirect(play);
   }
 
-  const player = await ensureVerifiedPlayerForEmail(email);
+  const player = await ensureVerifiedPlayerForEmail(email, user.id);
   if (!player.ok) {
     play.searchParams.set("error", "unavailable");
     return NextResponse.redirect(play);

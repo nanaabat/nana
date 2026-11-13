@@ -1,5 +1,9 @@
 /* ═══ Scroll story one beat, one screen, zero ambiguity ═══════════ */
 
+.esi-omt + .esi-scroll-story {
+  margin-top: 0;
+}
+
 .esi-scroll-story {
   position: relative;
   z-index: 2;

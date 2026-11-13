@@ -35,20 +35,17 @@ const ROLES = [
   "Everything",
 ] as const;
 
-/** "for doud" set like a full-width construction drawing. The gap after "r" is the word space. */
+/** "doud" set like a full-width construction drawing. */
 const LETTERS = [
-  { ch: "f", x: 64 },
-  { ch: "o", x: 214 },
-  { ch: "r", x: 364 },
-  { ch: "d", x: 594 },
-  { ch: "o", x: 744 },
-  { ch: "u", x: 894 },
-  { ch: "d", x: 1044 },
+  { ch: "d", x: 70 },
+  { ch: "o", x: 350 },
+  { ch: "u", x: 630 },
+  { ch: "d", x: 910 },
 ] as const;
 
 const VIEW_W = 1240;
 const VIEW_H = 248;
-const LETTER_W = 136;
+const LETTER_W = 240;
 const CAP_Y = 28;
 const MID_Y = 118;
 const BASE_Y = 214;
@@ -111,12 +108,11 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
   ]);
 
   return (
-    <Link href="/waitlist" className="esi-hue-wordmark" aria-label="for doud">
-      <span className="sr-only">for doud</span>
+    <div className="esi-hue-wordmark" role="img" aria-label="doud">
+      <span className="sr-only">doud</span>
       <svg
         className={`esi-hue-word${phase === "hold" ? "" : ` is-${phase}`}`}
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        role="img"
         aria-hidden="true"
       >
         <g className="esi-hue-word__guides">
@@ -182,7 +178,7 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
           ))}
         </g>
       </svg>
-    </Link>
+    </div>
   );
 }
 
@@ -244,19 +240,28 @@ export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }
               <span className="esi-hue-hero__your">Your</span>
               <HueRoles paused={reduce} />
             </h1>
-            <p className="esi-hue-douds esi-landing__memory-actions">
-              <Link href="/joindoudcampus" className="esi-landing__begin esi-landing__begin--quiet group">
-                <span className="esi-landing__begin-bracket" aria-hidden="true">
-                  [
-                </span>
-                <span className="esi-landing__begin-label">for douds</span>
-                <span className="esi-landing__begin-bracket" aria-hidden="true">
-                  ]
-                </span>
-              </Link>
-            </p>
           </div>
           <DoudWordmark phase={phase} />
+          <p className="esi-hue-douds esi-landing__memory-actions">
+            <Link href="/joindoudcampus" className="esi-landing__begin esi-landing__begin--quiet group">
+              <span className="esi-landing__begin-bracket" aria-hidden="true">
+                [
+              </span>
+              <span className="esi-landing__begin-label">for douds</span>
+              <span className="esi-landing__begin-bracket" aria-hidden="true">
+                ]
+              </span>
+            </Link>
+            <Link href="/waitlist" className="esi-landing__begin esi-landing__begin--quiet group">
+              <span className="esi-landing__begin-bracket" aria-hidden="true">
+                [
+              </span>
+              <span className="esi-landing__begin-label">for doud</span>
+              <span className="esi-landing__begin-bracket" aria-hidden="true">
+                ]
+              </span>
+            </Link>
+          </p>
         </div>
         <div className="esi-hue-bevel-wrap drop-shadow-2xl">
           <div className="esi-hue-bevel" aria-hidden="true" />

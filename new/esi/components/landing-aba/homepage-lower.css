@@ -1,0 +1,115 @@
+#hey-doud,
+#meet-doud,
+#what-doud-makes-possible,
+#workspace,
+#lets-make,
+#ooo {
+  scroll-margin-top: 5.25rem;
+}
+
+.esi-hue-hero + #esi-doud-connect,
+.esi-landing__hero + #esi-doud-connect {
+  padding-top: clamp(3.25rem, 8vh, 5.5rem);
+  padding-bottom: clamp(2.75rem, 7vh, 4.5rem);
+}
+
+.esi-possible {
+  padding: clamp(3.5rem, 8vh, 6rem) max(1.25rem, env(safe-area-inset-right))
+    clamp(3.5rem, 8vh, 6rem) max(1.25rem, env(safe-area-inset-left));
+  color: var(--esi-text);
+}
+
+.esi-possible__title,
+.esi-home-close__title {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+
+.esi-possible__list {
+  display: grid;
+  gap: 1.35rem;
+  max-width: 40rem;
+  margin: clamp(1.75rem, 4vh, 2.5rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esi-possible__line {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.esi-possible__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.esi-possible__action {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 22%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text);
+  font-family: var(--esi-font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+
+.esi-possible__action:hover,
+.esi-possible__action[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-possible__action:focus-visible {
+  outline: 2px solid var(--esi-text);
+  outline-offset: 3px;
+}
+
+.esi-possible__panel {
+  max-width: 36rem;
+  margin-top: 0.75rem;
+}
+
+.esi-possible__panel p {
+  margin: 0;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.esi-home-close {
+  padding: clamp(4rem, 10vh, 7rem) max(1.25rem, env(safe-area-inset-right))
+    clamp(4.5rem, 12vh, 8rem) max(1.25rem, env(safe-area-inset-left));
+  text-align: center;
+}
+
+.esi-home-close__line {
+  margin: 0.85rem auto 0;
+  max-width: 18em;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+@media (max-width: 720px) {
+  .esi-possible,
+  .esi-home-close {
+    padding-left: max(1.15rem, env(safe-area-inset-left));
+    padding-right: max(1.15rem, env(safe-area-inset-right));
+  }
+}

@@ -184,6 +184,7 @@ html[data-esi-theme="light"] .esi-ooo__mark--trace {
   color: var(--esi-text);
   font: inherit;
   font-size: 0.95rem;
+  text-decoration: none;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;

@@ -7,7 +7,6 @@ import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine"
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { landing } from "@/components/landing-aba/landing-content";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
-import { PlayConnect } from "@/components/time-machine-game/PlaySignup";
 
 const TAPE_MAX = 5;
 
@@ -104,8 +103,7 @@ export function HomepageGetInLine() {
       <p id="esi-doud-connect-heading" className="esi-tm-more__line">
         Build physical things faster.
       </p>
-      <p className="esi-tm-more__line">Rewinds Mistakes, Fast Forward Ideas.</p>
-      <PlayConnect />
+      <p className="esi-tm-more__line">Rewind mistakes. Fast-forward ideas.</p>
     </section>
   );
 }

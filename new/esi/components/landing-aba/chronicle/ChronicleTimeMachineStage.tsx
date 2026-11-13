@@ -13,6 +13,7 @@ function clamp01(v: number) {
 type Props = {
   progress: number;
   spread: number;
+  pillars?: boolean;
   onSelectBeat: (beat: ChronicleBeat) => void;
   scrubRef: RefObject<HTMLDivElement | null>;
   onScrubPointerDown: (e: PointerEvent<HTMLDivElement>) => void;
@@ -23,6 +24,7 @@ type Props = {
 export function ChronicleTimeMachineStage({
   progress,
   spread,
+  pillars = true,
   onSelectBeat,
   scrubRef,
   onScrubPointerDown,
@@ -39,6 +41,7 @@ export function ChronicleTimeMachineStage({
       style={{ "--tm-progress": progress, "--chronicle-spread": spread } as CSSProperties}
     >
       <div className={`esi-chronicle-tm__field${spread > 0.92 ? " is-expanded" : ""}`}>
+        {pillars ? (
         <div className="esi-chronicle-tm__pillars" aria-hidden>
           {CHRONICLE_BEATS.map((beat) => {
             const rise = clamp01((progress - beat.t + 0.14) * 5.5);
@@ -60,6 +63,7 @@ export function ChronicleTimeMachineStage({
             );
           })}
         </div>
+        ) : null}
 
         <div className="esi-chronicle-tm__visual">
           <div className="esi-chronicle-tm__spindle-wrap">

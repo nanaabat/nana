@@ -1,5 +1,6 @@
-import { createPlayer, findPlayerByEmail, issueVerification } from "@/lib/time-machine-game/player-store";
-import { deliverPlayerLink, json } from "@/lib/time-machine-game/deliver";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
+import { joinTimeTravel, withPlayAuthCookies } from "@/lib/time-machine-game/esi-account";
+import { json } from "@/lib/time-machine-game/deliver";
 import { normalizePlayerEmail, validateUsername } from "@/lib/time-machine-game/username";
 
 export const dynamic = "force-dynamic";
@@ -19,16 +20,19 @@ export async function POST(request: Request) {
   }
   const email = normalizePlayerEmail(body.email ?? "");
   if (!email) return json({ error: "Enter a real email." }, 400);
-
-  const created = await createPlayer({ username: name.username, email });
-  if (!created.ok) {
-    if (created.reason === "username") return json({ error: "That name is taken." }, 409);
-    if (created.reason === "email") return json({ error: "That email is already playing. Sign in." }, 409);
-    return json({ error: "Player store is not configured." }, 503);
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      email,
+      kind: "auth-email-otp",
+      ipMaxPerMinute: 12,
+      emailMaxPerMinute: 6,
+    })
+  ) {
+    return json({ error: "Too many requests" }, 429);
   }
 
-  const token = await issueVerification(created.player.id);
-  if (token === "unavailable") return json({ error: "Player store is not configured." }, 503);
-  const delivery = await deliverPlayerLink(request, created.player, email, token, "verify");
-  return json({ ok: true, username: created.player.username, ...delivery });
+  const joined = await joinTimeTravel({ email, username: name.username });
+  if (!joined.ok) return json({ error: joined.error }, joined.status);
+  return withPlayAuthCookies(json({ ok: true, delivery: "sent", username: name.username }), joined);
 }

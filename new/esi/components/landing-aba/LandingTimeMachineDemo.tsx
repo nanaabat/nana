@@ -16,7 +16,7 @@ function scrollTopForProgress(track: HTMLElement, progress: number) {
   return window.scrollY + rect.top + progress * scrollable;
 }
 
-export function LandingTimeMachineDemo() {
+export function LandingTimeMachineDemo({ pillars = true }: { pillars?: boolean }) {
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const scrubTrackRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0.04);
@@ -104,6 +104,7 @@ export function LandingTimeMachineDemo() {
           <ChronicleTimeMachineStage
             progress={progress}
             spread={spread}
+            pillars={pillars}
             onSelectBeat={jumpToBeat}
             scrubRef={scrubTrackRef}
             onScrubPointerDown={onPointerDown}

@@ -172,7 +172,7 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
   const vars = { "--omt-pill": f.pill } as CSSProperties;
 
   return (
-    <section className={`esi-omt ${className}`.trim()} aria-labelledby="omt-title">
+    <section id="hey-doud" className={`esi-omt ${className}`.trim()} aria-labelledby="omt-title">
       <div ref={trackRef} className="esi-omt__track" style={{ height: `${ONE_MORE_THING_TRACK_VH}vh` }}>
         <div className="esi-omt__sticky" style={vars}>
           <h2 id="omt-title" className="sr-only">
