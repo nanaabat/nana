@@ -101,6 +101,8 @@ jobs:
           add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "p4x2q8.tryesi.com"
           add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "ii.tryesi.com"
           add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "vault.tryesi.com"
+          add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "esixvv.com" || true
+          add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "www.esixvv.com" || true
           verify_domain "$VERCEL_PROJECT_ID_ESI_TEST" "m7k9n2.tryesi.com"
           verify_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "ii.tryesi.com"
           verify_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "vault.tryesi.com"
@@ -117,11 +119,16 @@ jobs:
           api_alias "$MAIN_UID" "esi-main.vercel.app" || true
 
           if [ "${ALIAS_TRIESI}" = "true" ]; then
+            add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "esixvv.com" || true
+            add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "www.esixvv.com" || true
             add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "tryesi.com" || true
             add_domain "$VERCEL_PROJECT_ID_ESI_MAIN" "www.tryesi.com" || true
+            api_alias "$MAIN_UID" "esixvv.com"
+            api_alias "$MAIN_UID" "www.esixvv.com"
             api_alias "$MAIN_UID" "tryesi.com"
             api_alias "$MAIN_UID" "www.tryesi.com"
           fi
+          # legacy.tryesi.com stays pinned. Do not alias it here.
 
           echo "=== Probe ==="
           for u in \

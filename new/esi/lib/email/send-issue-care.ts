@@ -1,3 +1,4 @@
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
   ESI_EMAIL,
@@ -188,10 +189,7 @@ export async function sendIssueAdminNotifyEmail(input: {
   pinned?: boolean;
 }) {
   if (!input.to.length) return { ok: false as const, reason: "not_configured" as const };
-  const base = (process.env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(
-    /\/$/,
-    "",
-  );
+  const base = resolveMarketingAppOrigin(process.env.NEXT_PUBLIC_APP_URL);
   const prefix =
     input.environment === "production" || input.pinned ?
       "[PROD] "
@@ -287,10 +285,7 @@ export async function sendIssueCommentEmail(input: {
   issueId: string;
 }) {
   const name = firstNameForGreeting(input.name, input.email);
-  const base = (process.env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(
-    /\/$/,
-    "",
-  );
+  const base = resolveMarketingAppOrigin(process.env.NEXT_PUBLIC_APP_URL);
   const url = `${base}/report/status?issue=${encodeURIComponent(input.issueId)}`;
   const subject = `Update on your report: ${input.title.slice(0, 50)}`;
   const text = withEmailSocialText(`Hi ${name},
@@ -327,10 +322,7 @@ export async function sendLinkIdentityEmail(input: {
   name?: string | null;
 }) {
   const name = firstNameForGreeting(input.name, input.email);
-  const base = (process.env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(
-    /\/$/,
-    "",
-  );
+  const base = resolveMarketingAppOrigin(process.env.NEXT_PUBLIC_APP_URL);
   const next = encodeURIComponent("/report/status");
   const loginUrl = `${base}/login?next=${next}`;
   const subject = "One sign-in unlocks your Esi beta tracking";

@@ -9,6 +9,7 @@ import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
 import { normalizeWaitlistRef, waitlistSharePathForTier } from "@/lib/waitlist/referral";
 import { waitlistDisplayPosition } from "@/lib/waitlist/display-position";
 import { isMarketingWaitlistTierId } from "@/lib/waitlist/marketing-tiers";
+import { ESI_MAIN_WEB_URL, marketingApexRedirectUrl } from "@/lib/config/public-hosts";
 
 export const maxDuration = 60;
 
@@ -20,9 +21,11 @@ function shareUrl(request: Request, tier: string, code: string): string {
   const path = waitlistSharePathForTier(tier, code);
   const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const host = forwarded || request.headers.get("host")?.trim();
-  if (!host) return `${new URL(request.url).origin}${path}`;
   const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-  return `${proto}://${host}${path}`;
+  const origin = host ? `${proto}://${host}` : new URL(request.url).origin;
+  const redirected = marketingApexRedirectUrl(new URL(`${origin}${path}`));
+  if (redirected) return `${ESI_MAIN_WEB_URL}${path}`;
+  return `${origin}${path}`;
 }
 
 function bookingYears(value: unknown): 1 | 2 | 3 | null {

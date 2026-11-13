@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
@@ -15,7 +16,7 @@ import { sendHeadLeadAgreementEmail } from "@/lib/email/send-head-lead-agreement
 import { isResendConfigured } from "@/lib/email/resend";
 
 function headLeadSignUrl(token: string): string {
-  const base = (env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "");
+  const base = resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL);
   return `${base}/legal/head-lead-sign?token=${encodeURIComponent(token)}`;
 }
 

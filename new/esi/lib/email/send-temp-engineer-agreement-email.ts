@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   COMPANY_DBA,
   COMPANY_LEGAL_NAME,
@@ -14,7 +15,7 @@ import {
 import { sendResendEmail } from "@/lib/email/resend";
 
 export function tempEngineerSignUrl(token: string): string {
-  const base = (env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "");
+  const base = resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL);
   return `${base}/legal/temporary-engineer-sign?token=${encodeURIComponent(token)}`;
 }
 
@@ -28,7 +29,7 @@ export type TempEngineerAgreementEmailInput = {
 
 export async function sendTempEngineerAgreementEmail(input: TempEngineerAgreementEmailInput) {
   const name = firstNameForGreeting(input.name, input.to);
-  const portalUrl = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/engineer`;
+  const portalUrl = `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/engineer`;
   const endLine = input.accessEndAt
     ? `\nAccess end (unless terminated earlier): ${input.accessEndAt}`
     : "";

@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 import { AI_TRAINING_BOT_UA_PATTERNS, CRAWLER_DISALLOW_PATHS } from "@/lib/security/ai-crawlers";
 
-const SITE = "https://tryesi.com";
+const SITE = ESI_MAIN_WEB_URL;
 
 /**
  * Crawler policy: marketing may be indexed by search engines;

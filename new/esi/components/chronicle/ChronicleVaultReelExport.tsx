@@ -242,7 +242,7 @@ export function ChronicleVaultReelExport({
         file,
         title: projectTitle,
         text: `${projectTitle} vault reel on @esi${handleBit}`,
-        url: pageUrl || "https://tryesi.com",
+        url: pageUrl || "https://esixvv.com",
       });
       if (linkOutcome === "shared_file" || linkOutcome === "shared_link") {
         setProgress("Shared.");

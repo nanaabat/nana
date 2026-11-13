@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
-const SITE = "https://tryesi.com";
+const SITE = ESI_MAIN_WEB_URL;
 
 /** Marketing-only sitemap — omit app, API, and private surfaces. */
 export default function sitemap(): MetadataRoute.Sitemap {

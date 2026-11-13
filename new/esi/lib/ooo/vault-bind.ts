@@ -3,6 +3,7 @@
  * Written beside the .3dm as .ooo/<filename>.json so OooConnect rejoins the right vault.
  */
 
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { OOO_MAIN_CORE_URL, OOO_TEST_CORE_URL } from "@/lib/config/ooo-hosts";
 import { env } from "@/config/env";
 
@@ -61,9 +62,8 @@ export function buildVaultBindPayload(input: {
   timelineId?: string | null;
   actorHandle?: string | null;
 }): VaultBindPayload {
-  const origin = (input.appOrigin || env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(
-    /\/+$/,
-    "",
+  const origin = resolveMarketingAppOrigin(
+    input.appOrigin || env.NEXT_PUBLIC_APP_URL || "",
   );
   return {
     vault_id: input.vaultId.trim(),
