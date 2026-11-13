@@ -24,14 +24,13 @@ import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import {
   DEFAULT_SITE_DESCRIPTION,
-  DEFAULT_SITE_TITLE,
   buildPageMetadata,
 } from "@/lib/seo/site-metadata";
 import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
 import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: DEFAULT_SITE_TITLE,
+  title: "Doud · Esi",
   description: DEFAULT_SITE_DESCRIPTION,
   path: "/",
 });
