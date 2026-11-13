@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
 import { IllustratorDrawing, RhinoHistory, RhinoModel } from "@/components/landing-aba/verse-film/KseniaSketch";
 
 function clamp01(v: number) {
@@ -29,14 +30,20 @@ type Props = {
 };
 
 const FRAMES = [
-  { id: "rhino", label: "Rhino", art: <RhinoModel /> },
-  { id: "illustrator", label: "Illustrator", art: <IllustratorDrawing /> },
-  { id: "history", label: "Rhino", art: <RhinoHistory /> },
+  { id: "rhino", art: <RhinoModel /> },
+  { id: "illustrator", art: <IllustratorDrawing /> },
+  { id: "history", art: <RhinoHistory /> },
 ] as const;
 
+function windowTitle(slide: number) {
+  if (slide < 0.55) return "ksenia.rhino";
+  if (slide < 1.55) return "ksenia.illustrator";
+  return "ksenia.rhino";
+}
+
 /**
- * One small frame. The swipe changes the drawing, not the frame.
- * Rhino model, Illustrator drawing of that coat, then the drawing back in Rhino.
+ * The dresses-film computer, centered. The swipe stays inside the screen:
+ * Rhino, Illustrator, then the drawing carried back to Rhino.
  */
 export function VerseFilmStage({ progress }: Props) {
   const slide = smooth(seg(progress, 0.24, 0.4)) + smooth(seg(progress, 0.58, 0.74));
@@ -44,17 +51,18 @@ export function VerseFilmStage({ progress }: Props) {
 
   return (
     <div className="esi-vf-stage">
-      <div className="esi-vf-frame" style={style}>
-        <div className="esi-vf-frame__viewport">
-          <div className="esi-vf-reel">
-            {FRAMES.map((frame) => (
-              <div className="esi-vf-reel__frame" key={frame.id}>
-                <p className="esi-vf-label">{frame.label}</p>
-                {frame.art}
-              </div>
-            ))}
+      <div className="esi-fc-stage is-docked esi-vf-machine">
+        <FashionGridDesktop gridReveal={1} desktopForm={1} title={windowTitle(slide)}>
+          <div className="esi-vf-screen" style={style}>
+            <div className="esi-vf-reel">
+              {FRAMES.map((frame) => (
+                <div className="esi-vf-reel__frame" key={frame.id}>
+                  {frame.art}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </FashionGridDesktop>
       </div>
       <div className="esi-vf-captions">
         <p className="esi-vf-caption" style={{ opacity: band(progress, 0, 0.26) }}>
