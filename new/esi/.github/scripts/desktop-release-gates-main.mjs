@@ -29,7 +29,7 @@ async function get(url, init = {}, ms = quickTimeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    return await fetch(url, { redirect: "manual", ...init, signal: controller.signal, cache: "no-store" });
+    return await fetch(url, { redirect: "follow", ...init, signal: controller.signal, cache: "no-store" });
   } finally {
     clearTimeout(timer);
   }
