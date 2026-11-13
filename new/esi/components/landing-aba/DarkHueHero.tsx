@@ -15,7 +15,6 @@ const chakraPetch = Chakra_Petch({
   display: "swap",
 });
 
-const SPLASH_KEY = "esi-doud-hue-splash";
 const MASCOT_SRC = "/doud-film/poster.png";
 
 const ROLES = [
@@ -36,35 +35,27 @@ const ROLES = [
   "Everything",
 ] as const;
 
+/** "for doud" set like a full-width construction drawing. The gap after "r" is the word space. */
 const LETTERS = [
-  { ch: "d", x: 8 },
-  { ch: "o", x: 168 },
-  { ch: "u", x: 328 },
-  { ch: "d", x: 488 },
+  { ch: "f", x: 64 },
+  { ch: "o", x: 214 },
+  { ch: "r", x: 364 },
+  { ch: "d", x: 594 },
+  { ch: "o", x: 744 },
+  { ch: "u", x: 894 },
+  { ch: "d", x: 1044 },
 ] as const;
 
-const VIEW_W = 680;
-const LETTER_W = 148;
+const VIEW_W = 1240;
+const VIEW_H = 248;
+const LETTER_W = 136;
+const CAP_Y = 28;
+const MID_Y = 118;
+const BASE_Y = 214;
 
 type SplashMode = "pending" | "play" | "settled";
 type WordPhase = "hold" | "draft" | "rest";
 type RoleMotion = "enter" | "show" | "exit";
-
-function splashAlreadyPlayed() {
-  try {
-    return sessionStorage.getItem(SPLASH_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markSplashPlayed() {
-  try {
-    sessionStorage.setItem(SPLASH_KEY, "1");
-  } catch {
-    /* Private mode can block storage. The splash still plays this visit. */
-  }
-}
 
 function HueRoles({ paused }: { paused: boolean }) {
   const [index, setIndex] = useState(0);
@@ -100,7 +91,7 @@ function HueRoles({ paused }: { paused: boolean }) {
       <span className="esi-hue-roles__active">
         <span
           className={`esi-hue-role ${motionClass}`}
-          style={{ color: role === "Everything" ? "#ff4200" : "#333333" }}
+          style={{ color: role === "Everything" ? "#ff4200" : "#8a8a8a" }}
           aria-live="polite"
         >
           {role}
@@ -111,40 +102,51 @@ function HueRoles({ paused }: { paused: boolean }) {
 }
 
 function DoudWordmark({ phase }: { phase: WordPhase }) {
+  const ticks = LETTERS.flatMap((letter) => [letter.x, letter.x + LETTER_W]);
   const nodes = LETTERS.flatMap((letter) => [
-    { x: letter.x, y: 22 },
-    { x: letter.x + LETTER_W - 4.5, y: 22 },
-    { x: letter.x, y: 160 },
-    { x: letter.x + LETTER_W - 4.5, y: 160 },
+    { x: letter.x, y: CAP_Y - 2 },
+    { x: letter.x + LETTER_W - 4.5, y: CAP_Y - 2 },
+    { x: letter.x, y: BASE_Y - 6 },
+    { x: letter.x + LETTER_W - 4.5, y: BASE_Y - 6 },
   ]);
 
   return (
-    <div className="esi-hue-wordmark">
+    <Link href="/waitlist" className="esi-hue-wordmark" aria-label="for doud">
+      <span className="sr-only">for doud</span>
       <svg
         className={`esi-hue-word${phase === "hold" ? "" : ` is-${phase}`}`}
-        viewBox={`0 0 ${VIEW_W} 190`}
+        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         role="img"
-        aria-label="doud"
+        aria-hidden="true"
       >
-        <g className="esi-hue-word__guides" aria-hidden="true">
-          {[24, 86, 168].map((y) => (
+        <g className="esi-hue-word__guides">
+          {[CAP_Y, MID_Y, BASE_Y].map((y) => (
             <line key={`h-${y}`} className="esi-hue-guide" x1="0" y1={y} x2={VIEW_W} y2={y} pathLength={1} />
           ))}
-          {LETTERS.flatMap((letter) => [letter.x, letter.x + LETTER_W]).map((x) => (
-            <line key={`v-${x}`} className="esi-hue-guide" x1={x} y1="0" x2={x} y2="190" pathLength={1} />
+          {ticks.map((x, index) => (
+            <line
+              key={`v-${x}-${index}`}
+              className="esi-hue-guide esi-hue-guide--tick"
+              x1={x}
+              y1="0"
+              x2={x}
+              y2={VIEW_H}
+              pathLength={1}
+            />
           ))}
         </g>
-        <g className="esi-hue-word__strokes" aria-hidden="true">
-          {LETTERS.map((letter) => (
+        <g className="esi-hue-word__strokes">
+          {LETTERS.map((letter, index) => (
             <text
               key={`stroke-${letter.x}`}
               className="esi-hue-letter esi-hue-stroke"
               x={letter.x}
-              y="164"
-              fontSize="150"
+              y={BASE_Y - 8}
+              fontSize="196"
               textLength={LETTER_W}
               lengthAdjust="spacingAndGlyphs"
               pathLength={1}
+              style={{ "--i": index } as CSSProperties}
             >
               {letter.ch}
             </text>
@@ -156,8 +158,8 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
               key={`fill-${letter.x}`}
               className="esi-hue-letter"
               x={letter.x}
-              y="164"
-              fontSize="150"
+              y={BASE_Y - 8}
+              fontSize="196"
               textLength={LETTER_W}
               lengthAdjust="spacingAndGlyphs"
               fill="currentColor"
@@ -166,7 +168,7 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
             </text>
           ))}
         </g>
-        <g aria-hidden="true">
+        <g>
           {nodes.map((node) => (
             <rect
               key={`${node.x}-${node.y}`}
@@ -180,7 +182,7 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
           ))}
         </g>
       </svg>
-    </div>
+    </Link>
   );
 }
 
@@ -206,27 +208,24 @@ export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReduce(reduced);
-    if (reduced || splashAlreadyPlayed()) {
-      setMode("settled");
-      setPhase("rest");
-      return;
-    }
-    markSplashPlayed();
+    if (reduced) setPhase("rest");
     setMode("play");
   }, []);
 
   useEffect(() => {
     if (mode !== "play") return;
+    const fadeAt = reduce ? 900 : 1800;
+    const doneAt = reduce ? 1400 : 2300;
     const fadeTimer = window.setTimeout(() => {
       setFade(true);
-      setPhase("draft");
-    }, 1800);
-    const doneTimer = window.setTimeout(() => setMode("settled"), 2300);
+      setPhase((current) => (current === "rest" ? current : "draft"));
+    }, fadeAt);
+    const doneTimer = window.setTimeout(() => setMode("settled"), doneAt);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(doneTimer);
     };
-  }, [mode]);
+  }, [mode, reduce]);
 
   useEffect(() => {
     if (phase !== "draft") return;
@@ -240,22 +239,34 @@ export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }
     <section className={`esi-landing__hero esi-hue-hero ${chakraPetch.className}`} data-hue-hero="dark">
       <div className="esi-hue-hero__canvas">
         <div className="esi-hue-hero__stage">
-          <h1 className="esi-hue-hero__title">
-            <span className="esi-hue-hero__your">Your</span>
-            <HueRoles paused={reduce || phase === "hold"} />
-          </h1>
+          <div className="esi-hue-hero__copy">
+            <h1 className="esi-hue-hero__title">
+              <span className="esi-hue-hero__your">Your</span>
+              <HueRoles paused={reduce} />
+            </h1>
+            <p className="esi-hue-douds esi-landing__memory-actions">
+              <Link href="/joindoudcampus" className="esi-landing__begin esi-landing__begin--quiet group">
+                <span className="esi-landing__begin-bracket" aria-hidden="true">
+                  [
+                </span>
+                <span className="esi-landing__begin-label">for douds</span>
+                <span className="esi-landing__begin-bracket" aria-hidden="true">
+                  ]
+                </span>
+              </Link>
+            </p>
+          </div>
           <DoudWordmark phase={phase} />
-          <p className="esi-hue-hero__links">
-            <Link href="/waitlist">for doud</Link>
-            <Link href="/joindoudcampus">for douds</Link>
-          </p>
         </div>
         <div className="esi-hue-bevel-wrap drop-shadow-2xl">
           <div className="esi-hue-bevel" aria-hidden="true" />
         </div>
       </div>
       {mode === "settled" ? null : (
-        <div className={`esi-hue-splash${mode === "play" ? " is-live" : ""}${fade ? " is-out" : ""}`} aria-hidden="true">
+        <div
+          className={`esi-hue-splash${mode === "play" && !reduce ? " is-live" : ""}${reduce ? " is-settled" : ""}${fade ? " is-out" : ""}`}
+          aria-hidden="true"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
           <img className="esi-hue-splash__mark" src={MASCOT_SRC} alt="" width={120} height={120} draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
