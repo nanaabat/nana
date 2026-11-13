@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { LANDING_TRACK_SECTIONS } from "@/lib/analytics/landing-events";
+import { useSiteDataAnalyticsEnabled } from "@/components/analytics/use-site-data-analytics";
 
 type TrackInput = {
   event: string;
@@ -71,6 +72,7 @@ export function LandingAnalytics() {
   const scrollMarksRef = useRef<Set<number>>(new Set());
   const sectionEnteredAtRef = useRef<Map<string, number>>(new Map());
   const sessionStartedRef = useRef(false);
+  const siteDataEnabled = useSiteDataAnalyticsEnabled();
 
   const flush = useCallback(async (useBeacon = false) => {
     const batch = queueRef.current.splice(0, MAX_QUEUE);
@@ -131,6 +133,7 @@ export function LandingAnalytics() {
   );
 
   useEffect(() => {
+    if (!siteDataEnabled) return;
     if (!isLandingPage()) return;
 
     if (!sessionStartedRef.current) {
@@ -248,7 +251,7 @@ export function LandingAnalytics() {
       observers.forEach((o) => o.disconnect());
       if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
     };
-  }, [track]);
+  }, [siteDataEnabled, track]);
 
   return null;
 }
