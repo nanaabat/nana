@@ -49,7 +49,14 @@ function connectLinkAriaLabel(link: PublicConnectNavLink): string | undefined {
  * Phone keeps Time Travel only. Meet Doud stays in the bar on wider screens.
  * Menu opens a content-sized card (product links + connect).
  */
-export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boolean }) {
+export function LandingSiteHeader({
+  hideAuthCtas = false,
+  doudSocialMenu = false,
+}: {
+  hideAuthCtas?: boolean;
+  /** On wedoudin.com the three-line menu is Instagram and X @wedoudin. */
+  doudSocialMenu?: boolean;
+}) {
   const { me, ready } = useLandingMe();
   const hasSession = Boolean(me);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,6 +100,7 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
   }, [menuOpen]);
 
   const connectLinks = PUBLIC_CONNECT_NAV_LINKS.filter((link) => {
+    if (doudSocialMenu) return link.id === "instagram" || link.id === "x";
     if (hideAuthCtas && link.id === "sign-in") return false;
     return true;
   });
@@ -143,6 +151,7 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
                 </button>
               </div>
 
+              {doudSocialMenu ? null : (
               <div className="esi-site-sheet__cols esi-site-sheet__cols--product-only">
                 <nav className="esi-site-sheet__col" aria-label="Product">
                   <p className="esi-site-sheet__kicker">Product</p>
@@ -157,6 +166,7 @@ export function LandingSiteHeader({ hideAuthCtas = false }: { hideAuthCtas?: boo
                   </ul>
                 </nav>
               </div>
+              )}
 
               <div className="esi-site-sheet__foot">
                 <nav className="esi-site-sheet__connect" aria-label="Connect">

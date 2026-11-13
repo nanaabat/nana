@@ -1,6 +1,7 @@
 /**
  * Canonical public web URLs used for theme routing, auth allowlists, and CI smoke checks.
- * The marketing site ships on esixvv.com. tryesi.com and www.tryesi.com 308 to that apex.
+ * esixvv.com is ESI. wedoudin.com is the Doud experience.
+ * tryesi.com and www.tryesi.com 308 to esixvv.com.
  * vault.tryesi.com, ii.tryesi.com, and legacy.tryesi.com stay on those hosts.
  * esi-main.vercel.app stays as a Vercel alias.
  */
@@ -12,11 +13,69 @@ export const ESI_DEV_PREVIEW_HOST = "m7k9n2.tryesi.com";
 
 export const ESI_DEV_PREVIEW_WEB_URL = `https://${ESI_DEV_PREVIEW_HOST}`;
 
-/** Marketing apex. tryesi.com and www.tryesi.com permanently redirect here. */
+/** ESI host. tryesi.com and www.tryesi.com permanently redirect here. */
 export const ESI_MARKETING_HOST = "esixvv.com";
 
-/** Primary production URL (custom domain). */
+/** Primary ESI URL. */
 export const ESI_MAIN_WEB_URL = `https://${ESI_MARKETING_HOST}`;
+
+/** Doud experience. The current Doud homepage ships here, not on esixvv.com. */
+export const DOUD_MARKETING_HOST = "wedoudin.com";
+
+export const DOUD_MARKETING_WEB_URL = `https://${DOUD_MARKETING_HOST}`;
+
+/**
+ * ESI control that used to say Time Travel.
+ * This href is the destination. It does not stay on esixvv.com.
+ */
+export const ESI_DOUD_IT_HREF = "https://wedoudin.com";
+
+export const ESI_INSTAGRAM_HREF = "https://instagram.com/esixvv";
+export const ESI_X_HREF = "https://x.com/esixvv";
+
+const DOUD_SITE_HOSTS = new Set(["wedoudin.com", "www.wedoudin.com"]);
+
+/** Paths that belong to the Doud experience and must open on wedoudin.com. */
+const DOUD_EXPERIENCE_PREFIXES = [
+  "/sneak-peek",
+  "/doudt-click",
+  "/becoming-doud",
+  "/yc/doud",
+  "/waitlist",
+  "/meet-doud",
+  "/joindoudcampus",
+] as const;
+
+export function isDoudMarketingHost(host: string | null | undefined): boolean {
+  if (!host) return false;
+  return DOUD_SITE_HOSTS.has(host.split(":")[0].toLowerCase());
+}
+
+export function isEsiMarketingHost(host: string | null | undefined): boolean {
+  if (!host) return false;
+  return host.split(":")[0].toLowerCase() === ESI_MARKETING_HOST;
+}
+
+function isDoudExperiencePath(pathname: string): boolean {
+  return DOUD_EXPERIENCE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * Doud pages requested on the ESI host open on wedoudin.com.
+ * tryesi.com is not handled here. It 308s to esixvv.com first.
+ */
+export function doudExperienceRedirectUrl(input: URL): URL | null {
+  const host = input.hostname.split(":")[0].toLowerCase();
+  if (host !== ESI_MARKETING_HOST && host !== "www.esixvv.com") return null;
+  if (!isDoudExperiencePath(input.pathname)) return null;
+  const next = new URL(input.toString());
+  next.protocol = "https:";
+  next.hostname = DOUD_MARKETING_HOST;
+  next.port = "";
+  return next;
+}
 
 /** Hosts that must 308 to the marketing apex, preserving path and query. */
 const MARKETING_REDIRECT_HOSTS = new Set([
@@ -114,6 +173,8 @@ export const ESI_OS_FOLLOW_HOSTS = [
   "esi-main.vercel.app",
   ESI_MARKETING_HOST,
   "www.esixvv.com",
+  DOUD_MARKETING_HOST,
+  "www.wedoudin.com",
   "tryesi.com",
   "www.tryesi.com",
   ESI_II1_HOST,
@@ -133,6 +194,8 @@ export const ESI_AUTH_REDIRECT_WILDCARDS = [
   "https://esi-main.vercel.app/**",
   `${ESI_MAIN_WEB_URL}/**`,
   "https://www.esixvv.com/**",
+  `${DOUD_MARKETING_WEB_URL}/**`,
+  "https://www.wedoudin.com/**",
   "https://tryesi.com/**",
   "https://www.tryesi.com/**",
   `${ESI_II1_WEB_URL}/**`,

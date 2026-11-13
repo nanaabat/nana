@@ -19,6 +19,7 @@ import {
 } from "@/lib/theme/resolve-server-landing-theme";
 import {
   ESI_BETA_PREVIEW_HOST,
+  doudExperienceRedirectUrl,
   isVaultProductHost,
   marketingApexRedirectUrl,
 } from "@/lib/config/public-hosts";
@@ -132,7 +133,13 @@ async function proxyImpl(request: NextRequest) {
   const ua = request.headers.get("user-agent");
   const host = request.nextUrl.hostname.toLowerCase();
 
-  // Marketing apex is esixvv.com. Retired tryesi.com hosts and www.esixvv.com 308 there.
+  // Doud pages on the ESI host open on wedoudin.com. tryesi.com still 308s to esixvv.com.
+  const doudExperience = doudExperienceRedirectUrl(request.nextUrl);
+  if (doudExperience) {
+    return NextResponse.redirect(doudExperience, 308);
+  }
+
+  // ESI apex is esixvv.com. tryesi.com, www.tryesi.com, and www.esixvv.com 308 there.
   // vault, ii, and legacy are different hosts and are not redirected.
   const marketingApex = marketingApexRedirectUrl(request.nextUrl);
   if (marketingApex) {
