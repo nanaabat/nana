@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { isValidProfileHandle } from "@/lib/db/profiles";
 import {
+  ESI_DOUD_IT_HREF,
   ESI_II1_WEB_URL,
   ESI_MAIN_WEB_URL,
   ESI_VAULT_WEB_URL,
+  doudExperienceRedirectUrl,
   marketingApexRedirectUrl,
   resolveMarketingAppOrigin,
 } from "@/lib/config/public-hosts";
@@ -35,6 +37,36 @@ describe("esixvv marketing host", () => {
       marketingApexRedirectUrl(new URL("https://tryesi.com/api/billing/webhooks/stripe")),
     ).toBeNull();
     expect(ESI_MAIN_WEB_URL).toBe("https://esixvv.com");
+  });
+
+  it("sends Doud pages on esixvv.com to wedoudin.com and leaves ESI home", () => {
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/yc/doud"))?.toString()).toBe(
+      "https://wedoudin.com/yc/doud",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/waitlist?ref=1"))?.hostname).toBe(
+      "wedoudin.com",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/sneak-peek"))?.href).toBe(
+      "https://wedoudin.com/sneak-peek",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/doudt-click"))?.hostname).toBe(
+      "wedoudin.com",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/meet-doud"))?.hostname).toBe(
+      "wedoudin.com",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/joindoudcampus"))?.hostname).toBe(
+      "wedoudin.com",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/"))).toBeNull();
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/ooo"))).toBeNull();
+    expect(doudExperienceRedirectUrl(new URL("https://tryesi.com/waitlist"))).toBeNull();
+    expect(doudExperienceRedirectUrl(new URL("https://wedoudin.com/"))).toBeNull();
+    expect(doudExperienceRedirectUrl(new URL("https://legacy.tryesi.com/"))).toBeNull();
+  });
+
+  it("points the ESI Doud it control at https://wedoudin.com", () => {
+    expect(ESI_DOUD_IT_HREF).toBe("https://wedoudin.com");
   });
 
   it("keeps preview origins and rewrites a stale marketing app URL", () => {

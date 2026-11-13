@@ -127,7 +127,7 @@ jobs:
           echo "url=https://${DEPLOY_HOST}" >> "$GITHUB_OUTPUT"
           echo "Promoting deployment: https://${DEPLOY_HOST} (${DEPLOY_UID})"
 
-      - name: Alias esixvv.com and keep tryesi.com redirect (API)
+      - name: Alias wedoudin.com and esixvv.com (API)
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -140,14 +140,12 @@ jobs:
             echo "::error::Missing deployment UID from resolve step"
             exit 1
           fi
-          # esixvv.com and www.esixvv.com are the production aliases. Alias them
-          # before tryesi.com so a failed run cannot leave esixvv.com on an older
-          # deployment while tryesi.com moves. tryesi.com and www.tryesi.com stay
-          # on this same deployment so the app 308 to https://esixvv.com is the
-          # promoted build. Do not alias legacy.tryesi.com (pinned deployment),
-          # vault.tryesi.com, or ii.tryesi.com.
-          echo "=== Ensure esixvv.com domains on esi-main ==="
-          for domain in esixvv.com www.esixvv.com; do
+          # wedoudin.com is the Doud site. esixvv.com is ESI on this same deployment.
+          # Alias wedoudin.com first. tryesi.com stays on this deployment so its
+          # 308 to https://esixvv.com is the promoted build.
+          # Do not alias legacy.tryesi.com, vault.tryesi.com, or ii.tryesi.com.
+          echo "=== Ensure wedoudin.com and esixvv.com domains on esi-main ==="
+          for domain in wedoudin.com www.wedoudin.com esixvv.com www.esixvv.com; do
             curl -sS -o /tmp/domain-add.json -w "add ${domain} HTTP %{http_code}\n" -X POST \
               -H "Authorization: Bearer ${VERCEL_TOKEN}" \
               -H "Content-Type: application/json" \
@@ -157,7 +155,7 @@ jobs:
             echo
           done
           # Required hosts: fail the job if any alias fails.
-          for alias in esixvv.com www.esixvv.com tryesi.com www.tryesi.com p4x2q8.tryesi.com; do
+          for alias in wedoudin.com www.wedoudin.com esixvv.com www.esixvv.com tryesi.com www.tryesi.com p4x2q8.tryesi.com; do
             case "$alias" in
               legacy.tryesi.com|vault.tryesi.com|ii.tryesi.com)
                 echo "::error::Refusing to alias ${alias}"
@@ -177,7 +175,7 @@ jobs:
               exit 1
             fi
           done
-          echo "Aliased esixvv.com, www.esixvv.com, tryesi.com, www.tryesi.com, p4x2q8.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
+          echo "Aliased wedoudin.com, www.wedoudin.com, esixvv.com, www.esixvv.com, tryesi.com, www.tryesi.com, p4x2q8.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
           echo "Did not alias legacy.tryesi.com, vault.tryesi.com, or ii.tryesi.com."
 
       - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT (Feature-promote evidence)
@@ -191,6 +189,12 @@ jobs:
         env:
           PROD_BASE: https://esixvv.com
         run: |
+          echo "=== wedoudin.com serves Doud, esixvv.com Doud it opens wedoudin.com ==="
+          doud_html=$(curl -fsSL "https://wedoudin.com/")
+          echo "$doud_html" | grep -q "for doud" || { echo "::error::wedoudin.com did not serve the Doud page"; exit 1; }
+          esi_html=$(curl -fsSL "https://esixvv.com/")
+          echo "$esi_html" | grep -q 'href="https://wedoudin.com"' || { echo "::error::esixvv.com Doud it did not open https://wedoudin.com"; exit 1; }
+          echo "$esi_html" | grep -q "Doud it" || { echo "::error::esixvv.com is missing Doud it"; exit 1; }
           echo "=== tryesi.com and www 308 to esixvv.com ==="
           for host in tryesi.com www.tryesi.com; do
             code=$(curl -sI -o /tmp/redir.txt -w "%{http_code}" "https://${host}/")
