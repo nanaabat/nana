@@ -6,6 +6,7 @@
 name: Apply Time Machine game migration
 
 on:
+  workflow_dispatch:
   repository_dispatch:
     types: [esi-apply-tm-game-migration]
 
@@ -41,8 +42,8 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: esi-tm-game-migration
 
-      - name: Apply 20261104190000_tm_game_players.sql
-        run: node scripts/apply-aws-supabase-migrations.mjs --files 20261104190000_tm_game_players.sql --also-main
+      - name: Apply 20261113033000_tm_players_esi_user.sql
+        run: node scripts/apply-aws-supabase-migrations.mjs --files 20261113033000_tm_players_esi_user.sql --also-main
 
       - name: Reload PostgREST schema cache
         run: node scripts/apply-aws-pgrst-reload-schema.mjs
