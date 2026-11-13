@@ -20,15 +20,18 @@ describe("light homepage still", () => {
     const light = landing.slice(lightStart, landing.indexOf("/**"));
 
     expect(landing).toContain('theme === "dark"');
+    const rest = landing.slice(landing.indexOf("function HomepageRest"), landing.indexOf("function CurrentStory"));
+
     expect(light).toContain("<LandingHeroBand still />");
-    expect(light).toContain("<HomepageGetInLine />");
-    expect(light).toContain("<HomepageHeroGame still />");
-    expect(light.indexOf("<HomepageGetInLine />")).toBeLessThan(light.indexOf("<HomepageHeroGame still />"));
+    expect(light).toContain("<HomepageRest />");
+    expect(light).not.toContain("<HomepageHeroGame still />");
     expect(light).not.toContain("<LandingDeferredStory />");
+    expect(rest).toContain("<HomepageGetInLine />");
+    expect(rest.indexOf("<HomepageGetInLine />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
     expect(dark).toContain("<DarkHueHero");
     expect(dark).not.toContain("<LandingHeroBand />");
-    expect(dark.indexOf("<DarkHueHero")).toBeLessThan(dark.indexOf("<HomepageGetInLine />"));
-    expect(dark.indexOf("<HomepageGetInLine />")).toBeLessThan(dark.indexOf("<LandingDeferredStory />"));
+    expect(dark.indexOf("<DarkHueHero")).toBeLessThan(dark.indexOf("<HomepageRest />"));
+    expect(dark).not.toContain("<LandingDeferredStory />");
     expect(hero).toContain("TransparentDoudClip");
     expect(hero).toContain("!still && clip");
     expect(hero).toContain('kind={clip === "rewind" ? "rewind" : "forward"}');

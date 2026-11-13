@@ -8,6 +8,7 @@ import {
 } from "@/lib/time-machine-game/creation-history";
 import { revealTierForTime } from "@/lib/time-machine-game/reveal";
 import { validateCompetitiveResult } from "@/lib/time-machine-game/validate-result";
+import { playerClaimPlan } from "@/lib/time-machine-game/player-claim";
 import { playerUsernameCandidates, rankPlayers, type RankedPlayer } from "@/lib/time-machine-game/username";
 
 export const TM_PLAYER_COOKIE = "tm_player";
@@ -18,7 +19,10 @@ export type TmPlayer = {
   id: string;
   username: string;
   emailVerifiedAt: string | null;
+  userId: string | null;
 };
+
+const PLAYER_COLUMNS = "id, username, email, email_verified_at, user_id";
 
 export type GameMode = "beat-doud" | "beat-player" | "record";
 
@@ -39,28 +43,39 @@ export function newToken(): string {
 function uniqueTarget(error: DbError): "username" | "email" | "other" {
   const text = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
   if (text.includes("username")) return "username";
-  if (text.includes("email")) return "email";
+  if (text.includes("email") || text.includes("user_id")) return "email";
   return "other";
 }
 
-function mapPlayer(row: { id: string; username: string; email_verified_at: string | null }): TmPlayer {
+function mapPlayer(row: {
+  id: string;
+  username: string;
+  email_verified_at: string | null;
+  user_id?: string | null;
+}): TmPlayer {
   return {
     id: row.id,
     username: row.username,
     emailVerifiedAt: row.email_verified_at,
+    userId: row.user_id ?? null,
   };
 }
 
 export async function createPlayer(input: {
   username: string;
   email: string;
+  userId?: string | null;
 }): Promise<{ ok: true; player: TmPlayer } | { ok: false; reason: "unavailable" | "username" | "email" }> {
   const db = admin();
   if (!db) return { ok: false, reason: "unavailable" };
   const { data, error } = await db
     .from("tm_players")
-    .insert({ username: input.username, email: input.email })
-    .select("id, username, email_verified_at")
+    .insert({
+      username: input.username,
+      email: input.email,
+      ...(input.userId ? { user_id: input.userId } : {}),
+    })
+    .select(PLAYER_COLUMNS)
     .single();
   if (error || !data) {
     const target = uniqueTarget(error ?? {});
@@ -81,7 +96,7 @@ async function markPlayerVerified(player: TmPlayer): Promise<
     .from("tm_players")
     .update({ email_verified_at: new Date().toISOString() })
     .eq("id", player.id)
-    .select("id, username, email_verified_at")
+    .select(PLAYER_COLUMNS)
     .single();
   if (marked.error || !marked.data) {
     console.error("[tm-players] verify", marked.error?.code ?? "none");
@@ -90,23 +105,46 @@ async function markPlayerVerified(player: TmPlayer): Promise<
   return { ok: true, player: mapPlayer(marked.data) };
 }
 
+async function attachUserIfUnset(playerId: string, userId: string): Promise<void> {
+  const db = admin();
+  if (!db) return;
+  await db.from("tm_players").update({ user_id: userId }).eq("id", playerId).is("user_id", null);
+}
+
 /**
- * Open a verified tm player for an email that another system already proved.
- * Does not write product users, workspaces, or billing.
+ * Open a verified tm player for an ESI account that already proved this email.
+ * Stamps the auth user on the player. Does not write workspaces or billing.
  */
-export async function ensureVerifiedPlayerForEmail(email: string): Promise<
-  { ok: true; player: TmPlayer } | { ok: false; reason: "unavailable" }
-> {
+export async function ensureVerifiedPlayerForEmail(
+  email: string,
+  userId?: string | null,
+): Promise<{ ok: true; player: TmPlayer } | { ok: false; reason: "unavailable" }> {
   const existing = await findPlayerByEmail(email);
   if (existing === "unavailable") return { ok: false, reason: "unavailable" };
-  if (existing) return markPlayerVerified(existing);
+  if (existing) {
+    if (userId && existing.userId !== userId) await attachUserIfUnset(existing.id, userId);
+    return markPlayerVerified(existing);
+  }
+
+  if (userId) {
+    const linked = await findPlayerByUserId(userId);
+    if (linked === "unavailable") return { ok: false, reason: "unavailable" };
+    if (linked) return markPlayerVerified(linked);
+  }
 
   for (const username of playerUsernameCandidates(email)) {
-    const created = await createPlayer({ username, email });
+    const created = await createPlayer({ username, email, userId });
     if (created.ok) return markPlayerVerified(created.player);
     if (created.reason === "email") {
       const again = await findPlayerByEmail(email);
-      if (again && again !== "unavailable") return markPlayerVerified(again);
+      if (again && again !== "unavailable") {
+        if (userId && again.userId !== userId) await attachUserIfUnset(again.id, userId);
+        return markPlayerVerified(again);
+      }
+      if (userId) {
+        const linked = await findPlayerByUserId(userId);
+        if (linked && linked !== "unavailable") return markPlayerVerified(linked);
+      }
       return { ok: false, reason: "unavailable" };
     }
     if (created.reason === "unavailable") return { ok: false, reason: "unavailable" };
@@ -119,7 +157,7 @@ export async function findPlayerByEmail(email: string): Promise<TmPlayer | null 
   if (!db) return "unavailable";
   const { data, error } = await db
     .from("tm_players")
-    .select("id, username, email_verified_at")
+    .select(PLAYER_COLUMNS)
     .eq("email", email)
     .maybeSingle();
   if (error) {
@@ -127,6 +165,96 @@ export async function findPlayerByEmail(email: string): Promise<TmPlayer | null 
     return "unavailable";
   }
   return data ? mapPlayer(data) : null;
+}
+
+export async function findPlayerByUserId(userId: string): Promise<TmPlayer | null | "unavailable"> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const { data, error } = await db.from("tm_players").select(PLAYER_COLUMNS).eq("user_id", userId).maybeSingle();
+  if (error) {
+    console.error("[tm-players] user lookup", error.code ?? "none");
+    return "unavailable";
+  }
+  return data ? mapPlayer(data) : null;
+}
+
+/** Stop a new signup from taking a name that already belongs to someone else. */
+export async function playerSignupBlock(
+  email: string,
+  username: string,
+): Promise<null | "unavailable" | "username" | "email"> {
+  const db = admin();
+  if (!db) return "unavailable";
+  const byName = await db.from("tm_players").select("email, user_id").eq("username", username).maybeSingle();
+  if (byName.error) return "unavailable";
+  if (byName.data && byName.data.email !== email) return "username";
+  const byEmail = await db.from("tm_players").select("username, user_id").eq("email", email).maybeSingle();
+  if (byEmail.error) return "unavailable";
+  if (byEmail.data && byEmail.data.username !== username && byEmail.data.user_id) return "email";
+  return null;
+}
+
+/** Store this username and email on the ESI user's Time Travel player. */
+export async function claimPlayerForUser(input: {
+  username: string;
+  email: string;
+  userId: string;
+}): Promise<{ ok: true; player: TmPlayer } | { ok: false; reason: "unavailable" | "username" | "email" }> {
+  const db = admin();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const byEmail = await db.from("tm_players").select(PLAYER_COLUMNS).eq("email", input.email).maybeSingle();
+  if (byEmail.error) return { ok: false, reason: "unavailable" };
+  const byUsername = await db.from("tm_players").select("id, email").eq("username", input.username).maybeSingle();
+  if (byUsername.error) return { ok: false, reason: "unavailable" };
+
+  const plan = playerClaimPlan({
+    email: input.email,
+    username: input.username,
+    userId: input.userId,
+    byEmail: byEmail.data
+      ? { username: byEmail.data.username, userId: byEmail.data.user_id }
+      : null,
+    byUsername: byUsername.data ? { email: byUsername.data.email } : null,
+  });
+  if (plan === "username") return { ok: false, reason: "username" };
+  if (plan === "email") return { ok: false, reason: "email" };
+  if (plan === "insert") return createPlayer(input);
+  if (!byEmail.data) return { ok: false, reason: "unavailable" };
+  if (plan === "link" && byEmail.data.user_id === input.userId) return { ok: true, player: mapPlayer(byEmail.data) };
+
+  const patch: { user_id: string; username?: string } = { user_id: input.userId };
+  if (plan === "rename") patch.username = input.username;
+  const updated = await db
+    .from("tm_players")
+    .update(patch)
+    .eq("id", byEmail.data.id)
+    .is("user_id", null)
+    .select(PLAYER_COLUMNS)
+    .maybeSingle();
+  if (updated.error) {
+    const target = uniqueTarget(updated.error);
+    if (target === "username" || target === "email") return { ok: false, reason: target };
+    console.error("[tm-players] claim", updated.error.code ?? "none");
+    return { ok: false, reason: "unavailable" };
+  }
+  if (updated.data) return { ok: true, player: mapPlayer(updated.data) };
+  const again = await findPlayerByEmail(input.email);
+  if (
+    again &&
+    again !== "unavailable" &&
+    again.userId === input.userId &&
+    again.username === input.username
+  ) {
+    return { ok: true, player: again };
+  }
+  return { ok: false, reason: "email" };
+}
+
+/** Point an existing player row at this ESI user. Does not create a player or rename one. */
+export async function rememberPlayerUser(email: string, userId: string): Promise<void> {
+  const player = await findPlayerByEmail(email);
+  if (!player || player === "unavailable" || player.userId) return;
+  await attachUserIfUnset(player.id, userId);
 }
 
 async function issueEmailToken(playerId: string, purpose: "verify" | "signin"): Promise<string | "unavailable"> {
@@ -184,7 +312,7 @@ export async function consumeEmailToken(token: string): Promise<
       .from("tm_players")
       .update({ email_verified_at: new Date().toISOString() })
       .eq("id", data.player_id)
-      .select("id, username, email_verified_at")
+      .select(PLAYER_COLUMNS)
       .single();
     if (marked.error || !marked.data) return { ok: false, reason: "unavailable" };
     return { ok: true, player: mapPlayer(marked.data), purpose: "verify" };
@@ -192,7 +320,7 @@ export async function consumeEmailToken(token: string): Promise<
 
   const { data: player, error: playerError } = await db
     .from("tm_players")
-    .select("id, username, email_verified_at")
+    .select(PLAYER_COLUMNS)
     .eq("id", data.player_id)
     .single();
   if (playerError || !player) return { ok: false, reason: "unavailable" };
@@ -227,7 +355,7 @@ export async function playerFromSessionToken(token: string | undefined | null): 
   if (Date.parse(data.expires_at) < Date.now()) return null;
   const player = await db
     .from("tm_players")
-    .select("id, username, email_verified_at")
+    .select(PLAYER_COLUMNS)
     .eq("id", data.player_id)
     .maybeSingle();
   if (player.error) return "unavailable";
