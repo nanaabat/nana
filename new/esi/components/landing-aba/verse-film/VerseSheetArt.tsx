@@ -46,7 +46,7 @@ function SheetLabel({ children, x }: { children: string; x: number }) {
       textAnchor="middle"
       fill="currentColor"
       stroke="none"
-      fontSize="16"
+      fontSize={children.length > 12 ? 11 : 16}
       fontFamily="Palatino, Georgia, serif"
       fontStyle="italic"
     >
@@ -63,7 +63,9 @@ export function VerseSheetArt({ kind, draw }: DrawProps & { kind: "rhino" | "ill
       <div className="esi-vf-art__draw">
         <svg viewBox="0 0 320 220" aria-hidden>
           {kind === "rhino" ? <RhinoWire /> : <IlloCurves />}
-          <SheetLabel x={160}>{kind === "rhino" ? "Sheet 1" : "Sheet 2"}</SheetLabel>
+          <SheetLabel x={160}>
+            {kind === "rhino" ? "Sheet 1" : "Doud on Illustrator · Sheet 2"}
+          </SheetLabel>
         </svg>
       </div>
     </div>
@@ -71,7 +73,17 @@ export function VerseSheetArt({ kind, draw }: DrawProps & { kind: "rhino" | "ill
 }
 
 /** Center vault: the same two sheets, side by side. */
-export function VerseVaultArt({ rhino, illo, linked }: { rhino: number; illo: number; linked: number }) {
+export function VerseVaultArt({
+  rhino,
+  illo,
+  linked,
+  preview = 0,
+}: {
+  rhino: number;
+  illo: number;
+  linked: number;
+  preview?: number;
+}) {
   const style = { "--vf-link": String(linked) } as CSSProperties;
   return (
     <div className="esi-vf-vault" style={style}>
@@ -80,6 +92,9 @@ export function VerseVaultArt({ rhino, illo, linked }: { rhino: number; illo: nu
         <VerseSheetArt kind="rhino" draw={rhino} />
       </div>
       <span className="esi-vf-vault__link" aria-hidden />
+      <span className="esi-vf-vault__preview" style={{ opacity: preview }} aria-hidden>
+        kept
+      </span>
       <div className="esi-vf-vault__sheet">
         <VerseSheetArt kind="illustrator" draw={illo} />
       </div>
