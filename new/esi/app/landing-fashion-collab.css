@@ -808,7 +808,100 @@ html[data-esi-theme="light"] .esi-fc-hf-still__img {
   }
 }
 
+.esi-film-phone {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  .esi-film-desk {
+    display: none;
+  }
+
+  .esi-film-phone {
+    display: block;
+  }
+
+  .esi-landing__film--fashion .esi-landing__film-track--fashion,
+  .esi-landing__film--verse .esi-vf-track {
+    height: auto;
+  }
+
+  .esi-landing__film--fashion .esi-landing__film-sticky,
+  .esi-landing__film--verse .esi-landing__film-sticky {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 0 0 1.5rem;
+    background: var(--esi-bg, #ffffff);
+  }
+
+  .esi-phone-beat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.25rem;
+    min-height: 100svh;
+    padding: calc(var(--esi-header-h) + 1.25rem) 1rem 1.75rem;
+    box-sizing: border-box;
+  }
+
+  .esi-phone-beat__copy {
+    margin: 0;
+    max-width: 22rem;
+    font-size: clamp(1.35rem, 6vw, 1.85rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    color: var(--esi-text);
+  }
+
+  .esi-phone-beat__copy strong {
+    font-weight: 600;
+  }
+
+  .esi-phone-beat .esi-fc-grid-desktop,
+  .esi-phone-beat .esi-fc-james-desktop {
+    position: relative;
+    inset: auto;
+    top: auto;
+    right: auto;
+    left: auto;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  .esi-phone-beat .esi-fc-grid-desktop__monitor,
+  .esi-phone-beat .esi-fc-james-desktop__monitor {
+    width: 100%;
+    max-width: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  .esi-phone-beat--overlap {
+    min-height: 140svh;
+  }
+
+  .esi-phone-overlap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .esi-phone-overlap__tool {
+    margin-top: -12%;
+  }
+
   .esi-fc-grid-desktop__monitor {
     width: 100%;
   }

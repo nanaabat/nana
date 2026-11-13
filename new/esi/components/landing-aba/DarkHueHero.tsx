@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Chakra_Petch } from "next/font/google";
 import { usePathname, useRouter } from "next/navigation";
+import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
@@ -22,16 +23,19 @@ const ROLES = [
   "architectural designer",
   "industrial designer",
   "machinist",
+  "making buddy",
   "Everything",
   "woodworker",
   "electronics tech",
   "fabricator",
   "prototype shop",
+  "making buddy",
   "Everything",
   "product designer",
   "builder",
   "maker",
   "you",
+  "making buddy",
   "Everything",
 ] as const;
 
@@ -270,8 +274,7 @@ export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }
           className={`esi-hue-splash${mode === "play" && !reduce ? " is-live" : ""}${reduce ? " is-settled" : ""}${fade ? " is-out" : ""}`}
           aria-hidden="true"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
-          <img className="esi-hue-splash__mark" src={MASCOT_SRC} alt="" width={120} height={120} draggable={false} />
+          <EsiLogoMark size={112} className="esi-hue-splash__mark" />
           {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
           <img className="esi-hue-splash__mascot" src={MASCOT_SRC} alt="" draggable={false} />
         </div>

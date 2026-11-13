@@ -12,6 +12,11 @@
   background: var(--esi-bg);
 }
 
+.esi-note-sheet .esi-ooo-engine {
+  padding: 0;
+  background: transparent;
+}
+
 .esi-ooo-engine__hero {
   max-width: 46rem;
 }
@@ -207,6 +212,25 @@
 
 .esi-ooo-engine__close .esi-landing__begin {
   margin-top: 1.75rem;
+}
+
+@media (max-width: 768px) {
+  .esi-ooo-engine {
+    padding-top: 0.25rem;
+  }
+
+  .esi-ooo-engine__headline {
+    font-size: clamp(2.1rem, 10vw, 3.1rem);
+  }
+
+  .esi-ooo-engine__modes {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .esi-ooo-engine__scene {
+    width: 100%;
+  }
 }
 
 @keyframes esi-ooo-spin {

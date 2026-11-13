@@ -1,7 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type Ref } from "react";
-import { ScrollNoteSheet, type NoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
+import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
+import { OooEnginePage } from "@/components/ooo/OooEnginePage";
 import {
   OOO_REVEAL,
   OOO_TRACES,
@@ -12,22 +13,6 @@ import {
   oooPoseAt,
   oooRamp,
 } from "@/lib/landing/ooo-reveal";
-
-const OOO_SHEET: NoteSheet = {
-  headline: ["OOO.", "Memory for physical creation."],
-  hero: { kind: "video", caption: "Underneath Doud, every moment of the work is kept." },
-  tiles: [
-    { caption: "The first line" },
-    { caption: "Every change" },
-    { caption: "Every Seal" },
-    { caption: "Every branch" },
-    { caption: "Every tool" },
-    { caption: "Land any moment" },
-    { caption: "Years later" },
-    { caption: "Still exact" },
-  ],
-  pair: [{ caption: "What you made" }, { caption: "How it became" }],
-};
 
 /** Where the traces resolve, as a fraction of the stage height. */
 const TRACE_LINE_Y = 0.86;
@@ -207,12 +192,13 @@ export function LandingOooReveal() {
 
       {sheetOpen ? (
         <ScrollNoteSheet
-          sheet={OOO_SHEET}
           onClose={() => {
             setSheetOpen(false);
             learnRef.current?.focus();
           }}
-        />
+        >
+          <OooEnginePage />
+        </ScrollNoteSheet>
       ) : null}
     </section>
   );
