@@ -1973,6 +1973,15 @@
   font-weight: 500;
 }
 
+.esi-admin-waitlist__th-note {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .esi-admin-waitlist__table tbody tr:last-child td {
   border-bottom: 0;
 }
