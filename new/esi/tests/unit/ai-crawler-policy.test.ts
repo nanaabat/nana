@@ -69,6 +69,8 @@ describe("ai crawler policy", () => {
   });
 
   it("treats non-production hosts as noindex", () => {
+    expect(isNonProductionIndexHost("esixvv.com")).toBe(false);
+    expect(isNonProductionIndexHost("www.esixvv.com")).toBe(false);
     expect(isNonProductionIndexHost("tryesi.com")).toBe(false);
     expect(isNonProductionIndexHost("www.tryesi.com")).toBe(false);
     expect(isNonProductionIndexHost("ii.tryesi.com")).toBe(false);

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   bearerHmacSecret,
   FORM_TOKEN_TTL_SEC,
@@ -76,7 +77,7 @@ export function issueReportFormUrl(input: {
   day?: string | null;
   source?: string;
 }): string {
-  const base = (env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "");
+  const base = resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL);
   const token = createIssueFormToken({
     email: input.email,
     betaRequestId: input.betaRequestId,
@@ -93,7 +94,7 @@ export function issueCheckinFormUrl(input: {
   betaRequestId?: string | null;
   weekStart: string;
 }): string {
-  const base = (env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "");
+  const base = resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL);
   const token = createIssueFormToken({
     email: input.email,
     betaRequestId: input.betaRequestId,

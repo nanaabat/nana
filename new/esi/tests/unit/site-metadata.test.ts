@@ -47,11 +47,19 @@ describe("site-metadata", () => {
     expect(meta.robots).toEqual({ index: false, follow: false });
   });
 
-  it("defaults metadataBase to tryesi.com without NEXT_PUBLIC_APP_URL", () => {
+  it("defaults metadataBase to esixvv.com without NEXT_PUBLIC_APP_URL", () => {
     const prev = process.env.NEXT_PUBLIC_APP_URL;
     delete process.env.NEXT_PUBLIC_APP_URL;
-    expect(getSiteMetadataBase().origin).toBe("https://tryesi.com");
+    expect(getSiteMetadataBase().origin).toBe("https://esixvv.com");
     if (prev !== undefined) process.env.NEXT_PUBLIC_APP_URL = prev;
+  });
+
+  it("sends a stale tryesi.com app URL to esixvv.com", () => {
+    const prev = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NEXT_PUBLIC_APP_URL = "https://tryesi.com";
+    expect(getSiteMetadataBase().origin).toBe("https://esixvv.com");
+    if (prev === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = prev;
   });
 
   it("exports default site copy and growth path list", () => {
@@ -59,7 +67,7 @@ describe("site-metadata", () => {
     expect(DEFAULT_SITE_DESCRIPTION).toBe(
       "Rewind and fast forward for physical creation, from sketch to CAD to sim to fab. Join the waitlist.",
     );
-    expect(DEFAULT_OG_IMAGE_URL).toBe("https://tryesi.com/brand/doud-og.png");
+    expect(DEFAULT_OG_IMAGE_URL).toBe("https://esixvv.com/brand/doud-og.png");
     expect(DEFAULT_OG_IMAGE_ALT).toBe("make it real. faster. — doud");
     expect(TWITTER_SITE).toBe("@wedoudin");
     expect(GROWTH_OG_PATHS).toContain("/join-beta");

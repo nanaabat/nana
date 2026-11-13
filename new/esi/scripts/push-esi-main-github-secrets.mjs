@@ -42,7 +42,7 @@ const SECRET_MAP = [
 ];
 
 const DEFAULTS = {
-  NEXT_PUBLIC_APP_URL: "https://tryesi.com",
+  NEXT_PUBLIC_APP_URL: "https://esixvv.com",
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
   ESI_PRICE_BUFFER_PERCENT: "10.1",
 };

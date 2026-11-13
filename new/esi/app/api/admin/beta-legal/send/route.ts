@@ -10,10 +10,11 @@ import {
 } from "@/lib/email/send-beta-agreement-email";
 import { sendHeadLeadAgreementEmail } from "@/lib/email/send-head-lead-agreement-email";
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import type { BetaLegalDocId } from "@/lib/legal/beta-program-agreements";
 
 function headLeadSignUrl(token: string): string {
-  const base = (env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "");
+  const base = resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL);
   return `${base}/legal/head-lead-sign?token=${encodeURIComponent(token)}`;
 }
 

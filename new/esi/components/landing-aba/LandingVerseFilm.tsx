@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VerseFilmStage } from "@/components/landing-aba/verse-film/VerseFilmStage";
-import { VersePhoneStack } from "@/components/landing-aba/verse-film/VersePhoneStack";
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
 }
 
 /**
- * After Join Douds. Same device film as the timeline piece: one large screen
- * in the center, two smaller screens pop in.
+ * After the dresses film. One small frame, swiping through Ksenia's coat.
  */
 export function LandingVerseFilm() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -45,18 +43,13 @@ export function LandingVerseFilm() {
   }, [updateProgress]);
 
   return (
-    <section className="esi-landing__film esi-landing__film--fashion esi-landing__film--verse" aria-labelledby="verse-film-title">
-      <div ref={trackRef} className="esi-landing__film-track esi-landing__film-track--fashion esi-vf-track" id="doud-verse">
-        <div className="esi-landing__film-sticky">
+    <section className="esi-landing__film esi-landing__film--verse" aria-labelledby="verse-film-title">
+      <div ref={trackRef} className="esi-vf-track" id="doud-verse">
+        <div className="esi-vf-sticky">
           <h2 id="verse-film-title" className="esi-vf-headline">
             Different tools. One connected creation.
           </h2>
-          <div className="esi-film-desk">
-            <VerseFilmStage progress={ready ? progress : 0} />
-          </div>
-          <div className="esi-film-phone">
-            <VersePhoneStack />
-          </div>
+          <VerseFilmStage progress={ready ? progress : 0} />
           <p className="esi-vf-close">Your tools stay. Doud travels with your work.</p>
         </div>
       </div>

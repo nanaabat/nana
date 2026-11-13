@@ -218,7 +218,7 @@ export const careersRoles: CareersRole[] = [
       {
         items: [
           "Own the desktop app architecture, IPC, and tray workflows.",
-          "Build reliable pairing between tryesi.com accounts and local vault folders.",
+          "Build reliable pairing between esixvv.com accounts and local vault folders.",
           "Ship signed Windows installers, dual-arch releases, and safe auto-update channels.",
           "Handle offline commits and conflict-safe sync when designers reconnect.",
         ],
@@ -317,7 +317,7 @@ export const careersRoles: CareersRole[] = [
     mission:
       "Every commit is content-addressed, deduplicated, and durable. We are building memory infrastructure: the layer that keeps design history fast, faithful, and available from solo sketches to studio archives.",
     aboutRole:
-      "You will build and run the memory layer behind Esi: content-addressed storage, core services, database migrations, and the reliability work that keeps tryesi.com trustworthy. You care about systems that keep design history durable and recoverable.",
+      "You will build and run the memory layer behind Esi: content-addressed storage, core services, database migrations, and the reliability work that keeps esixvv.com trustworthy. You care about systems that keep design history durable and recoverable.",
     responsibilities: [
       {
         items: [

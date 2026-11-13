@@ -1,4 +1,5 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   contactSalesTopicLabel,
   type ContactSalesTopicId,
@@ -26,7 +27,8 @@ export async function sendContactSalesNotify(input: ContactSalesInput) {
   const topicLabel = contactSalesTopicLabel(input.topic);
   const subject = `Esi sales inquiry: ${topicLabel} (${input.email})`;
   const inboxUrl =
-    input.adminInboxUrl?.trim() || "https://tryesi.com/admin/application?lane=sales";
+    input.adminInboxUrl?.trim() ||
+    `${resolveMarketingAppOrigin()}/admin/application?lane=sales`;
 
   const text = `New contact sales inquiry
 

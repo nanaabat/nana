@@ -1,6 +1,7 @@
 /**
- * Shared GoTrue cookie options so prod product hosts share one session
- * (tryesi.com, www, ii.tryesi.com, line.tryesi.com) until Sign out.
+ * Shared GoTrue cookie options so tryesi.com product hosts share one session
+ * (tryesi.com, www, ii.tryesi.com, vault.tryesi.com, line.tryesi.com) until Sign out.
+ * esixvv.com is a different site, so its cookies stay host-only.
  * p4x2q8 and test / localhost stay host-only so stage identity planes do not mix.
  */
 

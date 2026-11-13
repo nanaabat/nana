@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { etParts } from "@/lib/issues/et-time";
 import {
@@ -120,10 +121,7 @@ export function testStationDoneUrl(input: {
   hour?: number | null;
   betaRequestId?: string | null;
 }): string {
-  const base = (env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(
-    /\/$/,
-    "",
-  );
+  const base = resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL);
   const token = createTestStationToken(input);
   const q = new URLSearchParams();
   if (token) q.set("t", token);
