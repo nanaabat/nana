@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { LandingDoudCampusStrip } from "@/components/landing-aba/LandingDoudCampusStrip";
+import { HomepageDoudtClick } from "@/components/landing-aba/HomepageDoudtClick";
 import { LandingSectionPlaceholder } from "@/components/landing-aba/LandingSectionPlaceholder";
 import { SCROLL_STORY_TOTAL_VH } from "@/lib/landing/hero-handoff";
 import { ONE_MORE_THING_TRACK_VH } from "@/lib/landing/one-more-thing";
@@ -109,33 +110,29 @@ export const LandingVerseFilm = dynamic(
 );
 
 /**
- * One storyline: old way vs Doud way → timeline film → campus → Doud verse
- * → one more thing → chapters → OOO.
+ * After the tagline: Hey Doud, then the CAD scroll story, then the rest of the page.
  * The Chronicle follows in AbaLanding, then LandingDeferredAfterChronicle.
  */
 export function LandingDeferredStory() {
   return (
     <>
+      <LandingOneMoreThing />
       <LandingScrollStory />
       <div className="esi-scroll-story-exit" aria-hidden="true" />
+      <HomepageDoudtClick />
       <LandingCompareWays />
       <LandingFilm />
       <LandingDoudCampusStrip />
       <LandingVerseFilm />
-      <LandingOneMoreThing />
       <LandingFeatureStories />
       <LandingOooReveal />
     </>
   );
 }
 
-/** After the Chronicle: the same timeline film, then neo feature, then closer look. */
+/** After the Chronicle: the same timeline film. */
 export function LandingDeferredAfterChronicle() {
   return (
-    <>
-      <LandingFilm trackId="story-flow-after-chronicle" titleId="film-title-after-chronicle" />
-      <LandingNeoFeature />
-      <LandingCloserLook />
-    </>
+    <LandingFilm trackId="story-flow-after-chronicle" titleId="film-title-after-chronicle" />
   );
 }
