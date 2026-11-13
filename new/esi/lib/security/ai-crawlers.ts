@@ -1,5 +1,5 @@
 /**
- * AI training / scraping crawler policy for tryesi.com.
+ * AI training / scraping crawler policy for esixvv.com.
  * robots.txt is advisory; proxy enforces User-Agent blocks.
  */
 
@@ -180,7 +180,13 @@ export function pathNeedsNoIndex(pathname: string): boolean {
 
 export function isNonProductionIndexHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
-  if (host === "tryesi.com" || host === "www.tryesi.com" || host === ESI_II1_HOST) {
+  if (
+    host === "esixvv.com" ||
+    host === "www.esixvv.com" ||
+    host === "tryesi.com" ||
+    host === "www.tryesi.com" ||
+    host === ESI_II1_HOST
+  ) {
     return false;
   }
   if (host === "localhost" || host === "127.0.0.1") return true;

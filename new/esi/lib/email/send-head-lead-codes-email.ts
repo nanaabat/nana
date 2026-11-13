@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
   emailCta,
@@ -21,7 +22,7 @@ export type HeadLeadCodesEmailInput = {
  */
 export async function sendHeadLeadCodesEmail(input: HeadLeadCodesEmailInput) {
   const portalUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/lead`;
-  const checkoutBase = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/checkout?invite=`;
+  const checkoutBase = `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/checkout?invite=`;
   const firstName = firstNameForGreeting(input.name, input.to);
   const cohort = input.cohortId.trim().toUpperCase();
   const codes = input.codes.map((c) => c.trim().toUpperCase()).filter(Boolean);

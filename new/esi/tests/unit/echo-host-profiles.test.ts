@@ -14,6 +14,10 @@ describe("echo host profiles", () => {
     expect(resolveEchoProfileId("https://m7k9n2.vercel.app")).toBe("esi-test");
     expect(resolveEchoProfileId("https://tryesi.com")).toBe("tryesi");
     expect(resolveEchoProfileId("https://www.tryesi.com")).toBe("tryesi");
+    expect(resolveEchoProfileId("https://esixvv.com")).toBe("tryesi");
+    expect(resolveEchoProfileId("https://www.esixvv.com")).toBe("tryesi");
+    expect(resolveEchoProfileId("https://ii.tryesi.com")).toBe("tryesi");
+    expect(resolveEchoProfileId("https://vault.tryesi.com")).toBe("tryesi");
     expect(resolveEchoProfileId("https://p4x2q8.vercel.app")).toBe("tryesi");
   });
 

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   formatToolLabels,
   labelForCadId,
@@ -299,7 +300,7 @@ export async function POST(request: Request) {
       return jsonError(request, 409, {
         code: "already_accepted",
         message:
-          "This email already has an accepted beta invite. Use your invite code at https://tryesi.com/checkout",
+          `This email already has an accepted beta invite. Use your invite code at ${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/checkout`,
       });
     }
     if (!result.ok) {

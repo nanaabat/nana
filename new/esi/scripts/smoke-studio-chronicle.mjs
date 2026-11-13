@@ -9,7 +9,7 @@
  */
 const args = process.argv.slice(2);
 const baseIdx = args.indexOf("--base");
-const base = (baseIdx >= 0 ? args[baseIdx + 1] : process.env.PROD_BASE || "https://tryesi.com").replace(
+const base = (baseIdx >= 0 ? args[baseIdx + 1] : process.env.PROD_BASE || "https://esixvv.com").replace(
   /\/$/,
   "",
 );

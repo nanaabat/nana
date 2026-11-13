@@ -1,6 +1,7 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   getRejectionReason,
   resolveFutureCategory,
@@ -364,7 +365,7 @@ export async function POST(request: Request, context: RouteContext) {
       request: updated,
       email_id: emailResult.id,
       invite_code: invite.code,
-      checkout_url: `https://tryesi.com/checkout?invite=${encodeURIComponent(invite.code)}`,
+      checkout_url: `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/checkout?invite=${encodeURIComponent(invite.code)}`,
       resent: true,
     });
   }
@@ -519,6 +520,6 @@ export async function POST(request: Request, context: RouteContext) {
     request: updated,
     email_id: emailResult.id,
     invite_code: invite.code,
-    checkout_url: `https://tryesi.com/checkout?invite=${encodeURIComponent(invite.code)}`,
+    checkout_url: `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/checkout?invite=${encodeURIComponent(invite.code)}`,
   });
 }

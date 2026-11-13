@@ -127,7 +127,7 @@ jobs:
           echo "url=https://${DEPLOY_HOST}" >> "$GITHUB_OUTPUT"
           echo "Promoting deployment: https://${DEPLOY_HOST} (${DEPLOY_UID})"
 
-      - name: Alias tryesi.com + www + p4x2q8 (API)
+      - name: Alias esixvv.com and keep tryesi.com redirect (API)
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -140,8 +140,25 @@ jobs:
             echo "::error::Missing deployment UID from resolve step"
             exit 1
           fi
+          # esixvv.com is the marketing apex. tryesi.com and www stay aliased so this
+          # deployment's 308 is what answers them. Do not alias legacy.tryesi.com.
+          echo "=== Ensure esixvv.com domains on esi-main ==="
+          for domain in esixvv.com www.esixvv.com; do
+            curl -sS -o /tmp/domain-add.json -w "add ${domain} HTTP %{http_code}\n" -X POST \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"name\":\"${domain}\"}" \
+              "https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains?teamId=${VERCEL_ORG_ID}" || true
+            cat /tmp/domain-add.json || true
+            echo
+          done
           # Required production hosts: fail the job if any alias fails.
-          for alias in tryesi.com www.tryesi.com p4x2q8.tryesi.com ii.tryesi.com; do
+          # legacy.tryesi.com stays pinned to its existing deployment.
+          for alias in esixvv.com www.esixvv.com tryesi.com www.tryesi.com p4x2q8.tryesi.com ii.tryesi.com; do
+            if [ "$alias" = "legacy.tryesi.com" ]; then
+              echo "::error::Refusing to alias legacy.tryesi.com"
+              exit 1
+            fi
             CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
               -H "Authorization: Bearer ${VERCEL_TOKEN}" \
               -H "Content-Type: application/json" \
@@ -151,8 +168,12 @@ jobs:
             cat /tmp/alias.json || true
             echo
             if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
-              echo "::error::Could not alias ${alias}"
-              exit 1
+              if [ "$alias" = "www.esixvv.com" ]; then
+                echo "::warning::www.esixvv.com alias skipped (HTTP ${CODE}). Apex esixvv.com still redirects www once the certificate is ready."
+              else
+                echo "::error::Could not alias ${alias}"
+                exit 1
+              fi
             fi
           done
           # vault.tryesi.com: ensure project domain exists, then alias. Missing DNS/SSL
@@ -184,7 +205,8 @@ jobs:
           else
             echo "::warning::vault.tryesi.com alias skipped (HTTP ${CODE}). Add GoDaddy CNAME vault → cname.vercel-dns.com then re-run Attach vault or Promote."
           fi
-          echo "Aliased tryesi.com, www.tryesi.com, p4x2q8.tryesi.com, ii.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
+          echo "Aliased esixvv.com, www.esixvv.com, tryesi.com, www.tryesi.com, p4x2q8.tryesi.com, ii.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
+          echo "legacy.tryesi.com was not aliased."
 
       - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT (Feature-promote evidence)
         env:
@@ -195,8 +217,25 @@ jobs:
 
       - name: Post-promote smoke
         env:
-          PROD_BASE: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
+          PROD_BASE: https://esixvv.com
         run: |
+          echo "=== tryesi.com and www 308 to esixvv.com ==="
+          for host in tryesi.com www.tryesi.com; do
+            code=$(curl -sI -o /tmp/redir.txt -w "%{http_code}" "https://${host}/")
+            loc=$(tr -d '\r' < /tmp/redir.txt | awk 'BEGIN{IGNORECASE=1} /^location:/ {print $2; exit}')
+            echo "${host} -> ${code} ${loc}"
+            case "$loc" in
+              https://esixvv.com|https://esixvv.com/*) ;;
+              *)
+                echo "::error::${host} did not 308 to https://esixvv.com"
+                exit 1
+                ;;
+            esac
+            if [ "$code" != "308" ]; then
+              echo "::error::${host} returned ${code}, expected 308"
+              exit 1
+            fi
+          done
           for path in /echo /api/rhino/setup/version /api/ooo/session; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "${PROD_BASE}${path}")
             echo "${PROD_BASE}${path} -> $code"

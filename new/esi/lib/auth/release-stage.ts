@@ -15,6 +15,8 @@ export function hostReleaseStage(host: string | null | undefined): EsiReleaseSta
   if (h === ESI_BETA_PREVIEW_HOST) return "admin-beta";
   if (h === ESI_DEV_PREVIEW_HOST || h === "esi-test.vercel.app") return "developer";
   if (
+    h === "esixvv.com" ||
+    h === "www.esixvv.com" ||
     h === "tryesi.com" ||
     h === "www.tryesi.com" ||
     h === ESI_II1_HOST ||

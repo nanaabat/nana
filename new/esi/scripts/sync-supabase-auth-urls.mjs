@@ -51,8 +51,11 @@ const API = `https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth`;
 const REQUIRED = [
   "https://esi-test.vercel.app/**",
   "https://esi-main.vercel.app/**",
+  "https://esixvv.com/**",
+  "https://www.esixvv.com/**",
   "https://tryesi.com/**",
   "https://ii.tryesi.com/**",
+  "https://vault.tryesi.com/**",
   "https://m7k9n2.tryesi.com/**",
   "https://p4x2q8.tryesi.com/**",
   "https://www.tryesi.com/**",
@@ -60,9 +63,9 @@ const REQUIRED = [
   "http://127.0.0.1:3000/**",
 ];
 
-/** Production project set Site URL to tryesi.com when syncing. */
+/** Production project Site URL is esixvv.com. tryesi.com stays in the allow list. */
 const DEFAULT_SITE_URL_BY_REF = {
-  etboiirlkvsrlfgwwsaj: "https://tryesi.com",
+  etboiirlkvsrlfgwwsaj: "https://esixvv.com",
   yxpoedffiylcjpbhzumt: "https://esi-test.vercel.app",
 };
 
