@@ -36,11 +36,11 @@ function HomepageRest() {
   );
 }
 
-function CurrentStory({ theme }: { theme: EsiTheme }) {
+function CurrentStory({ theme, chrome }: { theme: EsiTheme; chrome: "esi" | "doud" }) {
   if (theme === "dark") {
     return (
       <>
-        <DarkHueHero serverTheme={theme} />
+        <DarkHueHero serverTheme={theme} chrome={chrome} />
         <HomepageRest />
       </>
     );
@@ -48,7 +48,7 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
 
   return (
     <>
-      <DarkHueHero serverTheme={theme} />
+      <DarkHueHero serverTheme={theme} chrome={chrome} />
       <HomepageRest />
     </>
   );
@@ -63,12 +63,12 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
 export function AbaLanding({
   arc,
   theme = "light",
-  doudSocialMenu = false,
+  chrome = "esi",
 }: {
   arc?: LandingArc;
   theme?: EsiTheme;
-  /** wedoudin.com menu is Instagram and X @wedoudin. */
-  doudSocialMenu?: boolean;
+  /** wedoudin.com is Doud. esixvv.com is ESI. */
+  chrome?: "esi" | "doud";
 } = {}) {
   return (
     <LandingMeProvider>
@@ -77,9 +77,9 @@ export function AbaLanding({
       <div className="esi-landing esi-landing--aba min-h-screen">
         <div className="esi-landing__story-canvas" aria-hidden />
         <div className="relative z-10">
-          <LandingSiteHeader doudSocialMenu={doudSocialMenu} />
+          <LandingSiteHeader chrome={chrome} />
 
-          {arc && arc !== "current" ? <LandingArcBody arc={arc} /> : <CurrentStory theme={theme} />}
+          {arc && arc !== "current" ? <LandingArcBody arc={arc} /> : <CurrentStory theme={theme} chrome={chrome} />}
 
           <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
         </div>
