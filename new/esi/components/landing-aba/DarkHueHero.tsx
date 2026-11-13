@@ -16,7 +16,8 @@ const chakraPetch = Chakra_Petch({
   display: "swap",
 });
 
-const MASCOT_SRC = "/doud-film/poster.png";
+const MASCOT_DARK = "/doud-film/poster.png";
+const MASCOT_LIGHT = "/doud-film/poster-light.png";
 
 const ROLES = [
   "engineer",
@@ -276,7 +277,12 @@ export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }
         >
           <EsiLogoMark size={112} className="esi-hue-splash__mark" />
           {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
-          <img className="esi-hue-splash__mascot" src={MASCOT_SRC} alt="" draggable={false} />
+          <img
+            className="esi-hue-splash__mascot"
+            src={theme === "light" ? MASCOT_LIGHT : MASCOT_DARK}
+            alt=""
+            draggable={false}
+          />
         </div>
       )}
     </section>
