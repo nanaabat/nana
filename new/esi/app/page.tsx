@@ -20,6 +20,8 @@ import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session"
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
+import { EsiHome } from "@/components/esi/EsiHome";
+import { isDoudMarketingHost, isEsiMarketingHost } from "@/lib/config/public-hosts";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import {
@@ -51,7 +53,12 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   const h = await headers();
   const host = (h.get("host") ?? "").split(":")[0];
 
-  /* esi-test + esi-main + tryesi: ABA storyline. A session on / goes to the workspace. */
+  /* esixvv.com is ESI. The Doud scroll stays on wedoudin.com. */
+  if (isEsiMarketingHost(host)) {
+    return <EsiHome />;
+  }
+
+  /* wedoudin.com, esi-test, and esi-main: the current Doud homepage. */
   if (hostFollowsOs(host)) {
     const sessionUser = await getCurrentUser();
     if (sessionUser) {
@@ -59,7 +66,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
     }
     return (
       <>
-        <AbaLanding theme={serverTheme} />
+        <AbaLanding theme={serverTheme} doudSocialMenu={isDoudMarketingHost(host)} />
         <LandingThemeSync serverTheme={serverTheme} />
       </>
     );
