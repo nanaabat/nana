@@ -51,9 +51,9 @@ describe("SharePackage builders", () => {
       origin: "https://tryesi.com",
     });
     expect(pkg.kind).toBe("vault");
-    expect(pkg.permalink).toBe("https://tryesi.com/u/nana/canopy");
+    expect(pkg.permalink).toBe("https://esixvv.com/u/nana/canopy");
     expect(pkg.inAppHref).toBe("/u/nana/canopy");
-    expect(pkg.ogImageUrl).toBe("https://tryesi.com/u/nana/canopy/opengraph-image");
+    expect(pkg.ogImageUrl).toBe("https://esixvv.com/u/nana/canopy/opengraph-image");
     expect(pkg.permalink).not.toContain("/projects/");
   });
 
@@ -71,7 +71,7 @@ describe("SharePackage builders", () => {
     expect(pkg.permalink).toContain("/u/nana/canopy");
     expect(pkg.permalink).toContain("tab=chronicle");
     expect(pkg.permalink).toContain("state=state-1");
-    expect(pkg.ogImageUrl).toBe("https://tryesi.com/u/nana/canopy/opengraph-image?state=state-1");
+    expect(pkg.ogImageUrl).toBe("https://esixvv.com/u/nana/canopy/opengraph-image?state=state-1");
   });
 
   it("builds line package with parent provenance", () => {
@@ -85,7 +85,7 @@ describe("SharePackage builders", () => {
     });
     expect(pkg.kind).toBe("line");
     expect(pkg.process?.parentId).toBe("22222222-2222-4222-8222-222222222222");
-    expect(pkg.permalink).toContain("tryesi.com");
+    expect(pkg.permalink).toContain("esixvv.com");
   });
 });
 
@@ -174,7 +174,7 @@ describe("URL deepening", () => {
         stillIndex: 1,
         stampId: "s1",
       }),
-    ).toBe("https://tryesi.com/m/abc?view=process&i=1&stamp=s1");
+    ).toBe("https://esixvv.com/m/abc?view=process&i=1&stamp=s1");
 
     expect(
       buildShareUrl({
@@ -187,7 +187,7 @@ describe("URL deepening", () => {
         vaultSlug: "canopy",
         vaultVisibility: "public",
       }),
-    ).toBe("https://tryesi.com/u/nana/canopy");
+    ).toBe("https://esixvv.com/u/nana/canopy");
   });
 
   it("encodeChainShare send wiring round-trips deep process href", () => {
