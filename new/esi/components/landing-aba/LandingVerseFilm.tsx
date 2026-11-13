@@ -8,7 +8,7 @@ function clamp01(v: number) {
 }
 
 /**
- * After the dresses film. One small frame, swiping through Ksenia's coat.
+ * After the dresses film. The same computer, swiping through Ksenia's coat.
  */
 export function LandingVerseFilm() {
   const trackRef = useRef<HTMLDivElement>(null);

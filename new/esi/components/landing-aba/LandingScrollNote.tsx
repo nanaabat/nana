@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
 
 type Motion = "draw" | "join" | "branch" | "keep";
 
@@ -140,20 +141,20 @@ export function LandingScrollNote() {
       </div>
 
       {openNote ? (
-        <div className="esi-note-play" id="esi-note-play" role="dialog" aria-label={openNote.kept}>
-          <button
-            type="button"
-            className="esi-note-play__close"
-            onClick={() => {
-              setOpenSheet(null);
-              pillRef.current?.focus();
-            }}
-          >
-            Close
-          </button>
-          <p>{openNote.kept}</p>
-          <NoteMotion kind={openNote.motion} />
-        </div>
+        <ScrollNoteSheet
+          onClose={() => {
+            setOpenSheet(null);
+            pillRef.current?.focus();
+          }}
+        >
+          <div className="esi-note-sheet__statement" id="esi-note-play">
+            <h2 className="esi-note-sheet__headline" id="ooo-mode-title">
+              <span>{openNote.title}</span>
+            </h2>
+            <p className="esi-note-sheet__statement-copy">{openNote.kept}</p>
+            <NoteMotion kind={openNote.motion} />
+          </div>
+        </ScrollNoteSheet>
       ) : null}
     </section>
   );
