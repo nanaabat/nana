@@ -1,0 +1,110 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  ANALYTICS_VISITOR_COOKIE,
+  SITE_DATA_COOKIE,
+  isCookieNoticeHost,
+  readSiteDataChoice,
+  siteDataAnalyticsAllowed,
+  siteDataCookieAssignment,
+} from "@/lib/cookies/site-data-choice";
+import {
+  DOUD_TAB_ICON_DARK,
+  DOUD_TAB_ICON_LIGHT,
+  ESI_TAB_ICONS,
+  doudWellKnownIconPath,
+  resolveDoudFaviconTheme,
+  tabIconsForHost,
+} from "@/lib/seo/host-tab-icons";
+
+describe("host tab icons", () => {
+  it("uses the Doud mascot on wedoudin and the ESI mark everywhere else", () => {
+    const doud = tabIconsForHost("wedoudin.com");
+    const www = tabIconsForHost("www.wedoudin.com");
+    const encoded = JSON.stringify(doud);
+
+    expect(encoded).toContain(DOUD_TAB_ICON_DARK);
+    expect(encoded).toContain(DOUD_TAB_ICON_LIGHT);
+    expect(encoded).toContain("prefers-color-scheme: dark");
+    expect(encoded).toContain("prefers-color-scheme: light");
+    expect(encoded).not.toContain("favicon");
+    expect(encoded).not.toContain("esi-mark");
+    expect(encoded).not.toContain("circle");
+    expect(www).toEqual(doud);
+
+    for (const host of [
+      "esixvv.com",
+      "tryesi.com",
+      "ii.tryesi.com",
+      "vault.tryesi.com",
+      "legacy.tryesi.com",
+      "nanaabaturkson.com",
+    ]) {
+      expect(tabIconsForHost(host)).toEqual(ESI_TAB_ICONS);
+      expect(doudWellKnownIconPath(host, "dark")).toBeNull();
+    }
+
+    expect(doudWellKnownIconPath("wedoudin.com", "light")).toBe(DOUD_TAB_ICON_LIGHT);
+    expect(doudWellKnownIconPath("www.wedoudin.com", null)).toBe(DOUD_TAB_ICON_DARK);
+    expect(resolveDoudFaviconTheme("light", false)).toBe("light");
+    expect(resolveDoudFaviconTheme(null, false)).toBe("dark");
+    expect(resolveDoudFaviconTheme(null, null)).toBeNull();
+  });
+
+  it("points the root layout at host icons and does not ship one static metadata icon", () => {
+    const layout = readFileSync(join(process.cwd(), "app", "layout.tsx"), "utf8");
+    expect(layout).toContain("tabIconsForHost");
+    expect(layout).toContain("generateMetadata");
+    expect(layout).not.toContain("export const metadata");
+    const page = readFileSync(join(process.cwd(), "app", "page.tsx"), "utf8");
+    expect(page).toContain('isDoudMarketingHost(host) ? "Doud" : "Esi"');
+    expect(page).toContain("title: { absolute: title }");
+  });
+});
+
+describe("site data cookie choice", () => {
+  it("shows the notice on the public marketing hosts and the personal host", () => {
+    expect(isCookieNoticeHost("wedoudin.com")).toBe(true);
+    expect(isCookieNoticeHost("www.wedoudin.com")).toBe(true);
+    expect(isCookieNoticeHost("esixvv.com")).toBe(true);
+    expect(isCookieNoticeHost("nanaabaturkson.com")).toBe(true);
+    expect(isCookieNoticeHost("www.nanaabaturkson.com")).toBe(true);
+    expect(isCookieNoticeHost("ii.tryesi.com")).toBe(false);
+    expect(isCookieNoticeHost("vault.tryesi.com")).toBe(false);
+    expect(isCookieNoticeHost("legacy.tryesi.com")).toBe(false);
+    expect(isCookieNoticeHost("tryesi.com")).toBe(false);
+    expect(isCookieNoticeHost("www.esixvv.com")).toBe(false);
+  });
+
+  it("keeps analytics off until Accept, and only on notice hosts", () => {
+    expect(siteDataAnalyticsAllowed("wedoudin.com", null)).toBe(false);
+    expect(siteDataAnalyticsAllowed("esixvv.com", "declined")).toBe(false);
+    expect(siteDataAnalyticsAllowed("nanaabaturkson.com", "accepted")).toBe(true);
+    expect(siteDataAnalyticsAllowed("ii.tryesi.com", null)).toBe(true);
+    expect(siteDataAnalyticsAllowed("vault.tryesi.com", "declined")).toBe(true);
+    expect(siteDataAnalyticsAllowed("legacy.tryesi.com", null)).toBe(true);
+    expect(readSiteDataChoice(`esi-theme=dark; ${SITE_DATA_COOKIE}=accepted`)).toBe("accepted");
+    expect(readSiteDataChoice(`${SITE_DATA_COOKIE}=nope`)).toBeNull();
+
+    const declined = siteDataCookieAssignment("declined", true);
+    expect(declined).toContain(`${SITE_DATA_COOKIE}=declined`);
+    expect(declined).toContain("SameSite=Lax");
+    expect(declined).toContain("Secure");
+    expect(declined).not.toContain(ANALYTICS_VISITOR_COOKIE);
+  });
+
+  it("mounts the notice from the root layout", () => {
+    const layout = readFileSync(join(process.cwd(), "app", "layout.tsx"), "utf8");
+    expect(layout).toContain("CookieNotice");
+    expect(layout).toContain("isCookieNoticeHost");
+    const notice = readFileSync(
+      join(process.cwd(), "components", "site", "CookieNotice.tsx"),
+      "utf8",
+    );
+    expect(notice).toContain("This site uses cookies for site data.");
+    expect(notice).toContain("Accept");
+    expect(notice).toContain("Decline");
+    expect(notice).toContain(SITE_DATA_COOKIE);
+  });
+});
