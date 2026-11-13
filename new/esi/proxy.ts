@@ -17,7 +17,11 @@ import {
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
-import { ESI_BETA_PREVIEW_HOST, isVaultProductHost } from "@/lib/config/public-hosts";
+import {
+  ESI_BETA_PREVIEW_HOST,
+  isVaultProductHost,
+  marketingApexRedirectUrl,
+} from "@/lib/config/public-hosts";
 import { isIi1FrontDoor, ii1FrontDoorDestination } from "@/lib/auth/ii1-entry";
 import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
 import { authEntryPath } from "@/lib/auth/auth-entry";
@@ -128,11 +132,11 @@ async function proxyImpl(request: NextRequest) {
   const ua = request.headers.get("user-agent");
   const host = request.nextUrl.hostname.toLowerCase();
 
-  // Keep production on apex so OAuth Site URL / cookies stay on one host.
-  if (host === "www.tryesi.com") {
-    const apex = request.nextUrl.clone();
-    apex.hostname = "tryesi.com";
-    return NextResponse.redirect(apex, 308);
+  // Marketing apex is esixvv.com. Retired tryesi.com hosts and www.esixvv.com 308 there.
+  // vault, ii, and legacy are different hosts and are not redirected.
+  const marketingApex = marketingApexRedirectUrl(request.nextUrl);
+  if (marketingApex) {
+    return NextResponse.redirect(marketingApex, 308);
   }
 
   // GoTrue failure redirects land on Site URL with raw ?error_code=…

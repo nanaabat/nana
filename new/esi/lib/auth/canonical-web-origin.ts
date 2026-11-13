@@ -1,13 +1,18 @@
 import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
 /**
- * Hosts that alias to tryesi.com for OAuth. ii.tryesi.com stays on its own host.
+ * Marketing hosts that sign in on esixvv.com.
+ * ii.tryesi.com and vault.tryesi.com stay on their own hosts.
  */
-const PRODUCTION_ALIAS_HOSTS = new Set(["www.tryesi.com", "tryesi.com"]);
+const PRODUCTION_ALIAS_HOSTS = new Set([
+  "esixvv.com",
+  "www.esixvv.com",
+  "www.tryesi.com",
+  "tryesi.com",
+]);
 
 /**
- * Canonicalize www to apex for production so OAuth does not start on www
- * while GoTrue Site URL (and error redirects) use tryesi.com.
+ * Canonicalize marketing hosts to esixvv.com so OAuth starts on the Site URL.
  */
 export function canonicalWebOrigin(origin: string): string {
   try {

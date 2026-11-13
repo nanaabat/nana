@@ -63,7 +63,7 @@ jobs:
           '
           # Force upsert AWS URLs for production+preview+development
           AWS="https://ooo-esi-main.tryesi.com"
-          APP="https://tryesi.com"
+          APP="https://esixvv.com"
           # Refresh env list after inspection (ids may be stale after deletes)
           refresh_envs() {
             curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" \

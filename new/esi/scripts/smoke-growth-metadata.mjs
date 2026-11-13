@@ -15,7 +15,7 @@ const BASE = (
   process.env.SMOKE_BASE ||
   process.env.PROD_BASE ||
   process.env.PREVIEW_BASE ||
-  "https://tryesi.com"
+  "https://esixvv.com"
 ).replace(/\/$/, "");
 
 const PATHS = [

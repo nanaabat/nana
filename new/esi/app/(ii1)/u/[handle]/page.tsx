@@ -21,6 +21,11 @@ import {
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
 import { userHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
+import { ReservedBrandProfile } from "@/components/profile/ReservedBrandProfile";
+import {
+  isReservedBrandHandle,
+  reservedBrandProfile,
+} from "@/lib/profile/reserved-brand-profiles";
 import "@/app/signup-chronicle.css";
 import "@/app/ii1-feed.css";
 
@@ -29,6 +34,13 @@ type PageProps = { params: Promise<{ handle: string }> };
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
   const row = await getProfileByHandle(handle);
+  const brand = reservedBrandProfile(handle);
+  if (!row && brand) {
+    return {
+      title: `@${brand.handle} · ${brand.displayName}`,
+      description: `@${brand.handle}`,
+    };
+  }
   if (!row) return { title: "Profile · Esi" };
   return {
     title: `@${row.handle} · ${row.display_name} · Esi`,
@@ -48,7 +60,16 @@ export default async function PublicProfilePage({ params }: PageProps) {
       row = own;
     }
   }
-  if (!row) notFound();
+  if (!row) {
+    const brand = reservedBrandProfile(handle);
+    if (brand && isReservedBrandHandle(handle)) {
+      const hdrs = await headers();
+      const host = hdrs.get("x-forwarded-host") || hdrs.get("host") || "";
+      const surface = isVaultProductHost(host) ? "vault" : "ii1";
+      return <ReservedBrandProfile profile={brand} surface={surface} />;
+    }
+    notFound();
+  }
 
   const isOwner = user?.id === row.user_id;
 

@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { env } from "@/config/env";
+import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   acceptHeadLeadApplication,
@@ -169,7 +170,7 @@ export async function POST(request: Request, context: RouteContext) {
             "Could not prepare sign token — apply migrations head_lead_sign_and_hours + head_lead_agreed_pay",
         });
       }
-      const signUrl = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/legal/head-lead-sign?token=${encodeURIComponent(marked.agreement_sign_token)}`;
+      const signUrl = `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/legal/head-lead-sign?token=${encodeURIComponent(marked.agreement_sign_token)}`;
       const emailResult = await sendHeadLeadAgreementEmail({
         to: application.email,
         name: application.name,
@@ -329,7 +330,7 @@ export async function POST(request: Request, context: RouteContext) {
           message: ready.detail ?? "Could not prepare sign link",
         });
       }
-      const signUrl = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/legal/head-lead-sign?token=${encodeURIComponent(ready.signToken)}`;
+      const signUrl = `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/legal/head-lead-sign?token=${encodeURIComponent(ready.signToken)}`;
       const emailResult = await sendHeadLeadAgreementEmail({
         to: String(lead.email),
         name: String(lead.display_name),
@@ -439,7 +440,7 @@ export async function POST(request: Request, context: RouteContext) {
       if (!ready.ok) {
         agreement_email_error = ready.detail ?? ready.reason;
       } else {
-        const signUrl = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/legal/head-lead-sign?token=${encodeURIComponent(ready.signToken)}`;
+        const signUrl = `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/legal/head-lead-sign?token=${encodeURIComponent(ready.signToken)}`;
         const agreementResult = await sendHeadLeadAgreementEmail({
           to: accepted.lead.email,
           name: accepted.lead.display_name,
@@ -470,7 +471,7 @@ export async function POST(request: Request, context: RouteContext) {
       agreement_sent: Boolean(agreement_email_id),
       agreement_email_id,
       agreement_email_error,
-      portal_url: `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/lead`,
+      portal_url: `${resolveMarketingAppOrigin(env.NEXT_PUBLIC_APP_URL)}/lead`,
     });
   }
 

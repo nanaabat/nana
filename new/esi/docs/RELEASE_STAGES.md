@@ -1,6 +1,6 @@
 # Release stages developer → admin preview → production
 
-Four URLs, three gates. **Public users only see tryesi.com after gate 3.**
+Four URLs, three gates. **Public users only see esixvv.com after gate 3.** tryesi.com and www.tryesi.com 308 to that apex. vault.tryesi.com, ii.tryesi.com, and legacy.tryesi.com stay on those hosts.
 
 **Feature owners:** how one engineer ships one feature (deploy ≠ release, rings, DoD) → [`FEATURE_SHIPPING.md`](FEATURE_SHIPPING.md).
 
@@ -10,12 +10,12 @@ Stage hosts are **opaque subdomains** (not `dev` / `beta` / `staging`) so they a
 |-------|-----|------------|----------|-----|
 | **1. Developer** | **https://m7k9n2.tryesi.com** · [esi-test.vercel.app](https://esi-test.vercel.app) | `staging` | Test Supabase · `ooo-esi-test` | Team |
 | **2. Admin preview** | **https://p4x2q8.tryesi.com** | `main` (preview deploy) | Prod Supabase · `ooo-esi-main` | `ESI_ADMIN_EMAILS` only |
-| **3. Production** | [tryesi.com](https://tryesi.com) | `main` (promoted) | Production | Everyone |
+| **3. Production** | [esixvv.com](https://esixvv.com) | `main` (promoted) | Production | Everyone |
 
 ```
 feature PR → staging  →  m7k9n2.tryesi.com / esi-test
 release PR staging → main  →  p4x2q8.tryesi.com  (+ auto FF staging when safe)
-Promote workflow → tryesi.com  (blocked unless staging contains main)
+Promote workflow → esixvv.com  (tryesi.com 308s here; blocked unless staging contains main)
 ```
 
 Canonical host constants: `new/esi/lib/config/public-hosts.ts` (`ESI_DEV_PREVIEW_HOST`, `ESI_BETA_PREVIEW_HOST`).
@@ -85,7 +85,7 @@ Requires:
 |------|---------|--------------|-----------|
 | 1 | Merge PR → `staging` | m7k9n2 / esi-test | PR CI; esi-test migration gate when SQL changes |
 | 2 | Merge PR → `main` | p4x2q8 / esi-main | PR CI; env sync; parity vs esi-test |
-| 3 | Manual Promote **or** agent `repository_dispatch` (`esi-promote-tryesi` / `npm run promote:tryesi`) | tryesi.com + www | Migrations confirm; staging contains main; parity; smoke |
+| 3 | Manual Promote **or** agent `repository_dispatch` (`esi-promote-tryesi` / `npm run promote:tryesi`) | esixvv.com + www, tryesi.com 308, not legacy.tryesi.com | Migrations confirm; staging contains main; parity; smoke |
 
 **Hobby / Vercel (team `esi-57eb`, stay on Hobby — do not assume Pro):**
 

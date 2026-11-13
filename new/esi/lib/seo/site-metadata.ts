@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
+import { ESI_MAIN_WEB_URL, resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 
 export const SITE_NAME = "Esi";
 
@@ -8,9 +8,9 @@ export const DEFAULT_SITE_TITLE = "doud. make it real, faster.";
 export const DEFAULT_SITE_DESCRIPTION =
   "Rewind and fast forward for physical creation, from sketch to CAD to sim to fab. Join the waitlist.";
 
-/** Default link-preview image. Absolute so crawlers always hit tryesi.com. */
+/** Default link-preview image. Absolute so crawlers always hit esixvv.com. */
 export const DEFAULT_OG_IMAGE_PATH = "/brand/doud-og.png";
-export const DEFAULT_OG_IMAGE_URL = "https://tryesi.com/brand/doud-og.png";
+export const DEFAULT_OG_IMAGE_URL = `${ESI_MAIN_WEB_URL}/brand/doud-og.png`;
 export const DEFAULT_OG_IMAGE_WIDTH = 1200;
 export const DEFAULT_OG_IMAGE_HEIGHT = 630;
 export const DEFAULT_OG_IMAGE_ALT = "make it real. faster. — doud";
@@ -34,7 +34,8 @@ export function getSiteMetadataBase(): URL {
   const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (fromEnv) {
     try {
-      return new URL(fromEnv.endsWith("/") ? fromEnv : `${fromEnv}/`);
+      const origin = resolveMarketingAppOrigin(fromEnv);
+      return new URL(origin.endsWith("/") ? origin : `${origin}/`);
     } catch {
       /* fall through */
     }
