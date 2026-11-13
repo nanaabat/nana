@@ -1,113 +1,47 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { ScrollNoteSheet, type NoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
+
+type Motion = "draw" | "join" | "branch" | "keep";
 
 type Note = {
   prompt: string;
   title: string;
-  sheet: NoteSheet;
+  support: string;
+  kept: string;
+  motion: Motion;
 };
 
 const NOTES: readonly Note[] = [
   {
-    prompt: "Make the risky change",
-    title: "Make the risky change.",
-    sheet: {
-      headline: ["Make the risky change.", "The moment before it stays."],
-      hero: { kind: "video", caption: "Push the model somewhere new. The last good moment waits." },
-      tiles: [
-        { caption: "Before the change" },
-        { caption: "The risky move" },
-        { caption: "Peek back" },
-        { caption: "Compare the two" },
-        { caption: "Land the earlier moment" },
-        { caption: "Try it again" },
-        { caption: "Keep both" },
-        { caption: "Seal what worked" },
-      ],
-      pair: [{ caption: "Where you were" }, { caption: "Where you went" }],
-    },
+    prompt: "Don't lose the afternoon",
+    title: "Don't lose the afternoon.",
+    support: "From an idea to a design. Make, modify, and explore possibilities.",
+    kept: "Don't lose the afternoon. Every step is still there.",
+    motion: "draw",
   },
   {
-    prompt: "Don’t lose the afternoon",
-    title: "Don’t lose the afternoon.",
-    sheet: {
-      headline: ["Don’t lose the afternoon.", "Every step is still there."],
-      hero: { kind: "video", caption: "Hours of work, kept moment by moment." },
-      tiles: [
-        { caption: "1:00 pm" },
-        { caption: "2:15 pm" },
-        { caption: "3:40 pm" },
-        { caption: "4:20 pm" },
-        { caption: "A crash" },
-        { caption: "Reopen" },
-        { caption: "Right where you were" },
-        { caption: "Keep going" },
-      ],
-      pair: [{ caption: "The afternoon" }, { caption: "The Seal at the end" }],
-    },
-  },
-  {
-    prompt: "More making. Less recovering",
-    title: "More making. Less recovering.",
-    sheet: {
-      headline: ["More making.", "Less recovering."],
-      hero: {
-        kind: "video",
-        src: "/video-of-doud.mp4",
-        caption: "No saving copies. No digging through files.",
-      },
-      tiles: [
-        { caption: "No Save As" },
-        { caption: "No final_v7" },
-        { caption: "No redraw" },
-        { caption: "No lost hour" },
-        { caption: "One History" },
-        { caption: "One click back" },
-        { caption: "One Seal" },
-        { caption: "Back to making" },
-      ],
-      pair: [{ caption: "Recovering" }, { caption: "Making" }],
-    },
+    prompt: "Doud everything connected",
+    title: "Doud everything connected.",
+    support:
+      "Doud helps develop and refine physical designs across your creative tools, reducing repetitive work and keeping ideas moving.",
+    kept: "More making. Less recovering.",
+    motion: "join",
   },
   {
     prompt: "Fail without starting over",
-    title: "Fail without starting over.",
-    sheet: {
-      headline: ["Fail without starting over.", "Land the moment that worked."],
-      hero: { kind: "video", caption: "A dead end is just another moment." },
-      tiles: [
-        { caption: "The idea" },
-        { caption: "The dead end" },
-        { caption: "Another dead end" },
-        { caption: "Scrub back" },
-        { caption: "Find the good one" },
-        { caption: "Land it" },
-        { caption: "Branch from there" },
-        { caption: "Try again" },
-      ],
-      pair: [{ caption: "The version that failed" }, { caption: "The one you kept" }],
-    },
+    title: "Doud allows you to fail without starting over.",
+    support: "Try another direction. Your earlier work stays.",
+    kept: "Fail without starting over. Land the moment that worked.",
+    motion: "branch",
   },
   {
     prompt: "Keep building",
     title: "Keep building.",
-    sheet: {
-      headline: ["Keep building.", "From right where you are."],
-      hero: { kind: "video", caption: "Doud keeps up so you never stop." },
-      tiles: [
-        { caption: "Rhino" },
-        { caption: "Revit" },
-        { caption: "Illustrator" },
-        { caption: "Desk" },
-        { caption: "Moments" },
-        { caption: "Seals" },
-        { caption: "Chronicle" },
-        { caption: "Tomorrow" },
-      ],
-      pair: [{ caption: "Today" }, { caption: "Every day after" }],
-    },
+    support:
+      "Doud keeps your work connected across tools, preserving the changes, decisions, and history behind what you make.",
+    kept: "Keep building. From right where you are.",
+    motion: "keep",
   },
 ];
 
@@ -170,26 +104,31 @@ export function LandingScrollNote() {
   }, []);
 
   const note = NOTES[step];
-  const sheetNote = openSheet === null ? null : NOTES[openSheet];
+  const openNote = openSheet === null ? null : NOTES[openSheet];
 
   return (
-    <section className="esi-landing-scroll-note" aria-label="Doud notes">
+    <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
+      <header className="esi-landing-scroll-note__intro">
+        <h2 id="esi-possible-title">What Doud makes possible.</h2>
+        <p>Make more. Manage less. Remember everything.</p>
+      </header>
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (
           <article key={item.prompt} className="esi-landing-scroll-note__chapter" data-chapter="">
             <h2>{item.title}</h2>
+            <p>{item.support}</p>
           </article>
         ))}
       </div>
 
-      <div className="esi-landing-scroll-note__dock" data-more={sheetNote ? "open" : "closed"}>
+      <div className="esi-landing-scroll-note__dock" data-more={openNote ? "open" : "closed"}>
         <button
           ref={pillRef}
           type="button"
           className="esi-landing-scroll-note__pill"
-          aria-haspopup="dialog"
-          aria-expanded={sheetNote !== null}
-          onClick={() => setOpenSheet(step)}
+          aria-expanded={openNote !== null}
+          aria-controls="esi-note-play"
+          onClick={() => setOpenSheet(openSheet === step ? null : step)}
         >
           <span className="esi-landing-scroll-note__pill-copy" key={note.prompt}>
             {note.prompt}
@@ -200,17 +139,37 @@ export function LandingScrollNote() {
         </button>
       </div>
 
-      {sheetNote ? (
-        <ScrollNoteSheet
-          key={sheetNote.prompt}
-          sheet={sheetNote.sheet}
-          onClose={() => {
-            setOpenSheet(null);
-            pillRef.current?.focus();
-          }}
-        />
+      {openNote ? (
+        <div className="esi-note-play" id="esi-note-play" role="dialog" aria-label={openNote.kept}>
+          <button
+            type="button"
+            className="esi-note-play__close"
+            onClick={() => {
+              setOpenSheet(null);
+              pillRef.current?.focus();
+            }}
+          >
+            Close
+          </button>
+          <p>{openNote.kept}</p>
+          <NoteMotion kind={openNote.motion} />
+        </div>
       ) : null}
     </section>
+  );
+}
+
+function NoteMotion({ kind }: { kind: Motion }) {
+  return (
+    <svg className={`esi-note-play__art esi-note-play__art--${kind}`} viewBox="0 0 280 120" aria-hidden="true">
+      <path className="esi-note-play__base" d="M24 78 H132" />
+      <path className="esi-note-play__move" d={kind === "branch" ? "M132 78 C 168 78, 176 36, 220 36" : "M132 78 H248"} />
+      {kind === "branch" ? <path className="esi-note-play__alt" d="M132 78 C 168 78, 176 108, 236 108" /> : null}
+      {kind === "join" ? <path className="esi-note-play__alt" d="M24 42 H132" /> : null}
+      <circle className="esi-note-play__node" cx="24" cy={kind === "join" ? 42 : 78} r="5" />
+      <circle className="esi-note-play__node esi-note-play__node--b" cx="132" cy="78" r="5" />
+      <circle className="esi-note-play__node esi-note-play__node--c" cx={kind === "branch" ? 220 : 248} cy={kind === "branch" ? 36 : 78} r="5" />
+    </svg>
   );
 }
 
