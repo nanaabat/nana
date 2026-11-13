@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 export type NoteSheetMedia = {
@@ -24,7 +24,15 @@ const FOCUSABLE = 'button, [href], video[controls], [tabindex]:not([tabindex="-1
  * Full sheet that rises over the homepage. One scroll, one close button.
  * Media slots without a src render as quiet frames until visuals land.
  */
-export function ScrollNoteSheet({ sheet, onClose }: { sheet: NoteSheet; onClose: () => void }) {
+export function ScrollNoteSheet({
+  sheet,
+  children,
+  onClose,
+}: {
+  sheet?: NoteSheet;
+  children?: ReactNode;
+  onClose: () => void;
+}) {
   const [mounted, setMounted] = useState(false);
   const [closing, setClosing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -83,8 +91,8 @@ export function ScrollNoteSheet({ sheet, onClose }: { sheet: NoteSheet; onClose:
 
   if (!mounted) return null;
 
-  const [lineOne, lineTwo] = sheet.headline;
-  const plainHero = Boolean(sheet.hero.src && sheet.hero.kind === "video");
+  const [lineOne, lineTwo] = sheet?.headline ?? ["", undefined];
+  const plainHero = Boolean(sheet?.hero.src && sheet.hero.kind === "video");
 
   return createPortal(
     <div className="esi-note-sheet" data-state={closing ? "closing" : "open"} ref={rootRef}>
@@ -99,43 +107,49 @@ export function ScrollNoteSheet({ sheet, onClose }: { sheet: NoteSheet; onClose:
           className="esi-note-sheet__panel"
           role="dialog"
           aria-modal="true"
-          aria-labelledby={titleId}
+          aria-labelledby={children ? "ooo-mode-title" : titleId}
         >
-          <h2 className="esi-note-sheet__headline" id={titleId}>
-            <span>{lineOne}</span>
-            {lineTwo ? <span>{lineTwo}</span> : null}
-          </h2>
+          {children ? (
+            children
+          ) : sheet ? (
+            <>
+              <h2 className="esi-note-sheet__headline" id={titleId}>
+                <span>{lineOne}</span>
+                {lineTwo ? <span>{lineTwo}</span> : null}
+              </h2>
 
-          <figure className="esi-note-sheet__hero" data-frame={plainHero ? "plain" : undefined}>
-            <div className="esi-note-sheet__device">
-              <div className="esi-note-sheet__screen">
-                <SheetMedia media={sheet.hero} />
-              </div>
-            </div>
-            <figcaption className="esi-note-sheet__caption">{sheet.hero.caption}</figcaption>
-          </figure>
-
-          <ul className="esi-note-sheet__wall">
-            {sheet.tiles.map((tile) => (
-              <li key={tile.caption} className="esi-note-sheet__tile">
-                <div className="esi-note-sheet__frame">
-                  <SheetMedia media={tile} />
+              <figure className="esi-note-sheet__hero" data-frame={plainHero ? "plain" : undefined}>
+                <div className="esi-note-sheet__device">
+                  <div className="esi-note-sheet__screen">
+                    <SheetMedia media={sheet.hero} />
+                  </div>
                 </div>
-                <p className="esi-note-sheet__caption">{tile.caption}</p>
-              </li>
-            ))}
-          </ul>
-
-          <div className="esi-note-sheet__pair">
-            {sheet.pair.map((panel) => (
-              <figure key={panel.caption} className="esi-note-sheet__pane">
-                <div className="esi-note-sheet__frame esi-note-sheet__frame--wide">
-                  <SheetMedia media={panel} />
-                </div>
-                <figcaption className="esi-note-sheet__caption">{panel.caption}</figcaption>
+                <figcaption className="esi-note-sheet__caption">{sheet.hero.caption}</figcaption>
               </figure>
-            ))}
-          </div>
+
+              <ul className="esi-note-sheet__wall">
+                {sheet.tiles.map((tile) => (
+                  <li key={tile.caption} className="esi-note-sheet__tile">
+                    <div className="esi-note-sheet__frame">
+                      <SheetMedia media={tile} />
+                    </div>
+                    <p className="esi-note-sheet__caption">{tile.caption}</p>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="esi-note-sheet__pair">
+                {sheet.pair.map((panel) => (
+                  <figure key={panel.caption} className="esi-note-sheet__pane">
+                    <div className="esi-note-sheet__frame esi-note-sheet__frame--wide">
+                      <SheetMedia media={panel} />
+                    </div>
+                    <figcaption className="esi-note-sheet__caption">{panel.caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
 

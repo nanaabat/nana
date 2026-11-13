@@ -7,14 +7,19 @@ export async function GET(request: Request) {
   if (!gate.ok) return gate.response;
 
   try {
-    const signups = await listWaitlistSignups();
-    if (signups == null) {
+    const listed = await listWaitlistSignups();
+    if (listed == null) {
       return jsonError(request, 503, {
         code: "not_configured",
         message: "Waitlist is not configured (missing service role)",
       });
     }
-    return jsonOk(request, { ok: true, signups, count: signups.length });
+    return jsonOk(request, {
+      ok: true,
+      signups: listed.signups,
+      count: listed.signups.length,
+      total: listed.total,
+    });
   } catch (error) {
     console.error("[admin/waitlist] list failed", error instanceof Error ? error.message : error);
     return jsonError(request, 502, {

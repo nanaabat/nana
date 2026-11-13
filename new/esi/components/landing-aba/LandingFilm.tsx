@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FashionCollabStage } from "@/components/landing-aba/fashion-collab/FashionCollabStage";
+import { FashionPhoneStack } from "@/components/landing-aba/fashion-collab/FashionPhoneStack";
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
@@ -51,7 +52,12 @@ export function LandingFilm({ trackId = "story-flow", titleId = "film-title" }: 
           <h2 id={titleId} className="sr-only">
             You sketch the dresses. James sketches the shoes. ESI merges two timelines into one collection.
           </h2>
-          <FashionCollabStage progress={ready ? progress : 0} />
+          <div className="esi-film-desk">
+            <FashionCollabStage progress={ready ? progress : 0} />
+          </div>
+          <div className="esi-film-phone">
+            <FashionPhoneStack />
+          </div>
         </div>
       </div>
     </section>

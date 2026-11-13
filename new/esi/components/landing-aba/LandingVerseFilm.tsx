@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VerseFilmStage } from "@/components/landing-aba/verse-film/VerseFilmStage";
+import { VersePhoneStack } from "@/components/landing-aba/verse-film/VersePhoneStack";
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
@@ -13,7 +14,9 @@ function clamp01(v: number) {
  */
 export function LandingVerseFilm() {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [progress, setProgress] = useState(0);
+  const [progress, setProgress] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0,
+  );
   const [ready, setReady] = useState(false);
 
   const updateProgress = useCallback(() => {
@@ -27,7 +30,7 @@ export function LandingVerseFilm() {
     }
     const next = clamp01(-rect.top / scrollable);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setProgress(reduce ? (next >= 0.35 ? 1 : 0) : next);
+    setProgress(reduce ? 1 : next);
   }, []);
 
   useEffect(() => {
@@ -46,9 +49,15 @@ export function LandingVerseFilm() {
       <div ref={trackRef} className="esi-landing__film-track esi-landing__film-track--fashion esi-vf-track" id="doud-verse">
         <div className="esi-landing__film-sticky">
           <h2 id="verse-film-title" className="esi-vf-headline">
-            Different tools. One creative history.
+            Different tools. One connected creation.
           </h2>
-          <VerseFilmStage progress={ready ? progress : 0} />
+          <div className="esi-film-desk">
+            <VerseFilmStage progress={ready ? progress : 0} />
+          </div>
+          <div className="esi-film-phone">
+            <VersePhoneStack />
+          </div>
+          <p className="esi-vf-close">Your tools stay. Doud travels with your work.</p>
         </div>
       </div>
     </section>

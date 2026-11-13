@@ -315,8 +315,9 @@ html[data-esi-theme="dark"] .esi-hue-splash {
 }
 
 .esi-hue-splash__mark {
-  width: 120px;
-  height: 120px;
+  width: 112px;
+  height: 112px;
+  background: transparent;
 }
 
 .esi-hue-splash.is-live .esi-hue-splash__mark {
@@ -449,5 +450,92 @@ html[data-esi-theme="dark"] .esi-hue-splash {
 
   .esi-hue-splash__mascot {
     transform: translateX(-50%) translateY(42%);
+  }
+}
+
+@media (max-width: 767px) {
+  .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
+    min-height: 0;
+  }
+
+  .esi-hue-hero__canvas {
+    height: calc(100svh - var(--esi-header-h));
+    min-height: 0;
+    max-height: calc(100svh - var(--esi-header-h));
+    overflow: hidden;
+  }
+
+  .esi-hue-hero__stage {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-content: start;
+    padding-top: clamp(0.75rem, 4vh, 1.75rem);
+    min-height: 0;
+  }
+
+  .esi-hue-hero__copy {
+    grid-row: 1;
+  }
+
+  .esi-hue-hero__title {
+    font-size: clamp(3.15rem, 14vw, 4.5rem);
+    line-height: 0.86;
+  }
+
+  .esi-hue-roles,
+  .esi-hue-roles__active,
+  .esi-hue-role {
+    max-width: 100%;
+    font-size: clamp(1.45rem, 6.6vw, 2.15rem);
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds.esi-landing__memory-actions {
+    grid-row: 2;
+    margin: 1rem 0 0;
+    padding-right: 5vw;
+  }
+
+  .esi-hue-wordmark {
+    grid-row: 3;
+    align-self: end;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .esi-hue-word {
+    width: 148%;
+    height: auto;
+    margin-left: -24%;
+  }
+
+  .esi-hue-bevel {
+    height: 12dvh;
+    min-height: 4.25rem;
+  }
+
+  .esi-hue-splash__mascot,
+  .esi-hue-splash.is-settled .esi-hue-splash__mascot {
+    width: min(88vw, 360px);
+    height: auto;
+    aspect-ratio: 1;
+    background: transparent;
+  }
+
+  .esi-hue-splash.is-live .esi-hue-splash__mascot {
+    animation-name: esi-hue-peek-phone;
+  }
+
+  .esi-hue-splash.is-settled .esi-hue-splash__mascot {
+    transform: translateX(-50%) translateY(64%);
+  }
+}
+
+@keyframes esi-hue-peek-phone {
+  from {
+    transform: translateX(-50%) translateY(100%);
+  }
+  to {
+    transform: translateX(-50%) translateY(64%);
   }
 }
