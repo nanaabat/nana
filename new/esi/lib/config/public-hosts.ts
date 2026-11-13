@@ -56,6 +56,46 @@ export function isEsiMarketingHost(host: string | null | undefined): boolean {
   return host.split(":")[0].toLowerCase() === ESI_MARKETING_HOST;
 }
 
+/**
+ * Personal page for Nana Aba Turkson.
+ * This host is not ESI and not Doud. It is intentionally absent from
+ * ESI_AUTH_REDIRECT_WILDCARDS, ESI_OS_FOLLOW_HOSTS, and the marketing redirects.
+ */
+export const NANA_ABA_TURKSON_HOST = "nanaabaturkson.com";
+
+const NANA_ABA_TURKSON_HOSTS = new Set([
+  NANA_ABA_TURKSON_HOST,
+  `www.${NANA_ABA_TURKSON_HOST}`,
+]);
+
+export function isNanaAbaTurksonHost(host: string | null | undefined): boolean {
+  if (!host) return false;
+  return NANA_ABA_TURKSON_HOSTS.has(host.split(":")[0].toLowerCase());
+}
+
+/** www 308s to the apex. It does not go to esixvv.com or wedoudin.com. */
+export function nanaAbaTurksonWwwRedirectUrl(input: URL): URL | null {
+  const host = input.hostname.split(":")[0].toLowerCase();
+  if (host !== `www.${NANA_ABA_TURKSON_HOST}`) return null;
+  const next = new URL(input.toString());
+  next.protocol = "https:";
+  next.hostname = NANA_ABA_TURKSON_HOST;
+  next.port = "";
+  return next;
+}
+
+/**
+ * The personal host serves one page.
+ * Any other path, or a query string, 308s to https://nanaabaturkson.com/
+ */
+export function nanaAbaTurksonOnlyPageUrl(input: URL): URL | null {
+  const host = input.hostname.split(":")[0].toLowerCase();
+  if (host !== NANA_ABA_TURKSON_HOST) return null;
+  const bare = input.pathname.replace(/\/+$/, "") || "/";
+  if (bare === "/" && input.search === "") return null;
+  return new URL(`https://${NANA_ABA_TURKSON_HOST}/`);
+}
+
 function isDoudExperiencePath(pathname: string): boolean {
   return DOUD_EXPERIENCE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),

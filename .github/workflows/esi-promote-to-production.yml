@@ -178,6 +178,36 @@ jobs:
           echo "Aliased wedoudin.com, www.wedoudin.com, esixvv.com, www.esixvv.com, tryesi.com, www.tryesi.com, p4x2q8.tryesi.com -> ${DEPLOY_URL} (${DEPLOY_UID})"
           echo "Did not alias legacy.tryesi.com, vault.tryesi.com, or ii.tryesi.com."
 
+          # Personal page. www is a 308 to the apex, not its own site, and not an auth host.
+          # A missing certificate warns and does not block ESI or Doud.
+          echo "=== Ensure nanaabaturkson.com on esi-main ==="
+          curl -sS -o /tmp/domain-add.json -w "add nanaabaturkson.com HTTP %{http_code}\n" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"name":"nanaabaturkson.com"}' \
+            "https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains?teamId=${VERCEL_ORG_ID}" || true
+          cat /tmp/domain-add.json || true
+          echo
+          curl -sS -o /tmp/domain-add.json -w "add www.nanaabaturkson.com HTTP %{http_code}\n" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"name":"www.nanaabaturkson.com","redirect":"nanaabaturkson.com","redirectStatusCode":308}' \
+            "https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID_ESI_MAIN}/domains?teamId=${VERCEL_ORG_ID}" || true
+          cat /tmp/domain-add.json || true
+          echo
+          CODE=$(curl -sS -o /tmp/alias.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"alias":"nanaabaturkson.com"}' \
+            "https://api.vercel.com/v2/deployments/${DEPLOY_UID}/aliases?teamId=${VERCEL_ORG_ID}" || true)
+          echo "API alias nanaabaturkson.com -> HTTP ${CODE}"
+          cat /tmp/alias.json || true
+          echo
+          if [ "$CODE" != "200" ] && [ "$CODE" != "201" ]; then
+            echo "::warning::Could not alias nanaabaturkson.com (HTTP ${CODE}). ESI and Doud aliases above still stand."
+          fi
+          echo "www.nanaabaturkson.com 308s to nanaabaturkson.com and is not a separate alias."
+
       - name: Stamp ESI_LAST_TRYESI_PROMOTE_AT (Feature-promote evidence)
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

@@ -20,7 +20,9 @@ import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session"
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
-import { isDoudMarketingHost } from "@/lib/config/public-hosts";
+import { isDoudMarketingHost, isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
+import { NanaAbaTurksonPage } from "@/components/nana-aba-turkson/NanaAbaTurksonPage";
+import { nanaAbaTurkson } from "@/content/nana-aba-turkson";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import {
@@ -32,6 +34,25 @@ import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
+  if (isNanaAbaTurksonHost(host)) {
+    return {
+      title: { absolute: nanaAbaTurkson.name },
+      description: nanaAbaTurkson.description,
+      alternates: { canonical: "https://nanaabaturkson.com/" },
+      openGraph: {
+        type: "website",
+        siteName: nanaAbaTurkson.name,
+        title: nanaAbaTurkson.name,
+        description: nanaAbaTurkson.description,
+        url: "https://nanaabaturkson.com/",
+      },
+      twitter: {
+        card: "summary",
+        title: nanaAbaTurkson.name,
+        description: nanaAbaTurkson.description,
+      },
+    };
+  }
   const title = isDoudMarketingHost(host) ? "Doud" : "Esi";
   return {
     ...buildPageMetadata({
@@ -54,10 +75,14 @@ type LandingPageProps = {
  * - Pillars · how-it-works · workspace peek · desktop · closing.
  */
 export default async function LandingPage({ searchParams }: LandingPageProps) {
-  const params = await searchParams;
-  const serverTheme = await getServerLandingTheme(params["esi-theme"] ?? null);
   const h = await headers();
   const host = (h.get("host") ?? "").split(":")[0];
+  if (isNanaAbaTurksonHost(host)) {
+    return <NanaAbaTurksonPage />;
+  }
+
+  const params = await searchParams;
+  const serverTheme = await getServerLandingTheme(params["esi-theme"] ?? null);
 
   /* esixvv.com keeps the full homepage with ESI chrome. wedoudin.com is Doud. */
   if (hostFollowsOs(host)) {
