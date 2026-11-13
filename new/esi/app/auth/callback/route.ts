@@ -3,7 +3,7 @@ import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { isGenericHomePath } from "@/lib/doud-campus/opening";
 import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session";
 /**
- * Auth callback for tryesi.com / ii.tryesi.com (and previews).
+ * Auth callback. Each public host finishes on the host the visitor signed in on.
  * Signup creates a profile; login requires an existing signed-up profile.
  *
  * Session cookies from the server PKCE exchange must be written onto the
@@ -58,7 +58,7 @@ import {
   sanitizeIi1Handle,
 } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
-import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
 import {
   DOUD_CAMPUS_LINK_COOKIE,
   doudCampusLinkCookieOptions,
@@ -167,7 +167,7 @@ async function rejectLoginWithoutSignup(
 
 async function GETImpl(request: Request) {
   const requestUrl = new URL(request.url);
-  const origin = canonicalWebOrigin(requestUrl.origin);
+  const origin = authReturnOrigin(request);
   const { searchParams } = requestUrl;
   const code = searchParams.get("code");
   const nextFromQuery = searchParams.get("next");
@@ -398,5 +398,6 @@ async function GETImpl(request: Request) {
 export async function GET(request: Request) {
   const originalCookie = request.headers.get("cookie");
   const response = await GETImpl(request);
-  return migrateVaultSessionCookies(response, new URL(request.url).hostname, originalCookie);
+  const returnHost = new URL(authReturnOrigin(request)).hostname;
+  return migrateVaultSessionCookies(response, returnHost, originalCookie);
 }
