@@ -16,6 +16,7 @@ import { LandingTimeTravelInvite } from "@/components/landing-aba/LandingTimeTra
 import { LandingJoinTeam } from "@/components/landing-aba/LandingJoinTeam";
 import { LandingTeamThoughts } from "@/components/landing-aba/LandingTeamThoughts";
 import { LandingArcBody, type LandingArc } from "@/components/landing-aba/landing-arcs";
+import { DarkHueHero } from "@/components/landing-aba/DarkHueHero";
 import { HomepageGetInLine, HomepageHeroGame } from "@/components/time-machine-game/HomepageHeroGame";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
@@ -24,7 +25,7 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
   if (theme === "dark") {
     return (
       <>
-        <LandingHeroBand />
+        <DarkHueHero serverTheme={theme} />
         <HomepageGetInLine />
         <LandingDeferredStory />
         <LandingChronicleBand />
@@ -55,7 +56,7 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
  * ABA storyline landing (light + dark via data-esi-theme). Isolated under
  * landing-aba so production scroll-machine can keep components/landing.
  * Light: still first view, then the signup block, then rewind and fast forward with no film.
- * Dark: film hero, the same signup block, then the scroll story.
+ * Dark: Hue opening, the same signup block, then the scroll story.
  * `arc` is for local order studies under /dev/arc/*; `/` renders without it.
  */
 export function AbaLanding({
