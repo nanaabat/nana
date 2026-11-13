@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { isDoudMarketingHost } from "@/lib/config/public-hosts";
+import { isDoudMarketingHost, isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
 
 /**
  * Tight crops of the Doud header posters.
@@ -18,7 +18,12 @@ export const ESI_TAB_ICONS: NonNullable<Metadata["icons"]> = {
   apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
 };
 
+export const NANA_ARCHIVE_TAB_ICON = "/nana-archive-mark.svg";
+
 export function tabIconsForHost(host: string | null | undefined): Metadata["icons"] {
+  if (isNanaAbaTurksonHost(host)) {
+    return { icon: [{ url: NANA_ARCHIVE_TAB_ICON, type: "image/svg+xml" }] };
+  }
   if (!isDoudMarketingHost(host)) return ESI_TAB_ICONS;
   return {
     icon: [

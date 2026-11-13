@@ -84,15 +84,42 @@ export function nanaAbaTurksonWwwRedirectUrl(input: URL): URL | null {
   return next;
 }
 
+const NANA_ABA_TURKSON_ARCHIVE_ROOTS = new Set([
+  "/",
+  "/work",
+  "/research",
+  "/writing",
+  "/features",
+  "/about",
+]);
+
+const NANA_ARCHIVE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 /**
- * The personal host serves one page.
- * Any other path, or a query string, 308s to https://nanaabaturkson.com/
+ * Archive routes on the personal host.
+ * Product, auth, and unknown paths are not included.
+ */
+export function nanaAbaTurksonArchivePath(pathname: string): string | null {
+  const bare = pathname.replace(/\/+$/, "") || "/";
+  if (NANA_ABA_TURKSON_ARCHIVE_ROOTS.has(bare)) return bare;
+  const nested = bare.match(/^\/(work|writing)\/([^/]+)$/);
+  if (!nested || !NANA_ARCHIVE_SLUG.test(nested[2])) return null;
+  return bare;
+}
+
+/**
+ * Product and auth paths 308 to the apex.
+ * A query string on an archive path 308s to that path with the query removed,
+ * so an auth error cannot stay on the personal host.
  */
 export function nanaAbaTurksonOnlyPageUrl(input: URL): URL | null {
   const host = input.hostname.split(":")[0].toLowerCase();
   if (host !== NANA_ABA_TURKSON_HOST) return null;
-  const bare = input.pathname.replace(/\/+$/, "") || "/";
-  if (bare === "/" && input.search === "") return null;
+  const archive = nanaAbaTurksonArchivePath(input.pathname);
+  if (archive && input.search === "") return null;
+  if (archive) {
+    return new URL(`https://${NANA_ABA_TURKSON_HOST}${archive === "/" ? "/" : archive}`);
+  }
   return new URL(`https://${NANA_ABA_TURKSON_HOST}/`);
 }
 
