@@ -24,12 +24,13 @@ describe("dark hue hero", () => {
     expect(hero).not.toContain("rewind and fast forward for physical creation");
   });
 
-  it("plays the splash once, then drafts doud and cycles roles", () => {
+  it("plays the splash on every load, then drafts for doud and cycles roles", () => {
     expect(hero).toContain('"/doud-film/poster.png"');
-    expect(hero).toContain("esi-doud-hue-splash");
+    expect(hero).not.toContain("sessionStorage");
     expect(hero).toContain("prefers-reduced-motion");
     expect(hero).toContain('href="/waitlist"');
     expect(hero).toContain('href="/joindoudcampus"');
+    expect(hero).toContain("esi-landing__begin--quiet");
     expect(hero).toContain(">Your<");
     expect(hero).toContain(">for doud<");
     expect(hero).toContain(">for douds<");
@@ -45,7 +46,10 @@ describe("dark hue hero", () => {
     expect(css).toContain("background: #ffffff");
     expect(css).not.toContain("#00bcfe");
     expect(css).toContain("#ff4200");
-    expect(hero).toContain("#333333");
+    expect(css).toContain("#000000");
+    expect(css).toContain("align-items: flex-start");
+    expect(hero).toContain("#8a8a8a");
+    expect(hero).toContain("#ff4200");
     expect(css).toContain("rgba(255, 255, 255, 0.08)");
     expect(css).toContain("animation-delay: 0.04s");
     expect(css).toContain("calc(var(--nx) * 0.6s)");
