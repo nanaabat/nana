@@ -13,15 +13,19 @@ Feature owner playbook (one eng ↔ one feature): `new/esi/docs/FEATURE_SHIPPING
 | Host | When it updates | Never |
 |------|-----------------|------|
 | esi-test / m7k9n2 | Push `staging` | Point at ooo-esi-main |
-| p4x2q8 | Push/merge `main` | Treat as public tryesi.com |
-| tryesi.com | GitHub **Promote** workflow only | Alias from automatic main deploy |
+| p4x2q8 | Push/merge `main` | Treat as public esixvv.com |
+| esixvv.com | GitHub **Promote** workflow only | Alias from automatic main deploy |
+| tryesi.com / www.tryesi.com | Promote aliases them so they 308 to esixvv.com | Serve the marketing site there |
+| legacy.tryesi.com | Pinned deployment | Alias from Promote |
 
-- Only `.github/workflows/esi-promote-to-production.yml` may `vercel alias` tryesi.com / www.
-- Do **not** add tryesi.com aliasing to main/esi-main deploy workflows.
-- OOO (AWS primary): esi-test web → `ooo-esi-test.tryesi.com`; p4x2q8 + tryesi → `ooo-esi-main.tryesi.com`. Render/Fly are rollback only (`lib/config/ooo-hosts.ts`).
+- Only `.github/workflows/esi-promote-to-production.yml` may `vercel alias` esixvv.com, www.esixvv.com, tryesi.com, or www.tryesi.com.
+- Do **not** add those aliases to main/esi-main deploy workflows.
+- Do **not** alias legacy.tryesi.com from Promote. It stays on its pinned deployment.
+- vault.tryesi.com and ii.tryesi.com stay on those hosts.
+- OOO (AWS primary): esi-test web → `ooo-esi-test.tryesi.com`; p4x2q8 + esixvv.com → `ooo-esi-main.tryesi.com`. Render/Fly are rollback only (`lib/config/ooo-hosts.ts`).
 - **Ignore the legacy Vercel project `nana`.** It is not on the ESI train. Gates are `esi-test`, `esi-main`, and `lint · typecheck · test · migrations` only. Root `vercel.json` skips builds for that project (`ignoreCommand`). Do not spend time fixing `nana` Turbo/deploy errors.
 
-## Flow (required for anything that will hit tryesi.com)
+## Flow (required for anything that will hit esixvv.com)
 
 1. Branch from **`staging`** (not an old laptop tip).
 2. **PR into `staging`** → CI → merge → QA on **esi-test** / **m7k9n2**.

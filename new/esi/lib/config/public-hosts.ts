@@ -1,6 +1,8 @@
 /**
  * Canonical public web URLs used for theme routing, auth allowlists, and CI smoke checks.
- * Production beta ships on tryesi.com; esi-main.vercel.app stays as a Vercel alias.
+ * The marketing site ships on esixvv.com. tryesi.com and www.tryesi.com 308 to that apex.
+ * vault.tryesi.com, ii.tryesi.com, and legacy.tryesi.com stay on those hosts.
+ * esi-main.vercel.app stays as a Vercel alias.
  */
 
 export const ESI_TEST_WEB_URL = "https://esi-test.vercel.app";
@@ -10,8 +12,55 @@ export const ESI_DEV_PREVIEW_HOST = "m7k9n2.tryesi.com";
 
 export const ESI_DEV_PREVIEW_WEB_URL = `https://${ESI_DEV_PREVIEW_HOST}`;
 
+/** Marketing apex. tryesi.com and www.tryesi.com permanently redirect here. */
+export const ESI_MARKETING_HOST = "esixvv.com";
+
 /** Primary production URL (custom domain). */
-export const ESI_MAIN_WEB_URL = "https://tryesi.com";
+export const ESI_MAIN_WEB_URL = `https://${ESI_MARKETING_HOST}`;
+
+/** Hosts that must 308 to the marketing apex, preserving path and query. */
+const MARKETING_REDIRECT_HOSTS = new Set([
+  "www.esixvv.com",
+  "tryesi.com",
+  "www.tryesi.com",
+]);
+
+/**
+ * 308 target for retired marketing hosts and www.esixvv.com.
+ * Product hosts (vault, ii, legacy, preview) are not redirected.
+ */
+export function marketingApexRedirectUrl(input: URL): URL | null {
+  const host = input.hostname.split(":")[0].toLowerCase();
+  if (!MARKETING_REDIRECT_HOSTS.has(host)) return null;
+  // Stripe does not follow redirects. Keep the existing webhook URL on tryesi.com.
+  if (input.pathname === "/api/billing/webhooks/stripe" || input.pathname.startsWith("/api/billing/webhooks/stripe/")) {
+    return null;
+  }
+  const next = new URL(input.toString());
+  next.protocol = "https:";
+  next.hostname = ESI_MARKETING_HOST;
+  next.port = "";
+  return next;
+}
+
+/**
+ * Public origin for marketing links, email, and metadata.
+ * Preview and local URLs stay put. A stale tryesi.com app URL becomes esixvv.com.
+ */
+export function resolveMarketingAppOrigin(raw?: string | null): string {
+  const value = (raw ?? "").trim();
+  if (!value) return ESI_MAIN_WEB_URL;
+  try {
+    const url = new URL(value.includes("://") ? value : `https://${value}`);
+    const host = url.hostname.toLowerCase();
+    if (host === ESI_MARKETING_HOST || MARKETING_REDIRECT_HOSTS.has(host)) {
+      return ESI_MAIN_WEB_URL;
+    }
+    return `${url.protocol}//${url.host}`;
+  } catch {
+    return ESI_MAIN_WEB_URL;
+  }
+}
 
 /** Opaque admin-beta host (esi-main preview) ESI_ADMIN_EMAILS only; not guessable. */
 export const ESI_BETA_PREVIEW_HOST = "p4x2q8.tryesi.com";
@@ -63,6 +112,8 @@ export const ESI_OS_FOLLOW_HOSTS = [
   "127.0.0.1",
   "esi-test.vercel.app",
   "esi-main.vercel.app",
+  ESI_MARKETING_HOST,
+  "www.esixvv.com",
   "tryesi.com",
   "www.tryesi.com",
   ESI_II1_HOST,
@@ -81,10 +132,12 @@ export const ESI_AUTH_REDIRECT_WILDCARDS = [
   `${ESI_DEV_PREVIEW_WEB_URL}/**`,
   "https://esi-main.vercel.app/**",
   `${ESI_MAIN_WEB_URL}/**`,
+  "https://www.esixvv.com/**",
+  "https://tryesi.com/**",
+  "https://www.tryesi.com/**",
   `${ESI_II1_WEB_URL}/**`,
   `${ESI_VAULT_WEB_URL}/**`,
   `${ESI_BETA_PREVIEW_WEB_URL}/**`,
-  "https://www.tryesi.com/**",
   "https://line.tryesi.com/**",
   "http://localhost:3000/**",
   "http://127.0.0.1:3000/**",

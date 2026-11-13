@@ -113,7 +113,7 @@ describe("pricing waitlist API", () => {
       position: display_number,
       referral_code: "k3m9n2pq",
       referral_count: 0,
-      share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
+      share_url: "https://esixvv.com/waitlist?ref=k3m9n2pq",
     });
     expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({
       email: "person@example.com",
@@ -158,7 +158,7 @@ describe("pricing waitlist API", () => {
       position: display_number,
       referral_code: "k3m9n2pq",
       referral_count: 0,
-      share_url: "https://tryesi.com/waitlist?ref=k3m9n2pq",
+      share_url: "https://esixvv.com/waitlist?ref=k3m9n2pq",
       already_registered: true,
     });
     expect(mocks.insertWaitlistSignup).toHaveBeenCalledWith({

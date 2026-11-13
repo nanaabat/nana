@@ -171,7 +171,7 @@ describe("public profile filter", () => {
 describe("share links", () => {
   it("builds permalink and share destinations", () => {
     const url = buildPostPermalink("https://tryesi.com", "@ada", "post-1");
-    expect(url).toBe("https://tryesi.com/m/post-1");
+    expect(url).toBe("https://esixvv.com/m/post-1");
     const targets = buildShareTargets(url, "Hello");
     expect(targets.map((t) => t.channel)).toEqual([
       "copy",

@@ -8,7 +8,7 @@ import {
 } from "@/lib/media/ii1-s3-media";
 import { decodeMomentMediaRef } from "@/lib/media/moment-media-ref";
 import { momentHasVisualContent } from "@/lib/morpho/moment-has-visual";
-import { getIi1DemoPost } from "@/lib/morpho/moment-to-ii1";
+import { getIi1DemoPost } from "@/lib/morpho/moment-to-ii1";
 import { objectStore } from "@/lib/storage/object-store";
 
 const BUCKET = "moment-media";
@@ -114,7 +114,7 @@ export async function resolveOgImageFetchUrl(raw: string): Promise<string | null
     return `${base}${raw}`;
   }
   const fromQuery = raw.startsWith("/api/moments/media")
-    ? new URL(raw, "https://tryesi.com").searchParams.get("path")
+    ? new URL(raw, "https://esixvv.com").searchParams.get("path")
     : null;
   const ref = (fromQuery || raw).trim();
   if (isIi1S3MediaRef(ref)) {

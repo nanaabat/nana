@@ -12,11 +12,18 @@ describe("supabase cookie options (stay signed in)", () => {
       "tryesi.com",
       "www.tryesi.com",
       "ii.tryesi.com",
+      "vault.tryesi.com",
       "line.tryesi.com",
     ]) {
       expect(hostnameAllowsSharedAuthCookie(host)).toBe(true);
       expect(supabaseCookieOptionsForHost(host).domain).toBe(".tryesi.com");
     }
+  });
+
+  it("keeps esixvv.com host-only so it does not take the .tryesi.com cookie", () => {
+    expect(hostnameAllowsSharedAuthCookie("esixvv.com")).toBe(false);
+    expect(hostnameAllowsSharedAuthCookie("www.esixvv.com")).toBe(false);
+    expect(supabaseCookieOptionsForHost("esixvv.com").domain).toBeUndefined();
   });
 
   it("keeps p4x2q8 host-only so admin beta is not the shared identity plane", () => {

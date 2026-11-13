@@ -8,12 +8,19 @@ import { ESI_II1_HOST, ESI_II1_WEB_URL, ESI_MAIN_WEB_URL } from "@/lib/config/pu
  */
 export function publicWebShareOrigin(preferred?: string | null): string {
   const raw = (preferred ?? "").trim().replace(/\/$/, "");
-  if (/^https:\/\/(www\.)?tryesi\.com$/i.test(raw)) return ESI_MAIN_WEB_URL;
+  if (/^https:\/\/(www\.)?(esixvv\.com|tryesi\.com)$/i.test(raw)) return ESI_MAIN_WEB_URL;
   if (/^https:\/\/ii\.tryesi\.com$/i.test(raw)) return ESI_II1_WEB_URL;
   if (/^https:\/\/line\.tryesi\.com$/i.test(raw)) return raw;
   if (typeof window !== "undefined") {
     const host = window.location.hostname.toLowerCase();
-    if (host === "tryesi.com" || host === "www.tryesi.com") return ESI_MAIN_WEB_URL;
+    if (
+      host === "esixvv.com" ||
+      host === "www.esixvv.com" ||
+      host === "tryesi.com" ||
+      host === "www.tryesi.com"
+    ) {
+      return ESI_MAIN_WEB_URL;
+    }
     if (host === ESI_II1_HOST) return ESI_II1_WEB_URL;
     if (host === "line.tryesi.com") return "https://line.tryesi.com";
   }

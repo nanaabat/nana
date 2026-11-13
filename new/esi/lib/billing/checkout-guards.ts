@@ -2,7 +2,7 @@ import { env } from "@/config/env";
 import { checkLandingRateLimit, clientIpKey } from "@/lib/analytics/landing-security";
 
 /** Production hosts that must charge with live Stripe keys. */
-const LIVE_BILLING_HOST_RE = /(^|\.)tryesi\.com$/i;
+const LIVE_BILLING_HOST_RE = /(^|\.)(tryesi\.com|esixvv\.com)$/i;
 
 export function isProductionBillingHost(appUrl = env.NEXT_PUBLIC_APP_URL): boolean {
   const tier = (process.env.NEXT_PUBLIC_ESI_SITE_TIER || "").trim().toLowerCase();

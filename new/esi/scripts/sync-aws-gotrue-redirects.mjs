@@ -28,6 +28,12 @@ const REGION =
     : process.env.AWS_REGION || "us-east-2";
 
 const REQUIRED_MAIN = [
+  "https://esixvv.com/auth/callback",
+  "https://esixvv.com/auth/callback?intent=login",
+  "https://esixvv.com/auth/callback?intent=signup",
+  "https://esixvv.com/**",
+  "https://www.esixvv.com/auth/callback",
+  "https://www.esixvv.com/**",
   "https://tryesi.com/auth/callback",
   "https://tryesi.com/auth/callback?intent=login",
   "https://tryesi.com/auth/callback?intent=signup",
@@ -64,6 +70,7 @@ const remoteCommands = [
   "done",
   'MERGED=$(echo "$MERGED" | sed \'s/^,//\' | sed \'s/,,*/,/g\')',
   'sudo sed -i "s|^ADDITIONAL_REDIRECT_URLS_MAIN=.*|ADDITIONAL_REDIRECT_URLS_MAIN=${MERGED}|" "$ENV"',
+  'if sudo grep -q "^SITE_URL_MAIN=" "$ENV"; then sudo sed -i "s|^SITE_URL_MAIN=.*|SITE_URL_MAIN=https://esixvv.com|" "$ENV"; else echo "SITE_URL_MAIN=https://esixvv.com" | sudo tee -a "$ENV" >/dev/null; fi',
   "cd /opt/esi-supabase",
   "sudo docker compose up -d --force-recreate auth-main",
   "sleep 2",
