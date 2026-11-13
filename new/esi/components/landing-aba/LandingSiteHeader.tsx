@@ -3,22 +3,32 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
+import { DoudHeaderLogo, MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import {
   ConnectMenuGlyph,
   type ConnectMenuGlyphId,
 } from "@/components/nav/ConnectMenuGlyphs";
+import { ESI_DOUD_IT_HREF } from "@/lib/config/public-hosts";
 import {
-  isMarketingConnectExternalHref,
-  marketingConnectProfileHref,
-} from "@/lib/nav/marketing-connect-href";
-import {
+  ESI_CONNECT_NAV_LINKS,
+  ESI_PRODUCT_NAV_LINKS,
   PUBLIC_CONNECT_NAV_LINKS,
   PUBLIC_PRODUCT_NAV_LINKS,
   type PublicConnectLinkId,
-  type PublicConnectNavLink,
 } from "@/lib/nav/public-site-menu";
+
+type SheetConnectLink = {
+  id: string;
+  label: string;
+  href: string;
+  handle?: string;
+};
+
+type SheetProductLink = {
+  label: string;
+  href: string;
+};
 
 const CONNECT_GLYPH_IDS: Partial<Record<PublicConnectLinkId, ConnectMenuGlyphId>> = {
   instagram: "instagram",
@@ -27,38 +37,20 @@ const CONNECT_GLYPH_IDS: Partial<Record<PublicConnectLinkId, ConnectMenuGlyphId>
   douds: "douds",
 };
 
-function connectLinkHref(link: PublicConnectNavLink, hasSession: boolean): string {
-  if (link.id === "douding") return marketingConnectProfileHref("douding", hasSession);
-  if (link.id === "douds") return marketingConnectProfileHref("douds", hasSession);
-  if ("href" in link) return link.href;
-  return "/";
-}
-
-function connectLinkLabel(link: PublicConnectNavLink): string {
-  if ("handle" in link && link.handle) return `@${link.handle}`;
-  return link.label;
-}
-
-function connectLinkAriaLabel(link: PublicConnectNavLink): string | undefined {
-  if ("ariaLabel" in link && link.ariaLabel) return link.ariaLabel;
-  return undefined;
-}
-
 /**
- * Marketing bar: mark-only logo, centered Menu, Meet Doud + Time Travel.
- * Phone keeps Time Travel only. Meet Doud stays in the bar on wider screens.
- * Menu opens a content-sized card (product links + connect).
+ * Marketing bar: centered Menu, Meet Doud, and the host action.
+ * ESI keeps the ESI mark. Doud uses the mascot image, with no circle.
+ * Phone keeps the action only. Meet Doud stays in the bar on wider screens.
  */
 export function LandingSiteHeader({
   hideAuthCtas = false,
-  doudSocialMenu = false,
+  chrome = "esi",
 }: {
   hideAuthCtas?: boolean;
-  /** On wedoudin.com the three-line menu is Instagram and X @wedoudin. */
-  doudSocialMenu?: boolean;
+  /** wedoudin.com is Doud. esixvv.com is ESI. */
+  chrome?: "esi" | "doud";
 }) {
   const { me, ready } = useLandingMe();
-  const hasSession = Boolean(me);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const menuId = useId();
@@ -99,14 +91,33 @@ export function LandingSiteHeader({
     };
   }, [menuOpen]);
 
-  const connectLinks = PUBLIC_CONNECT_NAV_LINKS.filter((link) => {
-    if (doudSocialMenu) return link.id === "instagram" || link.id === "x";
-    if (hideAuthCtas && link.id === "sign-in") return false;
-    return true;
-  });
+  const doud = chrome === "doud";
+  const connectLinks: SheetConnectLink[] = doud
+    ? PUBLIC_CONNECT_NAV_LINKS.flatMap((link) => {
+        if (link.id === "douding" || link.id === "douds") return [];
+        if (hideAuthCtas && link.id === "sign-in") return [];
+        if (!("href" in link)) return [];
+        return [
+          {
+            id: link.id,
+            label: link.label,
+            href: link.href,
+            handle: "handle" in link ? link.handle : undefined,
+          },
+        ];
+      })
+    : ESI_CONNECT_NAV_LINKS.filter((link) => (hideAuthCtas ? link.id !== "sign-in" : true)).map(
+        (link) => ({
+          id: link.id,
+          label: link.label,
+          href: link.href,
+          handle: "handle" in link ? link.handle : undefined,
+        }),
+      );
+  const productLinks: readonly SheetProductLink[] = doud ? PUBLIC_PRODUCT_NAV_LINKS : ESI_PRODUCT_NAV_LINKS;
 
-  const renderConnectLinkContent = (link: PublicConnectNavLink) => {
-    const glyphId = CONNECT_GLYPH_IDS[link.id];
+  const renderConnectLinkContent = (link: { id: string; label: string; handle?: string }) => {
+    const glyphId = CONNECT_GLYPH_IDS[link.id as PublicConnectLinkId];
     return (
       <>
         {glyphId ? (
@@ -114,7 +125,7 @@ export function LandingSiteHeader({
             <ConnectMenuGlyph id={glyphId} />
           </span>
         ) : null}
-        {connectLinkLabel(link)}
+        {link.handle ? `@${link.handle}` : link.label}
       </>
     );
   };
@@ -151,32 +162,33 @@ export function LandingSiteHeader({
                 </button>
               </div>
 
-              {doudSocialMenu ? null : (
               <div className="esi-site-sheet__cols esi-site-sheet__cols--product-only">
                 <nav className="esi-site-sheet__col" aria-label="Product">
                   <p className="esi-site-sheet__kicker">Product</p>
                   <ul className="esi-site-sheet__list">
-                    {PUBLIC_PRODUCT_NAV_LINKS.map((link) => (
+                    {productLinks.map((link) => (
                       <li key={link.href}>
-                        <Link href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
-                          {link.label}
-                        </Link>
+                        {link.href.startsWith("http") ? (
+                          <a href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
+                            {link.label}
+                          </a>
+                        ) : (
+                          <Link href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
+                            {link.label}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
                 </nav>
               </div>
-              )}
 
               <div className="esi-site-sheet__foot">
                 <nav className="esi-site-sheet__connect" aria-label="Connect">
                   <p className="esi-site-sheet__kicker">Connect</p>
                   <ul className="esi-site-sheet__connect-list">
                     {connectLinks.map((link) => {
-                      const key =
-                        link.id === "douding" || link.id === "douds"
-                          ? `${link.id}-${link.handle}`
-                          : `${link.id}-${"href" in link ? link.href : link.label}`;
+                      const key = `${link.id}-${link.href}`;
 
                       if (link.id === "sign-in" && me) {
                         return (
@@ -188,6 +200,16 @@ export function LandingSiteHeader({
                             >
                               {accountLabel}
                             </Link>
+                          </li>
+                        );
+                      }
+
+                      if (link.id === "iii" || link.id === "vault") {
+                        return (
+                          <li key={key}>
+                            <a href={link.href} className="esi-site-sheet__connect-link" onClick={closeMenu}>
+                              {link.label}
+                            </a>
                           </li>
                         );
                       }
@@ -204,36 +226,6 @@ export function LandingSiteHeader({
                             >
                               {renderConnectLinkContent(link)}
                             </a>
-                          </li>
-                        );
-                      }
-
-                      if (link.id === "douding" || link.id === "douds") {
-                        const href = connectLinkHref(link, hasSession);
-                        const external = isMarketingConnectExternalHref(href);
-                        const ariaLabel = connectLinkAriaLabel(link);
-                        return (
-                          <li key={key}>
-                            {external ? (
-                              <a
-                                href={href}
-                                className="esi-site-sheet__connect-link"
-                                aria-label={ariaLabel}
-                                rel="noopener noreferrer"
-                                onClick={closeMenu}
-                              >
-                                {renderConnectLinkContent(link)}
-                              </a>
-                            ) : (
-                              <Link
-                                href={href}
-                                className="esi-site-sheet__connect-link"
-                                aria-label={ariaLabel}
-                                onClick={closeMenu}
-                              >
-                                {renderConnectLinkContent(link)}
-                              </Link>
-                            )}
                           </li>
                         );
                       }
@@ -266,7 +258,7 @@ export function LandingSiteHeader({
   return (
     <header className="esi-landing__header esi-site-bar">
       <div className="esi-site-bar__inner esi-site-bar__inner--menu-only">
-        <MarketingHeaderLogo />
+        {doud ? <DoudHeaderLogo /> : <MarketingHeaderLogo />}
 
         <button
           ref={menuButtonRef}
@@ -288,9 +280,15 @@ export function LandingSiteHeader({
           <Link href="/meet-doud" className="esi-site-bar__demo">
             Meet Doud
           </Link>
-          <Link href="/time-travel/play" className="esi-site-bar__download">
-            Time Travel
-          </Link>
+          {doud ? (
+            <Link href="/time-travel/play" className="esi-site-bar__download">
+              doud
+            </Link>
+          ) : (
+            <a href={ESI_DOUD_IT_HREF} className="esi-site-bar__download">
+              Doud it
+            </a>
+          )}
         </div>
       </div>
       {sheet}

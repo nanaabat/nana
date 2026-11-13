@@ -572,3 +572,61 @@ html[data-esi-theme="dark"] .esi-hue-splash {
     transform: translateX(-50%) translateY(24%);
   }
 }
+
+/* Doud refresh shows the whole mascot, centered. ESI keeps the bottom peek. */
+.esi-hue-splash--doud .esi-hue-splash__mascot {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  width: min(72vw, 440px);
+  height: auto;
+  max-height: min(78vh, 640px);
+  object-fit: contain;
+  object-position: center;
+  transform: translateY(0);
+}
+
+.esi-hue-splash--doud.is-live .esi-hue-splash__mascot {
+  animation-name: esi-hue-doud-in;
+}
+
+.esi-hue-splash--doud.is-settled .esi-hue-splash__mascot {
+  transform: translateY(0);
+}
+
+@keyframes esi-hue-doud-in {
+  from {
+    opacity: 0;
+    transform: translateY(12%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-hue-splash--doud .esi-hue-splash__mascot,
+  .esi-hue-splash--doud.is-settled .esi-hue-splash__mascot {
+    object-fit: contain;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .esi-hue-splash--doud .esi-hue-splash__mascot,
+  .esi-hue-splash--doud.is-live .esi-hue-splash__mascot,
+  .esi-hue-splash--doud.is-settled .esi-hue-splash__mascot {
+    width: min(78vw, 340px);
+    height: auto;
+    max-height: min(70vh, 420px);
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: center;
+    transform: translateY(0);
+  }
+
+  .esi-hue-splash--doud.is-live .esi-hue-splash__mascot {
+    animation-name: esi-hue-doud-in;
+  }
+}

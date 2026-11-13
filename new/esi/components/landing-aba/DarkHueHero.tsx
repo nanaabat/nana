@@ -191,7 +191,14 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
  * Dark homepage opening. Light keeps LandingHeroBand.
  * Splash uses the transparent Doud still at /doud-film/poster.png.
  */
-export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }) {
+export function DarkHueHero({
+  serverTheme = "dark",
+  chrome = "esi",
+}: {
+  serverTheme?: EsiTheme;
+  /** Doud refresh is the mascot alone. ESI refresh keeps the ESI mark and the mascot. */
+  chrome?: "esi" | "doud";
+}) {
   const theme = useEsiTheme(serverTheme);
   const { me, ready } = useLandingMe();
   const pathname = usePathname();
@@ -272,10 +279,10 @@ export function DarkHueHero({ serverTheme = "dark" }: { serverTheme?: EsiTheme }
       </div>
       {mode === "settled" ? null : (
         <div
-          className={`esi-hue-splash${mode === "play" && !reduce ? " is-live" : ""}${reduce ? " is-settled" : ""}${fade ? " is-out" : ""}`}
+          className={`esi-hue-splash${chrome === "doud" ? " esi-hue-splash--doud" : ""}${mode === "play" && !reduce ? " is-live" : ""}${reduce ? " is-settled" : ""}${fade ? " is-out" : ""}`}
           aria-hidden="true"
         >
-          <EsiLogoMark size={112} className="esi-hue-splash__mark" />
+          {chrome === "doud" ? null : <EsiLogoMark size={112} className="esi-hue-splash__mark" />}
           {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
           <img
             className="esi-hue-splash__mascot"
