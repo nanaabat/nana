@@ -187,8 +187,8 @@
 }
 
 .esi-ways__file[data-here] .esi-ways__dot {
-  background: var(--esi-signature);
-  box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--esi-signature) 24%, transparent);
+  background: var(--esi-text);
+  box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--esi-text) 18%, transparent);
 }
 
 .esi-ways__here {

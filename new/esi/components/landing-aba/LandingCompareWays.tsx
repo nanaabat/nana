@@ -146,7 +146,7 @@ export function LandingCompareWays() {
                 <span className="esi-ways__doc" />
                 <span className="esi-ways__name">{file.name}</span>
                 <span className="esi-ways__dot" />
-                {i === HERE ? <span className="esi-ways__here">Here</span> : null}
+                {i === HERE ? <span className="esi-ways__here">Now</span> : null}
               </div>
             ))}
           </div>
@@ -156,7 +156,7 @@ export function LandingCompareWays() {
               Save As. Rename. Hope the right one survived.
             </p>
             <p className="esi-ways__caption esi-ways__caption--doud">
-              One file. Every moment kept. Land the one you need.
+              Every change remembered. Every idea within reach.
             </p>
           </div>
         </div>

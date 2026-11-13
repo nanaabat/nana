@@ -96,13 +96,8 @@ export function FashionCollabStageLight({ progress }: Props) {
         <span className="esi-fc-film-caption__soft">Another screen. Another branch.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--merge" style={{ opacity: captionMerge }}>
-        <span className="esi-fc-film-caption__eyebrow">ESI</span>
-        <span className="esi-fc-film-caption__head">
-          <span className="esi-fc-film-caption__strong">
-            Your <span className="esi-signature-text">time machine</span>.
-          </span>{" "}
-          <span className="esi-fc-film-caption__soft">Two timelines. One collection.</span>
-        </span>
+        <span className="esi-fc-film-caption__strong">James keeps creating.</span>{" "}
+        <span className="esi-fc-film-caption__soft">Doud keeps everything connected.</span>
       </p>
 
       <FashionGridDesktop

@@ -30,6 +30,28 @@
   text-align: left;
 }
 
+.esi-landing-scroll-note__intro {
+  max-width: 40rem;
+  padding: clamp(4rem, 10vh, 7rem) var(--doud-strip-inset) 0;
+}
+
+.esi-landing-scroll-note__intro h2 {
+  margin: 0;
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1.02;
+}
+
+.esi-landing-scroll-note__intro p,
+.esi-landing-scroll-note__chapter p {
+  max-width: 34rem;
+  margin: 0.85rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  line-height: 1.4;
+}
+
 .esi-landing-scroll-note__chapter h2 {
   max-width: 36rem;
   margin: 0;
@@ -37,6 +59,82 @@
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.08;
+}
+
+.esi-note-play {
+  position: fixed;
+  z-index: 70;
+  left: max(1rem, env(safe-area-inset-left));
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: 5.5rem;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1rem 1.1rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 16%, transparent);
+  border-radius: 1.1rem;
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+.esi-note-play p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.esi-note-play__close {
+  justify-self: end;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.esi-note-play__art {
+  width: 100%;
+  height: auto;
+  color: var(--esi-text);
+}
+
+.esi-note-play__art path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  animation: esi-note-draw 1.1s ease forwards;
+}
+
+.esi-note-play__node {
+  fill: var(--esi-bg);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0;
+  animation: esi-note-node 0.4s ease forwards;
+}
+
+.esi-note-play__node--b {
+  animation-delay: 0.35s;
+}
+
+.esi-note-play__node--c {
+  animation-delay: 0.7s;
+}
+
+@keyframes esi-note-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes esi-note-node {
+  to {
+    opacity: 1;
+  }
 }
 
 .esi-landing-scroll-note__dock {
