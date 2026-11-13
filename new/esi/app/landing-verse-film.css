@@ -1,7 +1,7 @@
 /**
- * Doud verse film.
- * Opens on the timeline film's large desktop. Each side screen then enters
- * at that same size, and those two scale down so all three sit in the viewport.
+ * Ksenia's tools film. Same computers as the dresses film.
+ * Dark keeps the black screen and white linework.
+ * Light inverts the screen onto the white page: metal bezel, light field, dark lines.
  */
 
 .esi-vf-headline,
@@ -31,282 +31,167 @@
   line-height: 1.25;
 }
 
-.esi-vf-exchange {
-  position: absolute;
-  z-index: 9;
-  top: 54%;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-top: -0.275rem;
-  border-radius: 50%;
-  background: var(--esi-text);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--esi-text) 16%, transparent);
-  pointer-events: none;
-}
-
-.esi-vf-exchange--to-model {
-  left: calc(70% - var(--vf-pass-draw, 0) * 40%);
-}
-
-.esi-vf-exchange--to-draw {
-  left: calc(30% + var(--vf-pass-model, 0) * 40%);
-}
-
-.esi-vf-vault {
-  position: relative;
-}
-
-.esi-vf-vault__preview {
-  position: absolute;
-  right: 12%;
-  bottom: 18%;
-  font-family: var(--esi-font-mono), ui-monospace, monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--esi-text);
-}
-
 .esi-landing__film--verse .esi-landing__film-sticky {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
   padding: 4.75rem 0 2.25rem;
+  overflow: clip;
 }
 
 .esi-vf-track {
-  height: max(760vh, calc(100svh + 660vh));
-}
-
-.esi-landing__film--verse .esi-landing__film-sticky {
-  overflow: clip;
+  height: max(320vh, calc(100svh + 200vh));
 }
 
 .esi-landing__film--verse .esi-vf-stage {
   position: relative;
-  width: min(96vw, 1500px);
+  width: min(96vw, 1180px);
   max-width: 96vw;
-  height: min(62vh, 620px);
+  height: min(68vh, 680px);
   flex: 1 1 auto;
-  --vf-monitor: min(980px, 92.16vw);
-  --vf-shine: 1.04;
-  --vf-edge: 16px;
-  --vf-center-w: calc(var(--vf-monitor) * var(--vf-shine));
-  --vf-side-room: max(0px, calc((100vw - var(--vf-center-w)) / 2 - var(--vf-edge) * 2));
-  --vf-rest-scale: calc(var(--vf-side-room) / var(--vf-monitor));
-  --vf-side-vis: calc(var(--vf-monitor) * var(--vf-rest-scale));
-  --vf-park: calc(50vw - var(--vf-edge) - var(--vf-side-vis) / 2);
+  background: transparent;
 }
 
-/* Keep the large desktop at the timeline film's opening size. */
 .esi-landing__film--verse .esi-vf-stage .esi-fc-grid-desktop {
-  justify-content: center;
+  justify-content: flex-end;
+  padding-right: 1vw;
   transform: none;
 }
 
 .esi-landing__film--verse .esi-vf-stage .esi-fc-grid-desktop__monitor {
-  width: min(96%, 980px);
-  max-width: 980px;
-  transform: scale(calc(0.88 + var(--fc-desktop-form, 0) * 0.16))
-    translateY(calc((1 - var(--fc-desktop-form, 0)) * 28px));
+  width: min(78%, 860px);
+  max-width: 860px;
+  transform: translateX(calc(var(--vf-illo, 0) * 4%));
+  filter: none;
 }
 
-/* Side screens match the large desktop, then --vf-fit parks and shrinks them. */
-.esi-landing__film--verse .esi-vf-stage .esi-vf-sat--left,
-.esi-landing__film--verse .esi-vf-stage .esi-vf-sat--right {
-  top: 50%;
-  left: 50%;
-  right: auto;
-  width: min(96%, 980px);
-  max-width: 980px;
-  z-index: 7;
-  opacity: clamp(0, calc((var(--fc-james-enter, 0) - 0.02) * 1.2), 1);
+.esi-landing__film--verse .esi-vf-stage .esi-fc-james-desktop {
+  top: 54%;
+  left: 1.5%;
+  z-index: 3;
+  width: min(48%, 520px);
+  filter: none;
+  transform: translate(calc((1 - var(--fc-james-enter, 0)) * -108%), -50%) scale(0.94);
 }
 
-.esi-landing__film--verse .esi-vf-stage .esi-vf-sat--right {
-  z-index: 8;
-}
-
-.esi-landing__film--verse .esi-vf-stage .esi-vf-sat--left {
-  transform: translate(
-      calc(
-        -50% + (1 - var(--fc-james-enter, 0)) * -130% - var(--vf-fit, 0) * var(--vf-park) +
-          var(--vf-meet, 0) * var(--vf-park) * 0.58
-      ),
-      -50%
-    )
-    scale(
-      calc(
-        (0.9 + var(--fc-james-enter, 0) * 0.14) * (1 - var(--vf-fit, 0)) +
-          var(--vf-rest-scale) * var(--vf-fit, 0)
-      )
-    );
-}
-
-.esi-landing__film--verse .esi-vf-stage .esi-vf-sat--right {
-  transform: translate(
-      calc(
-        -50% + (1 - var(--fc-james-enter, 0)) * 130% + var(--vf-fit, 0) * var(--vf-park) -
-          var(--vf-meet, 0) * var(--vf-park) * 0.58
-      ),
-      -50%
-    )
-    scale(
-      calc(
-        (0.9 + var(--fc-james-enter, 0) * 0.14) * (1 - var(--vf-fit, 0)) +
-          var(--vf-rest-scale) * var(--vf-fit, 0)
-      )
-    );
-}
-
-.esi-vf-tool {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  color: var(--esi-text);
-}
-
-.esi-vf-tool__label,
-.esi-vf-tool__mark {
-  position: absolute;
-  z-index: 2;
-  font-family: var(--esi-font-sans), system-ui, sans-serif;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.esi-vf-tool__label {
-  left: 0.75rem;
-  bottom: 0.65rem;
-}
-
-.esi-vf-tool__mark {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  opacity: var(--vf-landed, 0);
-}
-
-.esi-vf-tool__mark span {
-  width: 1.4rem;
-  height: 1px;
-  background: currentColor;
-}
-
-.esi-vf-tool--rhino .esi-vf-tool__mark {
-  left: 34%;
-  top: 58%;
-}
-
-.esi-vf-tool--illustrator .esi-vf-tool__mark {
-  right: 12%;
-  bottom: 22%;
-}
-
-.esi-landing__film--verse .esi-vf-stage.is-meeting .esi-fc-grid-desktop__monitor {
-  transform: scale(0.78);
-}
-
-.esi-vf-art {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--esi-text);
-}
-
-.esi-vf-art__draw {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  clip-path: inset(0 0 calc((1 - var(--vf-draw, 1)) * 100%) 0);
-}
-
-.esi-vf-art svg {
-  width: min(100%, 420px);
-  height: auto;
-  max-height: 100%;
-}
-
-.esi-vf-vault {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto 1fr;
-  align-items: center;
-  column-gap: clamp(0.35rem, 1.4vw, 0.9rem);
-  width: 100%;
-  height: 100%;
-  padding: 1% 6% 2%;
-  box-sizing: border-box;
-  color: var(--esi-text);
-}
-
-.esi-vf-vault__keep {
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-}
-
-.esi-vf-vault__kicker {
-  grid-column: 1 / -1;
-  margin: 0 0 0.35rem;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  opacity: 0.55;
-}
-
-.esi-vf-vault__sheet {
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-}
-
-.esi-vf-vault__sheet .esi-vf-art,
-.esi-vf-vault__sheet .esi-vf-art__draw {
-  height: 100%;
-}
-
-.esi-vf-vault__sheet .esi-vf-art svg {
-  width: 100%;
-  height: 100%;
-}
-
-.esi-vf-vault__link {
-  width: clamp(0.7rem, 2vw, 1.4rem);
-  height: 1px;
-  background: currentColor;
-  opacity: calc(0.35 + var(--vf-link, 0) * 0.65);
-  transform: scaleX(calc(0.2 + var(--vf-link, 0) * 0.8));
-  transform-origin: center;
-}
-
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-vf-stage .esi-fc-sketch-dock::before,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-vf-stage .esi-fc-sketch-dock::after,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-vf-stage .esi-fc-james-desktop__sketch::before,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-vf-stage .esi-fc-james-desktop__sketch::after {
+.esi-landing__film--verse .esi-fc-traffic {
   display: none;
 }
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-vf-stage .esi-fc-sketch-dock .esi-vf-art,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-vf-stage .esi-fc-james-desktop__sketch .esi-vf-art {
-  padding: 0;
+.esi-landing__film--verse .esi-fc-grid-desktop__grid {
+  display: none;
+}
+
+.esi-vf-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.esi-vf-screen__form,
+.esi-vf-screen__looks {
+  position: absolute;
+  inset: 0;
+}
+
+.esi-vf-screen__looks {
+  opacity: var(--vf-back, 0);
+  pointer-events: none;
+}
+
+.esi-vf-screen.is-linked .esi-vf-screen__form {
+  right: 46%;
+}
+
+.esi-vf-screen.is-linked .esi-vf-screen__looks {
+  left: 54%;
+  opacity: 1;
+}
+
+.esi-vf-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.15rem;
+  z-index: 8;
+  margin: 0;
+  text-align: center;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.15rem, 2.3vw, 1.7rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  color: var(--esi-text);
+  pointer-events: none;
+}
+
+/* Light: same computer, inverted screen. No black field behind the machines. */
+html[data-esi-theme="light"] .esi-landing__film--verse,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-vf-stage,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop {
+  background: transparent;
+}
+
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__monitor,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop__monitor,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop {
+  filter: none;
+}
+
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__bezel,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop__bezel {
+  background: linear-gradient(165deg, #ececee 0%, #d5d5d8 55%, #e4e4e7 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__toolbar,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop__toolbar {
+  background: #e7e7ea;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__title,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop__title {
+  color: #3a3a3c;
+  text-shadow: none;
+}
+
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__screen,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop__screen {
+  background: #f7f7f8;
+  box-shadow: none;
+}
+
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__stand,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop__stand {
+  background: linear-gradient(180deg, #d0d0d3, #bdbdc2);
+  box-shadow: none;
+}
+
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__base,
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-james-desktop__base {
+  background: linear-gradient(180deg, #c6c6ca, #b4b4b8);
+  box-shadow: none;
 }
 
 @media (max-width: 768px) {
-  .esi-landing__film--verse .esi-vf-headline,
-  .esi-landing__film--verse .esi-vf-close {
+  .esi-landing__film--verse .esi-vf-headline {
     padding: calc(var(--esi-header-h) + 0.75rem) 1.25rem 0.5rem;
   }
 
   .esi-landing__film--verse .esi-vf-close {
     padding: 0.5rem 1.25rem 2rem;
+  }
+
+  .esi-landing__film--verse .esi-vf-screen.is-linked .esi-vf-screen__form {
+    right: 42%;
+  }
+
+  .esi-landing__film--verse .esi-vf-screen.is-linked .esi-vf-screen__looks {
+    left: 50%;
   }
 }
