@@ -1,6 +1,6 @@
 import { productLoginDestination } from "@/lib/auth/vault-entry";
 import { NextResponse } from "next/server";
-import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
 import { parseAuthIntent } from "@/lib/auth/auth-intent-shared";
 import { AUTH_INTENT_COOKIE } from "@/lib/auth/auth-intent-shared";
 import { LOGIN_NEXT_COOKIE, readLoginNextCookie } from "@/lib/auth/login-next-cookie";
@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
-  const origin = canonicalWebOrigin(requestUrl.origin);
+  const origin = authReturnOrigin(request);
   const loginError = new URL("/login?error=auth", origin);
 
   if (!isGoTruePublicConfigured()) {

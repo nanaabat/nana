@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { AUTH_INTENT_COOKIE, type AuthIntent } from "@/lib/auth/auth-intent";
 import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
-import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
 import {
   OAUTH_FLOW_COOKIE,
   OAUTH_FLOW_MAX_AGE_SECONDS,
@@ -118,10 +118,8 @@ async function sendAuthEmail(
 ): Promise<PlayAuthIssued | PlayAuthFailure> {
   if (!isGoTruePublicConfigured()) return failure(503, "Auth is not configured.");
   const headerStore = await headers();
-  const forwarded = headerStore.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const host = forwarded || headerStore.get("host")?.trim() || "tryesi.com";
-  const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-  const origin = canonicalWebOrigin(`${proto}://${host}`);
+  const origin = authReturnOrigin({ headers: headerStore });
+  const host = new URL(origin).host;
   const { verifier, challenge } = createPkcePair();
   const flow = sealOAuthFlow({
     verifier,
