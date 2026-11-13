@@ -14,8 +14,13 @@ import {
   sanitizeUtm,
 } from "@/lib/analytics/landing-security";
 import { insertLandingAnalyticsEvents } from "@/lib/db/landing-analytics";
+import {
+  ANALYTICS_VISITOR_COOKIE,
+  SITE_DATA_COOKIE,
+  hostFromHeaders,
+  siteDataAnalyticsAllowed,
+} from "@/lib/cookies/site-data-choice";
 
-const VISITOR_COOKIE = "esi_vid";
 const MAX_BATCH = 24;
 
 type IncomingEvent = {
@@ -37,6 +42,16 @@ function newVisitorId(): string {
 }
 
 export async function POST(request: Request) {
+  const cookieStore = await cookies();
+  if (
+    !siteDataAnalyticsAllowed(
+      hostFromHeaders(request.headers),
+      cookieStore.get(SITE_DATA_COOKIE)?.value,
+    )
+  ) {
+    return jsonOk(request, { ok: true, skipped: "site-data" });
+  }
+
   const ipKey = clientIpKey(request);
   if (!checkLandingRateLimit(`landing:${ipKey}`, 120)) {
     return jsonError(request, 429, { code: "rate_limited", message: "Too many events" });
@@ -54,8 +69,7 @@ export async function POST(request: Request) {
     return jsonError(request, 400, { code: "empty_batch", message: "No events provided" });
   }
 
-  const cookieStore = await cookies();
-  let visitorId = cookieStore.get(VISITOR_COOKIE)?.value?.trim();
+  let visitorId = cookieStore.get(ANALYTICS_VISITOR_COOKIE)?.value?.trim();
   let setVisitorCookie = false;
   if (!visitorId || visitorId.length > 64) {
     visitorId = newVisitorId();
@@ -97,7 +111,7 @@ export async function POST(request: Request) {
 
   const response = jsonOk(request, { ok: true, accepted: rows.length });
   if (setVisitorCookie) {
-    response.cookies.set(VISITOR_COOKIE, visitorId, {
+    response.cookies.set(ANALYTICS_VISITOR_COOKIE, visitorId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

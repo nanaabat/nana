@@ -32,33 +32,38 @@ import "./landing-ooo.css";
 import "./landing-compare-ways.css";
 import "./product-pages.css";
 import "./theme-light-still.css";
+import { cookies, headers } from "next/headers";
 import { ThemeOverride } from "@/components/ThemeOverride";
 import { SitePageAnalytics } from "@/components/analytics/SitePageAnalytics";
+import { CookieNotice } from "@/components/site/CookieNotice";
 import { ProductionPreviewBanner } from "@/components/site/ProductionPreviewBanner";
+import {
+  SITE_DATA_COOKIE,
+  isCookieNoticeHost,
+  normalizeSiteDataChoice,
+} from "@/lib/cookies/site-data-choice";
 import {
   DEFAULT_SITE_DESCRIPTION,
   DEFAULT_SITE_TITLE,
   buildPageMetadata,
   getSiteMetadataBase,
 } from "@/lib/seo/site-metadata";
+import { tabIconsForHost } from "@/lib/seo/host-tab-icons";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 
-export const metadata: Metadata = {
-  metadataBase: getSiteMetadataBase(),
-  ...buildPageMetadata({
-    title: DEFAULT_SITE_TITLE,
-    description: DEFAULT_SITE_DESCRIPTION,
-    path: "/",
-  }),
-  icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
-  },
-  manifest: "/site.webmanifest",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = ((await headers()).get("host") ?? "").split(":")[0];
+  return {
+    metadataBase: getSiteMetadataBase(),
+    ...buildPageMetadata({
+      title: DEFAULT_SITE_TITLE,
+      description: DEFAULT_SITE_DESCRIPTION,
+      path: "/",
+    }),
+    icons: tabIconsForHost(host),
+    manifest: "/site.webmanifest",
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -80,12 +85,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { headers } = await import("next/headers");
   const h = await headers();
   const theme =
     h.get("x-esi-theme") === "dark" || h.get("x-esi-theme") === "light"
       ? h.get("x-esi-theme")!
       : "light";
+  const host = (h.get("host") ?? "").split(":")[0];
+  const siteDataChoice = (await cookies()).get(SITE_DATA_COOKIE)?.value;
+  const showCookieNotice = isCookieNoticeHost(host) && !normalizeSiteDataChoice(siteDataChoice);
 
   return (
     <html lang="en" data-esi-theme={theme} style={{ colorScheme: theme }} suppressHydrationWarning>
@@ -104,6 +111,7 @@ export default async function RootLayout({
         <ProductionPreviewBanner />
         <SitePageAnalytics />
         {children}
+        {showCookieNotice ? <CookieNotice /> : null}
       </body>
     </html>
   );

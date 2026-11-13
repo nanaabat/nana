@@ -10,9 +10,12 @@ import {
 } from "@/lib/analytics/landing-security";
 import { surfaceForPath } from "@/lib/analytics/app-surfaces";
 import { insertAppPageView } from "@/lib/db/app-analytics";
-
-const VISITOR_COOKIE = "esi_vid";
-const SESSION_KEY = "esi_app_sid";
+import {
+  ANALYTICS_VISITOR_COOKIE,
+  SITE_DATA_COOKIE,
+  hostFromHeaders,
+  siteDataAnalyticsAllowed,
+} from "@/lib/cookies/site-data-choice";
 
 type IncomingBody = {
   session_id?: string;
@@ -27,6 +30,16 @@ function detectThemeFromBody(theme: string | undefined): string | null {
 }
 
 export async function POST(request: Request) {
+  const cookieStore = await cookies();
+  if (
+    !siteDataAnalyticsAllowed(
+      hostFromHeaders(request.headers),
+      cookieStore.get(SITE_DATA_COOKIE)?.value,
+    )
+  ) {
+    return jsonOk(request, { ok: true, skipped: "site-data" });
+  }
+
   const ipKey = clientIpKey(request);
   if (!checkLandingRateLimit(`app-page:${ipKey}`, 90)) {
     return jsonError(request, 429, { code: "rate_limited", message: "Too many events" });
@@ -52,8 +65,7 @@ export async function POST(request: Request) {
     return jsonOk(request, { ok: true, skipped: "landing" });
   }
 
-  const cookieStore = await cookies();
-  const visitorId = cookieStore.get(VISITOR_COOKIE)?.value?.trim()?.slice(0, 64) ?? null;
+  const visitorId = cookieStore.get(ANALYTICS_VISITOR_COOKIE)?.value?.trim()?.slice(0, 64) ?? null;
   const user = await getCurrentUser();
 
   await insertAppPageView({
