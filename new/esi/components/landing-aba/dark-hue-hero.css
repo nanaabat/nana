@@ -470,9 +470,9 @@ html[data-esi-theme="dark"] .esi-hue-splash {
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.12rem;
+    gap: 0.4rem;
     padding-top: 0;
-    padding-bottom: 0;
+    padding-bottom: 0.15rem;
     min-height: 0;
     text-align: center;
   }
@@ -490,7 +490,7 @@ html[data-esi-theme="dark"] .esi-hue-splash {
     align-items: center;
     width: 100%;
     font-size: clamp(3.55rem, 17.5vw, 5.15rem);
-    line-height: 0.78;
+    line-height: 0.72;
     letter-spacing: -0.065em;
     text-align: center;
   }
@@ -507,14 +507,14 @@ html[data-esi-theme="dark"] .esi-hue-splash {
   }
 
   .esi-hue-roles {
-    margin-top: -0.08em;
+    margin-top: -0.2em;
   }
 
   .esi-landing.esi-landing--aba .esi-hue-douds.esi-landing__memory-actions {
     order: 2;
     justify-content: center;
     width: 100%;
-    margin: 0.2rem 0 0;
+    margin: 0;
     padding-left: 0;
     padding-right: 0;
   }
@@ -524,13 +524,15 @@ html[data-esi-theme="dark"] .esi-hue-splash {
     align-self: stretch;
     width: 100%;
     margin: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .esi-hue-word {
-    width: 196%;
+    display: block;
+    width: 100%;
+    max-width: 100%;
     height: auto;
-    margin-left: -48%;
+    margin: 0;
   }
 
   .esi-hue-bevel {
