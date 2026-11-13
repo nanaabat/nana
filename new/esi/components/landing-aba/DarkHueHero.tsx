@@ -17,7 +17,7 @@ const chakraPetch = Chakra_Petch({
 });
 
 const MASCOT_DARK = "/doud-film/poster.png";
-const MASCOT_LIGHT = "/doud-film/poster-light.png";
+const MASCOT_LIGHT = "/doud-film/poster-light.png?v=2";
 
 const ROLES = [
   "engineer",
