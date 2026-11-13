@@ -1,0 +1,289 @@
+.esi-public-marketing__main:has(.esi-ooo-engine) {
+  display: block;
+  place-items: unset;
+  min-height: 0;
+  padding: 0;
+}
+
+.esi-ooo-engine {
+  padding: clamp(1.5rem, 4vh, 3rem) max(1.25rem, env(safe-area-inset-right))
+    clamp(4rem, 10vh, 6rem) max(1.25rem, env(safe-area-inset-left));
+  color: var(--esi-text);
+  background: var(--esi-bg);
+}
+
+.esi-ooo-engine__hero {
+  max-width: 46rem;
+}
+
+.esi-ooo-engine__eyebrow {
+  margin: 0 0 0.85rem;
+  font-family: var(--esi-font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--esi-text-muted);
+}
+
+.esi-ooo-engine__identity,
+.esi-ooo-engine__support {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.esi-ooo-engine__identity {
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+}
+
+.esi-ooo-engine__support {
+  margin-top: 0.35rem;
+  color: var(--esi-text-muted);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+}
+
+.esi-ooo-engine__headline {
+  margin: clamp(1.5rem, 4vh, 2.4rem) 0 0;
+  max-width: 12em;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(2.6rem, 7vw, 5.4rem);
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+}
+
+.esi-ooo-engine__description {
+  max-width: 34rem;
+  margin: 1rem 0 0;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  line-height: 1.4;
+}
+
+.esi-ooo-engine__stage {
+  display: grid;
+  place-items: center;
+  margin: clamp(0.5rem, 2vh, 1.5rem) auto;
+  width: min(100%, 52rem);
+}
+
+.esi-ooo-engine__scene {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.esi-ooo-engine__rings {
+  fill: none;
+  stroke: color-mix(in srgb, var(--esi-text) 28%, transparent);
+  stroke-width: 1;
+  transform-origin: 320px 210px;
+  animation: esi-ooo-spin 48s linear infinite;
+}
+
+.esi-ooo-engine__edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--esi-text) 55%, transparent);
+  stroke-width: 1.25;
+}
+
+.esi-ooo-engine__node circle {
+  fill: var(--esi-bg);
+  stroke: var(--esi-text);
+  stroke-width: 1.5;
+}
+
+.esi-ooo-engine__node text {
+  fill: var(--esi-text-muted);
+  font-family: var(--esi-font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.esi-ooo-engine__node.is-active circle {
+  fill: #ff4200;
+  stroke: #ff4200;
+}
+
+.esi-ooo-engine__cursor {
+  fill: none;
+  stroke: #ff4200;
+  stroke-width: 1.5;
+}
+
+.esi-ooo-engine__graph--remember .esi-ooo-engine__node,
+.esi-ooo-engine__graph--replay .esi-ooo-engine__node {
+  opacity: 0;
+  animation: esi-ooo-appear 0.55s ease forwards;
+  animation-delay: calc(var(--i) * 0.22s);
+}
+
+.esi-ooo-engine__graph--remember .esi-ooo-engine__edge,
+.esi-ooo-engine__graph--replay .esi-ooo-engine__edge {
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  animation: esi-ooo-draw 0.7s ease forwards;
+  animation-delay: calc(var(--i) * 0.22s);
+}
+
+.esi-ooo-engine__cursor--back {
+  animation: esi-ooo-rewind 2.8s ease-in-out infinite alternate;
+}
+
+.esi-ooo-engine__cursor--forward {
+  animation: esi-ooo-replay 3.2s linear infinite;
+}
+
+.esi-ooo-engine__graph--branch .esi-ooo-engine__edge,
+.esi-ooo-engine__graph--branch .esi-ooo-engine__node {
+  opacity: 0;
+  animation: esi-ooo-appear 0.55s ease forwards;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+
+.esi-ooo-engine__modes {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 100%;
+  margin: 0.5rem 0 0;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.esi-ooo-engine__mode {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--esi-text) 18%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+}
+
+.esi-ooo-engine__mode[aria-selected="true"] {
+  color: var(--esi-text);
+  border-color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-ooo-engine__mode:focus-visible {
+  outline: 2px solid var(--esi-text);
+  outline-offset: 3px;
+}
+
+.esi-ooo-engine__mode-index {
+  margin-right: 0.55rem;
+  color: #ff4200;
+}
+
+.esi-ooo-engine__close {
+  max-width: 40rem;
+  margin-top: clamp(3rem, 8vh, 5rem);
+}
+
+.esi-ooo-engine__close h2 {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.esi-ooo-engine__close p {
+  margin: 1rem 0 0;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+.esi-ooo-engine__close .esi-landing__begin {
+  margin-top: 1.75rem;
+}
+
+@keyframes esi-ooo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes esi-ooo-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes esi-ooo-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes esi-ooo-rewind {
+  from {
+    cx: 478;
+    cy: 196;
+  }
+  to {
+    cx: 206;
+    cy: 186;
+  }
+}
+
+@keyframes esi-ooo-replay {
+  0% {
+    cx: 118;
+    cy: 248;
+  }
+  25% {
+    cx: 206;
+    cy: 186;
+  }
+  50% {
+    cx: 298;
+    cy: 214;
+  }
+  75% {
+    cx: 386;
+    cy: 148;
+  }
+  100% {
+    cx: 478;
+    cy: 196;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-ooo-engine__rings,
+  .esi-ooo-engine__node,
+  .esi-ooo-engine__edge,
+  .esi-ooo-engine__cursor,
+  .esi-ooo-engine__graph--remember .esi-ooo-engine__node,
+  .esi-ooo-engine__graph--replay .esi-ooo-engine__node,
+  .esi-ooo-engine__graph--remember .esi-ooo-engine__edge,
+  .esi-ooo-engine__graph--replay .esi-ooo-engine__edge,
+  .esi-ooo-engine__graph--branch .esi-ooo-engine__edge,
+  .esi-ooo-engine__graph--branch .esi-ooo-engine__node {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .esi-ooo-engine__cursor--back {
+    cx: 206;
+    cy: 186;
+  }
+
+  .esi-ooo-engine__cursor--forward {
+    cx: 478;
+    cy: 196;
+  }
+}

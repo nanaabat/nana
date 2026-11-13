@@ -14,17 +14,25 @@ describe("dark hue hero", () => {
 
     expect(hero).toContain('useEsiTheme');
     expect(hero).toContain('if (theme !== "dark") return null');
+    const rest = landing.slice(landing.indexOf("function HomepageRest"), landing.indexOf("function CurrentStory"));
+
     expect(dark).toContain("<DarkHueHero");
-    expect(dark).toContain("<HomepageGetInLine />");
-    expect(dark.indexOf("<DarkHueHero")).toBeLessThan(dark.indexOf("<HomepageGetInLine />"));
+    expect(dark).toContain("<HomepageRest />");
+    expect(dark.indexOf("<DarkHueHero")).toBeLessThan(dark.indexOf("<HomepageRest />"));
     expect(light).toContain("<LandingHeroBand still />");
-    expect(light).toContain("<HomepageHeroGame still />");
+    expect(light).toContain("<HomepageRest />");
+    expect(light).not.toContain("<HomepageHeroGame still />");
+    expect(rest.indexOf("<HomepageGetInLine />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
+    expect(rest.indexOf("<LandingOneMoreThing />")).toBeLessThan(rest.indexOf("<LandingScrollStory />"));
+    expect(rest.indexOf("<HomepagePossible />")).toBeLessThan(rest.indexOf("<LandingOooReveal />"));
+    expect(rest.indexOf("<LandingOooReveal />")).toBeLessThan(rest.indexOf("<LandingChronicleBand"));
+    expect(rest.indexOf("<LandingChronicleBand")).toBeLessThan(rest.indexOf("<HomepageClose />"));
     expect(hero).not.toContain("esi-landing__hero-machine");
     expect(hero).not.toContain("LandingTimeMachine");
     expect(hero).not.toContain("rewind and fast forward for physical creation");
   });
 
-  it("plays the splash on every load, then drafts for doud and cycles roles", () => {
+  it("plays the splash on every load, then drafts doud and cycles roles", () => {
     expect(hero).toContain('"/doud-film/poster.png"');
     expect(hero).not.toContain("sessionStorage");
     expect(hero).toContain("prefers-reduced-motion");
@@ -32,8 +40,11 @@ describe("dark hue hero", () => {
     expect(hero).toContain('href="/joindoudcampus"');
     expect(hero).toContain("esi-landing__begin--quiet");
     expect(hero).toContain(">Your<");
+    expect(hero).toContain('aria-label="doud"');
+    expect(hero).not.toContain('aria-label="for doud"');
     expect(hero).toContain(">for doud<");
     expect(hero).toContain(">for douds<");
+    expect(hero.indexOf('href="/joindoudcampus"')).toBeLessThan(hero.indexOf('href="/waitlist"'));
     const roles = hero.slice(hero.indexOf("const ROLES"), hero.indexOf("] as const"));
     expect(roles.indexOf('"engineer"')).toBeLessThan(roles.indexOf('"architectural designer"'));
     expect(roles.indexOf('"architectural designer"')).toBeLessThan(roles.indexOf('"industrial designer"'));

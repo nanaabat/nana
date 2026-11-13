@@ -69,6 +69,18 @@ describe("light still pages versus dark films", () => {
     const join = read("components/time-machine-game/PlayerJoin.tsx");
     const sql = read("supabase/migrations/20261104190000_tm_game_players.sql");
     expect(join).toContain("<h1>Ready, human?</h1>");
+    expect(join).toContain("You make things. I remember how.");
+    expect(join).toContain("Let's see what you can do with time.");
+    expect(join).toContain("Let's Play");
+    expect(join).toContain("I've played before");
+    expect(join).not.toContain("JOIN THE PLAYERS");
+    expect(join).not.toContain("Join the Players");
+    expect(join).not.toContain("What should we call you?");
+    expect(read("lib/time-machine-game/esi-account.ts")).toContain("ensureProfileForUser");
+    expect(read("lib/time-machine-game/esi-account.ts")).toContain("gotrueRequestEmailOtp");
+    expect(read("app/api/tm-game/register/route.ts")).toContain("joinTimeTravel");
+    expect(read("app/time-travel/play/enter/route.ts")).toContain("ensureVerifiedPlayerForEmail(email, user.id)");
+    expect(read("supabase/migrations/20261113033000_tm_players_esi_user.sql")).toContain("user_id uuid");
     expect(sql).toContain("notify pgrst, 'reload schema'");
     expect(sql).toContain("to service_role using (true) with check (true)");
   });
