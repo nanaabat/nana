@@ -1,13 +1,18 @@
 /**
- * Dark opening only. Light theme never mounts this hero.
- * Canvas is black. The beveled band is white.
+ * Same opening on light and dark. Light stays a white field with dark type
+ * and a black chamfer. Dark stays a black field with white type and a white chamfer.
  */
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
+.esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
   justify-content: flex-start;
   align-items: stretch;
   padding: 0;
   overflow: visible;
+  background: #ffffff;
+  color: #111111;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
   background: #000000;
   color: #ffffff;
 }
@@ -17,6 +22,11 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-land
   flex-direction: column;
   width: 100%;
   min-height: calc(100svh - var(--esi-header-h));
+  background: #ffffff;
+  color: #111111;
+}
+
+html[data-esi-theme="dark"] .esi-hue-hero__canvas {
   background: #000000;
   color: #ffffff;
 }
@@ -54,6 +64,10 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-land
 }
 
 .esi-hue-hero__your {
+  color: #111111;
+}
+
+html[data-esi-theme="dark"] .esi-hue-hero__your {
   color: #ffffff;
 }
 
@@ -120,7 +134,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-land
 }
 
 .esi-hue-word__fills {
-  color: rgba(255, 255, 255, 0.08);
+  color: rgba(0, 0, 0, 0.08);
   opacity: 0;
   transition: color 500ms ease-out;
 }
@@ -136,6 +150,14 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-land
 }
 
 .esi-hue-word.is-rest .esi-hue-word__fills {
+  color: rgba(0, 0, 0, 0.14);
+}
+
+html[data-esi-theme="dark"] .esi-hue-word__fills {
+  color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-esi-theme="dark"] .esi-hue-word.is-rest .esi-hue-word__fills {
   color: rgba(255, 255, 255, 0.16);
 }
 
@@ -152,7 +174,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-land
 
 .esi-hue-stroke {
   fill: none;
-  stroke: #ffffff;
+  stroke: #111111;
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -223,7 +245,11 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-land
   animation-delay: calc(var(--nx) * 0.6s);
 }
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds.esi-landing__memory-actions {
+html[data-esi-theme="dark"] .esi-hue-stroke {
+  stroke: #ffffff;
+}
+
+.esi-landing.esi-landing--aba .esi-hue-douds.esi-landing__memory-actions {
   justify-content: flex-start;
   width: auto;
   margin: 1.35rem 0 0;
@@ -238,7 +264,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds.esi-lan
 .esi-hue-bevel {
   height: 8dvh;
   min-height: 4.75rem;
-  background: #ffffff;
+  background: #000000;
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
   overflow: hidden;
@@ -253,6 +279,10 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds.esi-lan
   }
 }
 
+html[data-esi-theme="dark"] .esi-hue-bevel {
+  background: #ffffff;
+}
+
 .esi-hue-splash {
   position: fixed;
   inset: 0;
@@ -260,10 +290,14 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds.esi-lan
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #000000;
+  background: #ffffff;
   opacity: 1;
   transition: opacity 0.5s ease;
   pointer-events: all;
+}
+
+html[data-esi-theme="dark"] .esi-hue-splash {
+  background: #000000;
 }
 
 .esi-hue-splash.is-out {

@@ -1,15 +1,14 @@
 import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
 import {
-  LandingChronicleBand,
-  LandingHeroBand,
-} from "@/components/landing-aba/LandingBands";
-import {
+  LandingCompareWays,
+  LandingFeatureStories,
+  LandingFilm,
   LandingOneMoreThing,
   LandingOooReveal,
   LandingScrollStory,
+  LandingVerseFilm,
 } from "@/components/landing-aba/LandingDeferredSections";
 import { HomepageClose } from "@/components/landing-aba/HomepageClose";
-import { HomepagePossible } from "@/components/landing-aba/HomepagePossible";
 import { LandingHomeScroll } from "@/components/landing-aba/LandingHomeScroll";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
@@ -27,9 +26,11 @@ function HomepageRest() {
       <LandingOneMoreThing />
       <LandingScrollStory />
       <div className="esi-scroll-story-exit" aria-hidden="true" />
-      <HomepagePossible />
+      <LandingFilm />
+      <LandingVerseFilm />
+      <LandingCompareWays />
+      <LandingFeatureStories />
       <LandingOooReveal />
-      <LandingChronicleBand travel={false} pillars={false} />
       <HomepageClose />
     </>
   );
@@ -47,7 +48,7 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
 
   return (
     <>
-      <LandingHeroBand still />
+      <DarkHueHero serverTheme={theme} />
       <HomepageRest />
     </>
   );
@@ -56,8 +57,7 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
 /**
  * ABA storyline landing (light + dark via data-esi-theme). Isolated under
  * landing-aba so production scroll-machine can keep components/landing.
- * Light keeps its still opening, then the same page as dark.
- * Dark: Hue opening, then the promise, Hey Doud, the circular story, what Doud makes possible, OOO, the chronicle, and the close.
+ * Light and dark share the Hue opening, then the promise, Hey Doud, the CAD story, dresses, tools, the timeline, what Doud makes possible, OOO, and the close.
  * `arc` is for local order studies under /dev/arc/*; `/` renders without it.
  */
 export function AbaLanding({
