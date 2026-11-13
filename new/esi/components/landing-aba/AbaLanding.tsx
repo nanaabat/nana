@@ -63,9 +63,12 @@ function CurrentStory({ theme }: { theme: EsiTheme }) {
 export function AbaLanding({
   arc,
   theme = "light",
+  doudSocialMenu = false,
 }: {
   arc?: LandingArc;
   theme?: EsiTheme;
+  /** wedoudin.com menu is Instagram and X @wedoudin. */
+  doudSocialMenu?: boolean;
 } = {}) {
   return (
     <LandingMeProvider>
@@ -74,7 +77,7 @@ export function AbaLanding({
       <div className="esi-landing esi-landing--aba min-h-screen">
         <div className="esi-landing__story-canvas" aria-hidden />
         <div className="relative z-10">
-          <LandingSiteHeader />
+          <LandingSiteHeader doudSocialMenu={doudSocialMenu} />
 
           {arc && arc !== "current" ? <LandingArcBody arc={arc} /> : <CurrentStory theme={theme} />}
 

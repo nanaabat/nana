@@ -183,6 +183,8 @@ export function isNonProductionIndexHost(hostname: string): boolean {
   if (
     host === "esixvv.com" ||
     host === "www.esixvv.com" ||
+    host === "wedoudin.com" ||
+    host === "www.wedoudin.com" ||
     host === "tryesi.com" ||
     host === "www.tryesi.com" ||
     host === ESI_II1_HOST
