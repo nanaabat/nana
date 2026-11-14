@@ -131,10 +131,9 @@ describe("nanaabaturkson.com", () => {
       "mailto:turkson.nanaabaa@gmail.com",
     ]);
     expect(nanaAbout).toEqual([
-      "I'm Nana Aba Turkson, a programmer, engineer, and designer interested in building software and physical systems.",
-      "I studied computer science at Mount Holyoke College and architecture at Harvard University's Graduate School of Design. My work spans computer systems, robotics, artificial intelligence, electronics, game development, and architecture.",
-      "I'm currently developing computational memory systems for physical creation and experience engines that power autonomous homes.",
+      "I'm a programmer, engineer, and designer. I studied computer science at Mount Holyoke College and architecture at Harvard University's Graduate School of Design. I'm now building computational memory for physical creation and experience engines for autonomous homes.",
     ]);
+    expect(nanaResearch.every((entry) => entry.paragraphs.length === 1)).toBe(true);
     expect(nanaResearch.map((entry) => entry.title)).toEqual([
       "OOO — Computational Memory for Physical Creation",
       "Findibot — Soft Robotics for Malaria Research",
