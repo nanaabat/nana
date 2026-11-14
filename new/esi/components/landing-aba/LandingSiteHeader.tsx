@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DoudHeaderLogo, MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
+import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import {
   ConnectMenuGlyph,
@@ -39,7 +39,7 @@ const CONNECT_GLYPH_IDS: Partial<Record<PublicConnectLinkId, ConnectMenuGlyphId>
 
 /**
  * Marketing bar: centered Menu, Meet Doud, and the host action.
- * ESI keeps the ESI mark. Doud uses the mascot image, with no circle.
+ * The logo follows the host: mascot on wedoudin.com, ESI mark on esixvv.com.
  * Phone keeps the action only. Meet Doud stays in the bar on wider screens.
  */
 export function LandingSiteHeader({
@@ -258,7 +258,7 @@ export function LandingSiteHeader({
   return (
     <header className="esi-landing__header esi-site-bar">
       <div className="esi-site-bar__inner esi-site-bar__inner--menu-only">
-        {doud ? <DoudHeaderLogo /> : <MarketingHeaderLogo />}
+        <MarketingHeaderLogo />
 
         <button
           ref={menuButtonRef}

@@ -7,6 +7,7 @@ import {
   ESI_VAULT_WEB_URL,
   doudExperienceRedirectUrl,
   marketingApexRedirectUrl,
+  marketingSiteMark,
   resolveMarketingAppOrigin,
 } from "@/lib/config/public-hosts";
 import {
@@ -26,6 +27,18 @@ describe("esixvv marketing host", () => {
     expect(marketingApexRedirectUrl(new URL("https://www.esixvv.com/pricing"))?.hostname).toBe(
       "esixvv.com",
     );
+  });
+
+  it("locks the site mark to the host and leaves ii, vault, and legacy alone", () => {
+    expect(marketingSiteMark("wedoudin.com")).toBe("doud");
+    expect(marketingSiteMark("www.wedoudin.com")).toBe("doud");
+    expect(marketingSiteMark("esixvv.com")).toBe("esi");
+    expect(marketingSiteMark("www.esixvv.com")).toBe("esi");
+    expect(marketingSiteMark("tryesi.com")).toBeNull();
+    expect(marketingSiteMark("ii.tryesi.com")).toBeNull();
+    expect(marketingSiteMark("vault.tryesi.com")).toBeNull();
+    expect(marketingSiteMark("legacy.tryesi.com")).toBeNull();
+    expect(marketingSiteMark("nanaabaturkson.com")).toBeNull();
   });
 
   it("does not move vault, ii, or legacy", () => {
