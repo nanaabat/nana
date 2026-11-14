@@ -1,6 +1,6 @@
 import { ESI_DESK } from "@/lib/copy/brand";
 import { FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
-import { ESI_VAULT_WEB_URL } from "@/lib/config/public-hosts";
+import { isDoudMarketingHost } from "@/lib/config/public-hosts";
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
@@ -10,13 +10,13 @@ import {
   DOUD_TRAVEL_PATH,
 } from "@/lib/doud/doud-surface-nav";
 import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
-import { DOUD_II1_CONNECT_PROFILE_PATH } from "@/lib/nav/marketing-connect-href";
 import {
-  DOUD_INSTAGRAM_HREF,
-  DOUD_X_HREF,
+  ESI_CONNECT_NAV_LINKS,
+  ESI_PRODUCT_NAV_LINKS,
+  PUBLIC_CONNECT_NAV_LINKS,
   PUBLIC_PRODUCT_NAV_LINKS,
+  type MarketingConnectNavLink,
 } from "@/lib/nav/public-site-menu";
-import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 
 export type SiteFooterLink = {
   label: string;
@@ -132,32 +132,41 @@ function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVarian
   });
 }
 
-export function getEsiSiteFooterSections(variant: SiteFooterVariant = "login"): SiteFooterSection[] {
+/** Real legal pages shared by both marketing hosts. */
+const MARKETING_LEGAL_LINKS: readonly SiteFooterLink[] = [
+  { label: "Privacy", href: "/legal/privacy" },
+  { label: "Terms", href: "/legal/terms" },
+];
+
+function connectFooterLinks(links: readonly MarketingConnectNavLink[]): SiteFooterLink[] {
+  return links.flatMap((link) => {
+    if (link.id !== "instagram" && link.id !== "x" && link.id !== "iii" && link.id !== "vault") {
+      return [];
+    }
+    const label = link.id === "iii" || link.id === "vault" ? (link.display ?? link.label) : link.label;
+    return [{ label, href: link.href }];
+  });
+}
+
+function marketingFooter(kind: "esi" | "doud"): SiteFooterSection[] {
+  const explore = kind === "doud" ? PUBLIC_PRODUCT_NAV_LINKS : ESI_PRODUCT_NAV_LINKS;
+  const connect = kind === "doud" ? PUBLIC_CONNECT_NAV_LINKS : ESI_CONNECT_NAV_LINKS;
+  return [
+    {
+      title: "Explore",
+      links: explore.map((link) => ({ label: link.label, href: link.href })),
+    },
+    { title: "Connect", links: connectFooterLinks(connect) },
+    { title: "Legal", links: MARKETING_LEGAL_LINKS.map((link) => ({ ...link })) },
+  ];
+}
+
+export function getEsiSiteFooterSections(
+  variant: SiteFooterVariant = "login",
+  host?: string | null,
+): SiteFooterSection[] {
   if (variant === "landing") {
-    return [
-      {
-        title: "Explore",
-        links: PUBLIC_PRODUCT_NAV_LINKS.map((link) => ({ label: link.label, href: link.href })),
-      },
-      {
-        title: "Connect",
-        links: [
-          { label: "Instagram", href: DOUD_INSTAGRAM_HREF },
-          { label: "X", href: DOUD_X_HREF },
-          { label: DOUDING_LABEL, href: DOUD_II1_CONNECT_PROFILE_PATH },
-          { label: DOUDS_LABEL, href: ESI_VAULT_WEB_URL },
-          { label: "Contact", href: CONTACT_SALES_HREF },
-          { label: "Sign in", href: "/login" },
-        ],
-      },
-      {
-        title: "Legal",
-        links: [
-          { label: "Privacy", href: "/legal/privacy" },
-          { label: "Terms", href: "/legal/terms" },
-        ],
-      },
-    ];
+    return marketingFooter(isDoudMarketingHost(host) ? "doud" : "esi");
   }
   return Object.values(footerSections).map((block) => ({
     title: block.title,

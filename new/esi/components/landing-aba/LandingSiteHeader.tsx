@@ -5,36 +5,27 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
-import {
-  ConnectMenuGlyph,
-  type ConnectMenuGlyphId,
-} from "@/components/nav/ConnectMenuGlyphs";
+import { ConnectMenuGlyph } from "@/components/nav/ConnectMenuGlyphs";
 import { ESI_DOUD_IT_HREF } from "@/lib/config/public-hosts";
 import {
   ESI_CONNECT_NAV_LINKS,
   ESI_PRODUCT_NAV_LINKS,
   PUBLIC_CONNECT_NAV_LINKS,
   PUBLIC_PRODUCT_NAV_LINKS,
-  type PublicConnectLinkId,
+  type MarketingConnectGlyph,
 } from "@/lib/nav/public-site-menu";
 
 type SheetConnectLink = {
   id: string;
   label: string;
   href: string;
-  handle?: string;
+  display?: string;
+  glyph?: MarketingConnectGlyph;
 };
 
 type SheetProductLink = {
   label: string;
   href: string;
-};
-
-const CONNECT_GLYPH_IDS: Partial<Record<PublicConnectLinkId, ConnectMenuGlyphId>> = {
-  instagram: "instagram",
-  x: "x",
-  douding: "douding",
-  douds: "douds",
 };
 
 /**
@@ -92,40 +83,28 @@ export function LandingSiteHeader({
   }, [menuOpen]);
 
   const doud = chrome === "doud";
-  const connectLinks: SheetConnectLink[] = doud
-    ? PUBLIC_CONNECT_NAV_LINKS.flatMap((link) => {
-        if (link.id === "douding" || link.id === "douds") return [];
-        if (hideAuthCtas && link.id === "sign-in") return [];
-        if (!("href" in link)) return [];
-        return [
-          {
-            id: link.id,
-            label: link.label,
-            href: link.href,
-            handle: "handle" in link ? link.handle : undefined,
-          },
-        ];
-      })
-    : ESI_CONNECT_NAV_LINKS.filter((link) => (hideAuthCtas ? link.id !== "sign-in" : true)).map(
-        (link) => ({
-          id: link.id,
-          label: link.label,
-          href: link.href,
-          handle: "handle" in link ? link.handle : undefined,
-        }),
-      );
+  const connectSource = doud ? PUBLIC_CONNECT_NAV_LINKS : ESI_CONNECT_NAV_LINKS;
+  const connectLinks: SheetConnectLink[] = connectSource
+    .filter((link) => (hideAuthCtas ? link.id !== "sign-in" : true))
+    .map((link) => ({
+      id: link.id,
+      label: link.label,
+      href: link.href,
+      display: link.display,
+      glyph: link.glyph,
+    }));
   const productLinks: readonly SheetProductLink[] = doud ? PUBLIC_PRODUCT_NAV_LINKS : ESI_PRODUCT_NAV_LINKS;
 
-  const renderConnectLinkContent = (link: { id: string; label: string; handle?: string }) => {
-    const glyphId = CONNECT_GLYPH_IDS[link.id as PublicConnectLinkId];
+  const renderSocialRow = (link: SheetConnectLink) => {
+    const text = link.display ?? link.label;
     return (
       <>
-        {glyphId ? (
+        {link.glyph ? (
           <span className="esi-site-sheet__connect-icon" aria-hidden>
-            <ConnectMenuGlyph id={glyphId} />
+            <ConnectMenuGlyph id={link.glyph} />
           </span>
         ) : null}
-        {link.handle ? `@${link.handle}` : link.label}
+        {text}
       </>
     );
   };
@@ -204,27 +183,24 @@ export function LandingSiteHeader({
                         );
                       }
 
-                      if (link.id === "iii" || link.id === "vault") {
-                        return (
-                          <li key={key}>
-                            <a href={link.href} className="esi-site-sheet__connect-link" onClick={closeMenu}>
-                              {link.label}
-                            </a>
-                          </li>
-                        );
-                      }
-
-                      if (link.id === "instagram" || link.id === "x") {
+                      if (
+                        link.id === "iii" ||
+                        link.id === "vault" ||
+                        link.id === "instagram" ||
+                        link.id === "x"
+                      ) {
+                        const externalSocial = link.id === "instagram" || link.id === "x";
                         return (
                           <li key={key}>
                             <a
                               href={link.href}
                               className="esi-site-sheet__connect-link"
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              aria-label={link.display ? `${link.label} ${link.display}` : undefined}
+                              target={externalSocial ? "_blank" : undefined}
+                              rel={externalSocial ? "noopener noreferrer" : undefined}
                               onClick={closeMenu}
                             >
-                              {renderConnectLinkContent(link)}
+                              {renderSocialRow(link)}
                             </a>
                           </li>
                         );
