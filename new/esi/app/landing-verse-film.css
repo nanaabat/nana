@@ -80,11 +80,12 @@ html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__scr
   position: absolute;
   inset: 0;
   overflow: hidden;
-  color: #141416;
+  color: #141414;
 }
 
 html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
-  color: #f4f4f5;
+  color: #ffffff;
+  background: #000;
 }
 
 .esi-vf-reel {
@@ -106,8 +107,17 @@ html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
 .esi-vf-sketch {
   display: block;
   width: auto;
-  height: 86%;
-  max-width: 46%;
+  height: 96%;
+  max-width: 84%;
+}
+
+.esi-vf-sketch path,
+.esi-vf-sketch circle {
+  stroke-width: 2.7;
+}
+
+.esi-vf-sketch path[stroke-dasharray] {
+  stroke-width: 1.7;
 }
 
 .esi-vf-captions {
@@ -154,7 +164,12 @@ html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
   }
 
   .esi-vf-machine.esi-fc-stage {
-    height: min(46vh, 380px);
+    height: min(68vh, 560px);
+  }
+
+  .esi-vf-sketch {
+    max-width: 92%;
+    height: 98%;
   }
 
   .esi-landing__film--verse .esi-fc-grid-desktop__monitor {
