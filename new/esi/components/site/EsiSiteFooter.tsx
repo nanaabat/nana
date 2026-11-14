@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { DoudSurfaceLink } from "@/components/doud/DoudSurfaceLink";
 import {
   esiSiteFooter,
@@ -8,12 +9,13 @@ import { isDoudSurfaceExternalHref } from "@/lib/doud/doud-surface-nav";
 
 type EsiSiteFooterProps = {
   className?: string;
-  /** Call sites may still pass a variant. Every page renders this same footer. */
+  /** Call sites may still pass a variant. The lists follow the host. */
   variant?: SiteFooterVariant;
 };
 
-export function EsiSiteFooter({ className = "", variant = "landing" }: EsiSiteFooterProps) {
-  const sections = getEsiSiteFooterSections("landing");
+export async function EsiSiteFooter({ className = "", variant = "landing" }: EsiSiteFooterProps) {
+  const host = ((await headers()).get("host") ?? "").split(":")[0];
+  const sections = getEsiSiteFooterSections("landing", host);
 
   return (
     <footer

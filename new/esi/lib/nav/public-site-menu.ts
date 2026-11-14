@@ -4,7 +4,6 @@ import {
   DOUD_II1_CONNECT_PROFILE_PATH,
   doudVaultConnectProfileHref,
 } from "@/lib/nav/marketing-connect-href";
-import { DOUDING_LABEL, DOUDS_LABEL } from "@/lib/doud/doud-surface-nav";
 import {
   ESI_DOUD_IT_HREF,
   ESI_II1_WEB_URL,
@@ -35,88 +34,79 @@ export const ESI_PRODUCT_NAV_LINKS = [
   { label: "OOO", href: "/ooo" },
 ] as const;
 
-/** ESI menu socials. Instagram and X are esixvv. II.I and Vault are the esi profile. */
-export const ESI_CONNECT_NAV_LINKS = [
-  { id: "instagram", label: "Instagram", href: ESI_INSTAGRAM_HREF, handle: "esixvv" },
-  { id: "x", label: "X", href: ESI_X_HREF, handle: "esixvv" },
-  { id: "iii", label: "II.I", href: `${ESI_II1_WEB_URL}/u/esi` },
-  { id: "vault", label: "Vault", href: `${ESI_VAULT_WEB_URL}/u/esi` },
-  { id: "contact", label: "Contact", href: CONTACT_SALES_HREF },
-  { id: "sign-in", label: "Sign in", href: "/login" },
-] as const;
+/** Visible II.I / Vault username on esixvv.com. */
+export const ESI_CONNECT_HANDLE = "esi";
 
-export type PublicConnectLinkId =
-  | "instagram"
-  | "x"
-  | "douding"
-  | "douds"
-  | "contact"
-  | "sign-in";
+export type MarketingConnectGlyph = "instagram" | "x" | "douding" | "douds";
 
-type PublicConnectNavLinkBase = {
-  id: PublicConnectLinkId;
-  /** Visible @handle in the Connect row (Instagram/X use @wedoudin). */
-  handle?: string;
-  /** Screen-reader label when the row shows a @handle instead of the product name. */
-  ariaLabel?: string;
+export type MarketingConnectNavLink = {
+  id: "instagram" | "x" | "iii" | "vault" | "contact" | "sign-in";
+  label: string;
+  href: string;
+  /**
+   * Visible Connect row. Instagram and X keep the @handle.
+   * II.I shows the bare username. Vault shows @username.
+   */
+  display?: string;
+  glyph?: MarketingConnectGlyph;
 };
 
-export type PublicConnectNavLink =
-  | (PublicConnectNavLinkBase & {
-      id: "instagram" | "x";
-      label: string;
-      href: string;
-      external: true;
-      handle: string;
-    })
-  | (PublicConnectNavLinkBase & {
-      id: "douding" | "douds";
-      label: string;
-      external: false;
-      handle: typeof DOUD_CONNECT_HANDLE;
-      ariaLabel: string;
-    })
-  | (PublicConnectNavLinkBase & {
-      id: "contact" | "sign-in";
-      label: string;
-      href: string;
-      external: false;
-    });
+/** ESI menu socials. Instagram and X are @esixvv. II.I is esi. Vault is @esi. */
+export const ESI_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
+  {
+    id: "instagram",
+    label: "Instagram",
+    href: ESI_INSTAGRAM_HREF,
+    display: "@esixvv",
+    glyph: "instagram",
+  },
+  { id: "x", label: "X", href: ESI_X_HREF, display: "@esixvv", glyph: "x" },
+  {
+    id: "iii",
+    label: "II.I",
+    href: `${ESI_II1_WEB_URL}/u/${ESI_CONNECT_HANDLE}`,
+    display: ESI_CONNECT_HANDLE,
+    glyph: "douding",
+  },
+  {
+    id: "vault",
+    label: "Vault",
+    href: `${ESI_VAULT_WEB_URL}/u/${ESI_CONNECT_HANDLE}`,
+    display: `@${ESI_CONNECT_HANDLE}`,
+    glyph: "douds",
+  },
+  { id: "contact", label: "Contact", href: CONTACT_SALES_HREF },
+  { id: "sign-in", label: "Sign in", href: "/login" },
+];
 
-/** Bottom Connect block in the marketing menu. Profile hrefs for Douding/Douds are resolved in the header. */
-export const PUBLIC_CONNECT_NAV_LINKS: readonly PublicConnectNavLink[] = [
+/** Doud menu socials. Instagram and X are @wedoudin. II.I is doud. Vault is @doud. */
+export const PUBLIC_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
   {
     id: "instagram",
     label: "Instagram",
     href: DOUD_INSTAGRAM_HREF,
-    external: true,
-    handle: "wedoudin",
+    display: "@wedoudin",
+    glyph: "instagram",
+  },
+  { id: "x", label: "X", href: DOUD_X_HREF, display: "@wedoudin", glyph: "x" },
+  {
+    id: "iii",
+    label: "II.I",
+    href: `${ESI_II1_WEB_URL}/u/${DOUD_CONNECT_HANDLE}`,
+    display: DOUD_CONNECT_HANDLE,
+    glyph: "douding",
   },
   {
-    id: "x",
-    label: "X",
-    href: DOUD_X_HREF,
-    external: true,
-    handle: "wedoudin",
+    id: "vault",
+    label: "Vault",
+    href: doudVaultConnectProfileHref(),
+    display: `@${DOUD_CONNECT_HANDLE}`,
+    glyph: "douds",
   },
-  {
-    id: "douding",
-    label: DOUDING_LABEL,
-    external: false,
-    handle: DOUD_CONNECT_HANDLE,
-    ariaLabel: `${DOUDING_LABEL} @${DOUD_CONNECT_HANDLE}`,
-  },
-  {
-    id: "douds",
-    label: DOUDS_LABEL,
-    external: false,
-    handle: DOUD_CONNECT_HANDLE,
-    ariaLabel: `${DOUDS_LABEL} @${DOUD_CONNECT_HANDLE}`,
-  },
-  { id: "contact", label: "Contact", href: CONTACT_SALES_HREF, external: false },
-  { id: "sign-in", label: "Sign in", href: "/login", external: false },
+  { id: "contact", label: "Contact", href: CONTACT_SALES_HREF },
+  { id: "sign-in", label: "Sign in", href: "/login" },
 ];
 
-/** Signed-in profile destinations (guests use marketingConnectProfileHref in the header). */
+/** Public Doud profile paths. The menu uses the absolute II.I and Vault URLs above. */
 export const DOUD_II1_CONNECT_PROFILE_HREF = DOUD_II1_CONNECT_PROFILE_PATH;
 export const DOUD_VAULT_CONNECT_PROFILE_HREF = doudVaultConnectProfileHref();
