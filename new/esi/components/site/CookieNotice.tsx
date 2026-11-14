@@ -9,7 +9,7 @@ import {
 import "./cookie-notice.css";
 
 /** Remembers Accept or Decline in the esi-site-data cookie. Decline leaves the site usable. */
-export function CookieNotice() {
+export function CookieNotice({ variant = "card" }: { variant?: "card" | "line" }) {
   const [open, setOpen] = useState(true);
   if (!open) return null;
 
@@ -18,6 +18,33 @@ export function CookieNotice() {
     document.cookie = siteDataCookieAssignment(choice, secure);
     window.dispatchEvent(new CustomEvent(SITE_DATA_CHOICE_EVENT, { detail: choice }));
     setOpen(false);
+  }
+
+  if (variant === "line") {
+    return (
+      <p className="nat-cookie">
+        This site uses cookies for site data.{" "}
+        <a
+          href="#site-data-accept"
+          onClick={(event) => {
+            event.preventDefault();
+            choose("accepted");
+          }}
+        >
+          Accept
+        </a>
+        <span aria-hidden="true"> · </span>
+        <a
+          href="#site-data-decline"
+          onClick={(event) => {
+            event.preventDefault();
+            choose("declined");
+          }}
+        >
+          Decline
+        </a>
+      </p>
+    );
   }
 
   return (

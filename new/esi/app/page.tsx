@@ -22,7 +22,7 @@ import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
 import { isDoudMarketingHost, isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
 import { NanaAbaTurksonPage } from "@/components/nana-aba-turkson/NanaAbaTurksonPage";
-import { nanaAbaTurkson } from "@/content/nana-aba-turkson";
+import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import {
@@ -36,20 +36,21 @@ export async function generateMetadata(): Promise<Metadata> {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
   if (isNanaAbaTurksonHost(host)) {
     return {
-      title: { absolute: nanaAbaTurkson.name },
-      description: nanaAbaTurkson.description,
+      title: { absolute: NANA_PAGE_TITLE },
+      description: NANA_PAGE_DESCRIPTION,
       alternates: { canonical: "https://nanaabaturkson.com/" },
       openGraph: {
         type: "website",
-        siteName: nanaAbaTurkson.name,
-        title: nanaAbaTurkson.name,
-        description: nanaAbaTurkson.description,
+        siteName: NANA_PAGE_TITLE,
+        title: NANA_PAGE_TITLE,
+        description: NANA_PAGE_DESCRIPTION,
         url: "https://nanaabaturkson.com/",
+        images: [],
       },
       twitter: {
         card: "summary",
-        title: nanaAbaTurkson.name,
-        description: nanaAbaTurkson.description,
+        title: NANA_PAGE_TITLE,
+        description: NANA_PAGE_DESCRIPTION,
       },
     };
   }

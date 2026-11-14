@@ -1,9 +1,19 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { nanaAbaTurkson, projectBySlug, selectedProjects } from "@/content/nana-aba-turkson";
+import {
+  NANA_PAGE_DESCRIPTION,
+  NANA_PAGE_TITLE,
+  NANA_ROLE,
+  nanaAbout,
+  nanaContacts,
+  nanaOtherProjects,
+  nanaPresentations,
+  nanaRecognition,
+  nanaResearch,
+  nanaWriting,
+} from "@/content/nana-aba-turkson";
 import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
-import { instagramEmbedSrc } from "@/lib/nana-aba-turkson/embed";
 import {
   ESI_AUTH_REDIRECT_WILDCARDS,
   doudExperienceRedirectUrl,
@@ -14,12 +24,7 @@ import {
 
 const esiRoot = path.resolve(__dirname, "../..");
 
-const KNOWN_INSTAGRAM = [
-  "https://www.instagram.com/reel/CcgB40Mglfn/",
-  "https://www.instagram.com/p/CdO8rbTJwIs/",
-  "https://www.instagram.com/p/CaIRLx3pP6r/",
-  "https://www.instagram.com/reel/CiLFbWEAe26/",
-];
+const HOME = "https://nanaabaturkson.com/";
 
 describe("nanaabaturkson.com", () => {
   it("308s www to the apex and does not send the host to esixvv or wedoudin", () => {
@@ -34,35 +39,36 @@ describe("nanaabaturkson.com", () => {
     expect(canonicalWebOrigin("https://www.nanaabaturkson.com")).toBe("https://www.nanaabaturkson.com");
   });
 
-  it("serves the archive and sends product paths home", () => {
+  it("sends every old path on the apex home and leaves other hosts alone", () => {
     expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/"))).toBeNull();
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/work"))).toBeNull();
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/work/ooo"))).toBeNull();
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/research"))).toBeNull();
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/writing"))).toBeNull();
-    expect(
-      nanaAbaTurksonOnlyPageUrl(
-        new URL("https://nanaabaturkson.com/writing/local-vs-global-differential-privacy"),
-      ),
-    ).toBeNull();
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/features"))).toBeNull();
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/about"))).toBeNull();
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/login"))?.toString()).toBe(
-      "https://nanaabaturkson.com/",
-    );
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/auth/callback"))?.href).toBe(
-      "https://nanaabaturkson.com/",
-    );
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/waitlist"))?.href).toBe(
-      "https://nanaabaturkson.com/",
-    );
-    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/?error_code=1"))?.href).toBe(
-      "https://nanaabaturkson.com/",
-    );
+    for (const path of [
+      "/work",
+      "/work/",
+      "/work/ooo",
+      "/work/findibot",
+      "/work/unduesun",
+      "/research",
+      "/writing",
+      "/writing/local-vs-global-differential-privacy",
+      "/features",
+      "/about",
+      "/login",
+      "/auth/callback",
+      "/waitlist",
+    ]) {
+      expect(nanaAbaTurksonOnlyPageUrl(new URL(`https://nanaabaturkson.com${path}`))?.href).toBe(HOME);
+    }
+    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/?error_code=1"))?.href).toBe(HOME);
     expect(nanaAbaTurksonOnlyPageUrl(new URL("https://nanaabaturkson.com/work/ooo?error_code=1"))?.href).toBe(
-      "https://nanaabaturkson.com/work/ooo",
+      HOME,
     );
     expect(nanaAbaTurksonOnlyPageUrl(new URL("https://www.nanaabaturkson.com/login"))).toBeNull();
+    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://esixvv.com/work"))).toBeNull();
+    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://www.esixvv.com/about"))).toBeNull();
+    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://wedoudin.com/about"))).toBeNull();
+    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://vault.tryesi.com/work/ooo"))).toBeNull();
+    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://ii.tryesi.com/"))).toBeNull();
+    expect(nanaAbaTurksonOnlyPageUrl(new URL("https://legacy.tryesi.com/about"))).toBeNull();
   });
 
   it("is not on the GoTrue redirect allow list", () => {
@@ -74,81 +80,120 @@ describe("nanaabaturkson.com", () => {
     expect(supabase).not.toContain("nanaabaturkson.com");
   });
 
-  it("keeps the homepage exact and the archive off the product sign-in", () => {
-    expect(nanaAbaTurkson.name).toBe("Nana Aba Aprewa Turkson");
-    expect(nanaAbaTurkson.thesis).toBe("I build things to understand how they work.");
-    expect(nanaAbaTurkson.disciplines).toBe(
-      "Computer science, robotics, electronics, architecture, and everything in between.",
+  it("keeps one page, the exact title, and sign-in off this host", () => {
+    expect(NANA_PAGE_TITLE).toBe("Nana Aba Aprewa Turkson");
+    expect(NANA_PAGE_DESCRIPTION).toBe(
+      "Nana Aba Turkson is a programmer, engineer, and designer developing computational memory systems and experience engines for autonomous homes.",
     );
-    expect(selectedProjects().map((project) => project.title)).toEqual([
-      "OOO",
-      "Findibot",
-      "Camera Design & Build",
-      "Unduesun",
-      "KorailKahini",
-      "The Black Pan Pan",
-      "Form Farms",
-      "Aprewa Turkson",
-    ]);
     const page = readFileSync(
       path.join(esiRoot, "components/nana-aba-turkson/NanaAbaTurksonPage.tsx"),
       "utf8",
     );
-    expect(page).toContain("Explore My Work");
-    expect(page).toContain("About Me");
+    expect(page).toContain("Research & Technical Work");
+    expect(page).toContain("Other Projects");
+    expect(page).toContain("Presentations & Features");
+    expect(page).not.toMatch(/<button|nat-card|nat-nav|Explore My Work|About Me/);
     expect(page).not.toMatch(/getCurrentUser|waitlist|sign in|Sign in|GoTrue|google/i);
+    const css = readFileSync(path.join(esiRoot, "components/nana-aba-turkson/archive.css"), "utf8");
+    expect(css).toContain("#ffffff");
+    expect(css).toContain("#171717");
+    expect(css).toContain("#2563eb");
+    expect(css).not.toMatch(/gradient|box-shadow|transition|animation|@keyframes/);
     const home = readFileSync(path.join(esiRoot, "app/page.tsx"), "utf8");
     const hostCheck = home.indexOf("if (isNanaAbaTurksonHost(host))");
     const session = home.indexOf("getCurrentUser()");
     expect(hostCheck).toBeGreaterThan(-1);
     expect(session).toBeGreaterThan(hostCheck);
-    const work = readFileSync(path.join(esiRoot, "app/work/page.tsx"), "utf8");
-    expect(work).toContain("assertNanaArchiveHost");
+    expect(home).toContain("NANA_PAGE_TITLE");
+    expect(home).toContain("NANA_PAGE_DESCRIPTION");
+    for (const gone of [
+      "app/work/page.tsx",
+      "app/work/[slug]/page.tsx",
+      "app/research/page.tsx",
+      "app/writing/page.tsx",
+      "app/writing/[slug]/page.tsx",
+      "app/features/page.tsx",
+      "components/nana-aba-turkson/ProjectCard.tsx",
+      "components/nana-aba-turkson/ArchiveShell.tsx",
+    ]) {
+      expect(existsSync(path.join(esiRoot, gone))).toBe(false);
+    }
     const about = readFileSync(path.join(esiRoot, "app/about/page.tsx"), "utf8");
     expect(about).toContain("FounderStoryPage");
     expect(about).toContain("isNanaAbaTurksonHost");
+    expect(about).toContain('permanentRedirect("https://nanaabaturkson.com/")');
   });
 
-  it("publishes only documented project facts", () => {
-    const slugs = nanaAbaTurkson.projects.map((project) => project.slug);
-    expect(slugs).toEqual([
-      "ooo",
-      "findibot",
-      "camera-design-build",
-      "unduesun",
-      "korailkahini",
-      "the-black-pan-pan",
-      "form-farms",
-      "aprewa-turkson",
-      "tennis-minton",
-      "c-s",
-      "revive-farms",
+  it("publishes the supplied lines and no invented project links", () => {
+    expect(NANA_ROLE).toBe("Programmer · Engineer · Designer");
+    expect(nanaContacts.map((link) => link.href)).toEqual([
+      "https://github.com/nanaabat",
+      "mailto:turkson.nanaabaa@gmail.com",
     ]);
-    const findibot = JSON.stringify(projectBySlug("findibot"));
-    expect(findibot).toContain("did not fabricate a functioning microscopic biomedical robot");
-    expect(findibot).toContain("macroscopic soft robotic actuator");
-    const unduesun = JSON.stringify(projectBySlug("unduesun"));
-    expect(unduesun).toContain("not commercially released");
-    expect(unduesun).toContain("not find sufficient market demand");
-    const cs = projectBySlug("c-s");
-    expect(cs?.technologies).toEqual(["Arduino"]);
-    expect(cs?.collaborators).toEqual(["N. A. Turkson", "Kiana Bauer", "amaneel101", "Deanna Thomas"]);
-    expect(JSON.stringify(cs)).toContain("HackHolyoke");
-    expect(JSON.stringify(cs)).not.toContain("TCS34725");
-    expect(JSON.stringify(cs)).not.toContain("Squarewear");
-    const ooo = projectBySlug("ooo");
-    expect(ooo?.links?.map((link) => link.href)).toEqual(["https://esixvv.com", "https://wedoudin.com"]);
-    expect(nanaAbaTurkson.articles.map((article) => article.title)).toEqual([
-      "Local vs. Global Differential Privacy",
+    expect(nanaAbout).toEqual([
+      "I'm Nana Aba Turkson, a programmer, engineer, and designer interested in building software and physical systems.",
+      "I studied computer science at Mount Holyoke College and architecture at Harvard University's Graduate School of Design. My work spans computer systems, robotics, artificial intelligence, electronics, game development, and architecture.",
+      "I'm currently developing computational memory systems for physical creation and experience engines that power autonomous homes.",
     ]);
-    expect(nanaAbaTurkson.about.closing).toBe("I want to build things that haven't existed before.");
-
-    const blob = JSON.stringify(nanaAbaTurkson);
-    const instagram = blob.match(/https:\/\/www\.instagram\.com\/[^"]+/g) ?? [];
-    expect([...new Set(instagram)].sort()).toEqual([...KNOWN_INSTAGRAM].sort());
-    for (const href of KNOWN_INSTAGRAM) {
-      expect(instagramEmbedSrc(href)).toMatch(/\/embed$/);
-    }
-    expect(instagramEmbedSrc("https://www.instagram.com/invented/")).toBeNull();
+    expect(nanaResearch.map((entry) => entry.title)).toEqual([
+      "OOO — Computational Memory for Physical Creation",
+      "Findibot — Soft Robotics for Malaria Research",
+      "Operating Systems — CPU Scheduling",
+      "Camera Design & Build",
+      "Hardware Sensor Project",
+      "Form Farms — Architecture That Supports Farming",
+    ]);
+    expect(nanaResearch.find((entry) => entry.title.startsWith("OOO"))?.links).toEqual([
+      { label: "Esi", href: "https://tryesi.com" },
+    ]);
+    expect(nanaResearch.find((entry) => entry.title.startsWith("Form Farms"))?.links).toEqual([]);
+    expect(nanaOtherProjects.map((project) => [project.name, project.href ?? ""])).toEqual([
+      ["Asteroids", "https://github.com/CS225-MHC/asteroids-team-laika"],
+      ["Tennis Minton", "https://devpost.com/software/tennis-minton"],
+      ["C-S", "https://devpost.com/software/c-s"],
+      ["Chief", ""],
+      ["KorailKahini", ""],
+      ["The Black Pan Pan", ""],
+      ["Robotic Arm Control", "https://github.com/nanaabat/robotic-arm-follow"],
+      ["Humanoid Robotics", "https://github.com/nanaabat/poppy-humanoid-robot-control"],
+      ["Machine Learning", "https://github.com/nanaabat/pytorch-implementation"],
+      ["Deep Learning", "https://github.com/nanaabat/deep-learning-v2-pytorch"],
+      ["Differential Privacy", "https://github.com/nanaabat/secure-and-private-ai"],
+      ["Cryptography", "https://github.com/nanaabat/cryptography_strategy"],
+      ["Arduino", "https://github.com/nanaabat/arduino"],
+      ["Guess the Movie", "https://github.com/nanaabat/guess-the-movie-game"],
+    ]);
+    expect(nanaWriting).toEqual([
+      {
+        title: "Local vs. Global Differential Privacy",
+        href: "https://medium.com/@nanaabat/local-vs-global-differential-privacy-1edd696755fb",
+        sentence: "An article explaining two approaches to differential privacy.",
+      },
+    ]);
+    expect(nanaPresentations.map((item) => item.text)).toEqual([
+      "Microsoft Windows Insider: Meet the Insider Using Robotics to Fight Malaria",
+      "Mount Holyoke College Senior Symposium",
+      "Hampshire College Senior Final Project Presentation",
+      "IEEE RoboSoft Undergraduate Workshop — Findibot research presentation.",
+    ]);
+    expect(nanaPresentations[3]?.href).toBeUndefined();
+    expect(nanaRecognition).toEqual([
+      "2026 — Harvard GSD Plimpton-Poorvu Design Prize, Third Place.",
+      "2025 — FHLBank Boston Affordable Housing Development Competition, Third Place.",
+      "2024–2025 — Harvard GSD Plimpton-Poorvu Design Prize, Finalist.",
+      "2023 — FHLBank Boston Affordable Housing Development Competition, Honorable Mention.",
+      "2023 — Joseph Skinner Fellowship.",
+      "2022–2026 — Harvard GSD Dean's Merit Award and Master of Architecture Merit Award.",
+      "2021 — Microsoft Game Idea Challenge, Winner.",
+      "2021 — Adobe Research Women-in-Technology Scholarship.",
+      "2021 — VMware RISE Scholarship.",
+      "2020 — Facebook Above & Beyond CS Fellowship.",
+      "2020 — AnitaB.org Scholar.",
+      "2019 — Generation Google Scholarship, Selected (Declined).",
+      "2019 — Goldman Sachs Women in Leadership Fellowship.",
+      "2018 — Facebook/Udacity PyTorch Scholarship.",
+      "2018 — Forté Rising Star.",
+      "2017–2018 — HackHolyoke Hackathon, Third Place.",
+    ]);
   });
 });
