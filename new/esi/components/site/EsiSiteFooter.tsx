@@ -29,7 +29,7 @@ export async function EsiSiteFooter({ className = "", variant = "landing" }: Esi
               <h3 className="esi-site-footer__section-title">{section.title}</h3>
               <ul className="esi-site-footer__links">
                 {section.links.map((link) => (
-                  <li key={`${section.title}-${link.label}`}>
+                  <li key={`${section.title}-${link.href}`}>
                     {isDoudSurfaceExternalHref(link.href) ? (
                       <a
                         href={link.href}
