@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { HostMarkSwitch } from "@/components/brand/MarketingHeaderLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
 import "@/app/ops-ledger.css";
@@ -16,8 +17,8 @@ export function OpsLedgerShell({ children, adminEmail }: Props) {
     <div className="esi-workspace esi-careers-page esi-ops-ledger min-h-screen">
       <header className="esi-careers-page__header">
         <div className="esi-careers-page__header-inner">
-          <EsiHomeLink className="esi-careers-page__logo" aria-label="Esi home">
-            <EsiLogo />
+          <EsiHomeLink className="esi-careers-page__logo" aria-label="Home">
+            <HostMarkSwitch esi={<EsiLogo />} />
           </EsiHomeLink>
           <nav className="esi-careers-page__nav" aria-label="Ops">
             <Link href={OPS_LEDGER_PATH} aria-current="page">

@@ -593,3 +593,114 @@ html[data-esi-theme="dark"]
   .esi-landing__begin-bracket {
   color: color-mix(in srgb, var(--esi-on-accent) 62%, transparent);
 }
+
+/*
+ * Host lock. wedoudin.com shows the mascot. Every other host keeps the ESI mark.
+ * The hidden mark is display:none, so it is not a second grid or flex item.
+ */
+.esi-host-mark--doud,
+.esi-host-mark--esi {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+html[data-site-mark="doud"] .esi-host-mark--esi {
+  display: none;
+}
+
+html:not([data-site-mark="doud"]) .esi-host-mark--doud {
+  display: none;
+}
+
+/* Refresh splash. wedoudin is the mascot, fully in view. esixvv keeps the ESI mark. */
+html[data-site-mark="doud"] .esi-hue-splash__mark {
+  display: none !important;
+}
+
+html[data-site-mark="esi"] .esi-hue-splash__mark {
+  display: block !important;
+}
+
+html[data-site-mark="doud"] .esi-hue-splash .esi-hue-splash__mascot,
+html[data-site-mark="doud"] .esi-hue-splash.is-live .esi-hue-splash__mascot,
+html[data-site-mark="doud"] .esi-hue-splash.is-settled .esi-hue-splash__mascot {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  width: min(72vw, 440px);
+  height: auto;
+  max-height: min(78vh, 640px);
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
+  transform: translateY(0);
+  background: transparent;
+}
+
+html[data-site-mark="doud"] .esi-hue-splash.is-live .esi-hue-splash__mascot {
+  animation-name: esi-hue-doud-in;
+}
+
+html[data-site-mark="esi"] .esi-hue-splash--doud .esi-hue-splash__mascot,
+html[data-site-mark="esi"] .esi-hue-splash--doud.is-settled .esi-hue-splash__mascot {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateX(-50%) translateY(16%);
+}
+
+html[data-site-mark="esi"] .esi-hue-splash--doud.is-live .esi-hue-splash__mascot {
+  animation-name: esi-hue-peek;
+}
+
+@media (min-width: 768px) {
+  html[data-site-mark="esi"] .esi-hue-splash--doud .esi-hue-splash__mascot,
+  html[data-site-mark="esi"] .esi-hue-splash--doud.is-settled .esi-hue-splash__mascot {
+    width: 420px;
+    height: 420px;
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-site-mark="doud"] .esi-hue-splash .esi-hue-splash__mascot,
+  html[data-site-mark="doud"] .esi-hue-splash.is-live .esi-hue-splash__mascot,
+  html[data-site-mark="doud"] .esi-hue-splash.is-settled .esi-hue-splash__mascot {
+    width: min(78vw, 340px);
+    height: auto;
+    max-height: min(70vh, 420px);
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: center;
+    transform: translateY(0);
+  }
+
+  html[data-site-mark="doud"] .esi-hue-splash.is-live .esi-hue-splash__mascot {
+    animation-name: esi-hue-doud-in;
+  }
+
+  html[data-site-mark="esi"] .esi-hue-splash--doud .esi-hue-splash__mascot,
+  html[data-site-mark="esi"] .esi-hue-splash--doud.is-live .esi-hue-splash__mascot,
+  html[data-site-mark="esi"] .esi-hue-splash--doud.is-settled .esi-hue-splash__mascot {
+    width: min(88vw, 360px);
+    height: auto;
+    max-height: none;
+    aspect-ratio: 1;
+    object-position: center bottom;
+  }
+
+  html[data-site-mark="esi"] .esi-hue-splash--doud.is-live .esi-hue-splash__mascot {
+    animation-name: esi-hue-peek-phone;
+  }
+
+  html[data-site-mark="esi"] .esi-hue-splash--doud.is-settled .esi-hue-splash__mascot {
+    transform: translateX(-50%) translateY(24%);
+  }
+}

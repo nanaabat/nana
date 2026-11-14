@@ -282,7 +282,7 @@ export function DarkHueHero({
           className={`esi-hue-splash${chrome === "doud" ? " esi-hue-splash--doud" : ""}${mode === "play" && !reduce ? " is-live" : ""}${reduce ? " is-settled" : ""}${fade ? " is-out" : ""}`}
           aria-hidden="true"
         >
-          {chrome === "doud" ? null : <EsiLogoMark size={112} className="esi-hue-splash__mark" />}
+          <EsiLogoMark size={112} className="esi-hue-splash__mark" />
           {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
           <img
             className="esi-hue-splash__mascot"

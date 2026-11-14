@@ -20,6 +20,7 @@ import {
 import {
   ESI_BETA_PREVIEW_HOST,
   doudExperienceRedirectUrl,
+  isDoudMarketingHost,
   isNanaAbaTurksonHost,
   isVaultProductHost,
   marketingApexRedirectUrl,
@@ -164,8 +165,8 @@ async function proxyImpl(request: NextRequest) {
   // wedoudin.com must not answer /favicon.ico with the shared ESI file.
   // The personal archive uses its own mark. Other hosts keep the ESI file.
   // This runs before the personal-page redirect so /favicon.ico is not sent to /.
-  if (pathname === "/favicon.ico" || pathname === "/favicon.svg") {
-    if (isNanaAbaTurksonHost(host)) {
+  if (pathname === "/favicon.ico" || pathname === "/favicon.svg" || pathname === "/apple-touch-icon.png") {
+    if ((pathname === "/favicon.ico" || pathname === "/favicon.svg") && isNanaAbaTurksonHost(host)) {
       return NextResponse.rewrite(new URL("/nana-archive-mark.svg", request.url));
     }
     const asset = doudWellKnownIconPath(
@@ -177,6 +178,11 @@ async function proxyImpl(request: NextRequest) {
     );
     if (asset) return NextResponse.rewrite(new URL(asset, request.url));
     return NextResponse.next();
+  }
+
+  // wedoudin.com must not install the ESI manifest. ii, vault, and legacy keep theirs.
+  if (pathname === "/site.webmanifest" && isDoudMarketingHost(host)) {
+    return NextResponse.rewrite(new URL("/doud.webmanifest", request.url));
   }
 
   // nanaabaturkson.com is the personal archive. www 308s to the apex.
@@ -491,6 +497,8 @@ export const config = {
      */
     "/favicon.ico",
     "/favicon.svg",
+    "/apple-touch-icon.png",
+    "/site.webmanifest",
     "/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|woff2)$).*)",
   ],
 };
