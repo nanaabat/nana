@@ -112,4 +112,23 @@
     padding-left: max(1.15rem, env(safe-area-inset-left));
     padding-right: max(1.15rem, env(safe-area-inset-right));
   }
+
+  .esi-possible {
+    padding-top: 1.6rem;
+    padding-bottom: 1.6rem;
+  }
+
+  .esi-possible__list {
+    gap: 0.85rem;
+    margin-top: 1rem;
+  }
+
+  .esi-home-close {
+    padding-top: 1.85rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .esi-home-close__line {
+    margin-top: 0.5rem;
+  }
 }

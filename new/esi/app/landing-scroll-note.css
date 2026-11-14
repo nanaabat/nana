@@ -612,14 +612,22 @@
 }
 
 @media (max-width: 767px) {
+  .esi-landing-scroll-note {
+    margin-top: 4vh;
+  }
+
+  .esi-landing-scroll-note__intro {
+    padding-top: 1.5rem;
+  }
+
   .esi-landing-scroll-note__chapter {
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
-    min-height: 100svh;
+    min-height: 0;
     box-sizing: border-box;
-    gap: 0.85rem;
-    padding: calc(var(--esi-header-h) + 1.25rem) 1.25rem calc(6.75rem + env(safe-area-inset-bottom));
+    gap: 0.55rem;
+    padding: 1.35rem 1.15rem 1.35rem;
   }
 
   .esi-landing-scroll-note__chapter h2,
