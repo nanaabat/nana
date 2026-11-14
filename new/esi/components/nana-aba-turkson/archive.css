@@ -58,37 +58,54 @@ html.nat-host[data-esi-theme="dark"] body {
   text-decoration: underline;
 }
 
-.nat header p,
-.nat-section,
-.nat-entry,
-.nat p,
-.nat ul {
-  margin-top: 12px;
-}
-
-.nat-section {
-  margin-top: 48px;
-}
-
-.nat-entry {
-  margin-top: 28px;
-}
-
-.nat-entry > h3 + p,
-.nat-entry > p:first-of-type {
-  margin-top: 12px;
-}
-
-.nat ul {
-  list-style: none;
-}
-
-.nat li + li {
+.nat header p {
   margin-top: 4px;
 }
 
+.nat-section {
+  margin-top: 1.6rem;
+}
+
+.nat h2 {
+  margin-bottom: 0.35rem;
+}
+
+.nat p,
+.nat ul {
+  margin-top: 0.35rem;
+}
+
+.nat-contact p {
+  margin-top: 0;
+}
+
+.nat-contact p + p {
+  margin-top: 0.15rem;
+}
+
+.nat ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.nat li + li {
+  margin-top: 0.3rem;
+}
+
+.nat-work li {
+  margin-top: 0.85rem;
+}
+
+.nat-work li + li {
+  margin-top: 0.85rem;
+}
+
+.nat-work li p {
+  margin-top: 0.15rem;
+}
+
 .nat-footer {
-  margin-top: 48px;
+  margin-top: 1.6rem;
 }
 
 .nat-footer > p:first-child {

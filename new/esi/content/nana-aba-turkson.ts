@@ -3,7 +3,7 @@
  * One scrolling page. Edit these arrays; the layout stays the same.
  */
 
-export const NANA_PAGE_TITLE = "Nana Aba Aprewa Turkson";
+export const NANA_PAGE_TITLE = "Nana Aba Turkson";
 
 export const NANA_PAGE_DESCRIPTION =
   "Nana Aba Turkson is a programmer, engineer, and designer developing computational memory systems and experience engines for autonomous homes.";
@@ -21,9 +21,7 @@ export const nanaContacts: SiteLink[] = [
 ];
 
 export const nanaAbout: string[] = [
-  "I'm Nana Aba Turkson, a programmer, engineer, and designer interested in building software and physical systems.",
-  "I studied computer science at Mount Holyoke College and architecture at Harvard University's Graduate School of Design. My work spans computer systems, robotics, artificial intelligence, electronics, game development, and architecture.",
-  "I'm currently developing computational memory systems for physical creation and experience engines that power autonomous homes.",
+  "I'm a programmer, engineer, and designer. I studied computer science at Mount Holyoke College and architecture at Harvard University's Graduate School of Design. I'm now building computational memory for physical creation and experience engines for autonomous homes.",
 ];
 
 export type ResearchWork = {
@@ -36,15 +34,14 @@ export const nanaResearch: ResearchWork[] = [
   {
     title: "OOO — Computational Memory for Physical Creation",
     paragraphs: [
-      "I built OOO to help designers and engineers remember how their work changes over time. It records changes to 3D designs so people can return to earlier versions without losing their progress. I built the core system in Rust.",
+      "I built OOO in Rust to record changes to 3D designs so people can return to earlier versions without losing their progress.",
     ],
     links: [{ label: "Esi", href: "https://tryesi.com" }],
   },
   {
     title: "Findibot — Soft Robotics for Malaria Research",
     paragraphs: [
-      "I explored how small robots could help deliver treatments and track parasites inside the human body. To study how these robots might move, I designed, built, and tested larger soft robotic actuators that bend and move using air pressure and motors.",
-      "I presented this research at the IEEE RoboSoft Undergraduate Workshop (2021), Mount Holyoke College Senior Symposium (2022), and Hampshire College (2022). The work was also featured in a Microsoft Windows Insider story.",
+      "I designed, built, and tested larger soft robotic actuators that bend and move using air pressure and motors, to study how small robots might deliver treatments and track parasites inside the human body.",
     ],
     links: [
       {
@@ -58,7 +55,7 @@ export const nanaResearch: ResearchWork[] = [
   {
     title: "Operating Systems — CPU Scheduling",
     paragraphs: [
-      "I wrote programs in C to explore how computers decide which tasks run first and how long each task gets to use the processor. I tested scheduling methods using task arrival times, priorities, and execution times.",
+      "I wrote programs in C to test how computers decide which tasks run first, using arrival times, priorities, and execution times.",
     ],
     links: [
       { label: "Source code", href: "https://github.com/nanaabat/mlfq" },
@@ -75,21 +72,21 @@ export const nanaResearch: ResearchWork[] = [
   {
     title: "Camera Design & Build",
     paragraphs: [
-      "I built a camera to learn how electronic components and software work together to capture images. The project involved assembling and testing physical hardware.",
+      "I assembled and tested a camera to learn how electronic components and software work together to capture images.",
     ],
     links: [{ label: "Project documentation", href: "https://www.instagram.com/p/CaIRLx3pP6r/" }],
   },
   {
     title: "Hardware Sensor Project",
     paragraphs: [
-      "I led a team project involving electronic sensors. I was responsible for the hardware and helped connect the physical components to the software.",
+      "I led the hardware on a team sensor project and helped connect the physical components to the software.",
     ],
     links: [{ label: "GitHub", href: "https://github.com/mhc-cs/group-project-gnn" }],
   },
   {
     title: "Form Farms — Architecture That Supports Farming",
     paragraphs: [
-      "I designed a modular home that does more than provide shelter. Its spaces help families grow, dry, store, and process crops while supporting everyday living. I also explored how agricultural materials could be used to construct the home.",
+      "I designed a modular home whose spaces help families grow, dry, store, and process crops, and explored building it from agricultural materials.",
     ],
     links: [],
   },
