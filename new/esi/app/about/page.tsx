@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { AboutPage } from "@/components/nana-aba-turkson/AboutPage";
+import { permanentRedirect } from "next/navigation";
 import { FounderStoryPage } from "@/components/careers/FounderStoryPage";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
@@ -8,7 +8,7 @@ import { ProductThemeForce } from "@/components/product/ProductThemeForce";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { careersFounderStory, FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
 import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
-import { nanaArchiveMetadata } from "@/lib/nana-aba-turkson/guard";
+import { NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 
 export const dynamic = "force-dynamic";
@@ -16,11 +16,10 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
   if (isNanaAbaTurksonHost(host)) {
-    return nanaArchiveMetadata({
-      title: "About · Nana Aba Aprewa Turkson",
-      description: "I want to build things that haven't existed before.",
-      path: "/about",
-    });
+    return {
+      title: { absolute: NANA_PAGE_TITLE },
+      robots: { index: false, follow: false },
+    };
   }
   return buildPageMetadata({
     title: `${careersFounderStory.title} · Esi`,
@@ -31,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AboutFounderStoryPage() {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
-  if (isNanaAbaTurksonHost(host)) return <AboutPage />;
+  if (isNanaAbaTurksonHost(host)) permanentRedirect("https://nanaabaturkson.com/");
 
   return (
     <div className="esi-landing esi-landing--aba esi-founder-story-shell">
