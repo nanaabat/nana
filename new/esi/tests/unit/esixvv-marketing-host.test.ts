@@ -78,6 +78,26 @@ describe("esixvv marketing host", () => {
     expect(doudExperienceRedirectUrl(new URL("https://legacy.tryesi.com/"))).toBeNull();
   });
 
+  it("lands tryesi.com/yc/doud on wedoudin.com/yc/doud and keeps the query", () => {
+    for (const start of ["https://tryesi.com/yc/doud?ref=yc", "https://www.tryesi.com/yc/doud?ref=yc"]) {
+      const apex = marketingApexRedirectUrl(new URL(start));
+      expect(apex?.toString()).toBe("https://esixvv.com/yc/doud?ref=yc");
+      expect(doudExperienceRedirectUrl(apex!)?.toString()).toBe("https://wedoudin.com/yc/doud?ref=yc");
+    }
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/yc/doud?ref=yc"))?.toString()).toBe(
+      "https://wedoudin.com/yc/doud?ref=yc",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://www.esixvv.com/yc/doud?ref=yc"))?.toString()).toBe(
+      "https://wedoudin.com/yc/doud?ref=yc",
+    );
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/"))).toBeNull();
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/ooo"))).toBeNull();
+    expect(doudExperienceRedirectUrl(new URL("https://legacy.tryesi.com/yc/doud"))).toBeNull();
+    expect(marketingApexRedirectUrl(new URL("https://legacy.tryesi.com/yc/doud"))).toBeNull();
+    expect(marketingApexRedirectUrl(new URL("https://vault.tryesi.com/yc/doud"))).toBeNull();
+    expect(marketingApexRedirectUrl(new URL("https://ii.tryesi.com/yc/doud"))).toBeNull();
+  });
+
   it("points the ESI Doud it control at https://wedoudin.com", () => {
     expect(ESI_DOUD_IT_HREF).toBe("https://wedoudin.com");
   });
