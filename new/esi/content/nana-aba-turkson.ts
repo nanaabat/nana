@@ -3,7 +3,7 @@
  * One scrolling page. Edit these arrays; the layout stays the same.
  */
 
-export const NANA_PAGE_TITLE = "Nana Aba Aprewa Turkson";
+export const NANA_PAGE_TITLE = "Nana Aba Turkson";
 
 export const NANA_PAGE_DESCRIPTION =
   "Nana Aba Turkson is a programmer, engineer, and designer developing computational memory systems and experience engines for autonomous homes.";
