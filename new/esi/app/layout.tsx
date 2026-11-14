@@ -64,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
       icons: tabIconsForHost(host),
       openGraph: {
         type: "website",
-        siteName: "Nana Aba Aprewa Turkson",
+        siteName: NANA_PAGE_TITLE,
         images: [],
       },
       twitter: { card: "summary" },
