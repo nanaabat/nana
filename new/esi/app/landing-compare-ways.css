@@ -1,29 +1,44 @@
 /**
- * Old way / Doud way. One picture.
- * White lines on black. Dark lines on the light theme. No orange.
+ * Old way / Doud way.
+ * Stroke weight matches the pavilion drawing (6.4 and 4 on that coordinate space).
+ * The artwork is scaled to fill the stage. No orange.
  */
 
 .esi-buddy {
-  background: #fff;
-  color: #141414;
+  --buddy-ink: #141414;
+  --buddy-bg: #fff;
+  background: var(--buddy-bg);
+  color: var(--buddy-ink);
 }
 
 html[data-esi-theme="dark"] .esi-buddy {
-  background: #000;
-  color: #fff;
+  --buddy-ink: #fff;
+  --buddy-bg: #000;
 }
 
-.esi-buddy__wrap {
+.esi-buddy__track {
+  height: 480vh;
+}
+
+.esi-buddy.is-still .esi-buddy__track {
+  height: auto;
+}
+
+.esi-buddy__sticky {
+  position: sticky;
+  top: 0;
   box-sizing: border-box;
-  width: min(100%, 52rem);
   min-height: 100svh;
-  margin: 0 auto;
-  padding: calc(var(--esi-header-h, 4.5rem) + 2.5rem) 1.25rem 3.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  padding: calc(var(--esi-header-h, 4.5rem) + 0.75rem) 1rem 1.25rem;
   text-align: center;
+}
+
+.esi-buddy.is-still .esi-buddy__sticky {
+  position: relative;
+  min-height: 0;
 }
 
 .esi-buddy__eyebrow {
@@ -37,22 +52,19 @@ html[data-esi-theme="dark"] .esi-buddy {
 }
 
 .esi-buddy__title {
-  margin: 1.1rem 0 0;
+  margin: 0.45rem 0 0;
   font-family: var(--esi-font-sans), system-ui, sans-serif;
-  font-size: clamp(2.6rem, 7vw, 4.4rem);
+  font-size: clamp(1.7rem, 4.5vw, 2.8rem);
   font-weight: 500;
   letter-spacing: -0.045em;
-  line-height: 1.02;
-  color: inherit;
+  line-height: 1.05;
 }
 
 .esi-buddy__sub {
-  margin: 0.85rem 0 0;
+  margin: 0.4rem 0 0;
   font-family: var(--esi-font-sans), system-ui, sans-serif;
-  font-size: clamp(1rem, 2.4vw, 1.2rem);
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  line-height: 1.4;
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+  line-height: 1.35;
   color: color-mix(in srgb, currentColor 62%, transparent);
 }
 
@@ -61,12 +73,12 @@ html[data-esi-theme="dark"] .esi-buddy {
   align-items: center;
   justify-content: center;
   gap: 0.9rem;
-  margin: 1.5rem 0 0;
+  margin: 0.7rem 0 0;
 }
 
 .esi-buddy__choice {
   margin: 0;
-  padding: 0.35rem 0.15rem;
+  padding: 0.3rem 0.15rem;
   border: 0;
   background: transparent;
   color: color-mix(in srgb, currentColor 42%, transparent);
@@ -93,183 +105,186 @@ html[data-esi-theme="dark"] .esi-buddy {
   background: color-mix(in srgb, currentColor 28%, transparent);
 }
 
-.esi-buddy__picture {
-  position: relative;
-  width: min(100%, 48rem);
-  margin: 1.5rem 0 0;
-  min-height: min(72svh, 40rem);
-}
-
-.esi-buddy__shot {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-}
-
-.esi-buddy__shot.is-on {
-  opacity: 1;
-}
-
+.esi-buddy__live,
 .esi-buddy__scatter,
-.esi-buddy__history {
+.esi-buddy__stack {
+  width: min(100%, 68rem);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.esi-buddy__stage,
+.esi-buddy__scatter {
   position: relative;
   width: 100%;
-  height: 100%;
+  min-height: 58svh;
+}
+
+.esi-buddy__art {
+  display: block;
+  width: 100%;
+  height: 58svh;
+  color: inherit;
+}
+
+.esi-buddy__stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esi-buddy__stroke.is-thin {
+  stroke-width: 4;
+}
+
+.esi-buddy__node {
+  fill: var(--buddy-bg);
+  stroke: currentColor;
+  stroke-width: 3.4;
+}
+
+.esi-buddy__note {
+  fill: currentColor;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 500;
+}
+
+.esi-buddy__timeline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1rem;
+  width: 100%;
+  margin: 0.6rem 0 0;
+  padding: 0.45rem 0 0 0;
+  list-style: none;
+  border-top: 2px solid currentColor;
+}
+
+.esi-buddy__timeline li {
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.esi-buddy__timeline li[aria-current="step"] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.esi-buddy__files {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.9rem;
+  width: 100%;
+  margin: 0.45rem 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(0.95rem, 2vw, 1.1rem);
+  font-weight: 600;
+}
+
+.esi-buddy__files span {
+  opacity: 0.45;
+}
+
+.esi-buddy__files span.is-on,
+.esi-buddy.is-still .esi-buddy__files span {
+  opacity: 1;
 }
 
 .esi-buddy__file {
   position: absolute;
   left: calc(var(--x) * 1%);
   top: calc(var(--y) * 1%);
-  width: min(30%, 9.5rem);
+  width: min(36%, 18rem);
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
   transform: translate(-50%, -50%) rotate(calc(var(--rot) * 1deg));
 }
 
-.esi-buddy__file figcaption {
-  color: inherit;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(0.78rem, 1.7vw, 1rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
-.esi-buddy__mark,
-.esi-buddy__roof {
-  display: block;
-  overflow: visible;
-  color: inherit;
-}
-
-.esi-buddy__mark {
-  width: 100%;
+.esi-buddy__file .esi-buddy__art {
   height: auto;
+  aspect-ratio: 580 / 420;
 }
 
-.esi-buddy__mark path,
-.esi-buddy__roof path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.esi-buddy__file.is-now {
+  z-index: 2;
+  left: 50%;
+  top: 42%;
+  width: min(96%, 56rem);
+  transform: translate(-50%, -50%);
 }
 
-.esi-buddy__mark .is-dim,
-.esi-buddy__roof .is-dim {
-  stroke-width: 2.6;
-}
-
-.esi-buddy__mark circle,
-.esi-buddy__roof circle {
-  fill: currentColor;
-}
-
-.esi-buddy__history {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(1.25rem, 4vh, 2.25rem);
-  padding: 0.5rem 0.25rem 0.25rem;
-  box-sizing: border-box;
-}
-
-.esi-buddy__roof {
-  width: min(100%, 36rem);
-  height: auto;
-}
-
-.esi-buddy__line {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.45rem 0.35rem;
-  width: 100%;
-  margin: 0;
-  padding: 0.85rem 0 0;
-  list-style: none;
-  border-top: 3px solid currentColor;
-}
-
-.esi-buddy__line li {
-  color: inherit;
+.esi-buddy__file figcaption,
+.esi-buddy__plate figcaption {
+  margin-top: 0.25rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(0.68rem, 1.35vw, 0.92rem);
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
   font-weight: 600;
-  letter-spacing: -0.03em;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+}
+
+.esi-buddy__plate {
+  margin: 0;
+}
+
+.esi-buddy__plate .esi-buddy__art {
+  height: auto;
+  min-height: 46svh;
 }
 
 .esi-buddy__close {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  margin: clamp(1.75rem, 5vh, 3rem) 0 0;
+  gap: 0.1rem;
+  margin: 0.8rem 0 0;
   font-family: var(--esi-font-sans), system-ui, sans-serif;
-  font-size: clamp(1.7rem, 4.6vw, 2.7rem);
+  font-size: clamp(1.25rem, 3vw, 1.8rem);
   font-weight: 500;
   letter-spacing: -0.04em;
-  line-height: 1.05;
-  color: inherit;
-}
-
-.esi-buddy__close span {
-  display: block;
+  line-height: 1.1;
 }
 
 @media (max-width: 767px) {
-  .esi-buddy__wrap {
-    width: 100%;
-    justify-content: flex-start;
-    padding: calc(var(--esi-header-h, 4.5rem) + 1.25rem) 0.85rem 2rem;
-  }
-
-  .esi-buddy__picture {
-    width: 100%;
-    min-height: 84svh;
-    margin-top: 1.1rem;
+  .esi-buddy__art {
+    height: 52svh;
   }
 
   .esi-buddy__file {
-    width: min(38%, 7.8rem);
+    width: 44%;
   }
 
-  .esi-buddy__file figcaption {
-    font-size: 0.95rem;
-  }
-
-  .esi-buddy__roof {
+  .esi-buddy__file.is-now {
     width: 100%;
   }
 
-  .esi-buddy__line {
-    grid-template-columns: 1fr;
-    gap: 0.72rem;
+  .esi-buddy__timeline {
+    flex-direction: column;
+    align-items: flex-start;
     width: max-content;
     max-width: 100%;
     margin-right: auto;
-    padding: 0.15rem 0 0.15rem 1rem;
+    margin-left: 0.25rem;
+    padding-left: 0.85rem;
     border-top: 0;
-    border-left: 3px solid currentColor;
+    border-left: 2px solid currentColor;
     text-align: left;
   }
 
-  .esi-buddy__line li {
-    font-size: 1.12rem;
+  .esi-buddy__files {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-left: 1.1rem;
     text-align: left;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .esi-buddy__shot {
+  .esi-buddy__file {
     transition: none;
   }
 }
