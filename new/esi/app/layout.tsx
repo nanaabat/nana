@@ -51,6 +51,7 @@ import {
 import { tabIconsForHost } from "@/lib/seo/host-tab-icons";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 import { isDoudMarketingHost, isNanaAbaTurksonHost, marketingSiteMark } from "@/lib/config/public-hosts";
+import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import "@/components/nana-aba-turkson/archive.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,8 +59,8 @@ export async function generateMetadata(): Promise<Metadata> {
   if (isNanaAbaTurksonHost(host)) {
     return {
       metadataBase: new URL("https://nanaabaturkson.com"),
-      title: { default: "Nana Aba Aprewa Turkson", template: "%s" },
-      description: "I build things to understand how they work.",
+      title: { default: NANA_PAGE_TITLE, template: "%s" },
+      description: NANA_PAGE_DESCRIPTION,
       icons: tabIconsForHost(host),
       openGraph: {
         type: "website",
@@ -123,7 +124,7 @@ export default async function RootLayout({
     >
       <body
         className="antialiased"
-        style={{ fontFamily: personalHost ? '"Iowan Old Style", Palatino, Georgia, serif' : "system-ui, sans-serif" }}
+        style={{ fontFamily: personalHost ? "Arial, system-ui, sans-serif" : "system-ui, sans-serif" }}
         suppressHydrationWarning
       >
         <Script id="esi-theme-bootstrap" strategy="beforeInteractive">
@@ -136,7 +137,7 @@ export default async function RootLayout({
         <ProductionPreviewBanner />
         <SitePageAnalytics />
         {children}
-        {showCookieNotice ? <CookieNotice /> : null}
+        {showCookieNotice ? <CookieNotice variant={personalHost ? "line" : "card"} /> : null}
       </body>
     </html>
   );

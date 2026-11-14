@@ -185,8 +185,8 @@ async function proxyImpl(request: NextRequest) {
     return NextResponse.rewrite(new URL("/doud.webmanifest", request.url));
   }
 
-  // nanaabaturkson.com is the personal archive. www 308s to the apex.
-  // Product and auth paths 308 home. This host does not sign in.
+  // nanaabaturkson.com is one page. www 308s to the apex.
+  // Every other path on the apex 308s home. This host does not sign in.
   const personalWww = nanaAbaTurksonWwwRedirectUrl(request.nextUrl);
   if (personalWww) {
     return NextResponse.redirect(personalWww, 308);
