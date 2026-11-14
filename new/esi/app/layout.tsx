@@ -50,7 +50,7 @@ import {
 } from "@/lib/seo/site-metadata";
 import { tabIconsForHost } from "@/lib/seo/host-tab-icons";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
-import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
+import { isDoudMarketingHost, isNanaAbaTurksonHost, marketingSiteMark } from "@/lib/config/public-hosts";
 import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import "@/components/nana-aba-turkson/archive.css";
 
@@ -78,7 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: "/",
     }),
     icons: tabIconsForHost(host),
-    manifest: "/site.webmanifest",
+    manifest: isDoudMarketingHost(host) ? "/doud.webmanifest" : "/site.webmanifest",
   };
 }
 
@@ -109,6 +109,7 @@ export default async function RootLayout({
       : "light";
   const host = (h.get("host") ?? "").split(":")[0];
   const personalHost = isNanaAbaTurksonHost(host);
+  const siteMark = personalHost ? null : marketingSiteMark(host);
   const siteDataChoice = (await cookies()).get(SITE_DATA_COOKIE)?.value;
   const showCookieNotice = isCookieNoticeHost(host) && !normalizeSiteDataChoice(siteDataChoice);
 
@@ -117,6 +118,7 @@ export default async function RootLayout({
       lang="en"
       className={personalHost ? "nat-host" : undefined}
       data-esi-theme={personalHost ? "light" : theme}
+      data-site-mark={siteMark ?? undefined}
       style={{ colorScheme: personalHost ? "light" : theme }}
       suppressHydrationWarning
     >

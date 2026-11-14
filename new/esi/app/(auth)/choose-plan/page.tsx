@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { HostMarkSwitch } from "@/components/brand/MarketingHeaderLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
@@ -40,7 +41,7 @@ export default async function ChoosePlanPage() {
       <header className="esi-auth__header">
         <div className="esi-landing__header-inner">
           <EsiHomeLink className="esi-landing__logo-link" surface="app" signedIn>
-            <EsiLogo />
+            <HostMarkSwitch esi={<EsiLogo />} />
           </EsiHomeLink>
           <nav className="esi-auth__nav" aria-label="Site">
             <Link

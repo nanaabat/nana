@@ -40,7 +40,20 @@ export function tabIconsForHost(host: string | null | undefined): Metadata["icon
         media: "(prefers-color-scheme: light)",
       },
     ],
-    apple: [{ url: DOUD_TAB_ICON_DARK, sizes: "192x192", type: "image/png" }],
+    apple: [
+      {
+        url: DOUD_TAB_ICON_DARK,
+        sizes: "192x192",
+        type: "image/png",
+        media: "(prefers-color-scheme: dark)",
+      },
+      {
+        url: DOUD_TAB_ICON_LIGHT,
+        sizes: "192x192",
+        type: "image/png",
+        media: "(prefers-color-scheme: light)",
+      },
+    ],
   };
 }
 
