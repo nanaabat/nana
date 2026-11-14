@@ -19383,6 +19383,16 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
 }
 
 /* Guest share gate: slim bottom bar so filmstrip stays usable */
+.ii1-guest-gate.brand-profile-signup {
+  --ii1-border: var(--esi-border-subtle, rgba(255, 255, 255, 0.14));
+  --ii1-surface: var(--esi-surface, #1c1c1e);
+  --ii1-text: var(--esi-text, #f5f5f7);
+  --ii1-muted: var(--esi-text-muted, rgba(245, 245, 247, 0.62));
+  --ii1-bg: var(--esi-bg, #121212);
+  --ii1-accent: var(--esi-accent, #f5f5f7);
+  --ii1-on-accent: var(--esi-on-accent, #121212);
+}
+
 .ii1-guest-gate {
   position: fixed;
   left: 0;

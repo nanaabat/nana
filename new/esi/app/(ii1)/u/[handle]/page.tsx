@@ -12,6 +12,7 @@ import {
 import { getPublicPulseSummary } from "@/lib/db/public-pulse";
 import {
   getProfileByHandle,
+  getProfileByHandleAny,
   getProfileByUserId,
   listMomentsForUser,
   listPublicMomentsForUser,
@@ -22,6 +23,7 @@ import {
 import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
 import { userHasTimeMachineMark } from "@/lib/billing/time-machine-mark";
 import { ReservedBrandProfile } from "@/components/profile/ReservedBrandProfile";
+import { isBrandProfileSignupHandle } from "@/lib/profile/brand-profile-signup";
 import {
   isReservedBrandHandle,
   reservedBrandProfile,
@@ -59,6 +61,11 @@ export default async function PublicProfilePage({ params }: PageProps) {
     if (own && own.handle.toLowerCase() === handle.toLowerCase()) {
       row = own;
     }
+  }
+  // @esi and @doud are real profiles on II.I and Vault. A reserved placeholder
+  // is only for a handle that has no row. aba stays on that placeholder.
+  if (!row && isBrandProfileSignupHandle(handle)) {
+    row = await getProfileByHandleAny(handle);
   }
   if (!row) {
     const brand = reservedBrandProfile(handle);

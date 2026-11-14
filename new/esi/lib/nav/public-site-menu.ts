@@ -44,14 +44,13 @@ export type MarketingConnectNavLink = {
   label: string;
   href: string;
   /**
-   * Visible Connect row. Instagram and X keep the @handle.
-   * II.I shows the bare username. Vault shows @username.
+   * Visible Connect row. Instagram, X, II.I, and Vault all show @username.
    */
   display?: string;
   glyph?: MarketingConnectGlyph;
 };
 
-/** ESI menu socials. Instagram and X are @esixvv. II.I is esi. Vault is @esi. */
+/** ESI menu socials. Instagram and X are @esixvv. II.I and Vault are @esi. */
 export const ESI_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
   {
     id: "instagram",
@@ -65,7 +64,7 @@ export const ESI_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
     id: "iii",
     label: "II.I",
     href: `${ESI_II1_WEB_URL}/u/${ESI_CONNECT_HANDLE}`,
-    display: ESI_CONNECT_HANDLE,
+    display: `@${ESI_CONNECT_HANDLE}`,
     glyph: "douding",
   },
   {
@@ -79,7 +78,7 @@ export const ESI_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
   { id: "sign-in", label: "Sign in", href: "/login" },
 ];
 
-/** Doud menu socials. Instagram and X are @wedoudin. II.I is doud. Vault is @doud. */
+/** Doud menu socials. Instagram and X are @wedoudin. II.I and Vault are @doud. */
 export const PUBLIC_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
   {
     id: "instagram",
@@ -93,7 +92,7 @@ export const PUBLIC_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
     id: "iii",
     label: "II.I",
     href: `${ESI_II1_WEB_URL}/u/${DOUD_CONNECT_HANDLE}`,
-    display: DOUD_CONNECT_HANDLE,
+    display: `@${DOUD_CONNECT_HANDLE}`,
     glyph: "douding",
   },
   {
