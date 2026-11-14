@@ -8,20 +8,28 @@ import {
   nanaRecognition,
   nanaResearch,
   nanaWriting,
+  type NamedProject,
   type SiteLink,
 } from "@/content/nana-aba-turkson";
 
-function LinkRow({ links }: { links: SiteLink[] }) {
+function LinkLine({ links }: { links: SiteLink[] }) {
+  if (links.length === 0) return null;
   return (
     <p>
       {links.map((link, index) => (
         <span key={link.href}>
-          {index > 0 ? <span aria-hidden="true"> · </span> : null}
+          {index > 0 ? " | " : null}
           <a href={link.href}>{link.label}</a>
         </span>
       ))}
     </p>
   );
+}
+
+function otherProjectLinks(project: NamedProject): SiteLink[] {
+  if (!project.href) return [];
+  const label = project.href.includes("github.com") ? "GitHub" : project.name;
+  return [{ label, href: project.href }];
 }
 
 /** Single scrolling page for nanaabaturkson.com. Words live in content/nana-aba-turkson.ts. */
@@ -31,8 +39,18 @@ export function NanaAbaTurksonPage() {
       <header>
         <h1>{NANA_PAGE_TITLE}</h1>
         <p>{NANA_ROLE}</p>
-        <LinkRow links={nanaContacts} />
       </header>
+
+      <section className="nat-section" aria-labelledby="contact">
+        <h2 id="contact">Contact</h2>
+        <div className="nat-contact">
+          {nanaContacts.map((link) => (
+            <p key={link.href}>
+              <a href={link.href}>{link.label}</a>
+            </p>
+          ))}
+        </div>
+      </section>
 
       <section className="nat-section" aria-labelledby="about">
         <h2 id="about">About</h2>
@@ -43,39 +61,43 @@ export function NanaAbaTurksonPage() {
 
       <section className="nat-section" aria-labelledby="research">
         <h2 id="research">Research & Technical Work</h2>
-        {nanaResearch.map((entry) => (
-          <article className="nat-entry" key={entry.title}>
-            <h3>{entry.title}</h3>
-            {entry.paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-            {entry.links.length > 0 ? <LinkRow links={entry.links} /> : null}
-          </article>
-        ))}
+        <ul className="nat-work">
+          {nanaResearch.map((entry) => (
+            <li key={entry.title}>
+              <strong>{entry.title}</strong>
+              {entry.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              <LinkLine links={entry.links} />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="nat-section" aria-labelledby="other-projects">
         <h2 id="other-projects">Other Projects</h2>
-        {nanaOtherProjects.map((project) => (
-          <article className="nat-entry" key={project.name}>
-            <h3>
-              {project.href ? <a href={project.href}>{project.name}</a> : project.name}
-            </h3>
-            <p>{project.sentence}</p>
-          </article>
-        ))}
+        <ul className="nat-work">
+          {nanaOtherProjects.map((project) => (
+            <li key={project.name}>
+              <strong>{project.name}</strong>
+              <p>{project.sentence}</p>
+              <LinkLine links={otherProjectLinks(project)} />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="nat-section" aria-labelledby="writing">
         <h2 id="writing">Writing</h2>
-        {nanaWriting.map((piece) => (
-          <article className="nat-entry" key={piece.href}>
-            <h3>
-              <a href={piece.href}>{piece.title}</a>
-            </h3>
-            <p>{piece.sentence}</p>
-          </article>
-        ))}
+        <ul className="nat-work">
+          {nanaWriting.map((piece) => (
+            <li key={piece.href}>
+              <strong>{piece.title}</strong>
+              <p>{piece.sentence}</p>
+              <LinkLine links={[{ label: piece.title, href: piece.href }]} />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="nat-section" aria-labelledby="presentations">
@@ -100,7 +122,14 @@ export function NanaAbaTurksonPage() {
 
       <footer className="nat-footer">
         <p>{NANA_PAGE_TITLE}</p>
-        <LinkRow links={nanaContacts} />
+        <p>
+          {nanaContacts.map((link, index) => (
+            <span key={link.href}>
+              {index > 0 ? " · " : null}
+              <a href={link.href}>{link.label}</a>
+            </span>
+          ))}
+        </p>
       </footer>
     </main>
   );
