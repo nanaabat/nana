@@ -57,6 +57,18 @@ export function isEsiMarketingHost(host: string | null | undefined): boolean {
 }
 
 /**
+ * Public site mark. The host decides it. The route does not.
+ * Null leaves ii, vault, legacy, and every other host on their current mark.
+ */
+export function marketingSiteMark(host: string | null | undefined): "doud" | "esi" | null {
+  if (isDoudMarketingHost(host)) return "doud";
+  if (!host) return null;
+  const name = host.split(":")[0].toLowerCase();
+  if (name === ESI_MARKETING_HOST || name === `www.${ESI_MARKETING_HOST}`) return "esi";
+  return null;
+}
+
+/**
  * Personal page for Nana Aba Turkson.
  * This host is not ESI and not Doud. It is intentionally absent from
  * ESI_AUTH_REDIRECT_WILDCARDS, ESI_OS_FOLLOW_HOSTS, and the marketing redirects.

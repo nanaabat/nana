@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { HostMarkSwitch } from "@/components/brand/MarketingHeaderLogo";
 import { RailProfileDock } from "@/components/layout/RailProfileDock";
 import { useWorkspaceProducts } from "@/components/layout/WorkspaceProductsContext";
 import { onHardNavClick } from "@/lib/nav/hard-navigate";
@@ -200,7 +201,7 @@ export function WorkspaceRail({
         className="esi-workspace__rail-brand"
         onClick={(e) => onHardNavClick("/workspace", e)}
       >
-        <EsiLogo markOnly markSize={26} />
+        <HostMarkSwitch esi={<EsiLogo markOnly markSize={26} />} />
       </a>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">

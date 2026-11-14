@@ -59,10 +59,44 @@ describe("host tab icons", () => {
     const layout = readFileSync(join(process.cwd(), "app", "layout.tsx"), "utf8");
     expect(layout).toContain("tabIconsForHost");
     expect(layout).toContain("generateMetadata");
+    expect(layout).toContain("data-site-mark");
+    expect(layout).toContain('"/doud.webmanifest"');
     expect(layout).not.toContain("export const metadata");
     const page = readFileSync(join(process.cwd(), "app", "page.tsx"), "utf8");
     expect(page).toContain('isDoudMarketingHost(host) ? "Doud" : "Esi"');
     expect(page).toContain("title: { absolute: title }");
+  });
+
+  it("locks the header logo and refresh splash to the host, not the route", () => {
+    const logo = readFileSync(join(process.cwd(), "components", "brand", "MarketingHeaderLogo.tsx"), "utf8");
+    const header = readFileSync(
+      join(process.cwd(), "components", "landing-aba", "LandingSiteHeader.tsx"),
+      "utf8",
+    );
+    const hero = readFileSync(join(process.cwd(), "components", "landing-aba", "DarkHueHero.tsx"), "utf8");
+    const css = readFileSync(join(process.cwd(), "app", "landing-site-bar.css"), "utf8");
+    const proxy = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
+    const manifest = readFileSync(join(process.cwd(), "public", "doud.webmanifest"), "utf8");
+
+    expect(logo).toContain("esi-host-mark--doud");
+    expect(logo).toContain("esi-host-mark--esi");
+    expect(logo).toContain("/doud-film/poster.png");
+    expect(logo).toContain("/doud-film/poster-light.png");
+    expect(header).toContain("<MarketingHeaderLogo />");
+    expect(header).not.toContain("doud ? <DoudHeaderLogo />");
+    expect(hero).toContain('className="esi-hue-splash__mark"');
+    expect(hero).not.toContain('chrome === "doud" ? null');
+    expect(css).toContain('html[data-site-mark="doud"] .esi-host-mark--esi');
+    expect(css).toContain('html[data-site-mark="doud"] .esi-hue-splash__mark');
+    expect(css).toContain("max-height: min(78vh, 640px)");
+    expect(css).toContain('html[data-site-mark="esi"] .esi-hue-splash__mark');
+    expect(proxy).toContain('pathname === "/apple-touch-icon.png"');
+    expect(proxy).toContain('new URL("/doud.webmanifest"');
+    expect(manifest).toContain('"name": "Doud"');
+    expect(manifest).toContain("/brand/doud-tab-dark.png");
+    expect(manifest).toContain("/brand/doud-tab-light.png");
+    expect(manifest).not.toContain("esi-mark");
+    expect(manifest).not.toContain("maskable");
   });
 });
 
