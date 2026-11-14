@@ -81,7 +81,7 @@ describe("nanaabaturkson.com", () => {
   });
 
   it("keeps one page, the exact title, and sign-in off this host", () => {
-    expect(NANA_PAGE_TITLE).toBe("Nana Aba Aprewa Turkson");
+    expect(NANA_PAGE_TITLE).toBe("Nana Aba Turkson");
     expect(NANA_PAGE_DESCRIPTION).toBe(
       "Nana Aba Turkson is a programmer, engineer, and designer developing computational memory systems and experience engines for autonomous homes.",
     );
