@@ -1,5 +1,7 @@
+import { BrandProfileSignupAsk } from "@/components/feed/BrandProfileSignupAsk";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { VaultverseProfileView } from "@/components/projects/VaultverseProfileView";
+import { isBrandProfileSignupHandle } from "@/lib/profile/brand-profile-signup";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
@@ -46,18 +48,27 @@ export function PublicProfileView({
   viewerSignedIn = false,
   surface = "ii1",
 }: PublicProfileViewProps) {
+  const signupAsk =
+    !viewerSignedIn && !isOwner && isBrandProfileSignupHandle(profile.handle) ? (
+      <BrandProfileSignupAsk handle={profile.handle} />
+    ) : null;
+
   if (surface === "vault") {
     return (
-      <VaultverseProfileView
-        profile={profile}
-        publicProjects={publicProjects}
-        isOwner={isOwner}
-        timeMachineMark={Boolean(profile.timeMachineMark)}
-      />
+      <>
+        <VaultverseProfileView
+          profile={profile}
+          publicProjects={publicProjects}
+          isOwner={isOwner}
+          timeMachineMark={Boolean(profile.timeMachineMark)}
+        />
+        {signupAsk}
+      </>
     );
   }
 
   return (
+    <>
     <Ii1ProfileView
       layout="side"
       profile={profile}
@@ -77,5 +88,7 @@ export function PublicProfileView({
       canRelate={canRelate}
       viewerSignedIn={viewerSignedIn || isOwner}
     />
+      {signupAsk}
+    </>
   );
 }

@@ -1,0 +1,35 @@
+# One-shot: make sure @esi and @doud are real profiles. Does not touch aba.
+name: Ensure esi and doud profiles
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ensure-brand-profiles-once.yml"
+      - "new/esi/scripts/ensure-brand-profiles-once.mjs"
+  workflow_dispatch: {}
+
+jobs:
+  profiles:
+    name: Ensure esi and doud profiles
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: new/esi/package-lock.json
+
+      - name: Install deps
+        run: npm ci --ignore-scripts
+
+      - name: Create missing esi and doud profiles
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/ensure-brand-profiles-once.mjs

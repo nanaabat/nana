@@ -36,7 +36,7 @@ describe("host explore footer", () => {
     expect(esi[1]?.links).toEqual([
       { label: "Instagram", href: "https://instagram.com/esixvv" },
       { label: "X", href: "https://x.com/esixvv" },
-      { label: "esi", href: "https://ii.tryesi.com/u/esi" },
+      { label: "@esi", href: "https://ii.tryesi.com/u/esi" },
       { label: "@esi", href: "https://vault.tryesi.com/u/esi" },
     ]);
     expect(esi[2]?.links).toEqual(LEGAL);
@@ -56,7 +56,7 @@ describe("host explore footer", () => {
     expect(doud[1]?.links).toEqual([
       { label: "Instagram", href: "https://instagram.com/wedoudin" },
       { label: "X", href: "https://x.com/wedoudin" },
-      { label: "doud", href: "https://ii.tryesi.com/u/doud" },
+      { label: "@doud", href: "https://ii.tryesi.com/u/doud" },
       { label: "@doud", href: "https://vault.tryesi.com/u/doud" },
     ]);
     expect(doud[2]?.links).toEqual(LEGAL);
@@ -70,10 +70,26 @@ describe("host explore footer", () => {
     const doudIii = PUBLIC_CONNECT_NAV_LINKS.find((link) => link.id === "iii");
     const doudVault = PUBLIC_CONNECT_NAV_LINKS.find((link) => link.id === "vault");
 
-    expect(esiIii).toMatchObject({ display: "esi", href: "https://ii.tryesi.com/u/esi" });
-    expect(esiVault).toMatchObject({ display: "@esi", href: "https://vault.tryesi.com/u/esi" });
-    expect(doudIii).toMatchObject({ display: "doud", href: "https://ii.tryesi.com/u/doud" });
-    expect(doudVault).toMatchObject({ display: "@doud", href: "https://vault.tryesi.com/u/doud" });
+    expect(esiIii).toMatchObject({
+      display: "@esi",
+      href: "https://ii.tryesi.com/u/esi",
+      glyph: "douding",
+    });
+    expect(esiVault).toMatchObject({
+      display: "@esi",
+      href: "https://vault.tryesi.com/u/esi",
+      glyph: "douds",
+    });
+    expect(doudIii).toMatchObject({
+      display: "@doud",
+      href: "https://ii.tryesi.com/u/doud",
+      glyph: "douding",
+    });
+    expect(doudVault).toMatchObject({
+      display: "@doud",
+      href: "https://vault.tryesi.com/u/doud",
+      glyph: "douds",
+    });
 
     expect(ESI_CONNECT_NAV_LINKS.filter((link) => link.id === "instagram" || link.id === "x").map((link) => link.display)).toEqual([
       "@esixvv",
