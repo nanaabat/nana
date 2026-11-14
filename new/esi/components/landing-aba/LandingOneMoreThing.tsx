@@ -112,9 +112,19 @@ function lineText(id: string) {
  * illustration, rendering, and fabrication. Rough pencil marks carry the talk; the
  * precise drawing only changes once you agree. Line drawing only.
  */
+/** Phone camera: a portrait window on the active part of the roof, so the lines fill the screen. */
+function phoneViewBox(x: number, y: number) {
+  const w = 470;
+  const h = 500;
+  const vx = Math.min(1000 - w, Math.max(0, x - w * 0.48));
+  const vy = Math.min(620 - h, Math.max(110, y - h * 0.42));
+  return `${vx.toFixed(0)} ${vy.toFixed(0)} ${w} ${h}`;
+}
+
 export function LandingOneMoreThing({ className = "" }: { className?: string }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
+  const [phone, setPhone] = useState(false);
 
   const measure = useCallback(() => {
     const track = trackRef.current;
@@ -125,6 +135,14 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
       return;
     }
     setProgress(clamp01(-track.getBoundingClientRect().top / scrollable));
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const apply = () => setPhone(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
   }, []);
 
   useEffect(() => {
@@ -200,7 +218,12 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
               </li>
             ))}
           </ol>
-          <svg className="esi-omt__stage" viewBox="0 120 1000 480" aria-hidden>
+          <svg
+            className="esi-omt__stage"
+            viewBox={phone ? phoneViewBox(gaze.x, gaze.y) : "0 120 1000 480"}
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden
+          >
             <defs>
               <filter id="omt-rough" x="-5%" y="-5%" width="110%" height="110%">
                 <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
@@ -245,7 +268,7 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
                   [300, roofEnd],
                   [700, roofEnd],
                 ].map(([x, y]) => (
-                  <circle key={`${x}-${y > 400 ? "b" : "t"}`} cx={x} cy={y} r={3.2} className="esi-omt__node" />
+                  <circle key={`${x}-${y > 400 ? "b" : "t"}`} cx={x} cy={y} r={5.5} className="esi-omt__node" />
                 ))}
               </g>
               <g style={{ opacity: w[0] * seg(f.cadIn, 0.6, 1) }}>
@@ -388,21 +411,21 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
             {/* Memory: every agreed change is a moment; nothing is replaced. */}
             <g style={{ opacity: memory }}>
               <path d={MEMORY.line} className="esi-omt__line is-thin is-muted" />
-              <circle cx={380} cy={TL_Y} r={5} className="esi-omt__dot" />
-              <circle cx={450} cy={TL_Y} r={5} className="esi-omt__dot" style={{ opacity: f.agreeDip }} />
-              <circle cx={520} cy={TL_Y} r={5} className="esi-omt__dot" style={{ opacity: f.agreeDrape }} />
+              <circle cx={380} cy={TL_Y} r={8} className="esi-omt__dot" />
+              <circle cx={450} cy={TL_Y} r={8} className="esi-omt__dot" style={{ opacity: f.agreeDip }} />
+              <circle cx={520} cy={TL_Y} r={8} className="esi-omt__dot" style={{ opacity: f.agreeDrape }} />
               <path
                 d={`M 514 ${TL_Y - 14} l 12 -12 M 526 ${TL_Y - 14} l -12 -12`}
                 className="esi-omt__line is-thin is-accent"
                 style={{ opacity: f.fail }}
               />
               <Draw d={MEMORY.branch} t={f.branch} className="is-accent" />
-              <circle cx={520} cy={BRANCH_Y} r={5} className="esi-omt__dot is-accent" style={{ opacity: seg(f.branch, 0.6, 1) }} />
-              <circle cx={590} cy={BRANCH_Y} r={5} className="esi-omt__dot is-accent" style={{ opacity: f.timber }} />
-              <circle cx={playX} cy={playY} r={11} className="esi-omt__playhead" />
+              <circle cx={520} cy={BRANCH_Y} r={8} className="esi-omt__dot is-accent" style={{ opacity: seg(f.branch, 0.6, 1) }} />
+              <circle cx={590} cy={BRANCH_Y} r={8} className="esi-omt__dot is-accent" style={{ opacity: f.timber }} />
+              <circle cx={playX} cy={playY} r={16} className="esi-omt__playhead" />
               <g style={{ opacity: f.here }}>
                 <Draw d={MEMORY.pin} t={f.here} className="is-accent" />
-                <circle cx={450} cy={TL_Y - 40} r={6} className="esi-omt__dot is-accent" />
+                <circle cx={450} cy={TL_Y - 40} r={9} className="esi-omt__dot is-accent" />
                 <text x={464} y={TL_Y - 56} className="esi-omt__label is-accent">
                   here, Tue 2:14 PM
                 </text>
@@ -513,7 +536,7 @@ function Rough({ d, t, who, bold = false }: { d: string; t: number; who: OmtSpea
   return (
     <g filter="url(#omt-rough)">
       <path d={d} pathLength={1} className={cls} style={style} />
-      <path d={d} pathLength={1} className={`${cls} is-echo`} style={style} transform="translate(1.6 -1.1)" />
+      <path d={d} pathLength={1} className={`${cls} is-echo`} style={style} transform="translate(3.4 -2.2)" />
     </g>
   );
 }
