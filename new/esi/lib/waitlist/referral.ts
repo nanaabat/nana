@@ -1,5 +1,5 @@
 /** Shared success copy after joining the open waitlist (/?ref= share links unchanged). */
-export const WAITLIST_REFERRAL_INVITE_LINE = "Invite 3 friends to move up the line.";
+export const WAITLIST_REFERRAL_INVITE_LINE = "Invite 3 friends to skip the line.";
 
 const REFERRAL_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 

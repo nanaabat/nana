@@ -6,7 +6,7 @@ import {
   formatWaitlistDisplayPosition,
   waitlistDisplayNumberFromPayload,
 } from "@/lib/waitlist/display-position";
-import { normalizeWaitlistRef } from "@/lib/waitlist/referral";
+import { normalizeWaitlistRef, WAITLIST_REFERRAL_INVITE_LINE } from "@/lib/waitlist/referral";
 
 /** Open list. The page does not ask anyone to pick a future tier first. */
 const OPEN_WAITLIST_TIER = "pro";
@@ -60,7 +60,7 @@ export function WaitlistJoin({ referralCode }: { referralCode?: string | null })
     return (
       <div className="esi-gotyou__joined-block" role="status">
         <p className="esi-gotyou__joined">
-          You&apos;re #{formatWaitlistDisplayPosition(done.position)}. Invite 3 friends to skip the line.
+          You&apos;re #{formatWaitlistDisplayPosition(done.position)}. {WAITLIST_REFERRAL_INVITE_LINE}
         </p>
         <a className="esi-gotyou__share" href={done.shareUrl}>
           {done.shareUrl}
