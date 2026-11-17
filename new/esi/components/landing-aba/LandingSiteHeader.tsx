@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { ConnectMenuGlyph } from "@/components/nav/ConnectMenuGlyphs";
-import { ESI_DOUD_IT_HREF } from "@/lib/config/public-hosts";
+import { DOUD_GET_DOUD_PATH, ESI_DOUD_IT_HREF } from "@/lib/config/public-hosts";
 import {
   ESI_CONNECT_NAV_LINKS,
   ESI_PRODUCT_NAV_LINKS,
@@ -257,7 +257,7 @@ export function LandingSiteHeader({
             Meet Doud
           </Link>
           {doud ? (
-            <Link href="/time-travel/play" className="esi-site-bar__download">
+            <Link href={DOUD_GET_DOUD_PATH} className="esi-site-bar__download" prefetch={false}>
               doud
             </Link>
           ) : (
