@@ -100,6 +100,7 @@ export const CRAWLER_DISALLOW_PATHS = [
   "/team-chat",
   "/connect",
   "/get-ooo",
+  "/get-doud",
   "/echo",
   "/explore",
   ...ESI_II1_BRAND_PATHS,

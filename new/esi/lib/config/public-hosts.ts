@@ -30,6 +30,9 @@ export const DOUD_MARKETING_WEB_URL = `https://${DOUD_MARKETING_HOST}`;
  */
 export const ESI_DOUD_IT_HREF = "https://wedoudin.com";
 
+/** wedoudin.com top "doud" button: gated Desktop Host downloads (sign-in + paid beta). */
+export const DOUD_GET_DOUD_PATH = "/get-doud";
+
 export const ESI_INSTAGRAM_HREF = "https://instagram.com/esixvv";
 export const ESI_X_HREF = "https://x.com/esixvv";
 
@@ -44,6 +47,7 @@ const DOUD_EXPERIENCE_PREFIXES = [
   "/waitlist",
   "/meet-doud",
   "/joindoudcampus",
+  "/get-doud",
 ] as const;
 
 export function isDoudMarketingHost(host: string | null | undefined): boolean {
