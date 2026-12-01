@@ -139,7 +139,7 @@ export function HomepageGetInLine() {
   return (
     <section className="esi-tm-more" id="esi-doud-connect" aria-labelledby="esi-doud-connect-heading">
       <p id="esi-doud-connect-heading" className="esi-tm-more__line">
-        Doud is a design partner. It looks at the work you already have and shows its thinking on the model.
+        Doud is your design partner, inside the apps you already use.
       </p>
       <MeetDoudCue />
     </section>

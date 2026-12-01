@@ -48,7 +48,7 @@ describe("dark hue hero", () => {
       "utf8",
     );
     expect(getInLine).toContain(
-      "Doud is a design partner. It looks at the work you already have and shows its thinking on the model.",
+      "Doud is your design partner, inside the apps you already use.",
     );
     expect(getInLine).not.toContain("Build physical things faster.");
     expect(hero.indexOf('href="/meet-doud"')).toBeLessThan(hero.indexOf('href="/waitlist"'));

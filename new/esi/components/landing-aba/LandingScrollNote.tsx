@@ -109,7 +109,6 @@ export function LandingScrollNote() {
     <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
       <header className="esi-landing-scroll-note__intro">
         <h2 id="esi-possible-title">What Doud makes possible.</h2>
-        <p>Look at the model. Talk it through. Review it.</p>
       </header>
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (

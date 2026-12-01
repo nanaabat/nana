@@ -52,7 +52,6 @@ export function LandingVerseFilm() {
             Doud thinks with you.
           </h2>
           <VerseFilmStage progress={ready ? progress : 0} reduce={reduce} />
-          <p className="esi-vf-close">In the tools you already use.</p>
         </div>
       </div>
     </section>

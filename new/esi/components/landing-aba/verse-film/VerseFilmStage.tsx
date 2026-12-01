@@ -102,11 +102,9 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
         {BEATS.map((beat) => (
           <article key={beat.id} className="esi-vf-still__beat">
             <Computer title={beat.title}>{beat.art}</Computer>
-            <p className="esi-vf-caption is-shown">{beat.note}</p>
           </article>
         ))}
         <Finale shrink={1} />
-        <p className="esi-vf-caption is-shown">Doud thinks with you.</p>
       </div>
     );
   }
@@ -124,14 +122,6 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
         <Computer title={beat.title}>{beat.art}</Computer>
       </div>
       <Finale shrink={shrink} />
-      <div className="esi-vf-captions">
-        <p className="esi-vf-caption" style={{ opacity: finale > 0.45 ? 0 : 1 }}>
-          {beat.note}
-        </p>
-        <p className="esi-vf-caption" style={{ opacity: finale }}>
-          Doud thinks with you.
-        </p>
-      </div>
     </div>
   );
 }
