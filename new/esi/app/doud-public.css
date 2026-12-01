@@ -541,9 +541,18 @@
   margin: 0 auto;
 }
 
+.esi-landing.esi-landing--aba.esi-public-marketing .esi-landing__header.esi-site-bar {
+  background: #fff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba.esi-public-marketing .esi-landing__header.esi-site-bar {
+  background: #111;
+}
+
 .doud-peek__intro {
-  padding: 1.5rem 0 0.5rem;
+  padding: 0.35rem 1.25rem 0.5rem;
   text-align: center;
+  scroll-margin-top: calc(var(--esi-header-h, 4.5rem) + 0.75rem);
 }
 
 .doud-peek h1,
