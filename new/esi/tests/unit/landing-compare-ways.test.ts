@@ -16,7 +16,10 @@ describe("roof comparison", () => {
     expect(tsx).toContain("DOUD_CLIPS.freecad");
     expect(tsx).not.toContain("DOUD_CLIPS.mascot");
     expect(tsx).toContain("A suggested line on the chair in FreeCAD.");
-    expect(tsx).toContain("The model, on its own.");
+    expect(tsx).toContain("DOUD_CLIPS.freecad.plain");
+    expect(tsx).toContain("DOUD_CLIPS.freecad.withDoud");
+    expect(tsx).toContain("The same chair, without Doud.");
+    expect(tsx).not.toContain("<video");
     for (const name of ["roof.3dm", "roof sketch", "roof.ai", "roof.png", "roof.stp", "roof.indd", "roofinal.3dm"]) {
       expect(tsx).toContain(name);
     }

@@ -7,6 +7,9 @@ export const DOUD_CLIPS = {
   freecad: {
     src: "/doud-clips/doud-freecad-sketch.mp4",
     poster: "/doud-clips/doud-freecad-sketch.jpg",
+    /** Same FreeCAD frame. Plain is the model. With Doud adds the mascot and the line. */
+    plain: "/doud-clips/doud-freecad-chair-plain.png",
+    withDoud: "/doud-clips/doud-freecad-chair.png",
     label: "A suggested line on the chair in FreeCAD.",
   },
   hey: {
