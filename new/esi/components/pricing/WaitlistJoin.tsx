@@ -72,7 +72,7 @@ export function WaitlistJoin({ referralCode }: { referralCode?: string | null })
   return (
     <form className="esi-gotyou__join" onSubmit={submit} aria-label="Join the waitlist">
       <p className="esi-gotyou__join-label" id="waitlist-join-label">
-        Get on the list
+        join douds
       </p>
       <div className="esi-gotyou__join-row">
         <label className="esi-gotyou__email">

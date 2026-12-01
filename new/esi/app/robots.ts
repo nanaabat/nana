@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
+import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
 import { AI_TRAINING_BOT_UA_PATTERNS, CRAWLER_DISALLOW_PATHS } from "@/lib/security/ai-crawlers";
 
-const SITE = ESI_MAIN_WEB_URL;
+const SITE = DOUD_PUBLIC_ORIGIN;
 
 /**
  * Crawler policy: marketing may be indexed by search engines;
@@ -17,20 +17,17 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: [
           "/",
-          "/m/",
-          "/explore/line/l/",
+          "/meet-doud",
+          "/waitlist",
+          "/becoming-doud",
+          "/sneak-peek",
+          "/doudt-click",
+          "/ooo",
           "/careers",
-          "/changelog",
-          "/product/",
-          "/docs/",
-          "/enterprise",
-          "/contact-sales",
-          "/beta-leads",
+          "/joindoudcampus",
           "/legal/terms",
           "/legal/privacy",
-          "/join-beta",
-          "/beta",
-          "/pricing",
+          "/login",
         ],
         disallow,
       },

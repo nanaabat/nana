@@ -130,24 +130,55 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
+    const to = (sources: string[], destination: string) =>
+      sources.flatMap((source) => [
+        { source, destination, permanent: false },
+        { source: `${source}/:path*`, destination, permanent: false },
+      ]);
     return [
-      { source: "/product/tinum", destination: "/product/inum", permanent: true },
-      {
-        source: "/docs/get-started/models-pricing/tinum",
-        destination: "/docs/get-started/models-pricing/inum",
-        permanent: true,
-      },
+      ...to(
+        [
+          "/signup",
+          "/begin",
+          "/choose-plan",
+          "/beta-lounge",
+          "/welcome",
+          "/beta",
+          "/join-beta",
+          "/beta-leads",
+          "/become-a-doud",
+          "/take-back-your-time",
+          "/pricing",
+          "/join",
+        ],
+        "/waitlist",
+      ),
+      ...to(["/enterprise", "/contact-sales", "/demo"], "/meet-doud"),
+      ...to(
+        [
+          "/explore",
+          "/download",
+          "/docs",
+          "/changelog",
+          "/product",
+          "/echo",
+          "/get-ooo",
+          "/time-travel",
+          "/vault",
+          "/desk",
+        ],
+        "/",
+      ),
+      ...ESI_II1_BRAND_PATHS.map((source) => ({
+        source,
+        destination: "/",
+        permanent: false,
+      })),
     ];
   },
   async rewrites() {
     return [
-      { source: "/demo", destination: "/explore" },
-      { source: "/demo/:path*", destination: "/explore" },
-      ...ESI_II1_BRAND_PATHS.map((source) => ({
-        source,
-        destination: "/welcome",
-      })),
-      { source: "/@nana-studio", destination: "/demo/profile" },
+      { source: "/@nana-studio", destination: "/u/nana" },
       { source: "/@:handle", destination: "/u/:handle" },
     ];
   },

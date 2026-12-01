@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { DOUD_CAMPUS_PRIVACY, DOUD_CAMPUS_SUPPORT_EMAIL, DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
 
 export const metadata: Metadata = {
-  title: "Doud Campus Terms | Esi",
+  title: "Doud Campus Terms | Doud",
   description: "Terms for the Doud Campus student track. Independent of your school. Price is shown at checkout.",
 };
 
-const OPERATOR = "Aba, Inc, doing business as Esi";
+const OPERATOR = "Aba HQ, Inc.";
 
 function EmailMe() {
   return <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>Email me</a>;
@@ -34,7 +34,7 @@ export function DoudCampusTermsArticle() {
       </header>
       <div className="esi-careers-role__prose">
         <p>
-          These terms cover Doud Campus, the student track at tryesi.com/joindoudcampus. They sit with the{" "}
+          These terms cover Doud Campus, the student track at https://www.wedoudin.com/joindoudcampus. They sit with the{" "}
           <Link href={DOUD_CAMPUS_PRIVACY.href}>Doud Campus Privacy Policy</Link>. The Stripe merchant name
           must match {OPERATOR}.
         </p>

@@ -7,7 +7,7 @@ import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import "@/app/public-marketing.css";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Doud't Click · Esi",
+  title: "doud't click",
   description: "You were warned.",
   path: DOUDT_CLICK_PATH,
 });

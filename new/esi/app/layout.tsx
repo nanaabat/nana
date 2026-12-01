@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import "./theme-light.css";
@@ -32,6 +33,8 @@ import "./landing-ooo.css";
 import "./landing-compare-ways.css";
 import "./product-pages.css";
 import "./theme-light-still.css";
+import "./doud-public.css";
+import { DoudSiteHeader } from "@/components/site/DoudSiteHeader";
 import { cookies, headers } from "next/headers";
 import { ThemeOverride } from "@/components/ThemeOverride";
 import { SitePageAnalytics } from "@/components/analytics/SitePageAnalytics";
@@ -50,9 +53,15 @@ import {
 } from "@/lib/seo/site-metadata";
 import { tabIconsForHost } from "@/lib/seo/host-tab-icons";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
-import { isDoudMarketingHost, isNanaAbaTurksonHost, marketingSiteMark } from "@/lib/config/public-hosts";
+import { isNanaAbaTurksonHost, marketingSiteMark } from "@/lib/config/public-hosts";
 import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import "@/components/nana-aba-turkson/archive.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--esi-font-inter",
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
@@ -78,7 +87,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: "/",
     }),
     icons: tabIconsForHost(host),
-    manifest: isDoudMarketingHost(host) ? "/doud.webmanifest" : "/site.webmanifest",
+    manifest: "/doud.webmanifest",
   };
 }
 
@@ -92,7 +101,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(function(){try{var host0=location.hostname;if(host0==="nanaabaturkson.com"||host0==="www.nanaabaturkson.com"){document.documentElement.dataset.esiTheme="light";document.documentElement.style.colorScheme="light";document.documentElement.classList.add("nat-host");return;}var FOLLOW=${JSON.stringify(OS_FOLLOW_HOSTS)};var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,followOs=FOLLOW.indexOf(host)!==-1||host.indexOf("esi-test-git-")===0||host.indexOf("esi-main-git-")===0;if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|join-beta|careers|changelog|time-travel|legal|beta|beta-leads|lead|contact-sales|enterprise|docs|product)(\\/|$)/.test(path);t=(marketingLight&&!followOs)?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;document.cookie="esi-theme="+t+"; path=/; max-age=31536000; SameSite=Lax";if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
+const themeBootstrap = `(function(){try{var host0=location.hostname;if(host0==="nanaabaturkson.com"||host0==="www.nanaabaturkson.com"){document.documentElement.dataset.esiTheme="light";document.documentElement.style.colorScheme="light";document.documentElement.classList.add("nat-host");return;}var FOLLOW=${JSON.stringify(OS_FOLLOW_HOSTS)};var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,followOs=FOLLOW.indexOf(host)!==-1||host.indexOf("esi-test-git-")===0||host.indexOf("esi-main-git-")===0;if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(meet-doud|waitlist|about|ooo|login|legal|joindoudcampus|careers|sneak-peek|becoming-doud|doudt-click)(\\/|$)/.test(path);t=marketingLight?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;document.cookie="esi-theme="+t+"; path=/; max-age=31536000; SameSite=Lax";if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
 /** Before paint: refresh on / always opens at the hero dial, not a chapter hash. */
 const landingHomeBootstrap = `(function(){try{if(location.hostname==="nanaabaturkson.com"||location.hostname==="www.nanaabaturkson.com")return;var path=location.pathname||"/";if(path!=="/")return;function pinHero(){history.scrollRestoration="manual";sessionStorage.setItem("esi-landing-fresh","1");if(location.hash){history.replaceState(null,"",path+location.search)}window.scrollTo(0,0)}pinHero();window.addEventListener("pageshow",function(e){if(e.persisted)pinHero()})}catch(e){}})();`;
@@ -116,7 +125,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={personalHost ? "nat-host" : undefined}
+      className={[personalHost ? "nat-host" : "", inter.variable].filter(Boolean).join(" ") || undefined}
       data-esi-theme={personalHost ? "light" : theme}
       data-site-mark={siteMark ?? undefined}
       style={{ colorScheme: personalHost ? "light" : theme }}
@@ -134,6 +143,7 @@ export default async function RootLayout({
           {landingHomeBootstrap}
         </Script>
         <ThemeOverride />
+        {personalHost ? null : <DoudSiteHeader />}
         <ProductionPreviewBanner />
         <SitePageAnalytics />
         {children}

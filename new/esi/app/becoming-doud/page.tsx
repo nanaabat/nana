@@ -1,29 +1,26 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { BecomingDoudStage } from "@/components/marketing/BecomingDoudStage";
-import { PublicMarketingShell } from "@/components/marketing/PublicMarketingShell";
-import { BECOMING_DOUD_PATH } from "@/lib/nav/public-site-menu";
+import { permanentRedirect } from "next/navigation";
+import { FounderStoryPage } from "@/components/careers/FounderStoryPage";
+import { DoudSiteFooter } from "@/components/site/DoudSiteFooter";
+import { careersFounderStory, FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
+import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
-import "@/app/public-marketing.css";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Becoming Doud · Esi",
-  description: "Help shape a new way to create your dream car.",
-  path: BECOMING_DOUD_PATH,
+  title: "becoming doud",
+  description: careersFounderStory.teaser.body,
+  path: FOUNDER_STORY_HREF,
 });
 
-type BecomingDoudPageProps = {
-  searchParams: Promise<{ ref?: string }>;
-};
-
-export default async function BecomingDoudPage({ searchParams }: BecomingDoudPageProps) {
-  const params = await searchParams;
-  const h = await headers();
-  const theme = h.get("x-esi-theme") === "dark" ? "dark" : "light";
+export default async function BecomingDoudPage() {
+  const host = ((await headers()).get("host") ?? "").split(":")[0];
+  if (isNanaAbaTurksonHost(host)) permanentRedirect("https://nanaabaturkson.com/");
 
   return (
-    <PublicMarketingShell>
-      <BecomingDoudStage referralCode={params.ref} theme={theme} />
-    </PublicMarketingShell>
+    <div className="doud-story">
+      <FounderStoryPage variant="marketing" />
+      <DoudSiteFooter />
+    </div>
   );
 }

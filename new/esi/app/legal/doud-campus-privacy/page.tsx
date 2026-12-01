@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { DOUD_CAMPUS_PRIVACY, DOUD_CAMPUS_SUPPORT_EMAIL, DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
 
 export const metadata: Metadata = {
-  title: "Doud Campus Privacy | Esi",
+  title: "Doud Campus Privacy | Doud",
   description: "Privacy policy for the Doud Campus student track. Not a school record system.",
 };
 
-const OPERATOR = "Aba, Inc, doing business as Esi";
+const OPERATOR = "Aba HQ, Inc.";
 
 function EmailMe() {
   return <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>Email me</a>;
@@ -46,7 +46,7 @@ export function DoudCampusPrivacyArticle() {
         <Section title="1. Who this covers">
           <p>This policy covers people who visit Doud Campus.</p>
           <p>It covers people who sign up for Doud Campus.</p>
-          <p>Doud Campus is the student paid beta on tryesi.com.</p>
+          <p>Doud Campus is the student paid beta on https://www.wedoudin.com.</p>
           <p>We are an independent product.</p>
           <p>We are not your school.</p>
           <p>This is not a school education-record system.</p>
