@@ -23,6 +23,12 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/doud-hey-doud-build-it.jpg",
     label: "Hey Doud.",
   },
+  /** Blender OOO panel. A FreeCAD cylinder replaces the cube. */
+  versions: {
+    src: "/doud-clips/possible-2-ooo-versions.mp4",
+    poster: "/doud-clips/possible-2-ooo-versions.png",
+    label: "Every version, kept",
+  },
   inkscape: {
     src: "/doud-clips/doud-inkscape-sketch.mp4",
     poster: "/doud-clips/doud-inkscape-sketch.jpg",

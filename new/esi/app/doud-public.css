@@ -460,6 +460,10 @@
   border-radius: 999px;
 }
 
+.esi-note-sheet .doud-possible__film--native.esi-doud-still {
+  aspect-ratio: 1280 / 766;
+}
+
 .doud-possible__sheet-title {
   position: absolute;
   width: 1px;
