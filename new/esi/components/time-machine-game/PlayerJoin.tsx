@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
+import { MomentRace } from "@/components/time-machine-game/MomentRace";
 import { PLAY_LINK_MESSAGE } from "@/lib/time-machine-game/request-play-link";
 
 type Delivery = {
@@ -25,6 +26,10 @@ export function PlayerJoin() {
 
   async function onJoin(event: FormEvent) {
     event.preventDefault();
+    if (!username.trim() || !email.trim()) {
+      setMessage("Add a username and email to save a score.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -46,6 +51,10 @@ export function PlayerJoin() {
 
   async function onReturn(event: FormEvent) {
     event.preventDefault();
+    if (!returnEmail.trim()) {
+      setMessage("Add an email to save a score.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -70,8 +79,9 @@ export function PlayerJoin() {
       <h1>Ready, human?</h1>
       <p>You make things. I remember how.</p>
       <p>Let's see what you can do with time.</p>
+      <MomentRace />
       {mode === "join" ? (
-        <form className="esi-tm-form" onSubmit={onJoin}>
+        <form className="esi-tm-form" noValidate onSubmit={onJoin}>
           <label>
             <span className="sr-only">Username</span>
             <input
@@ -80,7 +90,6 @@ export function PlayerJoin() {
               placeholder="Username"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
-              required
             />
           </label>
           <label>
@@ -92,7 +101,6 @@ export function PlayerJoin() {
               placeholder="Email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              required
             />
           </label>
           <BracketButton type="submit" disabled={busy}>
@@ -100,7 +108,7 @@ export function PlayerJoin() {
           </BracketButton>
         </form>
       ) : (
-        <form className="esi-tm-form" onSubmit={onReturn}>
+        <form className="esi-tm-form" noValidate onSubmit={onReturn}>
           <label>
             <span className="sr-only">Email</span>
             <input
@@ -110,7 +118,6 @@ export function PlayerJoin() {
               placeholder="Email"
               value={returnEmail}
               onChange={(event) => setReturnEmail(event.target.value)}
-              required
             />
           </label>
           <BracketButton type="submit" disabled={busy}>

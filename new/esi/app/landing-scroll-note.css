@@ -1,3 +1,8 @@
+html[data-esi-theme="dark"] .esi-landing-scroll-note {
+  background: #000;
+  color: #fff;
+}
+
 .esi-landing-scroll-note {
   /* Room after the scroll story so the note does not sit on 09 DO U. */
   margin-top: 18vh;
@@ -20,6 +25,45 @@
 
 .esi-landing-scroll-note__runway {
   height: auto;
+}
+
+.esi-possible-rows {
+  list-style: none;
+  margin: 0;
+  padding: 1.5rem var(--doud-strip-inset) 6rem;
+  display: grid;
+  gap: 1.35rem;
+}
+
+.esi-possible-rows__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem 1.5rem;
+  align-items: center;
+}
+
+.esi-possible-rows__row h3 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.esi-possible-rows__row p {
+  max-width: 38rem;
+  margin: 0.3rem 0 0;
+  color: var(--esi-text-muted);
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  line-height: 1.4;
+}
+
+.esi-possible-rows__plus {
+  position: static;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  padding: 0;
 }
 
 .esi-landing-scroll-note__chapter {
@@ -639,4 +683,11 @@
   .esi-landing-scroll-note__chapter p {
     margin-top: 0;
   }
+}
+
+.esi-possible-rows .esi-landing-scroll-note__pill {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  justify-content: center;
 }

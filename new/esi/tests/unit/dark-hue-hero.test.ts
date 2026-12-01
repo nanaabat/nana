@@ -21,11 +21,11 @@ describe("dark hue hero", () => {
     expect(rest).not.toContain("<LandingScrollStory />");
     expect(rest).not.toContain("<LandingFilm />");
     expect(rest.indexOf("<LandingVerseFilm />")).toBeLessThan(rest.indexOf("<LandingCompareWays />"));
-    expect(rest.indexOf("<LandingCompareWays />")).toBeLessThan(rest.indexOf("<DoudPossible />"));
-    expect(rest.indexOf("<DoudPossible />")).toBeLessThan(rest.indexOf("<LandingFeatureStories />"));
+    expect(rest.indexOf("<LandingCompareWays />")).toBeLessThan(rest.indexOf("<LandingFeatureStories />"));
+    expect(rest).not.toContain("<DoudPossible />");
+    expect(rest).not.toContain("<DoudRunSection />");
     expect(rest.indexOf("<LandingFeatureStories />")).toBeLessThan(rest.indexOf("<LandingOooReveal />"));
     expect(rest.indexOf("<LandingOooReveal />")).toBeLessThan(rest.indexOf("<HomepageClose />"));
-    expect(rest.indexOf("<HomepageClose />")).toBeLessThan(rest.indexOf("<DoudRunSection />"));
     expect(rest).not.toContain("<LandingChronicleBand");
     expect(css).toContain("html[data-esi-theme=\"dark\"] .esi-hue-bevel");
     expect(css).toContain("background: #000000");
