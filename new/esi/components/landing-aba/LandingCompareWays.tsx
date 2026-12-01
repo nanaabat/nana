@@ -1,6 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 
 type Way = "old" | "doud";
 
@@ -219,7 +221,7 @@ export function LandingCompareWays() {
           <h2 id="buddy-title" className="esi-buddy__title">
             Old way. Doud way.
           </h2>
-          <p className="esi-buddy__sub">Same tools. A different way to make.</p>
+          <p className="esi-buddy__sub">The model on its own. Then Doud draws on it.</p>
           <div className="esi-buddy__toggle" role="radiogroup" aria-label="Way of making">
             <button
               type="button"
@@ -272,41 +274,11 @@ export function LandingCompareWays() {
                 ))}
               </div>
             )
-          ) : way === "doud" ? (
+            ) : way === "doud" ? (
             <div className="esi-buddy__live">
               <div className="esi-buddy__stage">
-                <video
-                  className="esi-buddy__film"
-                  src="/doud-clips/doud-mascot-pearl-matte.mp4"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  aria-label="Doud mascot, pearl and matte"
-                />
-                <p className="esi-buddy__caption">Doud, in pearl and matte.</p>
-              </div>
-              <div className="esi-buddy__stage">
-                <video
-                  className="esi-buddy__film"
-                  src="/doud-clips/doud-freecad-sketch-on-chair.mp4"
-                  controls
-                  playsInline
-                  preload="metadata"
-                  aria-label="Doud drawing on a chair in FreeCAD"
-                />
+                <DoudClip {...DOUD_CLIPS.freecad} className="esi-buddy__film" />
                 <p className="esi-buddy__caption">Doud draws on the chair in FreeCAD.</p>
-              </div>
-              <div className="esi-buddy__stage">
-                <video
-                  className="esi-buddy__film"
-                  src="/doud-clips/doud-hey-doud-inkscape-to-blender.mp4"
-                  controls
-                  playsInline
-                  preload="metadata"
-                  aria-label="Hey Doud, from Inkscape to Blender"
-                />
-                <p className="esi-buddy__caption">Hey Doud in Inkscape, then Build it in Blender.</p>
               </div>
               <ol className="esi-buddy__timeline" aria-label="One timeline">
                 {DOUD_STATES.map((state, i) => (
@@ -324,23 +296,8 @@ export function LandingCompareWays() {
               </p>
             </div>
           ) : (
-            <div className="esi-buddy__scatter" aria-label="Separate files">
-              {OLD_FILES.map((file, i) => (
-                <figure
-                  key={file.name}
-                  className={`esi-buddy__file${i === index ? " is-now" : ""}`}
-                  style={
-                    {
-                      "--x": file.x,
-                      "--y": file.y,
-                      "--rot": file.rot,
-                    } as CSSProperties
-                  }
-                >
-                  <RoofArt picture={file.picture} label={file.name} />
-                  <figcaption>{file.name}</figcaption>
-                </figure>
-              ))}
+            <div className="esi-buddy__stage">
+              <p className="esi-buddy__caption">The model, on its own.</p>
             </div>
           )}
 

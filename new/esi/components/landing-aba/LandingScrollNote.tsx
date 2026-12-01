@@ -1,48 +1,46 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
-
-type Motion = "draw" | "join" | "branch" | "keep";
 
 type Note = {
   prompt: string;
   title: string;
   support: string;
   kept: string;
-  motion: Motion;
+  clip: (typeof DOUD_CLIPS)[keyof typeof DOUD_CLIPS];
 };
 
 const NOTES: readonly Note[] = [
   {
-    prompt: "Don't lose the afternoon",
-    title: "Don't lose the afternoon.",
-    support: "From an idea to a design. Make, modify, and explore possibilities.",
-    kept: "Don't lose the afternoon. Every step is still there.",
-    motion: "draw",
+    prompt: "Doud draws on the chair",
+    title: "Doud draws on the chair.",
+    support: "In FreeCAD. On the model you already have open.",
+    kept: "Doud draws on the chair in FreeCAD.",
+    clip: DOUD_CLIPS.freecad,
   },
   {
-    prompt: "Doud everything connected",
-    title: "Doud everything connected.",
-    support:
-      "Doud helps develop and refine physical designs across your creative tools, reducing repetitive work and keeping ideas moving.",
-    kept: "More making. Less recovering.",
-    motion: "join",
+    prompt: "Hey Doud",
+    title: "Say Hey Doud.",
+    support: "It sketches a 120 by 80 by 40 mm box in Inkscape.",
+    kept: "Hey Doud. A 120 by 80 by 40 mm box.",
+    clip: DOUD_CLIPS.hey,
   },
   {
-    prompt: "Fail without starting over",
-    title: "Doud allows you to fail without starting over.",
-    support: "Try another direction. Your earlier work stays.",
-    kept: "Fail without starting over. Land the moment that worked.",
-    motion: "branch",
+    prompt: "Build it",
+    title: "Build it.",
+    support: "Doud checks the size in Blender.",
+    kept: "Build it. The size check is in Blender.",
+    clip: DOUD_CLIPS.hey,
   },
   {
-    prompt: "Keep building",
-    title: "Keep building.",
-    support:
-      "Doud keeps your work connected across tools, preserving the changes, decisions, and history behind what you make.",
-    kept: "Keep building. From right where you are.",
-    motion: "keep",
+    prompt: "Doud, pearl and matte",
+    title: "Doud, in pearl and matte.",
+    support: "The mark that sits with the work.",
+    kept: "Doud, in pearl and matte.",
+    clip: DOUD_CLIPS.mascot,
   },
 ];
 
@@ -111,7 +109,7 @@ export function LandingScrollNote() {
     <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
       <header className="esi-landing-scroll-note__intro">
         <h2 id="esi-possible-title">What Doud makes possible.</h2>
-        <p>Make more. Manage less. Remember everything.</p>
+        <p>Draw on the model. Say Hey Doud. Build it.</p>
       </header>
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (
@@ -152,25 +150,11 @@ export function LandingScrollNote() {
               <span>{openNote.title}</span>
             </h2>
             <p className="esi-note-sheet__statement-copy">{openNote.kept}</p>
-            <NoteMotion kind={openNote.motion} />
+            <DoudClip {...openNote.clip} />
           </div>
         </ScrollNoteSheet>
       ) : null}
     </section>
-  );
-}
-
-function NoteMotion({ kind }: { kind: Motion }) {
-  return (
-    <svg className={`esi-note-play__art esi-note-play__art--${kind}`} viewBox="0 0 280 120" aria-hidden="true">
-      <path className="esi-note-play__base" d="M24 78 H132" />
-      <path className="esi-note-play__move" d={kind === "branch" ? "M132 78 C 168 78, 176 36, 220 36" : "M132 78 H248"} />
-      {kind === "branch" ? <path className="esi-note-play__alt" d="M132 78 C 168 78, 176 108, 236 108" /> : null}
-      {kind === "join" ? <path className="esi-note-play__alt" d="M24 42 H132" /> : null}
-      <circle className="esi-note-play__node" cx="24" cy={kind === "join" ? 42 : 78} r="5" />
-      <circle className="esi-note-play__node esi-note-play__node--b" cx="132" cy="78" r="5" />
-      <circle className="esi-note-play__node esi-note-play__node--c" cx={kind === "branch" ? 220 : 248} cy={kind === "branch" ? 36 : 78} r="5" />
-    </svg>
   );
 }
 

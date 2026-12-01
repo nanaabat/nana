@@ -1,39 +1,33 @@
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
-import { FashionHfStill } from "@/components/landing-aba/fashion-collab/FashionHfStill";
-import { FashionJamesDesktop } from "@/components/landing-aba/fashion-collab/FashionJamesDesktop";
 
-/**
- * Phone dresses film. One full-width computer per viewport, stacked in the scroll.
- */
+/** Phone film. One monitor per beat, with the Doud clip that matches the line. */
 export function FashionPhoneStack() {
   return (
     <div className="esi-phone-beats">
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>You sketch the dresses.</strong> Full silhouette. Floor to hem.
+          <strong>Doud draws on the chair.</strong> In FreeCAD. On the model already open.
         </p>
-        <FashionGridDesktop gridReveal={1} desktopForm={1} title="collection.sketch">
-          <div className="esi-fc-sketch-dock">
-            <FashionHfStill variant="dresses" progress={1} fit />
-          </div>
+        <FashionGridDesktop gridReveal={1} desktopForm={1} title="FreeCAD">
+          <DoudClip {...DOUD_CLIPS.freecad} />
         </FashionGridDesktop>
       </section>
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>James sketches the shoes.</strong> Another screen. Another branch.
+          <strong>Hey Doud.</strong> It sketches a 120 by 80 by 40 mm box in Inkscape.
         </p>
-        <FashionJamesDesktop enter={1} join={0} hold={1} title="james.sketch">
-          <FashionHfStill variant="shoes" progress={1} fit />
-        </FashionJamesDesktop>
+        <FashionGridDesktop gridReveal={1} desktopForm={1} title="Inkscape">
+          <DoudClip {...DOUD_CLIPS.hey} />
+        </FashionGridDesktop>
       </section>
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>James keeps creating.</strong> Doud keeps everything connected.
+          <strong>Build it.</strong> Doud checks the size in Blender.
         </p>
-        <FashionGridDesktop gridReveal={1} desktopForm={1} title="timeline.unified">
-          <div className="esi-fc-sketch-dock">
-            <FashionHfStill variant="complete" progress={1} fit />
-          </div>
+        <FashionGridDesktop gridReveal={1} desktopForm={1} title="Blender">
+          <DoudClip {...DOUD_CLIPS.hey} />
         </FashionGridDesktop>
       </section>
     </div>
