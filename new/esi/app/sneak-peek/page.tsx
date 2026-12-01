@@ -1,28 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { PublicMarketingShell } from "@/components/marketing/PublicMarketingShell";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import "@/app/public-marketing.css";
 
-/** Add the next clip here. Each one is a video, a caption, and a join douds button. */
+/** Each clip is the recording, a caption, and a join douds button. */
 const SNEAK_PEEK_CLIPS = [
-  {
-    src: "/doud-clips/doud-freecad-sketch-on-chair.mp4",
-    caption: "Doud draws on the chair in FreeCAD.",
-  },
-  {
-    src: "/doud-clips/doud-hey-doud-inkscape-to-blender.mp4",
-    caption: "Hey Doud in Inkscape. A 120 by 80 by 40 mm box, then Build it in Blender.",
-  },
-  {
-    src: "/doud-clips/doud-mascot-pearl-matte.mp4",
-    caption: "Doud, in pearl and matte.",
-  },
+  DOUD_CLIPS.blender,
+  DOUD_CLIPS.freecad,
+  DOUD_CLIPS.hey,
+  DOUD_CLIPS.inkscape,
 ] as const;
 
 export const metadata: Metadata = buildPageMetadata({
   title: "sneak peek",
-  description: "Doud drawing on a chair in FreeCAD, then Hey Doud from Inkscape to Blender.",
+  description:
+    "Doud sketches on a model in Blender, draws on a chair in FreeCAD, builds a box from Inkscape, and sketches a chair in Inkscape.",
   path: "/sneak-peek",
 });
 
@@ -51,8 +46,8 @@ export default function SneakPeekPage() {
         {SNEAK_PEEK_CLIPS.map((clip) => (
           <section key={clip.src} className="doud-peek__block">
             <figure>
-              <video className="doud-peek__video" src={clip.src} controls playsInline preload="metadata" />
-              <figcaption>{clip.caption}</figcaption>
+              <DoudClip {...clip} className="doud-peek__video" />
+              <figcaption>{clip.label}</figcaption>
             </figure>
             <JoinDouds />
           </section>

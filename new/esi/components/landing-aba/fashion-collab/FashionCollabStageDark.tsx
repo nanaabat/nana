@@ -89,25 +89,22 @@ export function FashionCollabStageDark({ progress }: Props) {
   return (
     <div className={stageClass} style={style}>
       <p className="esi-fc-film-caption esi-fc-film-caption--tops" style={{ opacity: captionTops }}>
-        <span className="esi-fc-film-caption__strong">Doud draws on the chair.</span>{" "}
-        <span className="esi-fc-film-caption__soft">In FreeCAD. On the model already open.</span>
+        <span className="esi-fc-film-caption__strong">Doud sketches on a model in Blender.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--james" style={{ opacity: captionJames }}>
-        <span className="esi-fc-film-caption__strong">Hey Doud.</span>{" "}
-        <span className="esi-fc-film-caption__soft">It sketches a 120 by 80 by 40 mm box in Inkscape.</span>
+        <span className="esi-fc-film-caption__strong">Doud sketches on a model in Blender, and on a chair in Inkscape.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--merge" style={{ opacity: captionMerge }}>
-        <span className="esi-fc-film-caption__strong">Build it.</span>{" "}
-        <span className="esi-fc-film-caption__soft">Doud checks the size in Blender.</span>
+        <span className="esi-fc-film-caption__strong">Doud draws on a chair in FreeCAD, and sketches one in Inkscape.</span>
       </p>
 
       <FashionGridDesktop
         gridReveal={gridReveal}
         desktopForm={desktopForm}
-        title={mergeDone > 0.5 ? "Blender" : "FreeCAD"}
+        title={mergeDone > 0.5 ? "FreeCAD" : "Blender"}
       >
         <div className="esi-fc-sketch-dock">
-          <DoudClip {...(showComplete ? DOUD_CLIPS.hey : DOUD_CLIPS.freecad)} />
+          <DoudClip {...(showComplete ? DOUD_CLIPS.freecad : DOUD_CLIPS.blender)} />
         </div>
       </FashionGridDesktop>
 
@@ -119,7 +116,7 @@ export function FashionCollabStageDark({ progress }: Props) {
           title="Inkscape"
         >
           <div className="esi-fc-james-sketch-stack">
-            <DoudClip {...DOUD_CLIPS.hey} />
+            <DoudClip {...DOUD_CLIPS.inkscape} />
           </div>
         </FashionJamesDesktop>
       ) : null}

@@ -11,16 +11,23 @@ function read(path: string) {
 describe("light still pages versus dark films", () => {
   it("shows the real Doud recordings on the sneak peek page", () => {
     const page = read("app/sneak-peek/page.tsx");
-    expect(page).toContain("/doud-clips/doud-freecad-sketch-on-chair.mp4");
-    expect(page).toContain("/doud-clips/doud-hey-doud-inkscape-to-blender.mp4");
+    const clips = read("components/landing-aba/doud-clips.ts");
+    expect(clips).toContain("/doud-clips/doud-blender-sketch.mp4");
+    expect(clips).toContain("/doud-clips/doud-freecad-sketch.mp4");
+    expect(clips).toContain("/doud-clips/doud-hey-doud-build-it.mp4");
+    expect(clips).toContain("/doud-clips/doud-inkscape-sketch.mp4");
+    expect(page).toContain("DOUD_CLIPS.blender");
+    expect(page).toContain("DOUD_CLIPS.freecad");
+    expect(page).toContain("DOUD_CLIPS.hey");
+    expect(page).toContain("DOUD_CLIPS.inkscape");
+    expect(page).not.toContain("DOUD_CLIPS.mascot");
     expect(page).not.toContain("Simulated");
     expect(page).not.toContain("Scripted demo");
     expect(page).not.toContain("Real recordings");
     expect(page).toContain("<JoinDouds />");
-    expect(page.match(/\.mp4/g)?.length).toBe(3);
-    expect(page.indexOf("doud-freecad-sketch-on-chair")).toBeLessThan(
-      page.indexOf("doud-hey-doud-inkscape-to-blender"),
-    );
+    expect(page.indexOf("DOUD_CLIPS.blender")).toBeLessThan(page.indexOf("DOUD_CLIPS.freecad"));
+    expect(page.indexOf("DOUD_CLIPS.freecad")).toBeLessThan(page.indexOf("DOUD_CLIPS.hey"));
+    expect(page.indexOf("DOUD_CLIPS.hey")).toBeLessThan(page.indexOf("DOUD_CLIPS.inkscape"));
     expect(page).toContain('href="/waitlist"');
     expect(page).toContain("join douds");
     expect(page).not.toContain("Wanna sneak a peek?");

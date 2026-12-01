@@ -8,8 +8,7 @@ function clamp01(v: number) {
 }
 
 /**
- * Tools film. One guitar moves through Rhino, Illustrator, and back to Rhino.
- * The finale is Doud between the two versions.
+ * Two monitors. Blender, then Inkscape. The mark sits between them.
  */
 export function LandingVerseFilm() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -50,10 +49,10 @@ export function LandingVerseFilm() {
       <div ref={trackRef} className="esi-vf-track" id="doud-verse">
         <div className="esi-vf-sticky">
           <h2 id="verse-film-title" className="esi-vf-headline">
-            Doud, in pearl and matte.
+            Doud sketches on the model.
           </h2>
           <VerseFilmStage progress={ready ? progress : 0} reduce={reduce} />
-          <p className="esi-vf-close">Pearl, then matte.</p>
+          <p className="esi-vf-close">In Blender. In Inkscape.</p>
         </div>
       </div>
     </section>

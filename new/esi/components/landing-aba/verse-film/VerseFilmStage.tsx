@@ -29,12 +29,20 @@ type Beat = {
 
 const BEATS: readonly Beat[] = [
   {
-    id: "doud",
-    title: "Doud",
-    tool: "Doud",
-    file: "pearl / matte",
-    note: "The mark, in both finishes.",
-    art: <DoudClip {...DOUD_CLIPS.mascot} />,
+    id: "blender",
+    title: "Blender",
+    tool: "Blender",
+    file: "Suzanne",
+    note: "Doud sketches on a model in Blender.",
+    art: <DoudClip {...DOUD_CLIPS.blender} />,
+  },
+  {
+    id: "inkscape",
+    title: "Inkscape",
+    tool: "Inkscape",
+    file: "chair",
+    note: "Doud sketches on a chair in Inkscape.",
+    art: <DoudClip {...DOUD_CLIPS.inkscape} />,
   },
 ];
 
@@ -83,16 +91,16 @@ function Finale({ shrink }: { shrink: number }) {
   return (
     <div className="esi-vf-finale" style={style}>
       <div className="esi-vf-finale__slot">
-        <Computer title="Doud">
-          <DoudClip {...DOUD_CLIPS.mascot} />
+        <Computer title="Blender">
+          <DoudClip {...DOUD_CLIPS.blender} />
           <ScreenCopy beat={BEATS[0]} />
         </Computer>
       </div>
       <DoudBetween />
       <div className="esi-vf-finale__slot">
-        <Computer title="Doud">
-          <DoudClip {...DOUD_CLIPS.mascot} />
-          <ScreenCopy beat={BEATS[0]} />
+        <Computer title="Inkscape">
+          <DoudClip {...DOUD_CLIPS.inkscape} />
+          <ScreenCopy beat={BEATS[1]} />
         </Computer>
       </div>
     </div>
@@ -124,7 +132,7 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
           </article>
         ))}
         <Finale shrink={1} />
-        <p className="esi-vf-caption is-shown">Doud, in pearl and matte.</p>
+        <p className="esi-vf-caption is-shown">Doud sketches on the model.</p>
       </div>
     );
   }
@@ -150,7 +158,7 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
           {beat.tool}. {beat.file}. {beat.note}
         </p>
         <p className="esi-vf-caption" style={{ opacity: finale }}>
-          Doud, in pearl and matte.
+          Doud sketches on the model.
         </p>
       </div>
     </div>
