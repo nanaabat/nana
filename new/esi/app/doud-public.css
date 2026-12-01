@@ -164,6 +164,10 @@
 
 .doud-invite {
   position: relative;
+  --doud-ink: #2a2a2e;
+  --doud-muted: #5e5e64;
+  --doud-card: #ffffff;
+  --doud-line: rgba(42, 42, 46, 0.12);
 }
 
 .doud-invite__panel {
@@ -524,16 +528,6 @@
 
 .doud-login .doud-foot {
   width: min(1040px, calc(100% - 2.5rem));
-}
-
-.esi-public-marketing,
-.esi-careers-page,
-.esi-gotyou,
-.doud-peek,
-.doud-story {
-  background: #f6f4f1;
-  color: #2a2a2e;
-  font-family: var(--esi-font-sans), system-ui, sans-serif;
 }
 
 .doud-peek main,

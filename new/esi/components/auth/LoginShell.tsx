@@ -76,7 +76,7 @@ export function LoginShell({
         <div className="esi-auth__panel esi-auth__rise">
           <div className="esi-auth__stack">
             <div className="esi-auth__intro">
-              <p className="esi-auth__brand">{landing.hero.brandLine}</p>
+              {marketing ? null : <p className="esi-auth__brand">{landing.hero.brandLine}</p>}
               <h1 className="esi-auth__display">
                 {marketing && copy
                   ? copy.title

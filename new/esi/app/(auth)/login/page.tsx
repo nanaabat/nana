@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { DoudSiteFooter } from "@/components/site/DoudSiteFooter";
+import { LoginShell } from "@/components/auth/LoginShell";
+import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
+import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
+import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 import { readReturningVisitor } from "@/lib/auth/auth-entry";
 import {
@@ -84,13 +87,25 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const returning = await readReturningVisitor();
 
   return (
-    <div className="doud-login">
-      <main className="doud-login__main">
-        <img className="doud-login__mark" src="/doud-film/poster-light.png?v=2" alt="" />
-        <h1>Log in</h1>
-        <p className="doud-login__lede">
-          Google, or an email sign-in link. We don&apos;t send a code.
-        </p>
+    <div className="esi-auth-page">
+      <LandingMeProvider>
+        <LandingSiteHeader />
+      </LandingMeProvider>
+      <div className="esi-auth__ambient" aria-hidden>
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
+      </div>
+
+      <LoginShell
+        returning={returning}
+        marketing
+        copy={{
+          title: "Log in",
+          lede: "Google, or an email sign-in link. We don't send a code.",
+          cardTitle: "Log in",
+          cardLede: "Rewind mistakes. Fast-forward ideas.",
+        }}
+      >
         <Suspense
           fallback={
             <div className="esi-auth__skeleton" aria-hidden>
@@ -109,16 +124,18 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           />
         </Suspense>
         {pendingDesktop ? (
-          <p className="doud-login__legal">
-            After you log in, this computer&apos;s app connects automatically.
+          <p className="esi-auth__legal">
+            After you sign in, this computer's app connects automatically.
           </p>
         ) : null}
-        <p className="doud-login__legal">
-          By continuing, you agree to our <Link href="/legal/terms">Terms</Link> and{" "}
-          <Link href="/legal/privacy">Privacy</Link>.
+        <p className="esi-auth__legal">
+          By continuing, you agree to our{" "}
+          <Link href="/legal/terms">Terms</Link> and{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>.
         </p>
-      </main>
-      <DoudSiteFooter />
+      </LoginShell>
+
+      <EsiSiteFooter className="esi-auth__site-footer" variant="landing" />
     </div>
   );
 }

@@ -50,7 +50,7 @@ export function LandingFilm({ trackId = "story-flow", titleId = "film-title" }: 
       <div ref={trackRef} className="esi-landing__film-track esi-landing__film-track--fashion" id={trackId}>
         <div className="esi-landing__film-sticky">
           <h2 id={titleId} className="sr-only">
-            You sketch the dresses. James sketches the shoes. ESI merges two timelines into one collection.
+            You sketch the dresses. James sketches the shoes. Doud merges two timelines into one collection.
           </h2>
           <div className="esi-film-desk">
             <FashionCollabStage progress={ready ? progress : 0} />

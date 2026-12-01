@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { DoudSiteFooter } from "@/components/site/DoudSiteFooter";
+import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
+import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 
 type Props = {
   children: ReactNode;
@@ -12,6 +13,9 @@ type Props = {
 export function CareersShell({ children, variant = "index" }: Props) {
   return (
     <div className="esi-careers-page min-h-screen">
+      <LandingMeProvider>
+        <LandingSiteHeader />
+      </LandingMeProvider>
       {variant === "detail" ? (
         <div className="esi-careers-page__body esi-careers-page__body--detail">
           <aside className="esi-careers-page__sidebar" aria-label="Careers">
@@ -24,7 +28,6 @@ export function CareersShell({ children, variant = "index" }: Props) {
       ) : (
         <main className="esi-careers-page__main esi-careers-page__main--index">{children}</main>
       )}
-      <DoudSiteFooter />
     </div>
   );
 }

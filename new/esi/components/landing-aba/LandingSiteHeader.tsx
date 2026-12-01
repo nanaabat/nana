@@ -1,10 +1,168 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
+import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
+import { InviteFriend } from "@/components/site/InviteFriend";
+
+const MENU_ITEMS = [
+  { label: "home", href: "/" },
+  { label: "sneak peek", href: "/sneak-peek" },
+  { label: "becoming doud", href: "/becoming-doud" },
+  { label: "doud campus", href: "/joindoudcampus", note: "for students" },
+  { label: "doud't click", href: "/doudt-click" },
+  { label: "meet doud", href: "/meet-doud", note: "book a time" },
+  { label: "join douds", href: "/waitlist" },
+] as const;
+
 /**
- * The public header lives in DoudSiteHeader, mounted from the root layout.
- * This export stays so older pages compile. It does not render a second bar.
+ * Marketing bar: centered Menu, Meet Doud, and the host action.
+ * The logo follows the host: mascot on wedoudin.com, ESI mark on esixvv.com.
+ * Phone keeps the action only. Meet Doud stays in the bar on wider screens.
  */
-export function LandingSiteHeader(_props?: {
+export function LandingSiteHeader({
+  hideAuthCtas: _hideAuthCtas = false,
+  chrome: _chrome = "esi",
+}: {
   hideAuthCtas?: boolean;
+  /** Kept so older call sites still compile. The menu is the same on every host. */
   chrome?: "esi" | "doud";
-}) {
-  return null;
+} = {}) {
+  const { ready } = useLandingMe();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const menuId = useId();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMenu();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen, closeMenu]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [menuOpen]);
+
+  const productLinks = MENU_ITEMS;
+
+  const sheet =
+    menuOpen && mounted
+      ? createPortal(
+          <div className="esi-site-sheet-root">
+            <button
+              type="button"
+              className="esi-site-sheet-backdrop"
+              aria-label="Close menu"
+              tabIndex={-1}
+              onClick={closeMenu}
+            />
+            <div
+              id={menuId}
+              className="esi-site-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+            >
+              <div className="esi-site-sheet__top">
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  className="esi-site-sheet__close"
+                  aria-label="Close menu"
+                  onClick={closeMenu}
+                >
+                  <span className="esi-site-sheet__close-x" aria-hidden>
+                    ×
+                  </span>
+                </button>
+              </div>
+
+              <div className="esi-site-sheet__cols esi-site-sheet__cols--product-only">
+                <nav className="esi-site-sheet__col" aria-label="Product">
+                  <p className="esi-site-sheet__kicker">Product</p>
+                  <ul className="esi-site-sheet__list">
+                    {productLinks.map((link) => (
+                      <li key={link.label}>
+                        <Link href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
+                          <span>{link.label}</span>
+                          {"note" in link && link.note ? (
+                            <small className="esi-site-sheet__note">{link.note}</small>
+                          ) : null}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
+
+              <div className="esi-site-sheet__foot esi-site-sheet__phone-auth">
+                <Link href="/login" className="esi-site-sheet__connect-link" onClick={closeMenu}>
+                  Log in
+                </Link>
+                <InviteFriend className="esi-site-sheet__connect-link" />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
+  return (
+    <header className="esi-landing__header esi-site-bar">
+      <div className="esi-site-bar__inner esi-site-bar__inner--menu-only">
+        <MarketingHeaderLogo />
+
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className="esi-site-bar__menu"
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          onClick={() => setMenuOpen(true)}
+        >
+          <span className="esi-site-bar__menu-icon" aria-hidden>
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className="esi-site-bar__menu-label">Menu</span>
+        </button>
+
+        <div className="esi-site-bar__actions">
+          <Link href="/login" className="esi-site-bar__demo esi-site-bar__session">
+            Log in
+          </Link>
+          <InviteFriend />
+        </div>
+      </div>
+      {sheet}
+      {!ready ? (
+        <span className="sr-only" aria-live="polite">
+          Checking session…
+        </span>
+      ) : null}
+    </header>
+  );
 }
