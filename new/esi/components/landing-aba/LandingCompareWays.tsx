@@ -153,23 +153,30 @@ function ResolvedRoof() {
   );
 }
 
-function DoudWayFilm() {
+function WayFrame({ way }: { way: Way }) {
+  const doud = way === "doud";
   return (
-    <div className="esi-buddy__with-mark">
-      <DoudClip {...DOUD_CLIPS.mascot} className="esi-buddy__mark" />
-      <div className="esi-buddy__stage">
-        <DoudClip {...DOUD_CLIPS.freecad} className="esi-buddy__film" />
-        <p className="esi-buddy__caption">Doud draws on a chair in FreeCAD.</p>
+    <figure className="esi-buddy__frame">
+      <div className="esi-buddy__media">
+        {doud ? (
+          <DoudClip {...DOUD_CLIPS.freecad} className="esi-buddy__film" />
+        ) : (
+          <RoofArt picture="resolved" label="The model, on its own." />
+        )}
       </div>
-    </div>
+      <figcaption className="esi-buddy__caption">
+        {doud ? "A suggested line on the chair in FreeCAD." : "The model, on its own."}
+      </figcaption>
+    </figure>
   );
 }
 
 /**
- * Old way scatters each file. Doud way plays Doud drawing on the chair.
+ * One frame. Old way is the model. Doud way is Doud drawing on the chair.
  * Doud way is the default.
  */
 export function LandingCompareWays() {
+  void OLD_FILES;
   const trackRef = useRef<HTMLDivElement>(null);
   const [way, setWay] = useState<Way>("doud");
   const [reduce, setReduce] = useState(false);
@@ -205,7 +212,7 @@ export function LandingCompareWays() {
           <h2 id="buddy-title" className="esi-buddy__title">
             Old way. Doud way.
           </h2>
-          <p className="esi-buddy__sub">The model on its own. Then Doud draws on it.</p>
+          <p className="esi-buddy__sub">The model on its own. Then Doud suggests a change.</p>
           <div className="esi-buddy__toggle" role="radiogroup" aria-label="Way of making">
             <button
               type="button"
@@ -228,26 +235,7 @@ export function LandingCompareWays() {
             </button>
           </div>
 
-          {reduce ? (
-            way === "doud" ? (
-              <DoudWayFilm />
-            ) : (
-              <div className="esi-buddy__stack">
-                {OLD_FILES.map((file) => (
-                  <figure key={file.name} className="esi-buddy__plate">
-                    <RoofArt picture={file.picture} label={file.name} />
-                    <figcaption>{file.name}</figcaption>
-                  </figure>
-                ))}
-              </div>
-            )
-            ) : way === "doud" ? (
-            <DoudWayFilm />
-          ) : (
-            <div className="esi-buddy__stage">
-              <p className="esi-buddy__caption">The model, on its own.</p>
-            </div>
-          )}
+          <WayFrame way={way} />
 
           <p className="esi-buddy__close">
             <span>Your tools stay.</span>

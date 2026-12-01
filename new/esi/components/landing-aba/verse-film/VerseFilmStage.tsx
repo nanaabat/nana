@@ -33,7 +33,7 @@ const BEATS: readonly Beat[] = [
     title: "Blender",
     tool: "Blender",
     file: "Suzanne",
-    note: "Doud sketches on a model in Blender.",
+    note: "Doud looks at the model and suggests a change.",
     art: <DoudClip {...DOUD_CLIPS.blender} />,
   },
   {
@@ -41,29 +41,10 @@ const BEATS: readonly Beat[] = [
     title: "Inkscape",
     tool: "Inkscape",
     file: "chair",
-    note: "Doud sketches on a chair in Inkscape.",
+    note: "Talk through the chair, and Doud draws options on it.",
     art: <DoudClip {...DOUD_CLIPS.inkscape} />,
   },
 ];
-
-const HISTORY = ["sketch", "body", "neck", "frets"] as const;
-
-function ScreenCopy({ beat, history }: { beat: Beat; history?: boolean }) {
-  return (
-    <div className="esi-vf-copy">
-      <p className="esi-vf-copy__tool">{beat.tool}</p>
-      <p className="esi-vf-copy__file">{beat.file}</p>
-      <p className="esi-vf-copy__note">{beat.note}</p>
-      {history ? (
-        <ol className="esi-vf-history">
-          {HISTORY.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ol>
-      ) : null}
-    </div>
-  );
-}
 
 function Computer({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -93,14 +74,12 @@ function Finale({ shrink }: { shrink: number }) {
       <div className="esi-vf-finale__slot">
         <Computer title="Blender">
           <DoudClip {...DOUD_CLIPS.blender} />
-          <ScreenCopy beat={BEATS[0]} />
         </Computer>
       </div>
       <DoudBetween />
       <div className="esi-vf-finale__slot">
         <Computer title="Inkscape">
           <DoudClip {...DOUD_CLIPS.inkscape} />
-          <ScreenCopy beat={BEATS[1]} />
         </Computer>
       </div>
     </div>
@@ -122,17 +101,14 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
       <div className="esi-vf-still">
         {BEATS.map((beat) => (
           <article key={beat.id} className="esi-vf-still__beat">
-            <Computer title={beat.title}>
-              {beat.art}
-              <ScreenCopy beat={beat} history={beat.id === "history"} />
-            </Computer>
+            <Computer title={beat.title}>{beat.art}</Computer>
             <p className="esi-vf-caption is-shown">
               {beat.tool}. {beat.file}. {beat.note}
             </p>
           </article>
         ))}
         <Finale shrink={1} />
-        <p className="esi-vf-caption is-shown">Doud sketches on the model.</p>
+        <p className="esi-vf-caption is-shown">Doud looks at the model and suggests a change.</p>
       </div>
     );
   }
@@ -147,10 +123,7 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
   return (
     <div className="esi-vf-stage" style={style}>
       <div className="esi-vf-switch">
-        <Computer title={beat.title}>
-          {beat.art}
-          <ScreenCopy beat={beat} />
-        </Computer>
+        <Computer title={beat.title}>{beat.art}</Computer>
       </div>
       <Finale shrink={shrink} />
       <div className="esi-vf-captions">
@@ -158,7 +131,7 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
           {beat.tool}. {beat.file}. {beat.note}
         </p>
         <p className="esi-vf-caption" style={{ opacity: finale }}>
-          Doud sketches on the model.
+          Doud looks at the model and suggests a change.
         </p>
       </div>
     </div>

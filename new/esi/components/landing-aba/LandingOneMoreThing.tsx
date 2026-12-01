@@ -15,16 +15,13 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
         <DoudClip {...DOUD_CLIPS.mascot} className="esi-omt__mascot" />
         <div className="esi-omt__live-copy">
           <p className="esi-omt__kicker">Hey Doud</p>
-          <h2 id="omt-title">Wake Doud. Sketch it. Build it.</h2>
+          <h2 id="omt-title">Hey Doud: from a rough idea to a reviewed, sized model.</h2>
           <p>
-            Say Hey Doud in Inkscape. A 120 by 80 by 40 mm box preview, then Build it, and the model is in
+            Idea, Sketch, Review, Make. A 120 by 80 by 40 mm box. Build it, and the size is checked in
             Blender.
           </p>
         </div>
-        <figure>
-          <DoudClip {...DOUD_CLIPS.hey} className="esi-omt__film" />
-          <figcaption className="esi-omt__caption">{DOUD_CLIPS.hey.label}</figcaption>
-        </figure>
+        <DoudClip {...DOUD_CLIPS.hey} className="esi-omt__film" />
       </div>
     </section>
   );

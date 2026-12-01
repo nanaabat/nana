@@ -89,13 +89,13 @@ export function FashionCollabStageDark({ progress }: Props) {
   return (
     <div className={stageClass} style={style}>
       <p className="esi-fc-film-caption esi-fc-film-caption--tops" style={{ opacity: captionTops }}>
-        <span className="esi-fc-film-caption__strong">Doud sketches on a model in Blender.</span>
+        <span className="esi-fc-film-caption__strong">Doud looks at the model and suggests a change.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--james" style={{ opacity: captionJames }}>
-        <span className="esi-fc-film-caption__strong">Doud sketches on a model in Blender, and on a chair in Inkscape.</span>
+        <span className="esi-fc-film-caption__strong">A suggestion on the model. Options on the chair.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--merge" style={{ opacity: captionMerge }}>
-        <span className="esi-fc-film-caption__strong">Doud draws on a chair in FreeCAD, and sketches one in Inkscape.</span>
+        <span className="esi-fc-film-caption__strong">A line on the chair. Options on the drawing.</span>
       </p>
 
       <FashionGridDesktop
