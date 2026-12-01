@@ -58,6 +58,9 @@ export const DOUD_CAMPUS_TERM_TOTAL_USD = 22.22;
 export const DOUD_CAMPUS_PRICE_LINE =
   "The first month is free. Then $11.11 a month for the next 2 months. A 3-month term is $22.22 total.";
 
+/** The only price sentence on the public Campus page. Free and the follow-on price stay together. */
+export const DOUD_CAMPUS_PUBLIC_PRICE = "First month free, then $11.11/month for 2 months.";
+
 /** Unix time when the 3-month term ends. Trial is inside this window. */
 export function doudCampusCancelAtUnix(from: Date = new Date()): number {
   const end = new Date(from.getTime());

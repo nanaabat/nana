@@ -157,18 +157,14 @@ function WayFrame({ way }: { way: Way }) {
   return (
     <figure className="esi-buddy__frame">
       <div className="esi-buddy__media">
-        {doud ? (
-          <img
-            className="esi-buddy__film esi-buddy__still"
-            src={DOUD_CLIPS.freecad.poster}
-            alt="A suggested line on the chair in FreeCAD."
-          />
-        ) : (
-          <RoofArt picture="resolved" label="The model, on its own." />
-        )}
+        <img
+          className="esi-buddy__film esi-buddy__still"
+          src={doud ? DOUD_CLIPS.freecad.withDoud : DOUD_CLIPS.freecad.plain}
+          alt={doud ? "A suggested line on the chair in FreeCAD." : "The same chair in FreeCAD, without Doud."}
+        />
       </div>
       <figcaption className="esi-buddy__caption">
-        {doud ? "A suggested line on the chair in FreeCAD." : "The model, on its own."}
+        {doud ? "A suggested line on the chair in FreeCAD." : "The same chair, without Doud."}
       </figcaption>
     </figure>
   );

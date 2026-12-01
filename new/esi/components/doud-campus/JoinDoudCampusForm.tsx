@@ -20,10 +20,9 @@ import { DOUD_CAMPUS_TOWNS, schoolsInTown } from "@/lib/doud-campus/schools";
 import {
   DOUD_CAMPUS_COHORTS,
   DOUD_CAMPUS_DEFAULT_COHORT,
-  DOUD_CAMPUS_PAYMENT_HOLD,
   type DoudCampusCohortId,
 } from "@/lib/doud-campus/cohort-terms";
-import { DOUD_CAMPUS_PRICE_LINE } from "@/lib/doud-campus/program";
+import { DOUD_CAMPUS_PUBLIC_PRICE } from "@/lib/doud-campus/program";
 import {
   DOUD_CAMPUS_WELCOME_MOMENTS,
   DOUD_CAMPUS_WELCOME_MONTHS_TITLE,
@@ -197,8 +196,6 @@ export function JoinDoudCampusForm({
             You tell us your school, the design tools you already use, and which term you want:
             Fall 2027 or Spring 2028. The exact dates are still TBD.
           </p>
-          <p className="esi-careers-hero-grid__body">{DOUD_CAMPUS_PRICE_LINE}</p>
-          <p className="esi-careers-hero-grid__body">{DOUD_CAMPUS_PAYMENT_HOLD}</p>
           <a href="#apply" className="esi-careers-hero-grid__cta">
             Apply
             <span aria-hidden> →</span>
@@ -510,8 +507,28 @@ export function JoinDoudCampusForm({
             </div>
           </section>
 
+          <section className="esi-doud-campus-price" aria-labelledby="campus-price-title">
+            <h2 id="campus-price-title" className="esi-careers-roles__title">
+              Price
+            </h2>
+            <p className="esi-doud-campus-price__line">{DOUD_CAMPUS_PUBLIC_PRICE}</p>
+            <ul className="doud-campus-terms">
+              {DOUD_CAMPUS_COHORTS.map((term) => (
+                <li key={term.id}>
+                  <strong>{term.label}</strong>
+                  <span>Applications open: {term.applicationsOpen}</span>
+                  <span>Term starts: {term.termStarts}</span>
+                  <span>
+                    {term.liveHours}. {term.meetingDays}.
+                  </span>
+                  <span>Breaks: {term.breaks}</span>
+                  <span>Term ends: {term.termEnds}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
           <div id="campus-step-consent" className="esi-beta-program__submit-wrap">
-            <p className="doud-campus-hold">{DOUD_CAMPUS_PAYMENT_HOLD}</p>
             <p className="esi-doud-campus__agree">
               Open the Terms and the Privacy Policy. Scroll each one to the end. Then tick both boxes.
             </p>
@@ -545,7 +562,6 @@ export function JoinDoudCampusForm({
             <button className="esi-careers-submit" type="submit" disabled={busy || submitted}>
               {busy ? "Saving..." : submitted ? "Application saved" : "Submit application"}
             </button>
-            {submitted ? <p className="doud-campus-hold">{DOUD_CAMPUS_PAYMENT_HOLD}</p> : null}
             {shownError ? (
               <p className="esi-careers-apply__error" role="alert">
                 {shownError}
