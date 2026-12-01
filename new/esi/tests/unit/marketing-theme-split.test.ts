@@ -10,7 +10,7 @@ function read(path: string) {
 
 describe("light still pages versus dark films", () => {
   it("shows the real Doud recordings on the sneak peek page", () => {
-    const page = read("app/sneak-peek/page.tsx");
+    const page = read("components/landing-aba/SneakPeekFilms.tsx");
     const clips = read("components/landing-aba/doud-clips.ts");
     expect(clips).toContain("/doud-clips/doud-blender-sketch.mp4");
     expect(clips).toContain("/doud-clips/doud-freecad-sketch.mp4");

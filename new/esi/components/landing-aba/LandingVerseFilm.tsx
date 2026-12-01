@@ -49,10 +49,10 @@ export function LandingVerseFilm() {
       <div ref={trackRef} className="esi-vf-track" id="doud-verse">
         <div className="esi-vf-sticky">
           <h2 id="verse-film-title" className="esi-vf-headline">
-            Doud sketches on the model.
+            Doud looks at the model and suggests a change.
           </h2>
           <VerseFilmStage progress={ready ? progress : 0} reduce={reduce} />
-          <p className="esi-vf-close">In Blender. In Inkscape.</p>
+          <p className="esi-vf-close">In Blender. On the chair.</p>
         </div>
       </div>
     </section>

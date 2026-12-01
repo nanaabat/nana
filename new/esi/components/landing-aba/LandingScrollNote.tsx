@@ -15,31 +15,31 @@ type Note = {
 
 const NOTES: readonly Note[] = [
   {
-    prompt: "Sketch in Blender",
-    title: "Doud sketches on a model in Blender.",
-    support: "On the Suzanne model already open.",
-    kept: "Doud sketches on a model in Blender.",
+    prompt: "Suggest a change",
+    title: "Doud looks at the model and suggests a change.",
+    support: "Ink on the Suzanne model already open in Blender.",
+    kept: "Ink on the Suzanne model already open in Blender.",
     clip: DOUD_CLIPS.blender,
   },
   {
-    prompt: "Draw on the chair",
-    title: "Doud draws on a chair in FreeCAD.",
-    support: "On the chair already open.",
-    kept: "Doud draws on a chair in FreeCAD.",
+    prompt: "A line on the chair",
+    title: "A suggestion, drawn on the chair.",
+    support: "A line around the seat in FreeCAD.",
+    kept: "A line around the seat in FreeCAD.",
     clip: DOUD_CLIPS.freecad,
   },
   {
-    prompt: "Sketch in Inkscape",
-    title: "Doud sketches on a chair in Inkscape.",
-    support: "On the chair drawing already open.",
-    kept: "Doud sketches on a chair in Inkscape.",
+    prompt: "Options on the drawing",
+    title: "Talk through an idea. Options on the drawing.",
+    support: "Lines on the chair already open in Inkscape.",
+    kept: "Lines on the chair already open in Inkscape.",
     clip: DOUD_CLIPS.inkscape,
   },
   {
-    prompt: "Hey Doud, build it",
-    title: "Hey Doud. Build it.",
-    support: "A 120 by 80 by 40 mm box preview in Inkscape, then the model in Blender.",
-    kept: "Hey Doud in Inkscape. A 120 by 80 by 40 mm box preview, then Build it in Blender.",
+    prompt: "Review it, then build it",
+    title: "Hey Doud: from a rough idea to a reviewed, sized model.",
+    support: "Idea, Sketch, Review, Make. A 120 by 80 by 40 mm box, then the size check in Blender.",
+    kept: "Idea, Sketch, Review, Make. A 120 by 80 by 40 mm box, then the size check in Blender.",
     clip: DOUD_CLIPS.hey,
   },
 ];
@@ -109,7 +109,7 @@ export function LandingScrollNote() {
     <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
       <header className="esi-landing-scroll-note__intro">
         <h2 id="esi-possible-title">What Doud makes possible.</h2>
-        <p>Sketch on the model. Draw on the chair. Say Hey Doud. Build it.</p>
+        <p>Look at the model. Talk it through. Review it.</p>
       </header>
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (
@@ -149,7 +149,7 @@ export function LandingScrollNote() {
             <h2 className="esi-note-sheet__headline" id="ooo-mode-title">
               <span>{openNote.title}</span>
             </h2>
-            <p className="esi-note-sheet__statement-copy">{openNote.kept}</p>
+            <p className="esi-note-sheet__statement-copy">{openNote.support}</p>
             <DoudClip {...openNote.clip} />
           </div>
         </ScrollNoteSheet>

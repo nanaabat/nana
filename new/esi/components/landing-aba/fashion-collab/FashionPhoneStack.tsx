@@ -8,7 +8,7 @@ export function FashionPhoneStack() {
     <div className="esi-phone-beats">
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>Doud sketches on a model in Blender.</strong>
+          <strong>Doud looks at the model and suggests a change.</strong>
         </p>
         <FashionGridDesktop gridReveal={1} desktopForm={1} title="Blender">
           <DoudClip {...DOUD_CLIPS.blender} />
@@ -16,7 +16,7 @@ export function FashionPhoneStack() {
       </section>
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>Doud draws on a chair in FreeCAD.</strong>
+          <strong>A suggested line on the chair in FreeCAD.</strong>
         </p>
         <FashionGridDesktop gridReveal={1} desktopForm={1} title="FreeCAD">
           <DoudClip {...DOUD_CLIPS.freecad} />
@@ -24,7 +24,7 @@ export function FashionPhoneStack() {
       </section>
       <section className="esi-phone-beat">
         <p className="esi-phone-beat__copy">
-          <strong>Doud sketches on a chair in Inkscape.</strong>
+          <strong>Talk through the chair, and Doud draws options on it.</strong>
         </p>
         <FashionGridDesktop gridReveal={1} desktopForm={1} title="Inkscape">
           <DoudClip {...DOUD_CLIPS.inkscape} />

@@ -285,7 +285,7 @@ export function LandingScrollStory() {
       aria-label="Doud scroll story"
     >
       <div className="esi-scroll-films">
-        <h2 className="esi-scroll-films__title">From the sketch to the model.</h2>
+        <h2 className="esi-scroll-films__title">From a rough idea to a reviewed model.</h2>
         <figure>
           <DoudClip {...DOUD_CLIPS.hey} />
           <figcaption>{DOUD_CLIPS.hey.label}</figcaption>
