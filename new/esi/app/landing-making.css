@@ -1,74 +1,20 @@
-/* Full-viewport editorial screen. Pearl mascot on dark, graphite on light. */
+/* Centered editorial note. Same page ground as the sections around it. */
 
 .esi-making {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 100svh;
   box-sizing: border-box;
-  padding: 18px 26px 32px;
+  padding: calc(var(--esi-header-h, 4.5rem) + 2.5rem) 0 3.5rem;
   background: #fff;
-  color: #1a1a1a;
+  color: #141414;
 }
 
 html[data-esi-theme="dark"] .esi-making {
-  background: #111;
-  color: #f3f3f3;
-}
-
-html.esi-making-open .esi-landing__header.esi-site-bar {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.esi-making__bar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  font-family: var(--esi-font-sans), system-ui, sans-serif;
-}
-
-.esi-making__mark {
-  display: block;
-  line-height: 0;
-  text-decoration: none;
-}
-
-.esi-making__mascot {
-  display: block;
-  width: auto;
-  height: 52px;
-  object-fit: contain;
-  object-position: left center;
-}
-
-html[data-esi-theme="light"] .esi-making__mascot--pearl,
-html[data-esi-theme="dark"] .esi-making__mascot--graphite {
-  display: none;
-}
-
-.esi-making__auth {
-  display: flex;
-  align-items: center;
-  gap: 1.15rem;
-  margin: 0.35rem 0 0;
-  font-size: 14px;
-  line-height: 1.2;
-}
-
-.esi-making__auth a,
-.esi-making__invite {
-  color: inherit;
-  font-weight: 400;
-  text-decoration: none;
+  background: #000;
+  color: #fff;
 }
 
 .esi-making__copy {
-  width: min(480px, 100%);
-  max-width: 480px;
-  margin: 72px 0 0;
+  width: min(40rem, calc(100% - 3rem));
+  margin: 0 auto;
 }
 
 .esi-making__copy p {
@@ -94,10 +40,10 @@ html[data-esi-theme="dark"] .esi-making__mascot--graphite {
 
 @media (max-width: 720px) {
   .esi-making {
-    padding: 16px 22px 28px;
+    padding-top: calc(var(--esi-header-h, 4.5rem) + 1.5rem);
   }
 
   .esi-making__copy {
-    margin-top: 56px;
+    width: min(1040px, calc(100% - 2.3rem));
   }
 }

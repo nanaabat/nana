@@ -14,7 +14,7 @@ describe("light still pages versus dark films", () => {
     const clips = read("components/landing-aba/doud-clips.ts");
     expect(clips).toContain("/doud-clips/doud-blender-sketch.mp4");
     expect(clips).toContain("/doud-clips/doud-freecad-sketch.mp4");
-    expect(clips).toContain("/doud-clips/doud-hey-doud-build-it.mp4");
+    expect(clips).toContain("/doud-clips/doud-hey-doud-freecad.mp4");
     expect(clips).toContain("/doud-clips/doud-inkscape-sketch.mp4");
     expect(clips).toContain("/doud-clips/doud-pearl-matte-backdrop.mp4");
     expect(page).not.toContain("DOUD_CLIPS.hey");

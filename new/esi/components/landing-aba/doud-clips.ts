@@ -13,9 +13,9 @@ export const DOUD_CLIPS = {
     label: "A suggested line on the chair in FreeCAD.",
   },
   hey: {
-    src: "/doud-clips/doud-hey-doud-build-it.mp4",
-    poster: "/doud-clips/doud-hey-doud-build-it.jpg",
-    label: "Hey Doud: from a rough idea to a reviewed, sized model.",
+    src: "/doud-clips/doud-hey-doud-freecad.mp4",
+    poster: "/doud-clips/doud-hey-doud-freecad.png",
+    label: "Hey Doud.",
   },
   inkscape: {
     src: "/doud-clips/doud-inkscape-sketch.mp4",
