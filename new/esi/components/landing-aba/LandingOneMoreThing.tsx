@@ -14,11 +14,7 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
       <div className="esi-omt__live">
         <div className="esi-omt__live-copy">
           <p className="esi-omt__kicker">Hey Doud</p>
-          <h2 id="omt-title">Hey Doud: from a rough idea to a reviewed, sized model.</h2>
-          <p>
-            Idea, Sketch, Review, Make. A 120 by 80 by 40 mm box. Build it, and the size is checked in
-            Blender.
-          </p>
+          <h2 id="omt-title">Hey Doud.</h2>
         </div>
         <DoudClip {...DOUD_CLIPS.hey} className="esi-omt__film" />
       </div>

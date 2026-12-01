@@ -286,10 +286,7 @@ export function LandingScrollStory() {
     >
       <div className="esi-scroll-films">
         <h2 className="esi-scroll-films__title">From a rough idea to a reviewed model.</h2>
-        <figure>
-          <DoudClip {...DOUD_CLIPS.hey} />
-          <figcaption>{DOUD_CLIPS.hey.label}</figcaption>
-        </figure>
+        <DoudClip {...DOUD_CLIPS.hey} />
       </div>
       <div className="esi-scroll-story__sticky">
         <div className="esi-scroll-story__visual">

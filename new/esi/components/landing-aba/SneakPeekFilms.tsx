@@ -58,11 +58,13 @@ export function SneakPeekFilms() {
     <div className="doud-peek" ref={rootRef}>
       <header className="doud-peek__intro">
         <h1>sneak peek</h1>
-        <p className="doud-peek__lede">A design partner, in the apps you already use.</p>
       </header>
       {CLIPS.map(({ clip, title, ratio }) => (
         <section key={clip.src} className="doud-peek__block">
-          <h2>{clip.label}</h2>
+          {clip.src === DOUD_CLIPS.hey.src ? (
+            <p className="doud-peek__kicker">Hey Doud</p>
+          ) : null}
+          <h2>{clip.src === DOUD_CLIPS.hey.src ? "Hey Doud." : clip.label}</h2>
           <div className={`doud-peek__stage doud-peek__stage--${ratio}`}>
             <FashionGridDesktop gridReveal={1} desktopForm={1} title={title}>
               <DoudClip {...clip} />

@@ -212,7 +212,6 @@ export function LandingCompareWays() {
           <h2 id="buddy-title" className="esi-buddy__title">
             Old way. Doud way.
           </h2>
-          <p className="esi-buddy__sub">The model on its own. Then Doud suggests a change.</p>
           <div className="esi-buddy__toggle" role="radiogroup" aria-label="Way of making">
             <button
               type="button"
@@ -236,11 +235,6 @@ export function LandingCompareWays() {
           </div>
 
           <WayFrame way={way} />
-
-          <p className="esi-buddy__close">
-            <span>Your tools stay.</span>
-            <span>Doud comes along.</span>
-          </p>
         </div>
       </div>
     </section>
