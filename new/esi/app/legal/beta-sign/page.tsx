@@ -4,8 +4,8 @@ import { CareersShell } from "@/components/careers/CareersShell";
 import { BETA_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
 export const metadata: Metadata = {
-  title: `Sign ${BETA_AGREEMENT.shortTitle} | Esi`,
-  description: "Sign the Esi Beta Program Agreement",
+  title: `Sign ${BETA_AGREEMENT.shortTitle} | Doud`,
+  description: "Sign the Doud Beta Program Agreement",
 };
 
 type Props = { searchParams: Promise<{ token?: string }> };
