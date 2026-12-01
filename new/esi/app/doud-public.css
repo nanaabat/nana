@@ -494,8 +494,8 @@ html[data-esi-theme="dark"] .doud-miss {
   border-radius: 999px;
 }
 
-.esi-note-sheet .doud-possible__film--native.esi-doud-still {
-  aspect-ratio: 1280 / 766;
+.esi-note-sheet .doud-possible__film.esi-doud-still {
+  aspect-ratio: var(--film-ratio, 16 / 9);
 }
 
 .doud-possible__sheet-title {

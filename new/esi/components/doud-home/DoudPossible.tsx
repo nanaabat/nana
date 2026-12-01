@@ -11,31 +11,28 @@ type Card = {
   title: string;
   body: string;
   clip?: Clip;
-  /** Native frame for a recording that is not 16:9. */
-  native?: boolean;
 };
 
 const CARDS: readonly Card[] = [
   {
     title: "Inside your apps",
     body: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
-    clip: DOUD_CLIPS.inkscape,
+    clip: DOUD_CLIPS.inside,
   },
   {
     title: "Every version, kept",
     body: "Go back to the moment it worked. Try a new direction without starting over.",
     clip: DOUD_CLIPS.versions,
-    native: true,
   },
   {
     title: "One memory, every app",
     body: "Move from Rhino to Illustrator to Blender. Doud keeps the thread.",
-    clip: DOUD_CLIPS.build,
+    clip: DOUD_CLIPS.memory,
   },
   {
     title: "You decide",
     body: "Doud asks before it changes or shares anything.",
-    clip: DOUD_CLIPS.blender,
+    clip: DOUD_CLIPS.decide,
   },
   {
     title: "The right people",
@@ -84,7 +81,7 @@ export function DoudPossible() {
               poster={open.clip.poster}
               label={open.title}
               play="tap"
-              className={open.native ? "doud-possible__film doud-possible__film--native" : "doud-possible__film"}
+              className="doud-possible__film"
             />
           </div>
         </ScrollNoteSheet>

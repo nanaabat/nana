@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { DoudClip } from "@/components/landing-aba/DoudClip";
 import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
@@ -9,30 +9,33 @@ type Point = {
   title: string;
   body: string;
   clip?: { src: string; poster: string; label: string };
-  wide?: boolean;
+  ratio?: string;
 };
 
 const POINTS: readonly Point[] = [
   {
     title: "Inside your apps",
     body: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
-    clip: DOUD_CLIPS.inkscape,
+    clip: DOUD_CLIPS.inside,
+    ratio: "1280 / 670",
   },
   {
     title: "Every version, kept",
     body: "Go back to the moment it worked. Try a new direction without starting over.",
     clip: DOUD_CLIPS.versions,
-    wide: true,
+    ratio: "1280 / 766",
   },
   {
     title: "One memory, every app",
     body: "Move from Rhino to Illustrator to Blender. Doud keeps the thread.",
-    clip: DOUD_CLIPS.build,
+    clip: DOUD_CLIPS.memory,
+    ratio: "1280 / 702",
   },
   {
     title: "You decide",
     body: "Doud asks before it changes or shares anything.",
-    clip: DOUD_CLIPS.blender,
+    clip: DOUD_CLIPS.decide,
+    ratio: "1280 / 702",
   },
   {
     title: "The right people",
@@ -80,7 +83,7 @@ export function LandingScrollNote() {
             plusRef.current?.focus();
           }}
         >
-          <div className="esi-note-sheet__statement" id="esi-note-play">
+          <div className="esi-note-sheet__statement" id="esi-note-play" style={{ "--film-ratio": open.ratio } as CSSProperties}>
             <h2 className="doud-possible__sheet-title" id="ooo-mode-title">
               {open.title}
             </h2>
@@ -89,7 +92,7 @@ export function LandingScrollNote() {
               poster={open.clip.poster}
               label={open.title}
               play="tap"
-              className={open.wide ? "doud-possible__film doud-possible__film--native" : "doud-possible__film"}
+              className="doud-possible__film"
             />
           </div>
         </ScrollNoteSheet>

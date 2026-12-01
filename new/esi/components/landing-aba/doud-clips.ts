@@ -23,11 +23,26 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/doud-hey-doud-build-it.jpg",
     label: "Hey Doud.",
   },
+  inside: {
+    src: "/doud-clips/possible-1-inside-apps.mp4",
+    poster: "/doud-clips/possible-1-inside-apps.png",
+    label: "Inside your apps",
+  },
   /** Blender OOO panel. A FreeCAD cylinder replaces the cube. */
   versions: {
     src: "/doud-clips/possible-2-ooo-versions.mp4",
     poster: "/doud-clips/possible-2-ooo-versions.png",
     label: "Every version, kept",
+  },
+  memory: {
+    src: "/doud-clips/possible-3-one-memory.mp4",
+    poster: "/doud-clips/possible-3-one-memory.png",
+    label: "One memory, every app",
+  },
+  decide: {
+    src: "/doud-clips/possible-4-you-decide.mp4",
+    poster: "/doud-clips/possible-4-you-decide.png",
+    label: "You decide",
   },
   inkscape: {
     src: "/doud-clips/doud-inkscape-sketch.mp4",
