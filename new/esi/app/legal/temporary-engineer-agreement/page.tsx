@@ -9,7 +9,7 @@ import { canViewInviteOnlyAgreement } from "@/lib/legal/can-view-invite-agreemen
 import { TEMP_ENGINEER_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
 export const metadata: Metadata = {
-  title: `${TEMP_ENGINEER_AGREEMENT.title} | Esi`,
+  title: `${TEMP_ENGINEER_AGREEMENT.title} | Doud`,
   description: TEMP_ENGINEER_AGREEMENT.meta,
   robots: { index: false, follow: false },
 };
