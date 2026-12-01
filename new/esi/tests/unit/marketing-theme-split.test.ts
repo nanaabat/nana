@@ -9,11 +9,18 @@ function read(path: string) {
 }
 
 describe("light still pages versus dark films", () => {
-  it("shows simulated films on the sneak peek page", () => {
+  it("shows the real Doud recordings on the sneak peek page", () => {
     const page = read("app/sneak-peek/page.tsx");
-    expect(page).toContain("/video-of-doud.mp4");
-    expect(page).toContain("<DoudGuitarStill />");
-    expect(page).toContain("Simulated");
+    expect(page).toContain("/doud-clips/doud-freecad-sketch-on-chair.mp4");
+    expect(page).toContain("/doud-clips/doud-hey-doud-inkscape-to-blender.mp4");
+    expect(page).not.toContain("Simulated");
+    expect(page).not.toContain("Scripted demo");
+    expect(page).not.toContain("Real recordings");
+    expect(page).toContain("<JoinDouds />");
+    expect(page.match(/\.mp4/g)?.length).toBe(3);
+    expect(page.indexOf("doud-freecad-sketch-on-chair")).toBeLessThan(
+      page.indexOf("doud-hey-doud-inkscape-to-blender"),
+    );
     expect(page).toContain('href="/waitlist"');
     expect(page).toContain("join douds");
     expect(page).not.toContain("Wanna sneak a peek?");

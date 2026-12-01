@@ -8,22 +8,20 @@ import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { ConnectMenuGlyph } from "@/components/nav/ConnectMenuGlyphs";
 import { InviteFriend } from "@/components/site/InviteFriend";
 import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
+import { ESI_II1_WEB_URL } from "@/lib/config/public-hosts";
+import { DOUD_CONNECT_HANDLE, doudVaultConnectProfileHref } from "@/lib/nav/marketing-connect-href";
 import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
 
-/** Original Product order, then the one new page. */
 const PRODUCT_LINKS = [
   { label: "Home", href: "/" },
   { label: "Sneak Peek", href: "/sneak-peek" },
-  { label: "Doud't Click", href: "/doudt-click" },
+  { label: "Doud't Click", href: "/time-travel/play" },
   { label: "Becoming Doud", href: "/becoming-doud" },
   { label: "Doud Campus", href: "/joindoudcampus", note: "for students" },
+  { label: "Meet Doud", href: "/meet-doud", note: "book a time" },
+  { label: "Join Douds", href: "/waitlist" },
 ] as const;
 
-/**
- * Original Connect order. II.I is renamed to Doud and Vault no longer opens tryesi.
- * Contact and Meet Doud are the same booking page, so Contact is Meet Doud.
- * Join Douds is the new item, after Sign in.
- */
 const CONNECT_LINKS = [
   {
     label: "Instagram",
@@ -39,11 +37,22 @@ const CONNECT_LINKS = [
     glyph: "x" as const,
     external: true,
   },
-  { label: "Doud", href: DOUD_PUBLIC_ORIGIN, display: "@doud" },
-  { label: "Vault", href: DOUD_PUBLIC_ORIGIN, display: "@doud" },
-  { label: "Meet Doud", href: "/meet-doud", note: "book a time" },
+  {
+    label: "II.I",
+    href: `${ESI_II1_WEB_URL}/u/${DOUD_CONNECT_HANDLE}`,
+    display: "@doud",
+    glyph: "douding" as const,
+    external: true,
+  },
+  {
+    label: "Vault",
+    href: doudVaultConnectProfileHref(),
+    display: "@doud",
+    glyph: "douds" as const,
+    external: true,
+  },
+  { label: "Doud", href: DOUD_PUBLIC_ORIGIN },
   { label: "Sign in", href: "/login" },
-  { label: "Join Douds", href: "/waitlist" },
 ] as const;
 
 /**
@@ -168,10 +177,7 @@ export function LandingSiteHeader({
                           </a>
                         ) : (
                           <Link href={link.href} className="esi-site-sheet__connect-link" onClick={closeMenu}>
-                            <span>{link.label}</span>
-                            {"note" in link && link.note ? (
-                              <small className="esi-site-sheet__note">{link.note}</small>
-                            ) : null}
+                            {link.label}
                           </Link>
                         )}
                       </li>

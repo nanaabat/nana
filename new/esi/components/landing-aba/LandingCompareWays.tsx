@@ -275,7 +275,38 @@ export function LandingCompareWays() {
           ) : way === "doud" ? (
             <div className="esi-buddy__live">
               <div className="esi-buddy__stage">
-                <RoofArt picture={doud.picture} label={`${doud.note}. ${doud.file}`} />
+                <video
+                  className="esi-buddy__film"
+                  src="/doud-clips/doud-mascot-pearl-matte.mp4"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  aria-label="Doud mascot, pearl and matte"
+                />
+                <p className="esi-buddy__caption">Doud, in pearl and matte.</p>
+              </div>
+              <div className="esi-buddy__stage">
+                <video
+                  className="esi-buddy__film"
+                  src="/doud-clips/doud-freecad-sketch-on-chair.mp4"
+                  controls
+                  playsInline
+                  preload="metadata"
+                  aria-label="Doud drawing on a chair in FreeCAD"
+                />
+                <p className="esi-buddy__caption">Doud draws on the chair in FreeCAD.</p>
+              </div>
+              <div className="esi-buddy__stage">
+                <video
+                  className="esi-buddy__film"
+                  src="/doud-clips/doud-hey-doud-inkscape-to-blender.mp4"
+                  controls
+                  playsInline
+                  preload="metadata"
+                  aria-label="Hey Doud, from Inkscape to Blender"
+                />
+                <p className="esi-buddy__caption">Hey Doud in Inkscape, then Build it in Blender.</p>
               </div>
               <ol className="esi-buddy__timeline" aria-label="One timeline">
                 {DOUD_STATES.map((state, i) => (

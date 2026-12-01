@@ -154,6 +154,7 @@ const nextConfig: NextConfig = {
         "/waitlist",
       ),
       ...to(["/enterprise", "/contact-sales", "/demo"], "/meet-doud"),
+      { source: "/time-travel", destination: "/", permanent: false },
       ...to(
         [
           "/explore",
@@ -163,7 +164,6 @@ const nextConfig: NextConfig = {
           "/product",
           "/echo",
           "/get-ooo",
-          "/time-travel",
           "/vault",
           "/desk",
         ],

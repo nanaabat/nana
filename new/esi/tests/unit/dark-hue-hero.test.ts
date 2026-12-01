@@ -42,13 +42,15 @@ describe("dark hue hero", () => {
     expect(hero).toContain('aria-label="doud"');
     expect(hero).toContain(">meet doud<");
     expect(hero).toContain(">join douds<");
-    expect(hero).not.toContain("Build physical things faster.");
+    expect(hero).not.toContain("Doud is an AI companion");
     const getInLine = readFileSync(
       join(process.cwd(), "components", "time-machine-game", "HomepageHeroGame.tsx"),
       "utf8",
     );
-    expect(getInLine).toContain("Build physical things faster.");
-    expect(getInLine).toContain("Rewind mistakes. Fast-forward ideas.");
+    expect(getInLine).toContain(
+      "Doud is an AI companion that sketches, builds, and remembers your work inside the design apps you already use.",
+    );
+    expect(getInLine).not.toContain("Build physical things faster.");
     expect(hero.indexOf('href="/meet-doud"')).toBeLessThan(hero.indexOf('href="/waitlist"'));
     const roles = hero.slice(hero.indexOf("const ROLES"), hero.indexOf("] as const"));
     expect(roles.indexOf('"engineer"')).toBeLessThan(roles.indexOf('"architectural designer"'));
