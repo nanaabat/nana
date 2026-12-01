@@ -589,6 +589,29 @@
   color: #2a2a2e;
 }
 
+.doud-campus-terms {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doud-campus-terms li {
+  display: grid;
+  gap: 0.15rem;
+  background: #fff;
+  border-radius: 0.9rem;
+  padding: 0.85rem 1rem;
+  color: #2a2a2e;
+}
+
+.doud-campus-hold {
+  margin: 0.75rem 0;
+  color: #2a2a2e;
+  font-weight: 600;
+}
+
 @media (max-width: 760px) {
   .doud-menu__phone {
     display: flex;
