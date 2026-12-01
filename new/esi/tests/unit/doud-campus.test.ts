@@ -142,15 +142,11 @@ describe("doud campus student eligibility", () => {
     expect(DOUD_CAMPUS_TAB_TITLE).toBe("Hey, doud");
     expect(DOUD_CAMPUS_WELCOME_HEADLINE).toBe("Hey, doud.");
     expect(DOUD_CAMPUS_WELCOME_MOMENTS.map((moment) => moment.when)).toEqual([
-      "NOW",
-      "OCT 12",
-      "NOV 23",
-      "DEC 7",
-      "THEN",
+      "Fall 2027",
+      "Spring 2028",
     ]);
-    expect(DOUD_CAMPUS_WELCOME_MOMENTS[1]?.dateLabel).toContain("October 12, 2026");
-    expect(DOUD_CAMPUS_WELCOME_MOMENTS[2]?.dateLabel).toContain("November 23, 2026");
-    expect(DOUD_CAMPUS_WELCOME_MOMENTS[3]?.dateLabel).toContain("December 7, 2026");
+    expect(DOUD_CAMPUS_WELCOME_MOMENTS[0]?.dateLabel).toContain("Applications open: TBD");
+    expect(DOUD_CAMPUS_WELCOME_MOMENTS[1]?.dateLabel).toContain("Term ends: TBD");
     expect(welcome).not.toMatch(/edu Google/i);
     expect(welcome).not.toContain("Welcome to the Doud");
     expect(welcome).not.toContain("Check Sunday");
@@ -354,13 +350,12 @@ describe("doud campus student eligibility", () => {
     expect(html).toContain("Same Doud access as Pro, at student pricing.");
     expect(html).toContain("Cross-school crews, live twice a week");
     expect(html).toContain("Student verification required");
-    expect(html).toContain("Continue to checkout · first month free");
+    expect(html).toContain("No payment now.");
+    expect(html).not.toContain("Continue to checkout");
     expect(html).toContain("First month free. Then $11.11 per month.");
     expect(html).toContain("First month free. Then $30 every 3 months.");
     expect(html).toContain("First month free. Then $120 per year.");
-    expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=month"');
-    expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=term"');
-    expect(html).toContain('href="/checkout?product=doud-campus&amp;plan=year"');
+    expect(html).not.toContain('href="/checkout?product=doud-campus&amp;plan=month"');
     expect(html).toContain("For everyday creative work");
     expect(html).toContain("For bigger projects and heavier use");
     expect(html).toContain("For people working in Doud all day");
@@ -397,18 +392,8 @@ describe("doud campus student eligibility", () => {
         ),
       )
       .join("\n");
-    expect(checkoutHtml).toContain("Subscribe to Doud Campus");
-    expect(checkoutHtml).toContain("$11.11 charged today.");
-    expect(checkoutHtml).toContain("Renews automatically at $11.11 every month until canceled.");
-    expect(checkoutHtml).toContain("$30 charged today, paid in full for 3 months.");
-    expect(checkoutHtml).toContain("Renews automatically at $30 every 3 months until canceled.");
-    expect(checkoutHtml).toContain("Equivalent to $10/month.");
-    expect(checkoutHtml).toContain("$120 charged today.");
-    expect(checkoutHtml).toContain("Renews automatically at $120 each year until canceled.");
-    expect(checkoutHtml).toContain("Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal.");
-    expect(checkoutHtml).toContain("Cancellation stops future renewals.");
-    expect(checkoutHtml).toContain("Cancellation does not refund the current period.");
-    expect(checkoutHtml).toContain("including Doud Campus billing and cancellation");
+    expect(checkoutHtml).toContain("No payment now.");
+    expect(checkoutHtml).not.toContain("charged today");
     expect(checkoutHtml).not.toContain("$22.99");
     expect(checkoutHtml).not.toContain("admin@tryesi.com");
     expect(checkoutHtml).not.toContain("product=pro");
@@ -424,9 +409,7 @@ describe("doud campus student eligibility", () => {
         firstMonthFree: true,
       }),
     );
-    expect(html).toContain("First month waived");
-    expect(html).toContain("$0.00");
-    expect(html).toContain("Then $11.11 per month.");
+    expect(html).toContain("No payment now.");
     expect(html).not.toContain("$11.11 charged today");
   });
 

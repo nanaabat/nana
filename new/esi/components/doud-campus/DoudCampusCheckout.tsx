@@ -6,6 +6,7 @@ import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
+import { DOUD_CAMPUS_PAYMENT_HOLD, doudCampusCollectPayment } from "@/lib/doud-campus/cohort-terms";
 import { DOUD_CAMPUS_OPENING_PATH } from "@/lib/doud-campus/opening";
 import { DOUD_CAMPUS_BILLING_DELAYED_COPY } from "@/lib/doud-campus/billing-delay";
 import {
@@ -40,6 +41,14 @@ export function DoudCampusCheckout({
   const [error, setError] = useState<string | null>(null);
   const returnPath = plan ? doudCampusOwnCheckoutPath(plan.id) : DOUD_CAMPUS_PRICING_PATH;
   const intentPayload = useMemo(() => (plan ? { plan: plan.id, ui_mode: "elements" } : null), [plan]);
+
+  if (!doudCampusCollectPayment()) {
+    return (
+      <div className="doud-campus-hold">
+        <p>{DOUD_CAMPUS_PAYMENT_HOLD}</p>
+      </div>
+    );
+  }
 
   if (!plan || !intentPayload) {
     return (

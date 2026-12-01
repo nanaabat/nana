@@ -18,6 +18,7 @@ import {
   doudCampusOwnCheckoutPath,
   type DoudCampusCheckoutId,
 } from "@/lib/doud-campus/program";
+import { DOUD_CAMPUS_PAYMENT_HOLD, doudCampusCollectPayment } from "@/lib/doud-campus/cohort-terms";
 import {
   TEAMS_BETA_CORE_MONTHLY_USD,
   TEAMS_CORE_MONTHLY_USD,
@@ -132,9 +133,13 @@ export function DoudCampusPricing({
             ))}
           </ul>
           <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_VERIFICATION}</p>
-          <Link href={doudCampusOwnCheckoutPath(student.id)} className="esi-doud-campus__doud">
-            {DOUD_CAMPUS_FIRST_MONTH_FREE ? "Continue to checkout · first month free" : student.cta}
-          </Link>
+          {doudCampusCollectPayment() ? (
+            <Link href={doudCampusOwnCheckoutPath(student.id)} className="esi-doud-campus__doud">
+              {DOUD_CAMPUS_FIRST_MONTH_FREE ? "Continue to checkout · first month free" : student.cta}
+            </Link>
+          ) : (
+            <p className="doud-campus-hold">{DOUD_CAMPUS_PAYMENT_HOLD}</p>
+          )}
         </article>
 
         <article className="esi-doud-campus-pricing__card" aria-labelledby="campus-individual-plan">

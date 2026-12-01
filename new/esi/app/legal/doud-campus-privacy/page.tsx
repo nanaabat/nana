@@ -153,7 +153,7 @@ export function DoudCampusPrivacyArticle() {
           <p>We do not send marketing texts.</p>
           <p>We use it to comply with law and to enforce the Terms.</p>
           <p>We use the city area you give us for the month plan: month 1 same city, month 2 different cities, month 3 follows what those two teach.</p>
-          <p>We use the off weeks when we plan the calendar. We will not meet the week of October 12, 2026. We will not meet the week of November 23, 2026.</p>
+          <p>We use the off weeks when we plan the calendar. We will not meet a Fall 2027 or Spring 2028 break week (date TBD). We will not meet a Fall 2027 or Spring 2028 break week (date TBD).</p>
         </Section>
 
         <Section title="10. We do not sell it for money">
@@ -249,8 +249,8 @@ export function DoudCampusPrivacyArticle() {
           <p>Month 1 uses the city area so the cohort can mix people from the same city.</p>
           <p>Month 2 uses city areas so the cohort can mix people from different cities.</p>
           <p>Month 3 follows what those two months teach. We may keep notes on what worked, in aggregated form when we can.</p>
-          <p>We will not meet the week of October 12, 2026. That is Fall break for this track.</p>
-          <p>We will not meet the week of November 23, 2026. That is Thanksgiving break for this track.</p>
+          <p>We will not meet a Fall 2027 or Spring 2028 break week (date TBD). That is Fall break for this track.</p>
+          <p>We will not meet a Fall 2027 or Spring 2028 break week (date TBD). That is Thanksgiving break for this track.</p>
         </Section>
 
         <Section title="19. Your choices">
@@ -293,7 +293,7 @@ export function DoudCampusPrivacyArticle() {
           <p>Days: Tuesday and Thursday, or Monday and Wednesday.</p>
           <p>Hours: 9-10, 10-11, 1-2, 2-3, 6-7, or 7-8 ET. Preference only.</p>
           <p>Month 1: same city. Month 2: different cities. Month 3: follows what those two teach.</p>
-          <p>Off weeks: week of October 12, 2026, and week of November 23, 2026.</p>
+          <p>Off weeks: Fall 2027 and Spring 2028 break weeks (dates TBD).</p>
           <p>School endorsement: none.</p>
           <p>Card numbers: Stripe holds them. We do not store the full number.</p>
           <p>Sale for money: no.</p>
