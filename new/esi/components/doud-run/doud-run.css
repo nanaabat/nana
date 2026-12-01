@@ -1,0 +1,94 @@
+.doud-run {
+  box-sizing: border-box;
+  padding: clamp(2.5rem, 7vh, 4.5rem) max(1.25rem, env(safe-area-inset-right))
+    clamp(3rem, 8vh, 5rem) max(1.25rem, env(safe-area-inset-left));
+  color: var(--esi-text, #141414);
+  text-align: center;
+  scroll-margin-top: calc(var(--esi-header-h, 4.5rem) + 0.85rem);
+}
+
+.doud-run h2 {
+  margin: 0 0 1.15rem;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.doud-run__stage {
+  position: relative;
+  width: min(40rem, 100%);
+  height: 240px;
+  margin: 0 auto;
+}
+
+.doud-run__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1rem;
+  background: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.doud-run__stage canvas:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.doud-run__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.doud-miss {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #fff;
+  color: #141414;
+}
+
+html[data-esi-theme="dark"] .doud-miss {
+  background: #000;
+  color: #fff;
+}
+
+.doud-miss__home {
+  position: absolute;
+  top: 1.15rem;
+  left: max(1.25rem, env(safe-area-inset-left));
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 0.95rem;
+}
+
+.doud-miss__home a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.doud-miss__note {
+  margin: 0 1.25rem 0.25rem;
+  text-align: center;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 720px) {
+  .doud-run__stage {
+    height: 200px;
+  }
+}
