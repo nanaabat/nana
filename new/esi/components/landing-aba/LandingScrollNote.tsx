@@ -16,8 +16,8 @@ const POINTS: readonly Point[] = [
   {
     title: "Inside your apps",
     body: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
-    clip: DOUD_CLIPS.inside,
-    ratio: "1280 / 670",
+    clip: DOUD_CLIPS.heyBlender,
+    ratio: "1360 / 850",
   },
   {
     title: "Every version, kept",
