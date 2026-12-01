@@ -252,12 +252,15 @@ export function DarkHueHero({
             </h1>
           </div>
           <DoudWordmark phase={phase} />
+          <p className="esi-hue-hero__promise">
+            Build physical things faster. Rewind mistakes. Fast-forward ideas.
+          </p>
           <p className="esi-hue-douds esi-landing__memory-actions">
-            <Link href="/joindoudcampus" className="esi-landing__begin esi-landing__begin--quiet group">
+            <Link href="/meet-doud" className="esi-landing__begin esi-landing__begin--quiet group">
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 [
               </span>
-              <span className="esi-landing__begin-label">for douds</span>
+              <span className="esi-landing__begin-label">meet doud</span>
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 ]
               </span>
@@ -266,7 +269,7 @@ export function DarkHueHero({
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 [
               </span>
-              <span className="esi-landing__begin-label">for doud</span>
+              <span className="esi-landing__begin-label">join douds</span>
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 ]
               </span>

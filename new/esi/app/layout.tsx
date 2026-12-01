@@ -34,7 +34,6 @@ import "./landing-compare-ways.css";
 import "./product-pages.css";
 import "./theme-light-still.css";
 import "./doud-public.css";
-import { DoudSiteHeader } from "@/components/site/DoudSiteHeader";
 import { cookies, headers } from "next/headers";
 import { ThemeOverride } from "@/components/ThemeOverride";
 import { SitePageAnalytics } from "@/components/analytics/SitePageAnalytics";
@@ -53,7 +52,7 @@ import {
 } from "@/lib/seo/site-metadata";
 import { tabIconsForHost } from "@/lib/seo/host-tab-icons";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
-import { isNanaAbaTurksonHost, marketingSiteMark } from "@/lib/config/public-hosts";
+import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
 import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import "@/components/nana-aba-turkson/archive.css";
 
@@ -118,7 +117,7 @@ export default async function RootLayout({
       : "light";
   const host = (h.get("host") ?? "").split(":")[0];
   const personalHost = isNanaAbaTurksonHost(host);
-  const siteMark = personalHost ? null : marketingSiteMark(host);
+  const siteMark = personalHost ? null : "doud";
   const siteDataChoice = (await cookies()).get(SITE_DATA_COOKIE)?.value;
   const showCookieNotice = isCookieNoticeHost(host) && !normalizeSiteDataChoice(siteDataChoice);
 
@@ -143,7 +142,6 @@ export default async function RootLayout({
           {landingHomeBootstrap}
         </Script>
         <ThemeOverride />
-        {personalHost ? null : <DoudSiteHeader />}
         <ProductionPreviewBanner />
         <SitePageAnalytics />
         {children}

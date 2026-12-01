@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { esiSiteFooter } from "@/components/site/site-footer";
+import { esiSiteFooter, getEsiSiteFooterSections } from "@/components/site/site-footer";
 import { ESI_VAULT_WEB_URL } from "@/lib/config/public-hosts";
 import { ESI_CONNECT_NAV_LINKS, PUBLIC_CONNECT_NAV_LINKS } from "@/lib/nav/public-site-menu";
 
@@ -12,12 +12,11 @@ const LEGAL = [
 
 describe("host explore footer", () => {
   it("gives ESI and Doud different Explore and Connect lists", () => {
-    const footer = readFileSync(join(process.cwd(), "components", "site", "DoudSiteFooter.tsx"), "utf8");
-    expect(footer).toContain("Privacy");
-    expect(footer).toContain("Terms");
-    expect(footer).toContain("© 2026 Aba HQ, Inc.");
-    expect(footer).not.toContain("tryesi");
-    expect(footer).not.toContain("doudt-click");
+    const doud = getEsiSiteFooterSections("landing", "wedoudin.com");
+    const hrefs = doud.flatMap((section) => section.links.map((link) => link.href));
+    expect(hrefs).toContain("/legal/privacy");
+    expect(hrefs).toContain("https://instagram.com/wedoudin");
+    expect(hrefs.join(" ")).not.toContain("tryesi");
     expect(esiSiteFooter.marketingCopyright).toBe("© 2026 Aba HQ, Inc.");
     expect(LEGAL[0]?.href).toBe("/legal/privacy");
     expect(ESI_VAULT_WEB_URL).toBe("https://vault.tryesi.com");

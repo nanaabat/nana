@@ -18,7 +18,7 @@ function isPhoneViewport(): boolean {
  * Phones open the system share sheet. Desktop, and phones without share,
  * open a mailto and a small card with copy link.
  */
-export function InviteFriend() {
+export function InviteFriend({ className = "esi-site-bar__demo esi-site-bar__session" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -78,7 +78,7 @@ export function InviteFriend() {
   return (
     <div className="doud-invite" ref={rootRef}>
       <a
-        className="doud-bar__link"
+        className={className}
         href={doudInviteMailto()}
         onClick={onClick}
         aria-expanded={open}

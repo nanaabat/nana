@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DoudGuitarStill } from "@/components/doud-home/DoudGuitarStill";
+import { PublicMarketingShell } from "@/components/marketing/PublicMarketingShell";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import "@/app/public-marketing.css";
 
@@ -12,8 +13,8 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default function SneakPeekPage() {
   return (
-    <div className="doud-peek">
-      <main>
+    <PublicMarketingShell>
+      <div className="esi-public-marketing__copy">
         <p className="doud-peek__kicker">Simulated</p>
         <h1>sneak peek</h1>
         <p className="doud-peek__lede">
@@ -37,11 +38,13 @@ export default function SneakPeekPage() {
         </figure>
 
         <p className="doud-peek__cta">
-          <Link href="/waitlist" className="doud-ctas__btn doud-ctas__btn--fill">
-            join douds
+          <Link href="/waitlist" className="esi-landing__begin esi-landing__begin--quiet">
+            <span className="esi-landing__begin-bracket" aria-hidden="true">[</span>
+            <span className="esi-landing__begin-label">join douds</span>
+            <span className="esi-landing__begin-bracket" aria-hidden="true">]</span>
           </Link>
         </p>
-      </main>
-    </div>
+      </div>
+    </PublicMarketingShell>
   );
 }
