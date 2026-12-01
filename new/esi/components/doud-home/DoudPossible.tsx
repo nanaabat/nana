@@ -17,7 +17,7 @@ const CARDS: readonly Card[] = [
   {
     title: "Inside your apps",
     body: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
-    clip: DOUD_CLIPS.inside,
+    clip: DOUD_CLIPS.heyBlender,
   },
   {
     title: "Every version, kept",

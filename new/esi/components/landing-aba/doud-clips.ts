@@ -17,6 +17,12 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/doud-hey-doud-freecad.png",
     label: "Hey Doud.",
   },
+  /** Card clip. Homepage Hey Doud stays on the FreeCAD recording. */
+  heyBlender: {
+    src: "/doud-clips/doud-hey-doud-blender.mp4",
+    poster: "/doud-clips/doud-hey-doud-blender.png",
+    label: "Hey Doud.",
+  },
   /** Inkscape, then Build it, then Blender. Kept so a card can play it without changing Hey Doud. */
   build: {
     src: "/doud-clips/doud-hey-doud-build-it.mp4",
