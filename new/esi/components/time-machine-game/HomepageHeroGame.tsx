@@ -138,9 +138,10 @@ function MeetDoudCue() {
 export function HomepageGetInLine() {
   return (
     <section className="esi-tm-more" id="esi-doud-connect" aria-labelledby="esi-doud-connect-heading">
-      <p id="esi-doud-connect-heading" className="sr-only">
-        Meet Doud in action
+      <p id="esi-doud-connect-heading" className="esi-tm-more__line">
+        Build physical things faster.
       </p>
+      <p className="esi-tm-more__line">Rewind mistakes. Fast-forward ideas.</p>
       <MeetDoudCue />
     </section>
   );

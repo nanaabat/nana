@@ -5,16 +5,45 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
+import { ConnectMenuGlyph } from "@/components/nav/ConnectMenuGlyphs";
 import { InviteFriend } from "@/components/site/InviteFriend";
+import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
+import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
 
-const MENU_ITEMS = [
-  { label: "home", href: "/" },
-  { label: "sneak peek", href: "/sneak-peek" },
-  { label: "becoming doud", href: "/becoming-doud" },
-  { label: "doud campus", href: "/joindoudcampus", note: "for students" },
-  { label: "doud't click", href: "/doudt-click" },
-  { label: "meet doud", href: "/meet-doud", note: "book a time" },
-  { label: "join douds", href: "/waitlist" },
+/** Original Product order, then the one new page. */
+const PRODUCT_LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Sneak Peek", href: "/sneak-peek" },
+  { label: "Doud't Click", href: "/doudt-click" },
+  { label: "Becoming Doud", href: "/becoming-doud" },
+  { label: "Doud Campus", href: "/joindoudcampus", note: "for students" },
+] as const;
+
+/**
+ * Original Connect order. II.I is renamed to Doud and Vault no longer opens tryesi.
+ * Contact and Meet Doud are the same booking page, so Contact is Meet Doud.
+ * Join Douds is the new item, after Sign in.
+ */
+const CONNECT_LINKS = [
+  {
+    label: "Instagram",
+    href: DOUD_INSTAGRAM_HREF,
+    display: "@wedoudin",
+    glyph: "instagram" as const,
+    external: true,
+  },
+  {
+    label: "X",
+    href: DOUD_X_HREF,
+    display: "@wedoudin",
+    glyph: "x" as const,
+    external: true,
+  },
+  { label: "Doud", href: DOUD_PUBLIC_ORIGIN, display: "@doud" },
+  { label: "Vault", href: DOUD_PUBLIC_ORIGIN, display: "@doud" },
+  { label: "Meet Doud", href: "/meet-doud", note: "book a time" },
+  { label: "Sign in", href: "/login" },
+  { label: "Join Douds", href: "/waitlist" },
 ] as const;
 
 /**
@@ -65,8 +94,6 @@ export function LandingSiteHeader({
     };
   }, [menuOpen]);
 
-  const productLinks = MENU_ITEMS;
-
   const sheet =
     menuOpen && mounted
       ? createPortal(
@@ -103,7 +130,7 @@ export function LandingSiteHeader({
                 <nav className="esi-site-sheet__col" aria-label="Product">
                   <p className="esi-site-sheet__kicker">Product</p>
                   <ul className="esi-site-sheet__list">
-                    {productLinks.map((link) => (
+                    {PRODUCT_LINKS.map((link) => (
                       <li key={link.label}>
                         <Link href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
                           <span>{link.label}</span>
@@ -111,6 +138,42 @@ export function LandingSiteHeader({
                             <small className="esi-site-sheet__note">{link.note}</small>
                           ) : null}
                         </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
+
+              <div className="esi-site-sheet__foot">
+                <nav className="esi-site-sheet__connect" aria-label="Connect">
+                  <p className="esi-site-sheet__kicker">Connect</p>
+                  <ul className="esi-site-sheet__connect-list">
+                    {CONNECT_LINKS.map((link) => (
+                      <li key={link.label}>
+                        {"external" in link && link.external ? (
+                          <a
+                            href={link.href}
+                            className="esi-site-sheet__connect-link"
+                            aria-label={`${link.label} ${link.display}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={closeMenu}
+                          >
+                            {"glyph" in link && link.glyph ? (
+                              <span className="esi-site-sheet__connect-icon" aria-hidden>
+                                <ConnectMenuGlyph id={link.glyph} />
+                              </span>
+                            ) : null}
+                            {link.display}
+                          </a>
+                        ) : (
+                          <Link href={link.href} className="esi-site-sheet__connect-link" onClick={closeMenu}>
+                            <span>{link.label}</span>
+                            {"note" in link && link.note ? (
+                              <small className="esi-site-sheet__note">{link.note}</small>
+                            ) : null}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
