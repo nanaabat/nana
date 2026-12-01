@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { ESI_LEGAL } from "@/lib/legal/esi-legal";
 
 export const metadata: Metadata = {
-  title: "Terms | Esi",
-  description: "Terms for the Doud time machine on tryesi.com.",
+  title: "Terms | Doud",
+  description: "Terms for Doud on https://www.wedoudin.com.",
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -28,7 +28,7 @@ export function EsiTermsArticle() {
         </p>
       </header>
       <div className="esi-careers-role__prose">
-        <p>These terms cover the public time machine on tryesi.com.</p>
+        <p>These terms cover Doud on https://www.wedoudin.com.</p>
         <p>
           They sit with the <Link href="/legal/privacy">Privacy</Link> page.
         </p>

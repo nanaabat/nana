@@ -225,7 +225,7 @@ describe("doud campus student eligibility", () => {
     for (const plan of DOUD_CAMPUS_STUDENT_CHECKOUTS) {
       expect(plan.disclosure).not.toMatch(/@/);
       expect(plan.disclosure).not.toMatch(/22\.99|33\.99|Esi Pro/);
-      expect(plan.disclosure).toContain("Aba, Inc dba Esi");
+      expect(plan.disclosure).toContain("Aba HQ, Inc.");
       expect(plan.disclosure).toContain("Cancellation stops future renewals.");
       expect(doudCampusSubscriptionPrice(plan).unit_amount).toBe(plan.cents);
     }

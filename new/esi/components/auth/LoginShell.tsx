@@ -123,10 +123,10 @@ export function LoginShell({
             >
               <h2 id={isSignup ? "esi-signup-heading" : "esi-login-heading"} className="sr-only">
                 {isSignup
-                  ? "Create your free Esi account"
+                  ? "Create your Doud account"
                   : returning
-                    ? "Welcome back to Esi"
-                    : "Sign in to Esi"}
+                    ? "Welcome back to Doud"
+                    : "Log in to Doud"}
               </h2>
               {isSignup ? (
                 <div className="esi-auth__card-intro">

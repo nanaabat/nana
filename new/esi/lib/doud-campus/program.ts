@@ -121,6 +121,7 @@ export const DOUD_CAMPUS_PRIVACY = {
   lastUpdated: "October 5, 2026",
 } as const;
 
+// TODO(doud-legal): no Doud inbox exists in the repo. This address stays until Praise names one.
 export const DOUD_CAMPUS_SUPPORT_EMAIL = "admin@tryesi.com";
 
 /** After Google sign-in, before payment. */
@@ -216,7 +217,7 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     period: "per month",
     billed: "Billed monthly",
     disclosure:
-      "Aba, Inc dba Esi. $11.11 charged today. Renews automatically at $11.11 every month until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
+      "Aba HQ, Inc. $11.11 charged today. Renews automatically at $11.11 every month until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
     cta: "Continue to checkout · $11.11 today",
   },
   {
@@ -232,7 +233,7 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     billed: "Billed every 3 months",
     equivalent: "Equivalent to $10/month.",
     disclosure:
-      "Aba, Inc dba Esi. $30 charged today, paid in full for 3 months. Equivalent to $10/month. Renews automatically at $30 every 3 months until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
+      "Aba HQ, Inc. $30 charged today, paid in full for 3 months. Equivalent to $10/month. Renews automatically at $30 every 3 months until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
     cta: "Continue to checkout · $30 today",
     compareUsd: DOUD_CAMPUS_TERM_COMPARE_USD,
   },
@@ -249,7 +250,7 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     billed: "Billed yearly",
     equivalent: "Equivalent to $10/month.",
     disclosure:
-      "Aba, Inc dba Esi. $120 charged today. Equivalent to $10/month. Renews automatically at $120 each year until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
+      "Aba HQ, Inc. $120 charged today. Equivalent to $10/month. Renews automatically at $120 each year until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
     cta: "Continue to checkout · $120 today",
     compareUsd: DOUD_CAMPUS_YEAR_COMPARE_USD,
     saveUsd: DOUD_CAMPUS_YEAR_SAVE_USD,

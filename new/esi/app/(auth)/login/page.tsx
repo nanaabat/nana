@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { LoginShell } from "@/components/auth/LoginShell";
-import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
+import { DoudSiteFooter } from "@/components/site/DoudSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 import { readReturningVisitor } from "@/lib/auth/auth-entry";
 import {
@@ -85,22 +84,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const returning = await readReturningVisitor();
 
   return (
-    <div className="esi-auth-page">
-      <div className="esi-auth__ambient" aria-hidden>
-        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
-        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
-      </div>
-
-      <LoginShell
-        returning={returning}
-        marketing
-        copy={{
-          title: "Open your time machine.",
-          lede: "Google or email. The same sign-in you already use.",
-          cardTitle: "Sign in",
-          cardLede: "Rewind mistakes. Fast forward ideas.",
-        }}
-      >
+    <div className="doud-login">
+      <main className="doud-login__main">
+        <img className="doud-login__mark" src="/doud-film/poster-light.png?v=2" alt="" />
+        <h1>Log in</h1>
+        <p className="doud-login__lede">
+          Google, or an email sign-in link. We don&apos;t send a code.
+        </p>
         <Suspense
           fallback={
             <div className="esi-auth__skeleton" aria-hidden>
@@ -119,18 +109,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           />
         </Suspense>
         {pendingDesktop ? (
-          <p className="esi-auth__legal">
-            After you sign in, this computer's app connects automatically.
+          <p className="doud-login__legal">
+            After you log in, this computer&apos;s app connects automatically.
           </p>
         ) : null}
-        <p className="esi-auth__legal">
-          By continuing, you agree to our{" "}
-          <Link href="/legal/terms">Terms</Link> and{" "}
-          <Link href="/legal/privacy">Privacy Policy</Link>.
+        <p className="doud-login__legal">
+          By continuing, you agree to our <Link href="/legal/terms">Terms</Link> and{" "}
+          <Link href="/legal/privacy">Privacy</Link>.
         </p>
-      </LoginShell>
-
-      <EsiSiteFooter className="esi-auth__site-footer" variant="landing" />
+      </main>
+      <DoudSiteFooter />
     </div>
   );
 }

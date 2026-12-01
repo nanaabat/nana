@@ -1,29 +1,47 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { SneakPeekStage } from "@/components/marketing/SneakPeekStage";
-import { PublicMarketingShell } from "@/components/marketing/PublicMarketingShell";
-import { SNEAK_PEEK_PATH } from "@/lib/nav/public-site-menu";
+import Link from "next/link";
+import { DoudGuitarStill } from "@/components/doud-home/DoudGuitarStill";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import "@/app/public-marketing.css";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Sneak Peek · Esi",
-  description: "Watch the line move, then take a place.",
-  path: SNEAK_PEEK_PATH,
+  title: "sneak peek",
+  description: "A simulated look at Doud: a recorded model, and a guitar moving from Rhino to Illustrator.",
+  path: "/sneak-peek",
 });
 
-type SneakPeekPageProps = {
-  searchParams: Promise<{ ref?: string }>;
-};
-
-export default async function SneakPeekPage({ searchParams }: SneakPeekPageProps) {
-  const params = await searchParams;
-  const h = await headers();
-  const theme = h.get("x-esi-theme") === "dark" ? "dark" : "light";
-
+export default function SneakPeekPage() {
   return (
-    <PublicMarketingShell>
-      <SneakPeekStage referralCode={params.ref} theme={theme} />
-    </PublicMarketingShell>
+    <div className="doud-peek">
+      <main>
+        <p className="doud-peek__kicker">Simulated</p>
+        <h1>sneak peek</h1>
+        <p className="doud-peek__lede">
+          Films already recorded for this site. They are simulations, not a live session.
+        </p>
+
+        <figure>
+          <video
+            className="doud-peek__video"
+            src="/video-of-doud.mp4"
+            controls
+            playsInline
+            preload="metadata"
+          />
+          <figcaption>Simulated. Versions of one model.</figcaption>
+        </figure>
+
+        <figure>
+          <DoudGuitarStill />
+          <figcaption>Simulated. Rhino guitar.3dm and Illustrator guitar.ai.</figcaption>
+        </figure>
+
+        <p className="doud-peek__cta">
+          <Link href="/waitlist" className="doud-ctas__btn doud-ctas__btn--fill">
+            join douds
+          </Link>
+        </p>
+      </main>
+    </div>
   );
 }
