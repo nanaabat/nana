@@ -12,7 +12,6 @@ export function LandingOneMoreThing({ className = "" }: { className?: string }) 
   return (
     <section id="hey-doud" className={`esi-omt esi-omt--live ${className}`.trim()} aria-labelledby="omt-title">
       <div className="esi-omt__live">
-        <DoudClip {...DOUD_CLIPS.mascot} className="esi-omt__mascot" />
         <div className="esi-omt__live-copy">
           <p className="esi-omt__kicker">Hey Doud</p>
           <h2 id="omt-title">Hey Doud: from a rough idea to a reviewed, sized model.</h2>
