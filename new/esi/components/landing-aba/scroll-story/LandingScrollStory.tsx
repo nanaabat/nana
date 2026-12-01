@@ -2,6 +2,8 @@
 
 import "@/app/scroll-story.css";
 import { useEffect, useRef, useState } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollStoryGrid } from "@/components/landing-aba/ScrollStoryGrid";
 import { ScrollStoryBeats } from "@/components/landing-aba/scroll-story/ScrollStoryBeats";
 import { ScrollStoryRail } from "@/components/landing-aba/scroll-story/ScrollStoryRail";
@@ -283,25 +285,10 @@ export function LandingScrollStory() {
       aria-label="Doud scroll story"
     >
       <div className="esi-scroll-films">
+        <h2 className="esi-scroll-films__title">From the sketch to the model.</h2>
         <figure>
-          <video
-            src="/doud-clips/doud-hey-doud-inkscape-to-blender.mp4"
-            controls
-            playsInline
-            preload="metadata"
-          />
-          <figcaption>
-            Hey Doud in Inkscape. A 120 by 80 by 40 mm box, then Build it.
-          </figcaption>
-        </figure>
-        <figure>
-          <video
-            src="/doud-clips/doud-freecad-sketch-on-chair.mp4"
-            controls
-            playsInline
-            preload="metadata"
-          />
-          <figcaption>Doud draws on the chair in FreeCAD.</figcaption>
+          <DoudClip {...DOUD_CLIPS.hey} />
+          <figcaption>{DOUD_CLIPS.hey.label}</figcaption>
         </figure>
       </div>
       <div className="esi-scroll-story__sticky">

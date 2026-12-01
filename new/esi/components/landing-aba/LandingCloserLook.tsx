@@ -1,5 +1,7 @@
 "use client";
 
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 
 /**
@@ -14,16 +16,7 @@ export function LandingCloserLook() {
         </div>
 
         <div className="esi-closer-apple__shell esi-closer-doud-video">
-          <video
-            className="esi-closer-doud-video__media"
-            src="/doud-clips/doud-freecad-sketch-on-chair.mp4"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            aria-label="Take a closer look at Doud"
-          />
+          <DoudClip {...DOUD_CLIPS.freecad} className="esi-closer-doud-video__media" />
         </div>
       </div>
     </section>

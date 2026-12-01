@@ -37,7 +37,10 @@ html[data-esi-theme="dark"] .esi-omt {
 
 .esi-omt__mascot {
   width: min(140px, 28vw);
-  height: auto;
+  height: 140px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 1rem;
   grid-row: span 2;
   background: transparent;
 }

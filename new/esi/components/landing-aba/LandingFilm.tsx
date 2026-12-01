@@ -50,7 +50,7 @@ export function LandingFilm({ trackId = "story-flow", titleId = "film-title" }: 
       <div ref={trackRef} className="esi-landing__film-track esi-landing__film-track--fashion" id={trackId}>
         <div className="esi-landing__film-sticky">
           <h2 id={titleId} className="sr-only">
-            Doud draws on the chair in FreeCAD. Hey Doud sketches a box in Inkscape. Build it in Blender.
+            Doud sketches on a model in Blender. Doud draws on a chair in FreeCAD. Doud sketches on a chair in Inkscape.
           </h2>
           <div className="esi-film-desk">
             <FashionCollabStage progress={ready ? progress : 0} />

@@ -15,32 +15,32 @@ type Note = {
 
 const NOTES: readonly Note[] = [
   {
-    prompt: "Doud draws on the chair",
-    title: "Doud draws on the chair.",
-    support: "In FreeCAD. On the model you already have open.",
-    kept: "Doud draws on the chair in FreeCAD.",
+    prompt: "Sketch in Blender",
+    title: "Doud sketches on a model in Blender.",
+    support: "On the Suzanne model already open.",
+    kept: "Doud sketches on a model in Blender.",
+    clip: DOUD_CLIPS.blender,
+  },
+  {
+    prompt: "Draw on the chair",
+    title: "Doud draws on a chair in FreeCAD.",
+    support: "On the chair already open.",
+    kept: "Doud draws on a chair in FreeCAD.",
     clip: DOUD_CLIPS.freecad,
   },
   {
-    prompt: "Hey Doud",
-    title: "Say Hey Doud.",
-    support: "It sketches a 120 by 80 by 40 mm box in Inkscape.",
-    kept: "Hey Doud. A 120 by 80 by 40 mm box.",
-    clip: DOUD_CLIPS.hey,
+    prompt: "Sketch in Inkscape",
+    title: "Doud sketches on a chair in Inkscape.",
+    support: "On the chair drawing already open.",
+    kept: "Doud sketches on a chair in Inkscape.",
+    clip: DOUD_CLIPS.inkscape,
   },
   {
-    prompt: "Build it",
-    title: "Build it.",
-    support: "Doud checks the size in Blender.",
-    kept: "Build it. The size check is in Blender.",
+    prompt: "Hey Doud, build it",
+    title: "Hey Doud. Build it.",
+    support: "A 120 by 80 by 40 mm box preview in Inkscape, then the model in Blender.",
+    kept: "Hey Doud in Inkscape. A 120 by 80 by 40 mm box preview, then Build it in Blender.",
     clip: DOUD_CLIPS.hey,
-  },
-  {
-    prompt: "Doud, pearl and matte",
-    title: "Doud, in pearl and matte.",
-    support: "The mark that sits with the work.",
-    kept: "Doud, in pearl and matte.",
-    clip: DOUD_CLIPS.mascot,
   },
 ];
 
@@ -109,7 +109,7 @@ export function LandingScrollNote() {
     <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
       <header className="esi-landing-scroll-note__intro">
         <h2 id="esi-possible-title">What Doud makes possible.</h2>
-        <p>Draw on the model. Say Hey Doud. Build it.</p>
+        <p>Sketch on the model. Draw on the chair. Say Hey Doud. Build it.</p>
       </header>
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (
