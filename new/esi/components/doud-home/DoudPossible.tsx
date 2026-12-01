@@ -10,8 +10,6 @@ type Clip = { src: string; poster: string };
 type Card = {
   title: string;
   body: string;
-  note?: string;
-  quiet?: boolean;
   clip?: Clip;
   /** Native frame for a recording that is not 16:9. */
   native?: boolean;
@@ -41,9 +39,7 @@ const CARDS: readonly Card[] = [
   },
   {
     title: "The right people",
-    note: "Vision · not built yet",
     body: "We're building toward a Doud that connects you with makers, mentors and collaborators who can help bring your work to life.",
-    quiet: true,
   },
 ];
 
@@ -59,9 +55,8 @@ export function DoudPossible() {
           {CARDS.map((card) => (
             <article
               key={card.title}
-              className={`doud-possible__card${card.quiet ? " doud-possible__card--quiet" : ""}${card.clip ? " doud-possible__card--play" : ""}`}
+              className={`doud-possible__card${card.clip ? " doud-possible__card--play" : ""}`}
             >
-              {card.note ? <p className="doud-possible__note">{card.note}</p> : null}
               <h3>{card.title}</h3>
               <p>{card.body}</p>
               {card.clip ? (

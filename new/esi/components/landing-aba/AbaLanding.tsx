@@ -13,8 +13,6 @@ import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingArcBody, type LandingArc } from "@/components/landing-aba/landing-arcs";
 import { DarkHueHero } from "@/components/landing-aba/DarkHueHero";
 import { LandingMakingBuddy } from "@/components/landing-aba/LandingMakingBuddy";
-import { DoudPossible } from "@/components/doud-home/DoudPossible";
-import { DoudRunSection } from "@/components/doud-run/DoudRun";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
 import "@/components/landing-aba/homepage-lower.css";
@@ -26,11 +24,9 @@ function HomepageRest() {
       <LandingOneMoreThing />
       <LandingVerseFilm />
       <LandingCompareWays />
-      <DoudPossible />
       <LandingFeatureStories />
       <LandingOooReveal />
       <HomepageClose />
-      <DoudRunSection />
     </>
   );
 }

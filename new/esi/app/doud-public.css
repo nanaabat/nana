@@ -241,6 +241,40 @@
   color: var(--doud-muted);
 }
 
+.doud-miss {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8rem;
+  background: #fff;
+  color: #141414;
+}
+
+html[data-esi-theme="dark"] .doud-miss {
+  background: #000;
+  color: #fff;
+}
+
+.doud-miss__home {
+  position: absolute;
+  top: 1.15rem;
+  left: max(1.25rem, env(safe-area-inset-left));
+  margin: 0;
+}
+
+.doud-miss__home a,
+.doud-miss__note a {
+  color: inherit;
+}
+
+.doud-miss__note {
+  margin: 0;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+}
+
 .doud-home {
   background: var(--doud-paper);
   min-height: 100vh;
