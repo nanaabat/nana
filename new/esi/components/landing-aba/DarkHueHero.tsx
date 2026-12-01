@@ -252,9 +252,6 @@ export function DarkHueHero({
             </h1>
           </div>
           <DoudWordmark phase={phase} />
-          <p className="esi-hue-hero__promise">
-            Build physical things faster. Rewind mistakes. Fast-forward ideas.
-          </p>
           <p className="esi-hue-douds esi-landing__memory-actions">
             <Link href="/meet-doud" className="esi-landing__begin esi-landing__begin--quiet group">
               <span className="esi-landing__begin-bracket" aria-hidden="true">
