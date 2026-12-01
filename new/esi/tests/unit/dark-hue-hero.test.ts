@@ -58,8 +58,7 @@ describe("dark hue hero", () => {
     expect(making).toContain("Doud is your making buddy. Got a wild idea? Let's make it.");
     expect(making).toContain("Make with Doud ›");
     expect(making).toContain('href="/waitlist"');
-    expect(making).toContain("/doud-film/poster.png");
-    expect(making).toContain("/doud-film/poster-light.png");
+    expect(making).not.toContain("/doud-film/poster.png");
     expect(making).not.toContain("DoudClip");
     expect(making).not.toContain("DOUD_CLIPS.hey");
     expect(getInLine).not.toContain("Build physical things faster.");
