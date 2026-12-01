@@ -149,7 +149,7 @@ export function LandingScrollNote() {
               <span>{openNote.title}</span>
             </h2>
             <p className="esi-note-sheet__statement-copy">{openNote.support}</p>
-            <DoudClip {...openNote.clip} />
+            <DoudClip {...openNote.clip} play="tap" />
           </div>
         </ScrollNoteSheet>
       ) : null}

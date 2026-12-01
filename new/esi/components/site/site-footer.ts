@@ -177,5 +177,5 @@ export function getEsiSiteFooterTracks(variant: SiteFooterVariant = "login") {
 export const esiSiteFooter = {
   poweredBy: "aba",
   copyright: "© 2026 aba",
-  marketingCopyright: "© 2026 Aba HQ, Inc.",
+  marketingCopyright: "© 2026 Doud",
 } as const;

@@ -25,4 +25,9 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/mascot.jpg",
     label: "Doud.",
   },
+  fits: {
+    src: "/doud-clips/doud-pearl-matte-backdrop.mp4",
+    poster: "/doud-clips/doud-pearl-matte-backdrop.png",
+    label: "Doud.",
+  },
 } as const;

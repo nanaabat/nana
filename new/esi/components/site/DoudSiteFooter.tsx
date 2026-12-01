@@ -4,7 +4,7 @@ import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
 export function DoudSiteFooter({ className = "" }: { className?: string }) {
   return (
     <footer className={`doud-foot${className ? ` ${className}` : ""}`}>
-      <p className="doud-foot__copy">© 2026 Aba HQ, Inc.</p>
+      <p className="doud-foot__copy">© 2026 Doud</p>
       <nav className="doud-foot__nav" aria-label="Footer">
         <Link href="/legal/privacy">Privacy</Link>
         <Link href="/legal/terms">Terms</Link>

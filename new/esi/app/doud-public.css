@@ -607,6 +607,18 @@
   aspect-ratio: 16 / 10;
 }
 
+.doud-peek__stage--fit {
+  aspect-ratio: 1080 / 610;
+}
+
+.doud-peek__line {
+  margin: -0.35rem auto 0;
+  max-width: 24rem;
+  text-align: center;
+  color: #5e5e64;
+  font-size: 1.05rem;
+}
+
 .doud-peek__stage .esi-fc-grid-desktop {
   position: absolute;
   inset: 0;
@@ -619,6 +631,10 @@
 
 .doud-peek__stage--tall .esi-fc-grid-desktop__screen {
   aspect-ratio: 16 / 10;
+}
+
+.doud-peek__stage--fit .esi-fc-grid-desktop__screen {
+  aspect-ratio: 1080 / 610;
 }
 
 .doud-peek__kicker {
@@ -644,13 +660,16 @@
   margin: 1.75rem 0 0;
 }
 
-.doud-peek .esi-doud-clip,
+.doud-peek .esi-fc-grid-desktop__screen .esi-doud-still,
+.doud-peek .esi-fc-grid-desktop__screen .esi-doud-clip,
 .doud-peek__video {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
+  height: 100%;
+  aspect-ratio: auto;
   object-fit: cover;
-  border-radius: 1rem;
+  border-radius: 0;
   background: #111;
 }
 
