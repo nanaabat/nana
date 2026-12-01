@@ -9,26 +9,15 @@ function read(path: string) {
 }
 
 describe("light still pages versus dark films", () => {
-  it("keeps the Sneak Peek time-travel clip on dark only", () => {
-    const stage = read("components/marketing/SneakPeekStage.tsx");
+  it("shows simulated films on the sneak peek page", () => {
     const page = read("app/sneak-peek/page.tsx");
-    const dark = stage.slice(stage.indexOf("function SneakPeekDark"), stage.indexOf("function SneakPeekStill"));
-    const still = stage.slice(stage.indexOf("function SneakPeekStill"));
-
-    expect(page).toContain('h.get("x-esi-theme") === "dark"');
-    expect(dark).toContain('<TransparentDoudClip kind="travel" framed />');
-    expect(dark).toContain("See what is possible when physical creation moves with time");
-    expect(still).toContain("Wanna sneak a peek?");
-    expect(still).toContain("You have to.");
-    expect(still).toContain('ctaLabel="Continue"');
-    expect(still).toContain("/landing/doud-campus-douding.png");
-    expect(still).not.toContain("Get in line");
-    expect(still).not.toContain("Get in Line");
-    expect(still).not.toContain("TransparentDoudClip");
-    expect(still).not.toContain("doud-time-travel");
-    expect(stage).toContain('if (live !== "dark") return <SneakPeekStill');
-    expect(dark).toContain("<PlayConnect");
-    expect(still).toContain('ctaLabel="Continue"');
+    expect(page).toContain("/video-of-doud.mp4");
+    expect(page).toContain("<DoudGuitarStill />");
+    expect(page).toContain("Simulated");
+    expect(page).toContain('href="/waitlist"');
+    expect(page).toContain("join douds");
+    expect(page).not.toContain("Wanna sneak a peek?");
+    expect(page).not.toContain("PlayQueueForm");
     expect(read("components/time-machine-game/PlaySignup.tsx")).toContain("TIME_TRAVEL_ENTER_PATH");
     expect(read("lib/time-machine-game/verified-account-email.ts")).toContain('"/time-travel/play/enter"');
     expect(read("app/time-travel/play/challenges/page.tsx")).toContain("<ChallengeSelect />");
