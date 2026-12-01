@@ -14,6 +14,7 @@ import {
   DOUD_CAMPUS_ULTRA_FEATURES,
   coreDoudFeatures,
   DOUD_CAMPUS_FIRST_MONTH_FREE,
+  DOUD_CAMPUS_PRICE_LINE,
   doudCampusIncludes,
   doudCampusOwnCheckoutPath,
   type DoudCampusCheckoutId,
@@ -98,29 +99,27 @@ export function DoudCampusPricing({
           <p className="esi-doud-campus-pricing__beta">Beta</p>
           <h2 id="campus-student-plan">Student</h2>
           <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_STUDENT_SUBTITLE}</p>
-          <div className="esi-doud-campus-pricing__switch" role="group" aria-label="Student price">
-            {DOUD_CAMPUS_STUDENT_CHECKOUTS.map((plan) => (
-              <button
-                key={plan.id}
-                type="button"
-                className={`esi-doud-campus-pricing__choice${student.id === plan.id ? " is-on" : ""}`}
-                aria-pressed={student.id === plan.id}
-                onClick={() => setStudentId(plan.id)}
-              >
-                {plan.label}
-              </button>
-            ))}
-          </div>
+          {DOUD_CAMPUS_STUDENT_CHECKOUTS.length > 1 ? (
+            <div className="esi-doud-campus-pricing__switch" role="group" aria-label="Student price">
+              {DOUD_CAMPUS_STUDENT_CHECKOUTS.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  className={`esi-doud-campus-pricing__choice${student.id === plan.id ? " is-on" : ""}`}
+                  aria-pressed={student.id === plan.id}
+                  onClick={() => setStudentId(plan.id)}
+                >
+                  {plan.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_ACCESS}</p>
           <p className={`esi-doud-campus-pricing__amount${student.id === "month" ? " is-highlight" : ""}`}>
             {DOUD_CAMPUS_FIRST_MONTH_FREE ? "$0" : money(student.usd)}
-            <span>{DOUD_CAMPUS_FIRST_MONTH_FREE ? "today" : student.period}</span>
+            <span>{DOUD_CAMPUS_FIRST_MONTH_FREE ? "first month" : student.period}</span>
           </p>
-          {DOUD_CAMPUS_FIRST_MONTH_FREE ? (
-            <p className="esi-doud-campus-pricing__note">
-              First month free. Then {money(student.usd)} {student.period}.
-            </p>
-          ) : null}
+          <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_PRICE_LINE}</p>
           <ul>
             {coreDoudFeatures.map((line) => (
               <li key={line}>{line}</li>

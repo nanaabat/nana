@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { doudCampusSurfaceOpen } from "@/lib/doud-campus/access";
+import { doudCampusCollectPayment } from "@/lib/doud-campus/cohort-terms";
 import { doudCampusCheckoutPlan, doudCampusFreeAtCheckout } from "@/lib/doud-campus/program";
 import { resolveDoudCampusSignupForUser } from "@/lib/doud-campus/resolve-signup";
 import { createDoudCampusSubscriptionIntent } from "@/lib/doud-campus/student-checkout";
@@ -32,6 +33,12 @@ export async function POST(request: Request) {
   const plan = doudCampusCheckoutPlan(planId);
   if (!plan) {
     return NextResponse.json({ error: "Pick a student plan first." }, { status: 400 });
+  }
+  if (!doudCampusCollectPayment()) {
+    return NextResponse.json(
+      { error: "No payment now. We'll confirm before anything is charged." },
+      { status: 403 },
+    );
   }
 
   try {

@@ -23,6 +23,7 @@ import {
   DOUD_CAMPUS_PAYMENT_HOLD,
   type DoudCampusCohortId,
 } from "@/lib/doud-campus/cohort-terms";
+import { DOUD_CAMPUS_PRICE_LINE } from "@/lib/doud-campus/program";
 import {
   DOUD_CAMPUS_WELCOME_MOMENTS,
   DOUD_CAMPUS_WELCOME_MONTHS_TITLE,
@@ -196,6 +197,8 @@ export function JoinDoudCampusForm({
             You tell us your school, the design tools you already use, and which term you want:
             Fall 2027 or Spring 2028. The exact dates are still TBD.
           </p>
+          <p className="esi-careers-hero-grid__body">{DOUD_CAMPUS_PRICE_LINE}</p>
+          <p className="esi-careers-hero-grid__body">{DOUD_CAMPUS_PAYMENT_HOLD}</p>
           <a href="#apply" className="esi-careers-hero-grid__cta">
             Apply
             <span aria-hidden> →</span>

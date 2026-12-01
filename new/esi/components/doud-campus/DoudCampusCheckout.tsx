@@ -11,6 +11,7 @@ import { DOUD_CAMPUS_OPENING_PATH } from "@/lib/doud-campus/opening";
 import { DOUD_CAMPUS_BILLING_DELAYED_COPY } from "@/lib/doud-campus/billing-delay";
 import {
   DOUD_CAMPUS_CHECKOUT_CANCEL,
+  DOUD_CAMPUS_PRICE_LINE,
   DOUD_CAMPUS_PRICING_PATH,
   DOUD_CAMPUS_PRIVACY,
   DOUD_CAMPUS_TERMS,
@@ -103,11 +104,10 @@ export function DoudCampusCheckout({
               {billingDelayed
                 ? `${DOUD_CAMPUS_BILLING_DELAYED_COPY} Plan: $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
                 : firstMonthFree
-                  ? `First month waived. $0.00 today. Then $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
+                  ? `${DOUD_CAMPUS_PRICE_LINE} ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
                   : plan.disclosure}
             </p>
             <p className="esi-checkout-split__product-meta">{plan.billed}</p>
-            {"equivalent" in plan ? <p className="esi-checkout-split__product-meta">{plan.equivalent}</p> : null}
           </div>
 
           <dl className="esi-checkout-split__breakdown">

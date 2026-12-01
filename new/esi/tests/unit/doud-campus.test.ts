@@ -15,6 +15,10 @@ import {
   DOUD_CAMPUS_ULTRA_FEATURES,
   cleanHandle,
   coreDoudFeatures,
+  DOUD_CAMPUS_PRICE_LINE,
+  DOUD_CAMPUS_STRIPE_PRODUCT_ID,
+  DOUD_CAMPUS_TRIAL_DAYS,
+  doudCampusCancelAtUnix,
   doudCampusCheckoutForCents,
   doudCampusCheckoutPlan,
   doudCampusOwnCheckoutPath,
@@ -183,8 +187,6 @@ describe("doud campus student eligibility", () => {
   it("maps student prices to checkout mode and leaves individual prices closed", () => {
     expect(DOUD_CAMPUS_PRICING_PATH).toBe("/joindoudcampus/pricing");
     const month = doudCampusCheckoutForCents(1111);
-    const term = doudCampusCheckoutForCents(3000);
-    const year = doudCampusCheckoutForCents(12000);
     expect(month).toMatchObject({
       id: "month",
       mode: "subscription",
@@ -193,20 +195,11 @@ describe("doud campus student eligibility", () => {
       highlighted: true,
       cents: 1111,
     });
-    expect(term).toMatchObject({
-      id: "term",
-      mode: "subscription",
-      interval: "month",
-      intervalCount: 3,
-      cents: 3000,
-    });
-    expect(year).toMatchObject({
-      id: "year",
-      mode: "subscription",
-      interval: "year",
-      intervalCount: 1,
-      cents: 12000,
-    });
+    expect(doudCampusCheckoutForCents(3000)).toBeNull();
+    expect(doudCampusCheckoutForCents(12000)).toBeNull();
+    expect(doudCampusCheckoutPlan("term")).toBeNull();
+    expect(doudCampusCheckoutPlan("year")).toBeNull();
+    expect(DOUD_CAMPUS_STUDENT_CHECKOUTS).toHaveLength(1);
     expect(doudCampusCheckoutPlan("month")?.cents).toBe(1111);
     expect(doudCampusCheckoutForCents(2299)).toBeNull();
     expect(doudCampusCheckoutForCents(3399)).toBeNull();
@@ -231,18 +224,9 @@ describe("doud campus student eligibility", () => {
       recurring: { interval: "month", interval_count: 1 },
       tax_behavior: "inclusive",
     });
-    expect(doudCampusSubscriptionPrice(doudCampusCheckoutPlan("term")!)).toEqual({
-      currency: "usd",
-      unit_amount: 3000,
-      recurring: { interval: "month", interval_count: 3 },
-      tax_behavior: "inclusive",
-    });
-    expect(doudCampusSubscriptionPrice(doudCampusCheckoutPlan("year")!)).toEqual({
-      currency: "usd",
-      unit_amount: 12000,
-      recurring: { interval: "year", interval_count: 1 },
-      tax_behavior: "inclusive",
-    });
+    expect(doudCampusCancelAtUnix(new Date("2026-03-15T12:00:00.000Z"))).toBe(
+      Math.floor(Date.parse("2026-06-15T12:00:00.000Z") / 1000),
+    );
   });
 
   it("shows the same Doud access on Student and Pro, with invite plans closed", () => {
@@ -271,25 +255,14 @@ describe("doud campus student eligibility", () => {
     expect(DOUD_CAMPUS_STUDENT_ACCESS).toBe("Same Doud access as Pro, at student pricing.");
 
     const month = doudCampusCheckoutPlan("month");
-    const term = doudCampusCheckoutPlan("term");
-    const year = doudCampusCheckoutPlan("year");
     expect(month).toMatchObject({
       period: "per month",
-      cta: "Continue to checkout · $11.11 today",
+      cta: "Continue to checkout · first month free",
       cents: 1111,
     });
-    expect(term).toMatchObject({
-      period: "every 3 months",
-      equivalent: "Equivalent to $10/month.",
-      cta: "Continue to checkout · $30 today",
-      cents: 3000,
-    });
-    expect(year).toMatchObject({
-      period: "per year",
-      equivalent: "Equivalent to $10/month.",
-      cta: "Continue to checkout · $120 today",
-      cents: 12000,
-    });
+    expect(DOUD_CAMPUS_STRIPE_PRODUCT_ID).toBe("prod_VLjb2FsZt9fg5q");
+    expect(DOUD_CAMPUS_TRIAL_DAYS).toBe(30);
+    expect(DOUD_CAMPUS_PRICE_LINE).toContain("$22.22 total");
 
     const pro = DOUD_CAMPUS_INDIVIDUAL_SHOWS.find((plan) => plan.id === "pro-beta");
     const plus = DOUD_CAMPUS_INDIVIDUAL_SHOWS.find((plan) => plan.id === "pro-plus");
@@ -328,11 +301,7 @@ describe("doud campus student eligibility", () => {
       DOUD_CAMPUS_STUDENT_ACCESS,
       DOUD_CAMPUS_INVITE_ONLY,
       month?.cta,
-      term?.cta,
-      year?.cta,
       month?.disclosure,
-      term?.disclosure,
-      year?.disclosure,
       "includesLabel" in (plus ?? {}) ? plus?.includesLabel : "",
       ultra?.startingNote,
       "includesLabel" in (ultra ?? {}) ? ultra?.includesLabel : "",
@@ -341,8 +310,8 @@ describe("doud campus student eligibility", () => {
 
     const states = [
       { initialStudentId: "month" as const, initialIndividualId: "pro-beta" as const },
-      { initialStudentId: "term" as const, initialIndividualId: "pro-plus" as const },
-      { initialStudentId: "year" as const, initialIndividualId: "ultra" as const },
+      { initialStudentId: "month" as const, initialIndividualId: "pro-plus" as const },
+      { initialStudentId: "month" as const, initialIndividualId: "ultra" as const },
     ];
     const html = states
       .map((props) => renderToStaticMarkup(createElement(DoudCampusPricing, props)))
@@ -352,9 +321,9 @@ describe("doud campus student eligibility", () => {
     expect(html).toContain("Student verification required");
     expect(html).toContain("No payment now.");
     expect(html).not.toContain("Continue to checkout");
-    expect(html).toContain("First month free. Then $11.11 per month.");
-    expect(html).toContain("First month free. Then $30 every 3 months.");
-    expect(html).toContain("First month free. Then $120 per year.");
+    expect(html).toContain(DOUD_CAMPUS_PRICE_LINE);
+    expect(html).not.toContain("$30");
+    expect(html).not.toContain("$120");
     expect(html).not.toContain('href="/checkout?product=doud-campus&amp;plan=month"');
     expect(html).toContain("For everyday creative work");
     expect(html).toContain("For bigger projects and heavier use");
@@ -382,7 +351,7 @@ describe("doud campus student eligibility", () => {
     expect(html).not.toContain("\u2014");
     expect(html.split("Version and restore your work").length - 1).toBe(4);
 
-    const checkoutHtml = (["month", "term", "year"] as const)
+    const checkoutHtml = (["month"] as const)
       .map((id) =>
         renderToStaticMarkup(
           createElement(DoudCampusCheckout, {
@@ -463,9 +432,7 @@ describe("doud campus student eligibility", () => {
 
   it("matches a waived seat to the paid plan length", () => {
     const from = new Date("2026-03-15T12:00:00.000Z");
-    expect(doudCampusWaiveEndsAt("month", from)).toBe("2026-04-15T12:00:00.000Z");
-    expect(doudCampusWaiveEndsAt("term", from)).toBe("2026-06-15T12:00:00.000Z");
-    expect(doudCampusWaiveEndsAt("year", from)).toBe("2027-03-15T12:00:00.000Z");
+    expect(doudCampusWaiveEndsAt("month", from)).toBe("2026-06-15T12:00:00.000Z");
   });
 
   it("opens cohorts only inside 14 to 20", () => {
