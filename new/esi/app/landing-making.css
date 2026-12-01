@@ -1,24 +1,82 @@
-/* Editorial note under the design-partner line, with the one Hey Doud film. */
+/* Full-viewport editorial screen. Pearl mascot on dark, graphite on light. */
 
 .esi-making {
-  padding: 0.25rem 0 clamp(4.5rem, 10vh, 7rem);
-  color: #1c1c1e;
-  background: transparent;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  box-sizing: border-box;
+  padding: 18px 26px 32px;
+  background: #fff;
+  color: #1a1a1a;
+}
+
+html[data-esi-theme="dark"] .esi-making {
+  background: #111;
+  color: #f3f3f3;
+}
+
+html.esi-making-open .esi-landing__header.esi-site-bar {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.esi-making__bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+}
+
+.esi-making__mark {
+  display: block;
+  line-height: 0;
+  text-decoration: none;
+}
+
+.esi-making__mascot {
+  display: block;
+  width: auto;
+  height: 52px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+html[data-esi-theme="light"] .esi-making__mascot--pearl,
+html[data-esi-theme="dark"] .esi-making__mascot--graphite {
+  display: none;
+}
+
+.esi-making__auth {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  margin: 0.35rem 0 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.esi-making__auth a,
+.esi-making__invite {
+  color: inherit;
+  font-weight: 400;
+  text-decoration: none;
 }
 
 .esi-making__copy {
-  width: min(46rem, calc(100% - 2.5rem));
-  margin: 0;
-  padding: 0 clamp(1.25rem, 6vw, 5.5rem);
+  width: min(480px, 100%);
+  max-width: 480px;
+  margin: 72px 0 0;
 }
 
-.esi-making p {
-  margin: 0 0 1.45rem;
-  max-width: 44rem;
-  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+.esi-making__copy p {
+  margin: 0 0 1.15rem;
+  font-size: 17px;
   font-weight: 400;
   letter-spacing: -0.011em;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .esi-making__link {
@@ -26,48 +84,20 @@
   margin-bottom: 0;
 }
 
-.esi-making a {
+.esi-making__link a {
   color: inherit;
+  font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
-.esi-making__film {
-  display: block;
-  position: relative;
-  width: min(920px, calc(100% - clamp(2.5rem, 12vw, 11rem)));
-  margin: clamp(2.75rem, 6vh, 4.25rem) 0 0 clamp(1.25rem, 6vw, 5.5rem);
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: #111;
-  border: 3px solid #2a2a2e;
-  border-radius: 12px;
-  box-shadow: 0 14px 32px rgba(42, 42, 46, 0.14);
-}
-
-.esi-making__film .esi-doud-clip {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  object-fit: cover;
-  border-radius: 0;
-}
-
-html[data-esi-theme="dark"] .esi-making {
-  color: #f2f2f2;
+  text-underline-offset: 0.16em;
 }
 
 @media (max-width: 720px) {
-  .esi-making__copy {
-    width: min(40rem, calc(100% - 2.25rem));
-    padding: 0 0 0 1.15rem;
+  .esi-making {
+    padding: 16px 22px 28px;
   }
 
-  .esi-making__film {
-    width: calc(100% - 2.3rem);
-    margin-left: 1.15rem;
+  .esi-making__copy {
+    margin-top: 56px;
   }
 }
