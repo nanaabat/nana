@@ -36,7 +36,7 @@ const CARDS: readonly Card[] = [
   },
   {
     title: "You decide",
-    body: "Doud asks before it changes or shares anything. It refuses weapons and violence, stops when unsure, and logs every refusal.",
+    body: "Doud asks before it changes or shares anything.",
     clip: DOUD_CLIPS.blender,
   },
   {
