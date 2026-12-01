@@ -1,96 +1,168 @@
 "use client";
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { DoudClip } from "@/components/landing-aba/DoudClip";
 import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
 
-type Point = {
+type Note = {
+  prompt: string;
   title: string;
-  body: string;
+  support: string;
   clip?: { src: string; poster: string; label: string };
   ratio?: string;
 };
 
-const POINTS: readonly Point[] = [
+const NOTES: readonly Note[] = [
   {
+    prompt: "Inside your apps",
     title: "Inside your apps",
-    body: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
+    support: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
     clip: DOUD_CLIPS.heyBlender,
     ratio: "1360 / 850",
   },
   {
+    prompt: "Every version, kept",
     title: "Every version, kept",
-    body: "Go back to the moment it worked. Try a new direction without starting over.",
+    support: "Go back to the moment it worked. Try a new direction without starting over.",
     clip: DOUD_CLIPS.versions,
     ratio: "1280 / 766",
   },
   {
+    prompt: "One memory, every app",
     title: "One memory, every app",
-    body: "Move from Rhino to Illustrator to Blender. Doud keeps the thread.",
+    support: "Move from Rhino to Illustrator to Blender. Doud keeps the thread.",
     clip: DOUD_CLIPS.memory,
     ratio: "1280 / 702",
   },
   {
+    prompt: "You decide",
     title: "You decide",
-    body: "Doud asks before it changes or shares anything.",
+    support: "Doud asks before it changes or shares anything.",
     clip: DOUD_CLIPS.decide,
     ratio: "1280 / 702",
   },
   {
+    prompt: "The right people",
     title: "The right people",
-    body: "We're building toward a Doud that connects you with makers, mentors and collaborators who can help bring your work to life.",
+    support: "We're building toward a Doud that connects you with makers, mentors and collaborators who can help bring your work to life.",
   },
 ];
 
-/** Dark editorial list. A plus opens one recording. */
+/**
+ * One full screen per point. The headline sits left, the note sits beside it,
+ * and the bottom pill opens that point's recording.
+ */
 export function LandingScrollNote() {
-  const plusRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState<Point | null>(null);
+  const runwayRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLButtonElement>(null);
+  const [step, setStep] = useState(0);
+  const [openSheet, setOpenSheet] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const runway = runwayRef.current;
+    const root = runway?.parentElement;
+    if (!runway || !root) return;
+
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    const measure = () => {
+      const viewH = window.innerHeight;
+      const rect = runway.getBoundingClientRect();
+      const enter = 1 - clamp((rect.top - viewH * 0.55) / (viewH * 0.35), 0, 1);
+      const leave = clamp(rect.bottom / (viewH * 0.55), 0, 1);
+      const open = media.matches ? (enter > 0 && leave > 0 ? 1 : 0) : Math.min(enter, leave);
+      const eased = media.matches ? open : 1 - Math.pow(1 - open, 3);
+      root.style.setProperty("--note-open", eased.toFixed(4));
+
+      const chapters = runway.querySelectorAll<HTMLElement>("[data-chapter]");
+      let best = 0;
+      let bestDist = Number.POSITIVE_INFINITY;
+      chapters.forEach((chapter, index) => {
+        const box = chapter.getBoundingClientRect();
+        const dist = Math.abs(box.top + box.height / 2 - viewH * 0.42);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = index;
+        }
+      });
+      setStep((current) => (current === best ? current : best));
+    };
+
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    media.addEventListener("change", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      media.removeEventListener("change", onScroll);
+    };
+  }, []);
+
+  const note = NOTES[step];
+  const openNote = openSheet === null ? null : NOTES[openSheet];
 
   return (
     <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
       <header className="esi-landing-scroll-note__intro">
         <h2 id="esi-possible-title">What Doud makes possible.</h2>
       </header>
-      <ol className="esi-possible-rows">
-        {POINTS.map((point) => (
-          <li key={point.title} className="esi-possible-rows__row">
-            <div>
-              <h3>{point.title}</h3>
-              <p>{point.body}</p>
-            </div>
-            {point.clip ? (
-              <button
-                ref={open?.title === point.title ? plusRef : undefined}
-                type="button"
-                className="esi-landing-scroll-note__pill esi-possible-rows__plus"
-                aria-label={`Open the recording for ${point.title}`}
-                onClick={() => setOpen(point)}
-              >
-                <span className="esi-landing-scroll-note__plus" aria-hidden="true">
-                  <span className="esi-landing-scroll-note__plus-icon" />
-                </span>
-              </button>
-            ) : null}
-          </li>
+      <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
+        {NOTES.map((item) => (
+          <article key={item.title} className="esi-landing-scroll-note__chapter" data-chapter="">
+            <h2>{item.title}</h2>
+            <p>{item.support}</p>
+          </article>
         ))}
-      </ol>
-      {open?.clip ? (
+      </div>
+
+      {note.clip ? (
+        <div className="esi-landing-scroll-note__dock" data-more={openNote ? "open" : "closed"}>
+          <button
+            ref={pillRef}
+            type="button"
+            className="esi-landing-scroll-note__pill"
+            aria-expanded={openNote !== null}
+            aria-controls="esi-note-play"
+            onClick={() => setOpenSheet(openSheet === step ? null : step)}
+          >
+            <span className="esi-landing-scroll-note__pill-copy" key={note.prompt}>
+              {note.prompt}
+            </span>
+            <span className="esi-landing-scroll-note__plus" aria-hidden="true">
+              <span className="esi-landing-scroll-note__plus-icon" />
+            </span>
+          </button>
+        </div>
+      ) : null}
+
+      {openNote?.clip ? (
         <ScrollNoteSheet
           onClose={() => {
-            setOpen(null);
-            plusRef.current?.focus();
+            setOpenSheet(null);
+            pillRef.current?.focus();
           }}
         >
-          <div className="esi-note-sheet__statement" id="esi-note-play" style={{ "--film-ratio": open.ratio } as CSSProperties}>
+          <div
+            className="esi-note-sheet__statement"
+            id="esi-note-play"
+            style={{ "--film-ratio": openNote.ratio } as CSSProperties}
+          >
             <h2 className="doud-possible__sheet-title" id="ooo-mode-title">
-              {open.title}
+              {openNote.title}
             </h2>
             <DoudClip
-              src={open.clip.src}
-              poster={open.clip.poster}
-              label={open.title}
+              src={openNote.clip.src}
+              poster={openNote.clip.poster}
+              label={openNote.title}
               play="tap"
               className="doud-possible__film"
             />
@@ -99,4 +171,8 @@ export function LandingScrollNote() {
       ) : null}
     </section>
   );
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
 }
