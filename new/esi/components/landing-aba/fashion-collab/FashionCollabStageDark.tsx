@@ -1,6 +1,7 @@
 "use client";
 
-import { FashionHfStill } from "@/components/landing-aba/fashion-collab/FashionHfStill";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
 import { FashionJamesDesktop } from "@/components/landing-aba/fashion-collab/FashionJamesDesktop";
 import type { CSSProperties } from "react";
@@ -88,29 +89,25 @@ export function FashionCollabStageDark({ progress }: Props) {
   return (
     <div className={stageClass} style={style}>
       <p className="esi-fc-film-caption esi-fc-film-caption--tops" style={{ opacity: captionTops }}>
-        <span className="esi-fc-film-caption__strong">You sketch the dresses.</span>{" "}
-        <span className="esi-fc-film-caption__soft">Full silhouette. Floor to hem.</span>
+        <span className="esi-fc-film-caption__strong">Doud draws on the chair.</span>{" "}
+        <span className="esi-fc-film-caption__soft">In FreeCAD. On the model already open.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--james" style={{ opacity: captionJames }}>
-        <span className="esi-fc-film-caption__strong">James sketches the shoes.</span>{" "}
-        <span className="esi-fc-film-caption__soft">Another screen. Another branch.</span>
+        <span className="esi-fc-film-caption__strong">Hey Doud.</span>{" "}
+        <span className="esi-fc-film-caption__soft">It sketches a 120 by 80 by 40 mm box in Inkscape.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--merge" style={{ opacity: captionMerge }}>
-        <span className="esi-fc-film-caption__strong">James keeps creating.</span>{" "}
-        <span className="esi-fc-film-caption__soft">Doud keeps everything connected.</span>
+        <span className="esi-fc-film-caption__strong">Build it.</span>{" "}
+        <span className="esi-fc-film-caption__soft">Doud checks the size in Blender.</span>
       </p>
 
       <FashionGridDesktop
         gridReveal={gridReveal}
         desktopForm={desktopForm}
-        title={mergeDone > 0.5 ? "timeline.unified" : "collection.sketch"}
+        title={mergeDone > 0.5 ? "Blender" : "FreeCAD"}
       >
         <div className="esi-fc-sketch-dock">
-          {showComplete ? (
-            <FashionHfStill variant="complete" progress={completeProgress} fit />
-          ) : (
-            <FashionHfStill variant="dresses" progress={dressesProgress} fit />
-          )}
+          <DoudClip {...(showComplete ? DOUD_CLIPS.hey : DOUD_CLIPS.freecad)} />
         </div>
       </FashionGridDesktop>
 
@@ -119,36 +116,10 @@ export function FashionCollabStageDark({ progress }: Props) {
           enter={jamesEnter}
           join={devicesJoin}
           hold={shoesHold}
-          title={mergeDone > 0.4 ? "timeline.unified" : "james.sketch"}
+          title="Inkscape"
         >
           <div className="esi-fc-james-sketch-stack">
-            {showComplete ? (
-              <FashionHfStill
-                variant="complete"
-                progress={completeProgress}
-                fit
-                className="esi-fc-james-merged"
-              />
-            ) : (
-              <>
-                <FashionHfStill
-                  variant="shoes"
-                  progress={jamesShoesProgress}
-                  fit
-                  className="esi-fc-james-bottoms"
-                  style={{ opacity: transferActive ? Math.max(0, 1 - transfer * 2.2) : 1 }}
-                />
-                {transferActive && transfer > 0.08 && transfer < 0.75 ? (
-                  <FashionHfStill
-                    variant="shoes"
-                    progress={1}
-                    fit
-                    className="esi-fc-bottoms-transfer"
-                    style={{ opacity: Math.min(1, transfer) }}
-                  />
-                ) : null}
-              </>
-            )}
+            <DoudClip {...DOUD_CLIPS.hey} />
           </div>
         </FashionJamesDesktop>
       ) : null}

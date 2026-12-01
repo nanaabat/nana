@@ -1,8 +1,9 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
-import { IllustratorGuitar, RhinoGuitar, RhinoHistoryGuitar } from "@/components/landing-aba/verse-film/GuitarDrawings";
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
@@ -28,28 +29,12 @@ type Beat = {
 
 const BEATS: readonly Beat[] = [
   {
-    id: "rhino",
-    title: "guitar.3dm",
-    tool: "Rhino",
-    file: "guitar.3dm",
-    note: "Front of the guitar.",
-    art: <RhinoGuitar />,
-  },
-  {
-    id: "illustrator",
-    title: "guitar.ai",
-    tool: "Illustrator",
-    file: "guitar.ai",
-    note: "Body and neck, apart.",
-    art: <IllustratorGuitar />,
-  },
-  {
-    id: "history",
-    title: "guitar.3dm",
-    tool: "Rhino",
-    file: "guitar.3dm",
-    note: "History of that work.",
-    art: <RhinoHistoryGuitar />,
+    id: "doud",
+    title: "Doud",
+    tool: "Doud",
+    file: "pearl / matte",
+    note: "The mark, in both finishes.",
+    art: <DoudClip {...DOUD_CLIPS.mascot} />,
   },
 ];
 
@@ -98,16 +83,16 @@ function Finale({ shrink }: { shrink: number }) {
   return (
     <div className="esi-vf-finale" style={style}>
       <div className="esi-vf-finale__slot">
-        <Computer title="guitar.3dm">
-          <RhinoGuitar />
+        <Computer title="Doud">
+          <DoudClip {...DOUD_CLIPS.mascot} />
           <ScreenCopy beat={BEATS[0]} />
         </Computer>
       </div>
       <DoudBetween />
       <div className="esi-vf-finale__slot">
-        <Computer title="guitar.ai">
-          <IllustratorGuitar />
-          <ScreenCopy beat={BEATS[1]} />
+        <Computer title="Doud">
+          <DoudClip {...DOUD_CLIPS.mascot} />
+          <ScreenCopy beat={BEATS[0]} />
         </Computer>
       </div>
     </div>
@@ -139,7 +124,7 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
           </article>
         ))}
         <Finale shrink={1} />
-        <p className="esi-vf-caption is-shown">Both versions. Doud in the middle.</p>
+        <p className="esi-vf-caption is-shown">Doud, in pearl and matte.</p>
       </div>
     );
   }
@@ -155,14 +140,8 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
     <div className="esi-vf-stage" style={style}>
       <div className="esi-vf-switch">
         <Computer title={beat.title}>
-          <div className="esi-vf-reel">
-            {BEATS.map((frame) => (
-              <div className="esi-vf-reel__frame" key={frame.id}>
-                {frame.art}
-                <ScreenCopy beat={frame} history={frame.id === "history"} />
-              </div>
-            ))}
-          </div>
+          {beat.art}
+          <ScreenCopy beat={beat} />
         </Computer>
       </div>
       <Finale shrink={shrink} />
@@ -171,7 +150,7 @@ export function VerseFilmStage({ progress, reduce = false }: Props) {
           {beat.tool}. {beat.file}. {beat.note}
         </p>
         <p className="esi-vf-caption" style={{ opacity: finale }}>
-          Both versions. Doud in the middle.
+          Doud, in pearl and matte.
         </p>
       </div>
     </div>

@@ -50,10 +50,10 @@ export function LandingVerseFilm() {
       <div ref={trackRef} className="esi-vf-track" id="doud-verse">
         <div className="esi-vf-sticky">
           <h2 id="verse-film-title" className="esi-vf-headline">
-            Different tools. One connected creation.
+            Doud, in pearl and matte.
           </h2>
           <VerseFilmStage progress={ready ? progress : 0} reduce={reduce} />
-          <p className="esi-vf-close">Your tools stay. Doud travels with your work.</p>
+          <p className="esi-vf-close">Pearl, then matte.</p>
         </div>
       </div>
     </section>
