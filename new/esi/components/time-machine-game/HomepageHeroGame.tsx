@@ -139,9 +139,8 @@ export function HomepageGetInLine() {
   return (
     <section className="esi-tm-more" id="esi-doud-connect" aria-labelledby="esi-doud-connect-heading">
       <p id="esi-doud-connect-heading" className="esi-tm-more__line">
-        Build physical things faster.
+        Doud is an AI companion that sketches, builds, and remembers your work inside the design apps you already use.
       </p>
-      <p className="esi-tm-more__line">Rewind mistakes. Fast-forward ideas.</p>
       <MeetDoudCue />
     </section>
   );

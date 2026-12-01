@@ -17,7 +17,20 @@ html[data-esi-theme="dark"] .esi-buddy {
 }
 
 .esi-buddy__track {
-  height: 480vh;
+  height: auto;
+}
+
+.esi-buddy__sticky {
+  position: relative;
+  height: auto;
+}
+
+.esi-buddy__film {
+  display: block;
+  width: 100%;
+  height: 58svh;
+  object-fit: contain;
+  background: #111;
 }
 
 .esi-buddy.is-still .esi-buddy__track {
@@ -25,10 +38,10 @@ html[data-esi-theme="dark"] .esi-buddy {
 }
 
 .esi-buddy__sticky {
-  position: sticky;
+  position: relative;
   top: 0;
   box-sizing: border-box;
-  min-height: 100svh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -43,6 +43,43 @@
   --esi-ss-chrome-solid: var(--esi-tm-ink-solid, #ffffff);
 }
 
+.esi-scroll-story--films {
+  height: auto !important;
+}
+
+.esi-scroll-films {
+  display: grid;
+  gap: 1.5rem;
+  width: min(1040px, calc(100% - 3rem));
+  margin: 0 auto;
+  padding: 2rem 0 1rem;
+}
+
+.esi-scroll-films video {
+  width: 100%;
+  max-height: 68vh;
+  background: #111;
+  border-radius: 12px;
+}
+
+.esi-scroll-films figcaption {
+  margin-top: 0.45rem;
+  font-size: 0.95rem;
+}
+
+.esi-scroll-story--films .esi-scroll-story__sticky {
+  position: relative;
+  height: auto;
+  min-height: 0;
+}
+
+.esi-scroll-story--films .esi-ss-beats,
+.esi-scroll-story--films .esi-scroll-story__copy-rail,
+.esi-scroll-story--films .esi-scroll-story__rail-foot,
+.esi-scroll-story--films .esi-scroll-story__grid {
+  display: none;
+}
+
 .esi-scroll-story__sticky {
   position: sticky;
   top: 0;

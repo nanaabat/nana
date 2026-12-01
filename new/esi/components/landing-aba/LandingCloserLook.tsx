@@ -16,7 +16,7 @@ export function LandingCloserLook() {
         <div className="esi-closer-apple__shell esi-closer-doud-video">
           <video
             className="esi-closer-doud-video__media"
-            src="/video-of-doud.mp4"
+            src="/doud-clips/doud-freecad-sketch-on-chair.mp4"
             autoPlay
             muted
             loop

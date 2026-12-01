@@ -18,7 +18,6 @@ import {
 } from "@/lib/landing/scroll-story";
 import { storyboardState, type StoryboardState } from "@/lib/landing/scroll-storyboard";
 import {
-  SCROLL_STORY_TOTAL_VH,
   handoffBridgeOpacity,
   handoffCrossfade,
   handoffPostBlend,
@@ -279,10 +278,32 @@ export function LandingScrollStory() {
     <section
       ref={ref}
       id="meet-doud"
-      className="esi-scroll-story"
-      style={{ height: `${SCROLL_STORY_TOTAL_VH}vh` }}
+      className="esi-scroll-story esi-scroll-story--films"
+      style={{ height: "auto" }}
       aria-label="Doud scroll story"
     >
+      <div className="esi-scroll-films">
+        <figure>
+          <video
+            src="/doud-clips/doud-hey-doud-inkscape-to-blender.mp4"
+            controls
+            playsInline
+            preload="metadata"
+          />
+          <figcaption>
+            Hey Doud in Inkscape. A 120 by 80 by 40 mm box, then Build it.
+          </figcaption>
+        </figure>
+        <figure>
+          <video
+            src="/doud-clips/doud-freecad-sketch-on-chair.mp4"
+            controls
+            playsInline
+            preload="metadata"
+          />
+          <figcaption>Doud draws on the chair in FreeCAD.</figcaption>
+        </figure>
+      </div>
       <div className="esi-scroll-story__sticky">
         <div className="esi-scroll-story__visual">
           <ScrollStoryGrid className="esi-scroll-story__grid" />
