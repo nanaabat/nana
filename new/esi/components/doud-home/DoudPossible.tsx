@@ -13,6 +13,8 @@ type Card = {
   note?: string;
   quiet?: boolean;
   clip?: Clip;
+  /** Native frame for a recording that is not 16:9. */
+  native?: boolean;
 };
 
 const CARDS: readonly Card[] = [
@@ -24,6 +26,8 @@ const CARDS: readonly Card[] = [
   {
     title: "Every version, kept",
     body: "Go back to the moment it worked. Try a new direction without starting over.",
+    clip: DOUD_CLIPS.versions,
+    native: true,
   },
   {
     title: "One memory, every app",
@@ -80,7 +84,13 @@ export function DoudPossible() {
             <h2 className="doud-possible__sheet-title" id="ooo-mode-title">
               {open.title}
             </h2>
-            <DoudClip src={open.clip.src} poster={open.clip.poster} label={open.title} play="tap" />
+            <DoudClip
+              src={open.clip.src}
+              poster={open.clip.poster}
+              label={open.title}
+              play="tap"
+              className={open.native ? "doud-possible__film doud-possible__film--native" : "doud-possible__film"}
+            />
           </div>
         </ScrollNoteSheet>
       ) : null}
