@@ -315,7 +315,7 @@ export function DoudRun() {
     const jump = () => {
       if (world.phase === "idle") {
         world.phase = "run";
-        world.vy = -760;
+        world.vy = -520;
         setStatus("Playing");
         return;
       }
@@ -327,7 +327,7 @@ export function DoudRun() {
         setStatus("Playing");
         return;
       }
-      if (world.y === 0) world.vy = -760;
+      if (world.y === 0) world.vy = -520;
     };
 
     const onKey = (event: KeyboardEvent) => {
