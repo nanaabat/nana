@@ -15,10 +15,11 @@ describe("dark hue hero", () => {
     expect(hero).toContain("data-hue-hero={theme}");
     expect(landing.match(/<DarkHueHero/g)?.length).toBe(2);
     expect(landing).not.toContain("<LandingHeroBand still />");
-    expect(rest.indexOf("<HomepageGetInLine />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
-    expect(rest.indexOf("<LandingOneMoreThing />")).toBeLessThan(rest.indexOf("<LandingScrollStory />"));
-    expect(rest.indexOf("<LandingScrollStory />")).toBeLessThan(rest.indexOf("<LandingFilm />"));
-    expect(rest.indexOf("<LandingFilm />")).toBeLessThan(rest.indexOf("<LandingVerseFilm />"));
+    expect(rest.indexOf("<HomepageGetInLine />")).toBeLessThan(rest.indexOf("<LandingMakingBuddy />"));
+    expect(rest.indexOf("<LandingMakingBuddy />")).toBeLessThan(rest.indexOf("<LandingVerseFilm />"));
+    expect(rest).not.toContain("<LandingOneMoreThing />");
+    expect(rest).not.toContain("<LandingScrollStory />");
+    expect(rest).not.toContain("<LandingFilm />");
     expect(rest.indexOf("<LandingVerseFilm />")).toBeLessThan(rest.indexOf("<LandingCompareWays />"));
     expect(rest.indexOf("<LandingCompareWays />")).toBeLessThan(rest.indexOf("<LandingFeatureStories />"));
     expect(rest.indexOf("<LandingFeatureStories />")).toBeLessThan(rest.indexOf("<LandingOooReveal />"));
@@ -50,6 +51,15 @@ describe("dark hue hero", () => {
     expect(getInLine).toContain(
       "Doud is your design partner, inside the apps you already use.",
     );
+    const making = readFileSync(
+      join(process.cwd(), "components", "landing-aba", "LandingMakingBuddy.tsx"),
+      "utf8",
+    );
+    expect(making).toContain("Doud is your making buddy. Got a wild idea? Let's make it.");
+    expect(making).toContain("Make with Doud ›");
+    expect(making).toContain('href="/waitlist"');
+    expect(making).toContain("DOUD_CLIPS.hey");
+    expect(making).not.toContain("DOUD_CLIPS.blender");
     expect(getInLine).not.toContain("Build physical things faster.");
     expect(hero.indexOf('href="/meet-doud"')).toBeLessThan(hero.indexOf('href="/waitlist"'));
     const roles = hero.slice(hero.indexOf("const ROLES"), hero.indexOf("] as const"));

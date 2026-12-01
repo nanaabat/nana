@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { DoudClip } from "@/components/landing-aba/DoudClip";
 import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 
 type Way = "old" | "doud";
@@ -159,7 +158,11 @@ function WayFrame({ way }: { way: Way }) {
     <figure className="esi-buddy__frame">
       <div className="esi-buddy__media">
         {doud ? (
-          <DoudClip {...DOUD_CLIPS.freecad} className="esi-buddy__film" />
+          <img
+            className="esi-buddy__film esi-buddy__still"
+            src={DOUD_CLIPS.freecad.poster}
+            alt="A suggested line on the chair in FreeCAD."
+          />
         ) : (
           <RoofArt picture="resolved" label="The model, on its own." />
         )}

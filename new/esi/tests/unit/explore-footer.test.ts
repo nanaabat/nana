@@ -17,7 +17,7 @@ describe("host explore footer", () => {
     expect(hrefs).toContain("/legal/privacy");
     expect(hrefs).toContain("https://instagram.com/wedoudin");
     expect(hrefs.join(" ")).not.toContain("tryesi");
-    expect(esiSiteFooter.marketingCopyright).toBe("© 2026 Aba HQ, Inc.");
+    expect(esiSiteFooter.marketingCopyright).toBe("© 2026 Doud");
     expect(LEGAL[0]?.href).toBe("/legal/privacy");
     expect(ESI_VAULT_WEB_URL).toBe("https://vault.tryesi.com");
   });

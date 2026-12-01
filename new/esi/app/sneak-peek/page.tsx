@@ -7,8 +7,7 @@ import "@/app/public-marketing.css";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "sneak peek",
-  description:
-    "Doud looks at a model and suggests a change, draws a line on a chair, and takes a rough idea through review to a sized model.",
+  description: "A Blender clip, then Doud in pearl and matte.",
   path: "/sneak-peek",
 });
 

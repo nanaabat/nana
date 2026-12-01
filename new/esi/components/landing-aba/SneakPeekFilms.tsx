@@ -7,10 +7,21 @@ import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
 
 const CLIPS = [
-  { clip: DOUD_CLIPS.blender, title: "Blender", ratio: "wide" },
-  { clip: DOUD_CLIPS.freecad, title: "FreeCAD", ratio: "wide" },
-  { clip: DOUD_CLIPS.hey, title: "Inkscape", ratio: "tall" },
-  { clip: DOUD_CLIPS.inkscape, title: "Inkscape", ratio: "wide" },
+  {
+    clip: DOUD_CLIPS.blender,
+    title: "Doud looks at the model and suggests a change.",
+    kicker: "",
+    ratio: "wide",
+    join: true,
+  },
+  {
+    clip: DOUD_CLIPS.fits,
+    title: "Doud fits in.",
+    kicker: "",
+    line: "Pearl on dark, matte on light.",
+    ratio: "fit",
+    join: true,
+  },
 ] as const;
 
 function JoinDouds() {
@@ -29,7 +40,7 @@ function JoinDouds() {
   );
 }
 
-/** Same quiet frames as the homepage, one clip at a time. */
+/** Blender, then the mascot. One plays at a time. Hey Doud stays on the homepage. */
 export function SneakPeekFilms() {
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -59,18 +70,17 @@ export function SneakPeekFilms() {
       <header className="doud-peek__intro">
         <h1>sneak peek</h1>
       </header>
-      {CLIPS.map(({ clip, title, ratio }) => (
-        <section key={clip.src} className="doud-peek__block">
-          {clip.src === DOUD_CLIPS.hey.src ? (
-            <p className="doud-peek__kicker">Hey Doud</p>
-          ) : null}
-          <h2>{clip.src === DOUD_CLIPS.hey.src ? "Hey Doud." : clip.label}</h2>
-          <div className={`doud-peek__stage doud-peek__stage--${ratio}`}>
-            <FashionGridDesktop gridReveal={1} desktopForm={1} title={title}>
-              <DoudClip {...clip} />
+      {CLIPS.map((item) => (
+        <section key={item.clip.src} className="doud-peek__block">
+          {item.kicker ? <p className="doud-peek__kicker">{item.kicker}</p> : null}
+          <h2>{item.title}</h2>
+          {"line" in item ? <p className="doud-peek__line">{item.line}</p> : null}
+          <div className={`doud-peek__stage doud-peek__stage--${item.ratio}`}>
+            <FashionGridDesktop gridReveal={1} desktopForm={1} title="Doud">
+              <DoudClip {...item.clip} play="visible" />
             </FashionGridDesktop>
           </div>
-          <JoinDouds />
+          {item.join ? <JoinDouds /> : null}
         </section>
       ))}
     </div>

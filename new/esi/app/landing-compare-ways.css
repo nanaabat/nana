@@ -41,7 +41,8 @@ html[data-esi-theme="dark"] .esi-buddy {
 }
 
 .esi-buddy__media .esi-doud-clip,
-.esi-buddy__film {
+.esi-buddy__film,
+.esi-buddy__still {
   position: absolute;
   inset: 0;
   display: block;
