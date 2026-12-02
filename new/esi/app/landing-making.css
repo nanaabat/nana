@@ -1,0 +1,49 @@
+/* Centered editorial note. Same page ground as the sections around it. */
+
+.esi-making {
+  box-sizing: border-box;
+  padding: calc(var(--esi-header-h, 4.5rem) + 2.5rem) 0 3.5rem;
+  background: #fff;
+  color: #141414;
+}
+
+html[data-esi-theme="dark"] .esi-making {
+  background: #000;
+  color: #fff;
+}
+
+.esi-making__copy {
+  width: min(40rem, calc(100% - 3rem));
+  margin: 0 auto;
+}
+
+.esi-making__copy p {
+  margin: 0 0 1.15rem;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.011em;
+  line-height: 1.55;
+}
+
+.esi-making__link {
+  margin-top: 0.15rem;
+  margin-bottom: 0;
+}
+
+.esi-making__link a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+@media (max-width: 720px) {
+  .esi-making {
+    padding-top: calc(var(--esi-header-h, 4.5rem) + 1.5rem);
+  }
+
+  .esi-making__copy {
+    width: min(1040px, calc(100% - 2.3rem));
+  }
+}

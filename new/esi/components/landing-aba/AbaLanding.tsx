@@ -2,10 +2,8 @@ import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
 import {
   LandingCompareWays,
   LandingFeatureStories,
-  LandingFilm,
   LandingOneMoreThing,
   LandingOooReveal,
-  LandingScrollStory,
   LandingVerseFilm,
 } from "@/components/landing-aba/LandingDeferredSections";
 import { HomepageClose } from "@/components/landing-aba/HomepageClose";
@@ -14,7 +12,7 @@ import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingArcBody, type LandingArc } from "@/components/landing-aba/landing-arcs";
 import { DarkHueHero } from "@/components/landing-aba/DarkHueHero";
-import { HomepageGetInLine } from "@/components/time-machine-game/HomepageHeroGame";
+import { LandingMakingBuddy } from "@/components/landing-aba/LandingMakingBuddy";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
 import "@/components/landing-aba/homepage-lower.css";
@@ -22,11 +20,8 @@ import "@/components/landing-aba/homepage-lower.css";
 function HomepageRest() {
   return (
     <>
-      <HomepageGetInLine />
+      <LandingMakingBuddy />
       <LandingOneMoreThing />
-      <LandingScrollStory />
-      <div className="esi-scroll-story-exit" aria-hidden="true" />
-      <LandingFilm />
       <LandingVerseFilm />
       <LandingCompareWays />
       <LandingFeatureStories />

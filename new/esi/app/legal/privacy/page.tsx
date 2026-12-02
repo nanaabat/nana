@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { ESI_LEGAL } from "@/lib/legal/esi-legal";
 
 export const metadata: Metadata = {
-  title: "Privacy | Esi",
-  description: "Privacy for the Doud time machine, the waitlist, and sign-in.",
+  title: "Privacy | Doud",
+  description: "Privacy for Doud, the waitlist, and sign-in.",
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -29,7 +29,7 @@ export function EsiPrivacyArticle() {
       </header>
       <div className="esi-careers-role__prose">
         <p>Doud keeps a place in time for the work you make.</p>
-        <p>This page covers tryesi.com, the waitlist, and sign-in.</p>
+        <p>This page covers https://www.wedoudin.com, the waitlist, and sign-in.</p>
         <Section title="What we keep">
           <p>If you join with email, we keep that email and your place in the line.</p>
           <p>If you sign in with Google, Google sends us the account you chose. We use it to open your time machine.</p>

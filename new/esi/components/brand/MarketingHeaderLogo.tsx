@@ -59,7 +59,7 @@ export function HostMarkSwitch({ esi }: { esi: ReactNode }) {
  */
 export function MarketingHeaderLogo({
   className = "esi-site-bar__logo",
-  "aria-label": ariaLabel = "Esi",
+  "aria-label": ariaLabel = "Doud",
 }: MarketingHeaderLogoProps) {
   const [logoSpinning, setLogoSpinning] = useState(false);
   const [logoOpen, setLogoOpen] = useState(false);
@@ -114,9 +114,6 @@ export function MarketingHeaderLogo({
           onAnimationEnd={() => setLogoSpinning(false)}
         >
           <EsiLogo markOnly markSize={ESI_MARKETING_LOGO_MARK_SIZE} />
-          <span className="esi-site-bar__logo-name" aria-hidden>
-            Esi
-          </span>
         </EsiHomeLink>
       </span>
     </>

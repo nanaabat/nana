@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { DOUD_CAMPUS_PRIVACY, DOUD_CAMPUS_SUPPORT_EMAIL, DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
 
 export const metadata: Metadata = {
-  title: "Doud Campus Terms | Esi",
+  title: "Doud Campus Terms | Doud",
   description: "Terms for the Doud Campus student track. Independent of your school. Price is shown at checkout.",
 };
 
-const OPERATOR = "Aba, Inc, doing business as Esi";
+const OPERATOR = "Aba HQ, Inc.";
 
 function EmailMe() {
   return <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>Email me</a>;
@@ -34,7 +34,7 @@ export function DoudCampusTermsArticle() {
       </header>
       <div className="esi-careers-role__prose">
         <p>
-          These terms cover Doud Campus, the student track at tryesi.com/joindoudcampus. They sit with the{" "}
+          These terms cover Doud Campus, the student track at https://www.wedoudin.com/joindoudcampus. They sit with the{" "}
           <Link href={DOUD_CAMPUS_PRIVACY.href}>Doud Campus Privacy Policy</Link>. The Stripe merchant name
           must match {OPERATOR}.
         </p>
@@ -270,17 +270,17 @@ export function DoudCampusTermsArticle() {
         </Section>
 
         <Section title="18. Weeks we will not meet">
-          <p>We will not meet through Fall break, the week of October 12, 2026.</p>
-          <p>We will not meet through Thanksgiving break, the week of November 23, 2026.</p>
+          <p>We will not meet through Fall break, a Fall 2027 or Spring 2028 break week (date TBD).</p>
+          <p>We will not meet through Thanksgiving break, a Fall 2027 or Spring 2028 break week (date TBD).</p>
           <p>Those two weeks are off.</p>
-          <p>Do not expect a live crew session in the week of October 12, 2026.</p>
-          <p>Do not expect a live crew session in the week of November 23, 2026.</p>
+          <p>Do not expect a live crew session in a Fall 2027 or Spring 2028 break week (date TBD).</p>
+          <p>Do not expect a live crew session in a Fall 2027 or Spring 2028 break week (date TBD).</p>
           <p>The rest of the term can still meet on the placed day pair and hour, subject to the other rules.</p>
           <p>A break week is not a refund by itself.</p>
           <p>A break week is a week with no meeting.</p>
           <p>If your school uses different break dates, these are still our off weeks for this track.</p>
           <p>We do not move these two weeks to match every campus calendar.</p>
-          <p>Mark them now: week of October 12, 2026, and week of November 23, 2026.</p>
+          <p>Mark them now: the Fall 2027 and Spring 2028 break weeks (dates TBD).</p>
         </Section>
 
         <Section title="19. What we do not promise about the crew">
@@ -396,7 +396,7 @@ export function DoudCampusTermsArticle() {
           <p>We may suspend or end the beta.</p>
           <p>We may suspend or end your access.</p>
           <p>If we discontinue the paid service, we will handle prepaid periods as the law requires, or as we reasonably announce.</p>
-          <p>A new version does not silently erase the break weeks already stated for Fall 2026 and Thanksgiving 2026 unless the new version says so in plain words.</p>
+          <p>A new version does not silently erase the break weeks already stated for Fall 2027 and Spring 2028 (dates TBD) unless the new version says so in plain words.</p>
         </Section>
 
         <Section title="29. Which law">
@@ -421,8 +421,8 @@ export function DoudCampusTermsArticle() {
           <p>Month 1? Same city.</p>
           <p>Month 2? Different cities.</p>
           <p>Month 3? It follows what those two months teach.</p>
-          <p>Fall break? We will not meet the week of October 12, 2026.</p>
-          <p>Thanksgiving break? We will not meet the week of November 23, 2026.</p>
+          <p>Fall break? We will not meet a Fall 2027 or Spring 2028 break week (date TBD).</p>
+          <p>Thanksgiving break? We will not meet a Fall 2027 or Spring 2028 break week (date TBD).</p>
           <p>Is this a company pilot? No. This path is the student track.</p>
           <p>Should I keep backups? Yes.</p>
         </Section>

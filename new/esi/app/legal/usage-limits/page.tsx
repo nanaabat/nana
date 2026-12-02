@@ -3,8 +3,8 @@ import Link from "next/link";
 import { BETA_PRICE_USD } from "@/types/billing";
 
 export const metadata: Metadata = {
-  title: "Usage limits | Esi",
-  description: "Fair-use limits and beta capacity for Esi, Echo for Rhino, and hosted cloud sync.",
+  title: "Usage limits | Doud",
+  description: "Fair-use limits and beta capacity for Doud and hosted cloud sync.",
 };
 
 const LAST_UPDATED = "August 20, 2026";
@@ -49,7 +49,7 @@ export default function UsageLimitsPage() {
               One Doud install per PC you model on. Install from <Link href="/echo">/echo</Link> or{" "}
               <Link href="/models/ooo">/models/ooo</Link> while signed in.
             </li>
-            <li>Requires an active Pro subscription and network access to Esi cloud (online-first during beta).</li>
+            <li>Requires an active Pro subscription and network access to the Doud cloud (online-first during beta).</li>
             <li>
               Multiple PCs per account are supported. Use the same saved <code>.3dm</code> or linked vault so history
               stays unified.
@@ -81,7 +81,7 @@ export default function UsageLimitsPage() {
         <section id="invite-only">
           <h2>Invite-only product access</h2>
           <p>
-            tryesi.com may be publicly reachable, but product features (Echo cloud sync, private vaults, and similar)
+            https://www.wedoudin.com may be publicly reachable, but product features (cloud sync, private vaults, and similar)
             are not offered for unrestricted public use. Use during beta is at your own risk; see{" "}
             <Link href="/legal/terms#invite-only">Terms → Invite-only beta</Link>.
           </p>

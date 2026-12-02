@@ -1,54 +1,57 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
-
-type Motion = "draw" | "join" | "branch" | "keep";
 
 type Note = {
   prompt: string;
   title: string;
   support: string;
-  kept: string;
-  motion: Motion;
+  clip?: { src: string; poster: string; label: string };
+  ratio?: string;
 };
 
 const NOTES: readonly Note[] = [
   {
-    prompt: "Don't lose the afternoon",
-    title: "Don't lose the afternoon.",
-    support: "From an idea to a design. Make, modify, and explore possibilities.",
-    kept: "Don't lose the afternoon. Every step is still there.",
-    motion: "draw",
+    prompt: "Inside your apps",
+    title: "Inside your apps",
+    support: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
+    clip: DOUD_CLIPS.heyBlender,
+    ratio: "1360 / 850",
   },
   {
-    prompt: "Doud everything connected",
-    title: "Doud everything connected.",
-    support:
-      "Doud helps develop and refine physical designs across your creative tools, reducing repetitive work and keeping ideas moving.",
-    kept: "More making. Less recovering.",
-    motion: "join",
+    prompt: "Every version, kept",
+    title: "Every version, kept",
+    support: "Go back to the moment it worked. Try a new direction without starting over.",
+    clip: DOUD_CLIPS.versions,
+    ratio: "1280 / 766",
   },
   {
-    prompt: "Fail without starting over",
-    title: "Doud allows you to fail without starting over.",
-    support: "Try another direction. Your earlier work stays.",
-    kept: "Fail without starting over. Land the moment that worked.",
-    motion: "branch",
+    prompt: "One memory, every app",
+    title: "One memory, every app",
+    support: "Move from Rhino to Illustrator to Blender. Doud keeps the thread.",
+    clip: DOUD_CLIPS.memory,
+    ratio: "1280 / 702",
   },
   {
-    prompt: "Keep building",
-    title: "Keep building.",
-    support:
-      "Doud keeps your work connected across tools, preserving the changes, decisions, and history behind what you make.",
-    kept: "Keep building. From right where you are.",
-    motion: "keep",
+    prompt: "You decide",
+    title: "You decide",
+    support: "Doud asks before it changes or shares anything.",
+    clip: DOUD_CLIPS.decide,
+    ratio: "1280 / 702",
+  },
+  {
+    prompt: "The right people",
+    title: "The right people",
+    support: "We're building toward a Doud that connects you with makers, mentors and collaborators who can help bring your work to life.",
   },
 ];
 
 /**
- * Homepage note on light and dark. Sits where the chapter laptop used to.
- * The plus opens a full sheet for the line on screen.
+ * One full screen per point. The headline sits left, the note sits beside it,
+ * and the bottom pill opens that point's recording.
  */
 export function LandingScrollNote() {
   const runwayRef = useRef<HTMLDivElement>(null);
@@ -111,66 +114,62 @@ export function LandingScrollNote() {
     <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
       <header className="esi-landing-scroll-note__intro">
         <h2 id="esi-possible-title">What Doud makes possible.</h2>
-        <p>Make more. Manage less. Remember everything.</p>
       </header>
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (
-          <article key={item.prompt} className="esi-landing-scroll-note__chapter" data-chapter="">
+          <article key={item.title} className="esi-landing-scroll-note__chapter" data-chapter="">
             <h2>{item.title}</h2>
             <p>{item.support}</p>
           </article>
         ))}
       </div>
 
-      <div className="esi-landing-scroll-note__dock" data-more={openNote ? "open" : "closed"}>
-        <button
-          ref={pillRef}
-          type="button"
-          className="esi-landing-scroll-note__pill"
-          aria-expanded={openNote !== null}
-          aria-controls="esi-note-play"
-          onClick={() => setOpenSheet(openSheet === step ? null : step)}
-        >
-          <span className="esi-landing-scroll-note__pill-copy" key={note.prompt}>
-            {note.prompt}
-          </span>
-          <span className="esi-landing-scroll-note__plus" aria-hidden="true">
-            <span className="esi-landing-scroll-note__plus-icon" />
-          </span>
-        </button>
-      </div>
+      {note.clip ? (
+        <div className="esi-landing-scroll-note__dock" data-more={openNote ? "open" : "closed"}>
+          <button
+            ref={pillRef}
+            type="button"
+            className="esi-landing-scroll-note__pill"
+            aria-expanded={openNote !== null}
+            aria-controls="esi-note-play"
+            onClick={() => setOpenSheet(openSheet === step ? null : step)}
+          >
+            <span className="esi-landing-scroll-note__pill-copy" key={note.prompt}>
+              {note.prompt}
+            </span>
+            <span className="esi-landing-scroll-note__plus" aria-hidden="true">
+              <span className="esi-landing-scroll-note__plus-icon" />
+            </span>
+          </button>
+        </div>
+      ) : null}
 
-      {openNote ? (
+      {openNote?.clip ? (
         <ScrollNoteSheet
           onClose={() => {
             setOpenSheet(null);
             pillRef.current?.focus();
           }}
         >
-          <div className="esi-note-sheet__statement" id="esi-note-play">
-            <h2 className="esi-note-sheet__headline" id="ooo-mode-title">
-              <span>{openNote.title}</span>
+          <div
+            className="esi-note-sheet__statement"
+            id="esi-note-play"
+            style={{ "--film-ratio": openNote.ratio } as CSSProperties}
+          >
+            <h2 className="doud-possible__sheet-title" id="ooo-mode-title">
+              {openNote.title}
             </h2>
-            <p className="esi-note-sheet__statement-copy">{openNote.kept}</p>
-            <NoteMotion kind={openNote.motion} />
+            <DoudClip
+              src={openNote.clip.src}
+              poster={openNote.clip.poster}
+              label={openNote.title}
+              play="tap"
+              className="doud-possible__film"
+            />
           </div>
         </ScrollNoteSheet>
       ) : null}
     </section>
-  );
-}
-
-function NoteMotion({ kind }: { kind: Motion }) {
-  return (
-    <svg className={`esi-note-play__art esi-note-play__art--${kind}`} viewBox="0 0 280 120" aria-hidden="true">
-      <path className="esi-note-play__base" d="M24 78 H132" />
-      <path className="esi-note-play__move" d={kind === "branch" ? "M132 78 C 168 78, 176 36, 220 36" : "M132 78 H248"} />
-      {kind === "branch" ? <path className="esi-note-play__alt" d="M132 78 C 168 78, 176 108, 236 108" /> : null}
-      {kind === "join" ? <path className="esi-note-play__alt" d="M24 42 H132" /> : null}
-      <circle className="esi-note-play__node" cx="24" cy={kind === "join" ? 42 : 78} r="5" />
-      <circle className="esi-note-play__node esi-note-play__node--b" cx="132" cy="78" r="5" />
-      <circle className="esi-note-play__node esi-note-play__node--c" cx={kind === "branch" ? 220 : 248} cy={kind === "branch" ? 36 : 78} r="5" />
-    </svg>
   );
 }
 

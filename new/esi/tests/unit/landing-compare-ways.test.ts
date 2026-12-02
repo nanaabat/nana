@@ -7,14 +7,19 @@ describe("roof comparison", () => {
   const css = readFileSync(join(process.cwd(), "app", "landing-compare-ways.css"), "utf8");
   const landing = readFileSync(join(process.cwd(), "components", "landing-aba", "AbaLanding.tsx"), "utf8");
 
-  it("scrolls distinct roof states on one timeline and one file line", () => {
+  it("keeps the old roof files and plays Doud drawing on the chair", () => {
     expect(tsx).toContain('useState<Way>("doud")');
     expect(tsx).toContain("it should dip");
     expect(tsx).toContain("lift one side?");
     expect(tsx).toContain("14 m");
     expect(tsx).toContain("prefers-reduced-motion");
-    expect(tsx).toContain('aria-label="One timeline"');
-    expect(tsx).toContain('aria-label="One file line"');
+    expect(tsx).toContain("DOUD_CLIPS.freecad");
+    expect(tsx).not.toContain("DOUD_CLIPS.mascot");
+    expect(tsx).toContain("A suggested line on the chair in FreeCAD.");
+    expect(tsx).toContain("DOUD_CLIPS.freecad.plain");
+    expect(tsx).toContain("DOUD_CLIPS.freecad.withDoud");
+    expect(tsx).toContain("The same chair, without Doud.");
+    expect(tsx).not.toContain("<video");
     for (const name of ["roof.3dm", "roof sketch", "roof.ai", "roof.png", "roof.stp", "roof.indd", "roofinal.3dm"]) {
       expect(tsx).toContain(name);
     }

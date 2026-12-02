@@ -2,6 +2,8 @@
 
 import "@/app/scroll-story.css";
 import { useEffect, useRef, useState } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollStoryGrid } from "@/components/landing-aba/ScrollStoryGrid";
 import { ScrollStoryBeats } from "@/components/landing-aba/scroll-story/ScrollStoryBeats";
 import { ScrollStoryRail } from "@/components/landing-aba/scroll-story/ScrollStoryRail";
@@ -18,7 +20,6 @@ import {
 } from "@/lib/landing/scroll-story";
 import { storyboardState, type StoryboardState } from "@/lib/landing/scroll-storyboard";
 import {
-  SCROLL_STORY_TOTAL_VH,
   handoffBridgeOpacity,
   handoffCrossfade,
   handoffPostBlend,
@@ -279,10 +280,14 @@ export function LandingScrollStory() {
     <section
       ref={ref}
       id="meet-doud"
-      className="esi-scroll-story"
-      style={{ height: `${SCROLL_STORY_TOTAL_VH}vh` }}
-      aria-label="Esi scroll story"
+      className="esi-scroll-story esi-scroll-story--films"
+      style={{ height: "auto" }}
+      aria-label="Doud scroll story"
     >
+      <div className="esi-scroll-films">
+        <h2 className="esi-scroll-films__title">From a rough idea to a reviewed model.</h2>
+        <DoudClip {...DOUD_CLIPS.hey} />
+      </div>
       <div className="esi-scroll-story__sticky">
         <div className="esi-scroll-story__visual">
           <ScrollStoryGrid className="esi-scroll-story__grid" />

@@ -20,7 +20,7 @@ import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session"
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
-import { isDoudMarketingHost, isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
+import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
 import { NanaAbaTurksonPage } from "@/components/nana-aba-turkson/NanaAbaTurksonPage";
 import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
@@ -54,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
       },
     };
   }
-  const title = isDoudMarketingHost(host) ? "Doud" : "Esi";
+  const title = "Doud";
   return {
     ...buildPageMetadata({
       title,
@@ -93,7 +93,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
     }
     return (
       <>
-        <AbaLanding theme={serverTheme} chrome={isDoudMarketingHost(host) ? "doud" : "esi"} />
+        <AbaLanding theme={serverTheme} chrome="doud" />
         <LandingThemeSync serverTheme={serverTheme} />
       </>
     );

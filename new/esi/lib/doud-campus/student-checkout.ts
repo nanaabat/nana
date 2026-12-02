@@ -3,43 +3,22 @@ import { isMissingStripeCustomerError } from "@/lib/billing/checkout-guards";
 import { mapStripeSubscriptionStatus } from "@/lib/billing/reconcile-stripe-subscriptions";
 import { getStripe, isStripeConfigured } from "@/lib/billing/stripe";
 import { fetchUserSubscription, upsertUserSubscription } from "@/lib/db/subscriptions";
-import { FIRST_MONTH_FREE_TRIAL_DAYS } from "@/lib/billing/first-month-free";
 import { userPaidDoudCampus } from "@/lib/doud-campus/access";
 import {
   isDoudCampusBillingDelayed,
   stripePauseCollectionForDelayedCampus,
 } from "@/lib/doud-campus/billing-delay";
 import { applyDoudCampusBillingDelayToSubscription } from "@/lib/doud-campus/stripe-billing-pause";
+import { doudCampusCollectPayment } from "@/lib/doud-campus/cohort-terms";
 import {
   DOUD_CAMPUS_STRIPE_PRODUCT,
+  DOUD_CAMPUS_STRIPE_PRODUCT_ID,
+  DOUD_CAMPUS_TRIAL_DAYS,
+  doudCampusCancelAtUnix,
   doudCampusCheckoutPlan,
   doudCampusSubscriptionPrice,
   type DoudCampusCheckoutId,
 } from "@/lib/doud-campus/program";
-
-async function resolveCampusProductId(stripe: Stripe): Promise<string> {
-  try {
-    const found = await stripe.products.search({
-      query: `metadata['esi_product']:'${DOUD_CAMPUS_STRIPE_PRODUCT}' AND active:'true'`,
-      limit: 1,
-    });
-    if (found.data[0]?.id) return found.data[0].id;
-  } catch {
-    // search may be unavailable
-  }
-
-  const listed = await stripe.products.list({ limit: 100, active: true });
-  const existing = listed.data.find((product) => product.metadata?.esi_product === DOUD_CAMPUS_STRIPE_PRODUCT);
-  if (existing?.id) return existing.id;
-
-  const product = await stripe.products.create({
-    name: "Doud Campus",
-    description:
-      "Doud Campus student subscription. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
-    metadata: { esi_product: DOUD_CAMPUS_STRIPE_PRODUCT },
-  });
-  return product.id;
-}
 
 function readUnitAmount(subscription: Stripe.Subscription): number | null {
   const price = subscription.items?.data?.[0]?.price;
@@ -62,8 +41,9 @@ function readSetupSecret(subscription: Stripe.Subscription): string | null {
 }
 
 /**
- * Payment Element subscription for the campus plan they picked.
- * Confirms the Stripe price unit_amount matches 1111, 3000, or 12000 before returning a secret.
+ * Payment Element subscription for the only campus plan.
+ * $11.11 a month on prod_VLjb2FsZt9fg5q, a 30-day trial, and cancel_at after 3 months.
+ * Confirms the Stripe price unit_amount is 1111 before returning a secret.
  */
 export async function createDoudCampusSubscriptionIntent(params: {
   userId: string;
@@ -81,15 +61,16 @@ export async function createDoudCampusSubscriptionIntent(params: {
 }> {
   const plan = doudCampusCheckoutPlan(params.planId);
   if (!plan) throw new Error("invalid_campus_plan");
+  if (!doudCampusCollectPayment()) throw new Error("campus_payment_disabled");
   if (await userPaidDoudCampus(params.userId)) throw new Error("campus_already_open");
   if (!isStripeConfigured()) throw new Error("stripe_not_configured");
 
-  const firstMonthFree = Boolean(params.firstMonthFree) || isDoudCampusBillingDelayed();
   const billingDelayed = isDoudCampusBillingDelayed();
   const pauseCollection = stripePauseCollectionForDelayedCampus();
   const price = doudCampusSubscriptionPrice(plan);
   const stripe = getStripe();
-  const productId = await resolveCampusProductId(stripe);
+  const productId = DOUD_CAMPUS_STRIPE_PRODUCT_ID;
+  const cancelAt = doudCampusCancelAtUnix();
 
   const existing = await fetchUserSubscription(params.userId);
   let customerId = existing?.stripe_customer_id ?? null;
@@ -148,25 +129,22 @@ export async function createDoudCampusSubscriptionIntent(params: {
       payment_method_types: ["card"],
     },
     ...(pauseCollection ? { pause_collection: pauseCollection } : {}),
-    ...(firstMonthFree
-      ? {
-          trial_period_days: FIRST_MONTH_FREE_TRIAL_DAYS,
-          trial_settings: {
-            end_behavior: { missing_payment_method: "cancel" as const },
-          },
-          expand: ["pending_setup_intent" as const, "latest_invoice.payment_intent" as const],
-        }
-      : {
-          expand: ["latest_invoice.payment_intent" as const],
-        }),
+    trial_period_days: DOUD_CAMPUS_TRIAL_DAYS,
+    cancel_at: cancelAt,
+    trial_settings: {
+      end_behavior: { missing_payment_method: "cancel" as const },
+    },
+    expand: ["pending_setup_intent" as const, "latest_invoice.payment_intent" as const],
     metadata: {
       user_id: params.userId,
       product: DOUD_CAMPUS_STRIPE_PRODUCT,
       esi_product: DOUD_CAMPUS_STRIPE_PRODUCT,
       esi_plan: plan.id,
-      billing_cycle: plan.interval === "year" ? "yearly" : plan.intervalCount === 3 ? "quarterly" : "monthly",
+      billing_cycle: "monthly",
       amount_cents: String(plan.cents),
-      first_month_free: firstMonthFree ? "1" : "",
+      trial_days: String(DOUD_CAMPUS_TRIAL_DAYS),
+      cancel_at: String(cancelAt),
+      first_month_free: "1",
       esi_billing_delayed: billingDelayed ? "1" : "",
     },
   });
@@ -178,7 +156,7 @@ export async function createDoudCampusSubscriptionIntent(params: {
   }
 
   const unitAmount = readUnitAmount(subscription);
-  const setupSecret = firstMonthFree ? readSetupSecret(subscription) : null;
+  const setupSecret = readSetupSecret(subscription);
   const clientSecret = setupSecret ?? readClientSecret(subscription);
   if (unitAmount !== plan.cents || !clientSecret) {
     await stripe.subscriptions.cancel(subscription.id).catch(() => null);
@@ -197,8 +175,8 @@ export async function createDoudCampusSubscriptionIntent(params: {
     clientSecret,
     subscriptionId: subscription.id,
     amountCents: plan.cents,
-    amountUsd: firstMonthFree ? 0 : plan.usd,
+    amountUsd: 0,
     collectionMode: setupSecret ? "setup" : "payment",
-    firstMonthFree,
+    firstMonthFree: true,
   };
 }

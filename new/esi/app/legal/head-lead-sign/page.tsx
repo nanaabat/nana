@@ -4,7 +4,7 @@ import { CareersShell } from "@/components/careers/CareersShell";
 import { HEAD_LEAD_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
 export const metadata: Metadata = {
-  title: `Sign ${HEAD_LEAD_AGREEMENT.shortTitle} | Esi`,
+  title: `Sign ${HEAD_LEAD_AGREEMENT.shortTitle} | Doud`,
   description: "Sign the Head Beta Lead payment agreement",
 };
 
