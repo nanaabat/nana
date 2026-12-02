@@ -9,26 +9,32 @@ function read(path: string) {
 }
 
 describe("light still pages versus dark films", () => {
-  it("keeps the Sneak Peek time-travel clip on dark only", () => {
-    const stage = read("components/marketing/SneakPeekStage.tsx");
-    const page = read("app/sneak-peek/page.tsx");
-    const dark = stage.slice(stage.indexOf("function SneakPeekDark"), stage.indexOf("function SneakPeekStill"));
-    const still = stage.slice(stage.indexOf("function SneakPeekStill"));
-
-    expect(page).toContain('h.get("x-esi-theme") === "dark"');
-    expect(dark).toContain('<TransparentDoudClip kind="travel" framed />');
-    expect(dark).toContain("See what is possible when physical creation moves with time");
-    expect(still).toContain("Wanna sneak a peek?");
-    expect(still).toContain("You have to.");
-    expect(still).toContain('ctaLabel="Continue"');
-    expect(still).toContain("/landing/doud-campus-douding.png");
-    expect(still).not.toContain("Get in line");
-    expect(still).not.toContain("Get in Line");
-    expect(still).not.toContain("TransparentDoudClip");
-    expect(still).not.toContain("doud-time-travel");
-    expect(stage).toContain('if (live !== "dark") return <SneakPeekStill');
-    expect(dark).toContain("<PlayConnect");
-    expect(still).toContain('ctaLabel="Continue"');
+  it("shows the real Doud recordings on the sneak peek page", () => {
+    const page = read("components/landing-aba/SneakPeekFilms.tsx");
+    const clips = read("components/landing-aba/doud-clips.ts");
+    expect(clips).toContain("/doud-clips/doud-blender-sketch.mp4");
+    expect(clips).toContain("/doud-clips/doud-freecad-sketch.mp4");
+    expect(clips).toContain("/doud-clips/doud-hey-doud-freecad.mp4");
+    expect(clips).toContain("/doud-clips/doud-inkscape-sketch.mp4");
+    expect(clips).toContain("/doud-clips/doud-pearl-matte-backdrop.mp4");
+    expect(page).not.toContain("DOUD_CLIPS.hey");
+    expect(page).toContain("DOUD_CLIPS.blender");
+    expect(page).toContain("DOUD_CLIPS.fits");
+    expect(page).not.toContain("DOUD_CLIPS.freecad");
+    expect(page).not.toContain("DOUD_CLIPS.inkscape");
+    expect(page).not.toContain("DOUD_CLIPS.mascot");
+    expect(page).not.toContain("Simulated");
+    expect(page).not.toContain("Scripted demo");
+    expect(page).not.toContain("Test backdrop");
+    expect(page).not.toContain("Real recordings");
+    expect(page).toContain("<JoinDouds />");
+    expect(page).toContain("Doud fits in.");
+    expect(page).toContain("Pearl on dark, matte on light.");
+    expect(page.indexOf("DOUD_CLIPS.blender")).toBeLessThan(page.indexOf("DOUD_CLIPS.fits"));
+    expect(page).toContain('href="/waitlist"');
+    expect(page).toContain("join douds");
+    expect(page).not.toContain("Wanna sneak a peek?");
+    expect(page).not.toContain("PlayQueueForm");
     expect(read("components/time-machine-game/PlaySignup.tsx")).toContain("TIME_TRAVEL_ENTER_PATH");
     expect(read("lib/time-machine-game/verified-account-email.ts")).toContain('"/time-travel/play/enter"');
     expect(read("app/time-travel/play/challenges/page.tsx")).toContain("<ChallengeSelect />");

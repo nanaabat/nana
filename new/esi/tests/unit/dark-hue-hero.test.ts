@@ -15,12 +15,15 @@ describe("dark hue hero", () => {
     expect(hero).toContain("data-hue-hero={theme}");
     expect(landing.match(/<DarkHueHero/g)?.length).toBe(2);
     expect(landing).not.toContain("<LandingHeroBand still />");
-    expect(rest.indexOf("<HomepageGetInLine />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
-    expect(rest.indexOf("<LandingOneMoreThing />")).toBeLessThan(rest.indexOf("<LandingScrollStory />"));
-    expect(rest.indexOf("<LandingScrollStory />")).toBeLessThan(rest.indexOf("<LandingFilm />"));
-    expect(rest.indexOf("<LandingFilm />")).toBeLessThan(rest.indexOf("<LandingVerseFilm />"));
+    expect(rest).not.toContain("<HomepageGetInLine />");
+    expect(rest.indexOf("<LandingMakingBuddy />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
+    expect(rest.indexOf("<LandingOneMoreThing />")).toBeLessThan(rest.indexOf("<LandingVerseFilm />"));
+    expect(rest).not.toContain("<LandingScrollStory />");
+    expect(rest).not.toContain("<LandingFilm />");
     expect(rest.indexOf("<LandingVerseFilm />")).toBeLessThan(rest.indexOf("<LandingCompareWays />"));
     expect(rest.indexOf("<LandingCompareWays />")).toBeLessThan(rest.indexOf("<LandingFeatureStories />"));
+    expect(rest).not.toContain("<DoudPossible />");
+    expect(rest).not.toContain("<DoudRunSection />");
     expect(rest.indexOf("<LandingFeatureStories />")).toBeLessThan(rest.indexOf("<LandingOooReveal />"));
     expect(rest.indexOf("<LandingOooReveal />")).toBeLessThan(rest.indexOf("<HomepageClose />"));
     expect(rest).not.toContain("<LandingChronicleBand");
@@ -36,14 +39,32 @@ describe("dark hue hero", () => {
     expect(hero).not.toContain("sessionStorage");
     expect(hero).toContain("prefers-reduced-motion");
     expect(hero).toContain('href="/waitlist"');
-    expect(hero).toContain('href="/joindoudcampus"');
+    expect(hero).toContain('href="/meet-doud"');
     expect(hero).toContain("esi-landing__begin--quiet");
     expect(hero).toContain(">Your<");
     expect(hero).toContain('aria-label="doud"');
-    expect(hero).not.toContain('aria-label="for doud"');
-    expect(hero).toContain(">for doud<");
-    expect(hero).toContain(">for douds<");
-    expect(hero.indexOf('href="/joindoudcampus"')).toBeLessThan(hero.indexOf('href="/waitlist"'));
+    expect(hero).toContain(">meet doud<");
+    expect(hero).toContain(">join douds<");
+    expect(hero).not.toContain("Doud is an AI companion");
+    const getInLine = readFileSync(
+      join(process.cwd(), "components", "time-machine-game", "HomepageHeroGame.tsx"),
+      "utf8",
+    );
+    expect(getInLine).toContain(
+      "Doud is your design partner, inside the apps you already use.",
+    );
+    const making = readFileSync(
+      join(process.cwd(), "components", "landing-aba", "LandingMakingBuddy.tsx"),
+      "utf8",
+    );
+    expect(making).toContain("Doud is your making buddy. Got a wild idea? Let's make it.");
+    expect(making).toContain("Make with Doud ›");
+    expect(making).toContain('href="/waitlist"');
+    expect(making).not.toContain("/doud-film/poster.png");
+    expect(making).not.toContain("DoudClip");
+    expect(making).not.toContain("DOUD_CLIPS.hey");
+    expect(getInLine).not.toContain("Build physical things faster.");
+    expect(hero.indexOf('href="/meet-doud"')).toBeLessThan(hero.indexOf('href="/waitlist"'));
     const roles = hero.slice(hero.indexOf("const ROLES"), hero.indexOf("] as const"));
     expect(roles.indexOf('"engineer"')).toBeLessThan(roles.indexOf('"architectural designer"'));
     expect(roles.indexOf('"architectural designer"')).toBeLessThan(roles.indexOf('"industrial designer"'));

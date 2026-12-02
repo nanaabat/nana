@@ -115,7 +115,7 @@ export function LoginForm({
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [error, setError] = useState<string | null>(() => {
     if (errorParam === "no_account") {
-      return "No account found for that sign-in. Sign up first, then come back.";
+      return "No account for that email yet.";
     }
     if (errorParam === "oauth_expired") {
       return "That sign-in link expired or was interrupted. Try again.";
@@ -207,7 +207,11 @@ export function LoginForm({
       if (!res.ok) {
         const msg = apiErrorMessage(data, "Could not send email.");
         if (!isSignup && isNoAccountError(msg)) {
-          setError("No account found for that email. Sign up first, then sign in.");
+          setError(
+            surface === "marketing"
+              ? "No account for that email yet."
+              : "No account found for that email. Sign up first, then sign in.",
+          );
           onNeedSignup?.();
           return;
         }
@@ -281,8 +285,8 @@ export function LoginForm({
       <div className="esi-auth__sent">
         <p className="esi-auth__sent-title">Check your inbox</p>
         <p className="esi-auth__hint">
-          We sent a {isSignup ? "sign-up" : "sign-in"} link to <strong>{email}</strong>. It expires
-          in one hour.
+          We sent a sign-in link to <strong>{email}</strong>. It expires in one hour. We don&apos;t
+          send a code.
         </p>
       </div>
     );
@@ -292,7 +296,7 @@ export function LoginForm({
     <div className="esi-auth__form">
       {desktopExchangeKeyHash && (
         <div className="esi-auth__handoff">
-          <p className="esi-auth__handoff-title">Signing in for Desk</p>
+          <p className="esi-auth__handoff-title">Logging in for the desktop app</p>
           <p className="esi-auth__hint">
             Complete Google or email sign-in below. When you’re done, the desktop app connects
             automatically.
@@ -307,13 +311,13 @@ export function LoginForm({
             onNeedSignup ? (
               <div className="pt-1">
                 <Button type="button" variant="primary" className="w-full" onClick={onNeedSignup}>
-                  Sign up
+                  {surface === "marketing" ? "join douds" : "Sign up"}
                 </Button>
               </div>
             ) : (
-              <Link href={surface === "ii1" ? "/welcome?tab=signup" : authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"} className="block pt-1">
+              <Link href={surface === "marketing" ? "/waitlist" : surface === "ii1" ? "/welcome?tab=signup" : authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"} className="block pt-1">
                 <Button variant="primary" className="w-full">
-                  Sign up
+                  {surface === "marketing" ? "join douds" : "Sign up"}
                 </Button>
               </Link>
             )
@@ -324,8 +328,9 @@ export function LoginForm({
             </p>
           ) : errorParam === "auth" ? (
             <p className="esi-auth__hint esi-auth__hint--sm">
-              Try Continue with Google again. If it still fails, sign up first or
-              use email.
+              {surface === "marketing"
+                ? "Try Continue with Google again, or email yourself a sign-in link."
+                : "Try Continue with Google again. If it still fails, sign up first or use email."}
             </p>
           ) : /Accept the Terms/i.test(error) ? null : (
             <>
@@ -402,7 +407,9 @@ export function LoginForm({
             ? "Sending…"
             : variant === "signup"
               ? "Sign up with email"
-              : "Continue with email"}
+              : surface === "marketing"
+                ? "Email me a sign-in link"
+                : "Continue with email"}
         </button>
       </form>
 
@@ -432,13 +439,21 @@ export function LoginForm({
           </>
         ) : (
           <>
-            Sign-in is for existing accounts only. New here?{" "}
-            {onNeedSignup ? (
-              <button type="button" className="esi-auth__text-link" onClick={onNeedSignup}>
-                Sign up
-              </button>
+            {surface === "marketing" ? (
+              <>
+                New here? <Link href="/waitlist">join douds</Link>
+              </>
             ) : (
-              <Link href={authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"}>Sign up</Link>
+              <>
+                Sign-in is for existing accounts only. New here?{" "}
+                {onNeedSignup ? (
+                  <button type="button" className="esi-auth__text-link" onClick={onNeedSignup}>
+                    Sign up
+                  </button>
+                ) : (
+                  <Link href={authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"}>Sign up</Link>
+                )}
+              </>
             )}
             .
           </>
@@ -456,6 +471,11 @@ export function LoginForm({
             .
           </>
         ) : returning ? (
+          surface === "marketing" ? (
+            <>
+              New here? <Link href="/waitlist">join douds</Link>.
+            </>
+          ) : (
           <>
             New here?{" "}
             {onNeedSignup ? (
@@ -467,6 +487,7 @@ export function LoginForm({
             )}
             .
           </>
+          )
         ) : null}
       </p>
     </div>

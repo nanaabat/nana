@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { MarketingHeaderLogo } from "@/components/brand/MarketingHeaderLogo";
+import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
+import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 
 type Props = {
   children: ReactNode;
@@ -9,22 +10,12 @@ type Props = {
   hideSignIn?: boolean;
 };
 
-export function CareersShell({ children, variant = "index", hideSignIn = false }: Props) {
+export function CareersShell({ children, variant = "index" }: Props) {
   return (
     <div className="esi-careers-page min-h-screen">
-      <header className="esi-careers-page__header">
-        <div className="esi-careers-page__header-inner">
-          <MarketingHeaderLogo />
-          <nav className="esi-careers-page__nav" aria-label="Site">
-            <Link href="/">Home</Link>
-            <Link href="/beta-leads">Head Leads</Link>
-            <Link href="/pricing">Pricing</Link>
-            {hideSignIn ? null : (
-              <Link href="/login">Sign in</Link>
-            )}
-          </nav>
-        </div>
-      </header>
+      <LandingMeProvider>
+        <LandingSiteHeader />
+      </LandingMeProvider>
       {variant === "detail" ? (
         <div className="esi-careers-page__body esi-careers-page__body--detail">
           <aside className="esi-careers-page__sidebar" aria-label="Careers">

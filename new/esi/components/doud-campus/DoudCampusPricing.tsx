@@ -14,10 +14,12 @@ import {
   DOUD_CAMPUS_ULTRA_FEATURES,
   coreDoudFeatures,
   DOUD_CAMPUS_FIRST_MONTH_FREE,
+  DOUD_CAMPUS_PRICE_LINE,
   doudCampusIncludes,
   doudCampusOwnCheckoutPath,
   type DoudCampusCheckoutId,
 } from "@/lib/doud-campus/program";
+import { DOUD_CAMPUS_PAYMENT_HOLD, doudCampusCollectPayment } from "@/lib/doud-campus/cohort-terms";
 import {
   TEAMS_BETA_CORE_MONTHLY_USD,
   TEAMS_CORE_MONTHLY_USD,
@@ -97,29 +99,27 @@ export function DoudCampusPricing({
           <p className="esi-doud-campus-pricing__beta">Beta</p>
           <h2 id="campus-student-plan">Student</h2>
           <p className="esi-doud-campus-pricing__renew">{DOUD_CAMPUS_STUDENT_SUBTITLE}</p>
-          <div className="esi-doud-campus-pricing__switch" role="group" aria-label="Student price">
-            {DOUD_CAMPUS_STUDENT_CHECKOUTS.map((plan) => (
-              <button
-                key={plan.id}
-                type="button"
-                className={`esi-doud-campus-pricing__choice${student.id === plan.id ? " is-on" : ""}`}
-                aria-pressed={student.id === plan.id}
-                onClick={() => setStudentId(plan.id)}
-              >
-                {plan.label}
-              </button>
-            ))}
-          </div>
+          {DOUD_CAMPUS_STUDENT_CHECKOUTS.length > 1 ? (
+            <div className="esi-doud-campus-pricing__switch" role="group" aria-label="Student price">
+              {DOUD_CAMPUS_STUDENT_CHECKOUTS.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  className={`esi-doud-campus-pricing__choice${student.id === plan.id ? " is-on" : ""}`}
+                  aria-pressed={student.id === plan.id}
+                  onClick={() => setStudentId(plan.id)}
+                >
+                  {plan.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_ACCESS}</p>
           <p className={`esi-doud-campus-pricing__amount${student.id === "month" ? " is-highlight" : ""}`}>
             {DOUD_CAMPUS_FIRST_MONTH_FREE ? "$0" : money(student.usd)}
-            <span>{DOUD_CAMPUS_FIRST_MONTH_FREE ? "today" : student.period}</span>
+            <span>{DOUD_CAMPUS_FIRST_MONTH_FREE ? "first month" : student.period}</span>
           </p>
-          {DOUD_CAMPUS_FIRST_MONTH_FREE ? (
-            <p className="esi-doud-campus-pricing__note">
-              First month free. Then {money(student.usd)} {student.period}.
-            </p>
-          ) : null}
+          <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_PRICE_LINE}</p>
           <ul>
             {coreDoudFeatures.map((line) => (
               <li key={line}>{line}</li>
@@ -132,9 +132,13 @@ export function DoudCampusPricing({
             ))}
           </ul>
           <p className="esi-doud-campus-pricing__note">{DOUD_CAMPUS_STUDENT_VERIFICATION}</p>
-          <Link href={doudCampusOwnCheckoutPath(student.id)} className="esi-doud-campus__doud">
-            {DOUD_CAMPUS_FIRST_MONTH_FREE ? "Continue to checkout · first month free" : student.cta}
-          </Link>
+          {doudCampusCollectPayment() ? (
+            <Link href={doudCampusOwnCheckoutPath(student.id)} className="esi-doud-campus__doud">
+              {DOUD_CAMPUS_FIRST_MONTH_FREE ? "Continue to checkout · first month free" : student.cta}
+            </Link>
+          ) : (
+            <p className="doud-campus-hold">{DOUD_CAMPUS_PAYMENT_HOLD}</p>
+          )}
         </article>
 
         <article className="esi-doud-campus-pricing__card" aria-labelledby="campus-individual-plan">

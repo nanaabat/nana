@@ -45,6 +45,28 @@ export function doudCampusFreeAtCheckout(firstMonthWaivedByStaff: boolean): bool
 export const DOUD_CAMPUS_STUDENT_PRICE_USD = 11.11;
 export const DOUD_CAMPUS_STUDENT_PRICE_CENTS = 1111;
 export const DOUD_CAMPUS_STRIPE_PRODUCT = "doud_campus_student";
+/** Existing Stripe product. Do not create another one. */
+export const DOUD_CAMPUS_STRIPE_PRODUCT_ID = "prod_VLjb2FsZt9fg5q";
+/** About one month. The paid months start when this trial ends. */
+export const DOUD_CAMPUS_TRIAL_DAYS = 30;
+/** Trial plus two paid months. The subscription ends here. */
+export const DOUD_CAMPUS_TERM_MONTHS = 3;
+export const DOUD_CAMPUS_PAID_MONTHS = 2;
+export const DOUD_CAMPUS_TERM_TOTAL_CENTS = 2222;
+export const DOUD_CAMPUS_TERM_TOTAL_USD = 22.22;
+
+export const DOUD_CAMPUS_PRICE_LINE =
+  "The first month is free. Then $11.11 a month for the next 2 months. A 3-month term is $22.22 total.";
+
+/** The only price sentence on the public Campus page. Free and the follow-on price stay together. */
+export const DOUD_CAMPUS_PUBLIC_PRICE = "First month free, then $11.11/month for 2 months.";
+
+/** Unix time when the 3-month term ends. Trial is inside this window. */
+export function doudCampusCancelAtUnix(from: Date = new Date()): number {
+  const end = new Date(from.getTime());
+  end.setUTCMonth(end.getUTCMonth() + DOUD_CAMPUS_TERM_MONTHS);
+  return Math.floor(end.getTime() / 1000);
+}
 
 export function isDoudCampusStudentProduct(product: string | null | undefined): boolean {
   return (product ?? "").trim() === DOUD_CAMPUS_STRIPE_PRODUCT;
@@ -121,6 +143,7 @@ export const DOUD_CAMPUS_PRIVACY = {
   lastUpdated: "October 5, 2026",
 } as const;
 
+// TODO(doud-legal): no Doud inbox exists in the repo. This address stays until Praise names one.
 export const DOUD_CAMPUS_SUPPORT_EMAIL = "admin@tryesi.com";
 
 /** After Google sign-in, before payment. */
@@ -151,19 +174,6 @@ export function isDoudCampusPostAuthPath(path: string | null | undefined): boole
     isDoudCampusOwnCheckoutPath(path)
   );
 }
-
-/** 3 x $11.11. Shown as the comparison, not charged. */
-export const DOUD_CAMPUS_TERM_COMPARE_CENTS = 3333;
-export const DOUD_CAMPUS_TERM_COMPARE_USD = 33.33;
-/** 3 months paid in one charge. */
-export const DOUD_CAMPUS_TERM_CENTS = 3000;
-export const DOUD_CAMPUS_TERM_USD = 30;
-/** 12 x $11.11. Shown as the comparison, not charged. */
-export const DOUD_CAMPUS_YEAR_COMPARE_CENTS = 13332;
-export const DOUD_CAMPUS_YEAR_COMPARE_USD = 133.32;
-export const DOUD_CAMPUS_YEAR_CENTS = 12000;
-export const DOUD_CAMPUS_YEAR_USD = 120;
-export const DOUD_CAMPUS_YEAR_SAVE_USD = 13.32;
 
 /** Checkout page only. Pricing cards do not repeat charge, renewal, or cancel. */
 export const DOUD_CAMPUS_CHECKOUT_CANCEL =
@@ -206,7 +216,7 @@ export const DOUD_CAMPUS_ULTRA_FEATURES = [
 export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
   {
     id: "month",
-    label: "Monthly",
+    label: "3-month term",
     cents: DOUD_CAMPUS_STUDENT_PRICE_CENTS,
     usd: DOUD_CAMPUS_STUDENT_PRICE_USD,
     mode: "subscription",
@@ -214,45 +224,10 @@ export const DOUD_CAMPUS_STUDENT_CHECKOUTS = [
     intervalCount: 1,
     highlighted: true,
     period: "per month",
-    billed: "Billed monthly",
+    billed: "Billed monthly after the free month",
     disclosure:
-      "Aba, Inc dba Esi. $11.11 charged today. Renews automatically at $11.11 every month until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
-    cta: "Continue to checkout · $11.11 today",
-  },
-  {
-    id: "term",
-    label: "3 months",
-    cents: DOUD_CAMPUS_TERM_CENTS,
-    usd: DOUD_CAMPUS_TERM_USD,
-    mode: "subscription",
-    interval: "month",
-    intervalCount: 3,
-    highlighted: false,
-    period: "every 3 months",
-    billed: "Billed every 3 months",
-    equivalent: "Equivalent to $10/month.",
-    disclosure:
-      "Aba, Inc dba Esi. $30 charged today, paid in full for 3 months. Equivalent to $10/month. Renews automatically at $30 every 3 months until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
-    cta: "Continue to checkout · $30 today",
-    compareUsd: DOUD_CAMPUS_TERM_COMPARE_USD,
-  },
-  {
-    id: "year",
-    label: "Yearly",
-    cents: DOUD_CAMPUS_YEAR_CENTS,
-    usd: DOUD_CAMPUS_YEAR_USD,
-    mode: "subscription",
-    interval: "year",
-    intervalCount: 1,
-    highlighted: false,
-    period: "per year",
-    billed: "Billed yearly",
-    equivalent: "Equivalent to $10/month.",
-    disclosure:
-      "Aba, Inc dba Esi. $120 charged today. Equivalent to $10/month. Renews automatically at $120 each year until canceled. Cancel anytime in Dashboard → Billing, or in the Stripe Customer Portal. Cancellation stops future renewals.",
-    cta: "Continue to checkout · $120 today",
-    compareUsd: DOUD_CAMPUS_YEAR_COMPARE_USD,
-    saveUsd: DOUD_CAMPUS_YEAR_SAVE_USD,
+      "Aba HQ, Inc. The first month is free. Then $11.11 a month for the next 2 months. A 3-month term is $22.22 total. The term ends after 3 months. Cancellation stops future renewals.",
+    cta: "Continue to checkout · first month free",
   },
 ] as const;
 
@@ -297,44 +272,36 @@ export function doudCampusCheckoutPlan(id: string | null | undefined): DoudCampu
   return DOUD_CAMPUS_STUDENT_CHECKOUTS.find((plan) => plan.id === id) ?? null;
 }
 
-/** End of a waived campus seat. Same length as the paid plan, with no Stripe renewal. */
+/** End of a waived campus seat. Same 3-month term as the paid plan, with no Stripe renewal. */
 export function doudCampusWaiveEndsAt(planId: DoudCampusCheckoutId, from: Date = new Date()): string {
   const plan = doudCampusCheckoutPlan(planId);
   if (!plan) throw new Error("invalid_campus_plan");
   const end = new Date(from.getTime());
-  if (plan.interval === "year") {
-    end.setUTCFullYear(end.getUTCFullYear() + plan.intervalCount);
-  } else {
-    end.setUTCMonth(end.getUTCMonth() + plan.intervalCount);
-  }
+  end.setUTCMonth(end.getUTCMonth() + DOUD_CAMPUS_TERM_MONTHS);
   return end.toISOString();
 }
 
 /**
- * Student charge only: $11.11 / month, $30 / 3 months, or $120 / year.
- * Not the Esi Pro $22.99 price and not a Pro Beta catalog price.
+ * The only student charge: $11.11 each month after the free month.
+ * Not the old $30 quarter, not the old $120 year, and not an Esi Pro price.
  */
 export function doudCampusSubscriptionPrice(plan: DoudCampusCheckoutPlan): {
   currency: "usd";
   unit_amount: number;
-  recurring: { interval: "month" | "year"; interval_count: number };
+  recurring: { interval: "month"; interval_count: 1 };
   tax_behavior: "inclusive";
 } {
-  const expected =
-    plan.cents === 1111
-      ? { interval: "month" as const, interval_count: 1 }
-      : plan.cents === 3000
-        ? { interval: "month" as const, interval_count: 3 }
-        : plan.cents === 12000
-          ? { interval: "year" as const, interval_count: 1 }
-          : null;
-  if (!expected || plan.interval !== expected.interval || plan.intervalCount !== expected.interval_count) {
+  if (
+    plan.cents !== DOUD_CAMPUS_STUDENT_PRICE_CENTS ||
+    plan.interval !== "month" ||
+    plan.intervalCount !== 1
+  ) {
     throw new Error("campus_amount_mismatch");
   }
   return {
     currency: "usd",
     unit_amount: plan.cents,
-    recurring: expected,
+    recurring: { interval: "month", interval_count: 1 },
     tax_behavior: "inclusive",
   };
 }

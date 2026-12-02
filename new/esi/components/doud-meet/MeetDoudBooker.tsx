@@ -188,7 +188,7 @@ export function MeetDoudBooker() {
         <h1>You are on the calendar.</h1>
         <p>{longWhen(booked)} Eastern.</p>
         {notified ? (
-          <p>Check your email for the meeting link. ESI sent it from admin@tryesi.com.</p>
+          <p>Check your email for the meeting link.</p>
         ) : null}
       </section>
     );

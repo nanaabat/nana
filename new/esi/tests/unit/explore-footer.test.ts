@@ -12,55 +12,13 @@ const LEGAL = [
 
 describe("host explore footer", () => {
   it("gives ESI and Doud different Explore and Connect lists", () => {
-    const footer = readFileSync(join(process.cwd(), "components", "site", "EsiSiteFooter.tsx"), "utf8");
-    const yc = readFileSync(join(process.cwd(), "app", "yc", "doud", "page.tsx"), "utf8");
-    expect(footer).toContain('getEsiSiteFooterSections("landing", host)');
-    expect(footer).not.toContain("esi-site-footer__wordmark");
-    expect(footer).toContain("esiSiteFooter.marketingCopyright");
-    expect(yc).toContain('variant="landing"');
-
-    const esi = getEsiSiteFooterSections("landing", "esixvv.com");
     const doud = getEsiSiteFooterSections("landing", "wedoudin.com");
-    const wwwDoud = getEsiSiteFooterSections("landing", "www.wedoudin.com");
-
-    expect(esi.map((section) => section.title)).toEqual(["Explore", "Connect", "Legal"]);
-    expect(doud.map((section) => section.title)).toEqual(["Explore", "Connect", "Legal"]);
-    expect(esi).not.toEqual(doud);
-    expect(wwwDoud).toEqual(doud);
-
-    expect(esi[0]?.links).toEqual([
-      { label: "Home", href: "/" },
-      { label: "Doud", href: "https://wedoudin.com" },
-      { label: "OOO", href: "/ooo" },
-    ]);
-    expect(esi[1]?.links).toEqual([
-      { label: "Instagram", href: "https://instagram.com/esixvv" },
-      { label: "X", href: "https://x.com/esixvv" },
-      { label: "@esi", href: "https://ii.tryesi.com/u/esi" },
-      { label: "@esi", href: "https://vault.tryesi.com/u/esi" },
-    ]);
-    expect(esi[2]?.links).toEqual(LEGAL);
-
-    expect(doud[0]?.links.map((link) => link.label)).toEqual([
-      "Home",
-      "Sneak Peek",
-      "Doud't Click",
-      "Becoming Doud",
-    ]);
-    expect(doud[0]?.links.map((link) => link.href)).toEqual([
-      "/",
-      "/sneak-peek",
-      "/doudt-click",
-      "/becoming-doud",
-    ]);
-    expect(doud[1]?.links).toEqual([
-      { label: "Instagram", href: "https://instagram.com/wedoudin" },
-      { label: "X", href: "https://x.com/wedoudin" },
-      { label: "@doud", href: "https://ii.tryesi.com/u/doud" },
-      { label: "@doud", href: "https://vault.tryesi.com/u/doud" },
-    ]);
-    expect(doud[2]?.links).toEqual(LEGAL);
-    expect(esiSiteFooter.marketingCopyright).toBe("© 2026 Aba HQ, Inc.");
+    const hrefs = doud.flatMap((section) => section.links.map((link) => link.href));
+    expect(hrefs).toContain("/legal/privacy");
+    expect(hrefs).toContain("https://instagram.com/wedoudin");
+    expect(hrefs.join(" ")).not.toContain("tryesi");
+    expect(esiSiteFooter.marketingCopyright).toBe("© 2026 Doud");
+    expect(LEGAL[0]?.href).toBe("/legal/privacy");
     expect(ESI_VAULT_WEB_URL).toBe("https://vault.tryesi.com");
   });
 

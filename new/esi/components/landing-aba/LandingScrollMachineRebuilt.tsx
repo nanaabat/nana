@@ -413,8 +413,8 @@ const PANELS = [
   {
     phase: 2,
     tag: "CONNECT",
-    title: "CAD connects to ESI.",
-    text: "The line completes CAD syncs to Esi. Meaningful saves can land on the time machine.",
+    title: "CAD connects to Doud.",
+    text: "The line completes. CAD syncs to Doud. Meaningful saves can land on the time machine.",
     pos: "tl",
   },
   {
@@ -434,7 +434,7 @@ const PANELS = [
   {
     phase: 5,
     tag: "3D · SAVE",
-    title: "Door lands. ESI captures it.",
+    title: "Door lands. Doud captures it.",
     text: "",
     pos: "tr",
   },
@@ -455,7 +455,7 @@ const PANELS = [
   {
     phase: 8,
     tag: "SAVED",
-    title: "Esi remembers what you picked.",
+    title: "Doud remembers what you picked.",
     text: "Two copies stay separate, or one save has both either way, nothing is lost.",
     pos: "br",
   },
@@ -1837,7 +1837,7 @@ function CadResumeScene() {
           letterSpacing={2}
           fill="rgba(255,255,255,0.62)"
         >
-          ESI · LAST SAVED
+          DOUD · LAST SAVED
         </text>
         <text
           className="esi-sm-cad-resume-label esi-sm-cad-resume-label--cad"
@@ -1859,7 +1859,7 @@ function CadResumeScene() {
           letterSpacing={3}
           fill="rgba(230,230,232,0.72)"
         >
-          ESI → PROGRAM · RESTORING LAST SAVE
+          DOUD → PROGRAM · RESTORING LAST SAVE
         </text>
       </g>
       <g className="esi-sm-cad-resume-model">
@@ -1937,7 +1937,7 @@ function CadCollabGateScene() {
         </text>
         <circle className="esi-sm-collab-node esi-sm-collab-node--esi" cx={600} cy={258} r={17} />
         <text className="esi-sm-collab-node-label esi-sm-collab-node-label--esi" x={600} y={262} textAnchor="middle" fontSize={7.5} letterSpacing={1.8} fill="rgba(200,220,255,0.9)">
-          ESI
+          DOUD
         </text>
         <circle className="esi-sm-collab-node esi-sm-collab-node--peer" cx={732} cy={278} r={20} />
         <text className="esi-sm-collab-node-label" x={732} y={282} textAnchor="middle" fontSize={8} letterSpacing={1.6} fill="rgba(255,255,255,0.75)">
@@ -2368,7 +2368,7 @@ export function LandingScrollMachineRebuilt() {
     <section
       ref={ref}
       className={`esi-landing__sm ${mergeChoice ? `esi-landing__sm--merge-${mergeChoice}` : ""} ${pmChoice ? `esi-landing__sm--pm-${pmChoice}` : ""}`}
-      aria-label="Esi marketing animation timeline"
+      aria-label="Doud marketing animation timeline"
     >
       <div className="esi-landing__sm-sticky">
         <div className="esi-landing__sm-stage">
@@ -2422,7 +2422,7 @@ export function LandingScrollMachineRebuilt() {
                       ADDING FEATURE · DRIVER DOOR
                     </text>
                     <text className="esi-sm-p5-status-t esi-sm-p5-status-t--3" x={600} y={62} textAnchor="middle" fontSize={9} letterSpacing={2.4} fill="rgba(255,255,255,0.92)">
-                      SAVED · v08 ON ESI
+                      SAVED · v08 ON DOUD
                     </text>
                   </g>
                   </g>
@@ -2444,7 +2444,7 @@ export function LandingScrollMachineRebuilt() {
                       <rect x={388} y={228} width={424} height={144} rx={12} fill="rgba(14,16,22,0.96)" stroke="rgba(255,255,255,0.22)" strokeWidth={1.1} />
                       <circle cx={424} cy={264} r={8} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.55)" strokeWidth={1} />
                       <text x={442} y={268} fontSize={10} letterSpacing={2.2} fill="rgba(255,255,255,0.78)">
-                        ESI TIMELINE
+                        DOUD TIMELINE
                       </text>
                       <text className="esi-sm-cad-save-badge__title" x={600} y={298} textAnchor="middle" fontSize={16} fontWeight={700} letterSpacing={3} fill="rgba(252,252,254,0.96)">
                         SNAPSHOT CAPTURED

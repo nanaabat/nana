@@ -297,7 +297,7 @@ export async function saveDoudCampusSignup(
     cad_softwares: intake.cadSoftwares,
     ai_tools: intake.aiTools,
     versioning_tools: intake.versioningTools,
-    tools_other: intake.toolsOther,
+    tools_other: [`Term: ${intake.termId}`, intake.toolsOther].filter(Boolean).join(". "),
     instagram: intake.instagram,
     x_handle: intake.xHandle,
     tiktok: intake.tiktok,

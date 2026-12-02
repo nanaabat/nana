@@ -6,10 +6,12 @@ import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
+import { DOUD_CAMPUS_PAYMENT_HOLD, doudCampusCollectPayment } from "@/lib/doud-campus/cohort-terms";
 import { DOUD_CAMPUS_OPENING_PATH } from "@/lib/doud-campus/opening";
 import { DOUD_CAMPUS_BILLING_DELAYED_COPY } from "@/lib/doud-campus/billing-delay";
 import {
   DOUD_CAMPUS_CHECKOUT_CANCEL,
+  DOUD_CAMPUS_PRICE_LINE,
   DOUD_CAMPUS_PRICING_PATH,
   DOUD_CAMPUS_PRIVACY,
   DOUD_CAMPUS_TERMS,
@@ -40,6 +42,14 @@ export function DoudCampusCheckout({
   const [error, setError] = useState<string | null>(null);
   const returnPath = plan ? doudCampusOwnCheckoutPath(plan.id) : DOUD_CAMPUS_PRICING_PATH;
   const intentPayload = useMemo(() => (plan ? { plan: plan.id, ui_mode: "elements" } : null), [plan]);
+
+  if (!doudCampusCollectPayment()) {
+    return (
+      <div className="doud-campus-hold">
+        <p>{DOUD_CAMPUS_PAYMENT_HOLD}</p>
+      </div>
+    );
+  }
 
   if (!plan || !intentPayload) {
     return (
@@ -94,11 +104,10 @@ export function DoudCampusCheckout({
               {billingDelayed
                 ? `${DOUD_CAMPUS_BILLING_DELAYED_COPY} Plan: $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
                 : firstMonthFree
-                  ? `First month waived. $0.00 today. Then $${formatUsd(plan.usd)} ${plan.period}. ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
+                  ? `${DOUD_CAMPUS_PRICE_LINE} ${DOUD_CAMPUS_CHECKOUT_CANCEL}`
                   : plan.disclosure}
             </p>
             <p className="esi-checkout-split__product-meta">{plan.billed}</p>
-            {"equivalent" in plan ? <p className="esi-checkout-split__product-meta">{plan.equivalent}</p> : null}
           </div>
 
           <dl className="esi-checkout-split__breakdown">

@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import { ESI_MAIN_WEB_URL, resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
+import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
 
-export const SITE_NAME = "Esi";
+export const SITE_NAME = "Doud";
 
-export const DEFAULT_SITE_TITLE = "doud. make it real, faster.";
+export const DEFAULT_SITE_TITLE = "Doud";
 
 export const DEFAULT_SITE_DESCRIPTION =
-  "Rewind and fast forward for physical creation, from sketch to CAD to sim to fab. Join the waitlist.";
+  "Talk, sketch, and build in the apps you already use. Rewind a mistake. Fast-forward an idea. Nothing is lost.";
 
-/** Default link-preview image. Absolute so crawlers always hit esixvv.com. */
-export const DEFAULT_OG_IMAGE_PATH = "/brand/doud-og.png";
-export const DEFAULT_OG_IMAGE_URL = `${ESI_MAIN_WEB_URL}/brand/doud-og.png`;
+/** Generated card. The older lamp file still says a retired host, so it is not used. */
+export const DEFAULT_OG_IMAGE_PATH = "/opengraph-image";
+export const DEFAULT_OG_IMAGE_URL = `${DOUD_PUBLIC_ORIGIN}/opengraph-image`;
 export const DEFAULT_OG_IMAGE_WIDTH = 1200;
 export const DEFAULT_OG_IMAGE_HEIGHT = 630;
-export const DEFAULT_OG_IMAGE_ALT = "make it real. faster. — doud";
+export const DEFAULT_OG_IMAGE_ALT = "Doud is your making buddy.";
 
 /** Twitter account for summary cards. */
 export const TWITTER_SITE = "@wedoudin";
@@ -21,26 +21,18 @@ export const TWITTER_SITE = "@wedoudin";
 /** Public growth surfaces checked by smoke-growth-metadata.mjs */
 export const GROWTH_OG_PATHS = [
   "/",
+  "/meet-doud",
+  "/waitlist",
+  "/becoming-doud",
+  "/sneak-peek",
   "/careers",
-  "/join-beta",
-  "/beta",
-  "/beta-leads",
-  "/contact-sales",
-  "/enterprise",
-  "/pricing",
+  "/ooo",
+  "/legal/privacy",
+  "/legal/terms",
 ] as const;
 
 export function getSiteMetadataBase(): URL {
-  const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (fromEnv) {
-    try {
-      const origin = resolveMarketingAppOrigin(fromEnv);
-      return new URL(origin.endsWith("/") ? origin : `${origin}/`);
-    } catch {
-      /* fall through */
-    }
-  }
-  return new URL(`${ESI_MAIN_WEB_URL}/`);
+  return new URL(`${DOUD_PUBLIC_ORIGIN}/`);
 }
 
 export type PageMetadataInput = {

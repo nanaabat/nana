@@ -55,7 +55,9 @@ export function FounderStoryPage({ variant = "careers" }: Props) {
     <article className={rootClass}>
       <header className="esi-careers-role__header esi-founder-story-page__header">
         <p className="esi-founder-story-page__kicker">{careersFounderStory.pageKicker}</p>
-        <h1 className="esi-founder-story-page__title">{careersFounderStory.title}</h1>
+        <h1 className="esi-founder-story-page__title">
+          {variant === "marketing" ? "Becoming Doud" : careersFounderStory.title}
+        </h1>
         <p className="esi-founder-story-page__byline">
           <span className="esi-founder-story-page__byline-name">{FOUNDER_NAME_LINE}</span>
           <span className="esi-founder-story-page__byline-creds">{FOUNDER_CREDENTIALS}</span>

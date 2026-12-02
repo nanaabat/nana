@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginShell } from "@/components/auth/LoginShell";
+import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
+import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 import { readReturningVisitor } from "@/lib/auth/auth-entry";
@@ -86,6 +88,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <div className="esi-auth-page">
+      <LandingMeProvider>
+        <LandingSiteHeader />
+      </LandingMeProvider>
       <div className="esi-auth__ambient" aria-hidden>
         <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
         <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
@@ -95,10 +100,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         returning={returning}
         marketing
         copy={{
-          title: "Open your time machine.",
-          lede: "Google or email. The same sign-in you already use.",
-          cardTitle: "Sign in",
-          cardLede: "Rewind mistakes. Fast forward ideas.",
+          title: "Log in",
+          lede: "Google, or an email sign-in link. We don't send a code.",
+          cardTitle: "Log in",
+          cardLede: "Rewind mistakes. Fast-forward ideas.",
         }}
       >
         <Suspense
