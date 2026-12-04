@@ -4,12 +4,17 @@ import { describe, expect, it } from "vitest";
 
 describe("guitar tools film", () => {
   const stage = readFileSync(join(process.cwd(), "components", "landing-aba", "verse-film", "VerseFilmStage.tsx"), "utf8");
+  const clips = readFileSync(join(process.cwd(), "components", "landing-aba", "doud-clips.ts"), "utf8");
   const guitar = readFileSync(join(process.cwd(), "components", "landing-aba", "verse-film", "GuitarDrawings.tsx"), "utf8");
   const css = readFileSync(join(process.cwd(), "app", "landing-verse-film.css"), "utf8");
   const landing = readFileSync(join(process.cwd(), "components", "landing-aba", "AbaLanding.tsx"), "utf8");
 
   it("switches a guitar through Rhino and Illustrator, then shrinks both versions beside Doud", () => {
-    expect(stage).toContain("DOUD_CLIPS.blender");
+    expect(stage).toContain("DOUD_CLIPS.fullBlender");
+    expect(stage).not.toContain("DOUD_CLIPS.blender");
+    expect(clips).toContain('src: "/doud-clips/full-blender.mp4"');
+    expect(clips).toContain('poster: "/doud-clips/full-blender.png"');
+    expect(clips).toContain('src: "/doud-clips/doud-blender-sketch.mp4"');
     expect(stage).toContain("<DoudClip");
     expect(stage).toContain('play="near"');
     expect(stage).not.toContain("<img");

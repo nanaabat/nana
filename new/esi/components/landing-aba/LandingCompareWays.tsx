@@ -159,8 +159,7 @@ function WayFrame({ way }: { way: Way }) {
     <figure className="esi-buddy__frame">
       <div className="esi-buddy__media">
         {doud ? (
-          // Placeholder until the full-length FreeCAD demo replaces this clip.
-          <DoudClip {...DOUD_CLIPS.hey} play="near" className="esi-buddy__still" />
+          <DoudClip {...DOUD_CLIPS.fullFreecad} play="near" className="esi-buddy__still" />
         ) : (
           <img
             className="esi-buddy__film esi-buddy__still"
