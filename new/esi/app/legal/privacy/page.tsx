@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ESI_LEGAL } from "@/lib/legal/esi-legal";
+import { DOUD_CONTACT_HREF, ESI_LEGAL } from "@/lib/legal/esi-legal";
 
 export const metadata: Metadata = {
   title: "Privacy | Doud",
@@ -43,7 +43,7 @@ export function EsiPrivacyArticle() {
         <Section title="Your choices">
           <p>Email us from the address on the account and we can show, correct, or delete what we have.</p>
           <p>
-            Privacy questions: <a href={`mailto:${ESI_LEGAL.supportEmail}`}>{ESI_LEGAL.supportEmail}</a>.
+            Privacy questions: <Link href={DOUD_CONTACT_HREF}>Meet Doud</Link>.
           </p>
         </Section>
       </div>

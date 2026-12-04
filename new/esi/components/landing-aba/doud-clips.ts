@@ -1,7 +1,7 @@
 export const DOUD_CLIPS = {
   blender: {
     src: "/doud-clips/doud-blender-sketch.mp4",
-    poster: "/doud-clips/doud-blender-sketch.jpg",
+    poster: "/doud-clips/doud-blender-sketch.png",
     label: "Doud looks at the model and suggests a change.",
   },
   freecad: {
@@ -34,7 +34,7 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/possible-1-inside-apps.png",
     label: "Inside your apps",
   },
-  /** Blender OOO panel. A FreeCAD cylinder replaces the cube. */
+  /** FreeCAD .ooo memory panel. */
   versions: {
     src: "/doud-clips/possible-2-ooo-versions.mp4",
     poster: "/doud-clips/possible-2-ooo-versions.png",

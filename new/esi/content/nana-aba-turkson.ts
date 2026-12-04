@@ -36,7 +36,7 @@ export const nanaResearch: ResearchWork[] = [
     paragraphs: [
       "I built OOO in Rust to record changes to 3D designs so people can return to earlier versions without losing their progress.",
     ],
-    links: [{ label: "Esi", href: "https://tryesi.com" }],
+    links: [{ label: "Esi", href: "https://www.wedoudin.com" }],
   },
   {
     title: "Findibot — Soft Robotics for Malaria Research",

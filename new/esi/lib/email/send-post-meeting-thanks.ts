@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
   emailCta,
@@ -135,7 +136,7 @@ export async function sendPostMeetingThanksEmail(input: PostMeetingThanksInput) 
     subject: copy.subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -182,6 +183,6 @@ export async function sendCustomPostMeetingThanksEmail(input: {
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

@@ -11,6 +11,7 @@ import {
   sampleExportFrames,
   saveIi1MediaFilesToDevice,
 } from "@/lib/media/ii1-share-export";
+import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
 import { shareFileOrLink, shareFilesOnly } from "@/lib/social/web-share";
 
 type Props = {
@@ -242,7 +243,7 @@ export function ChronicleVaultReelExport({
         file,
         title: projectTitle,
         text: `${projectTitle} vault reel on @esi${handleBit}`,
-        url: pageUrl || "https://esixvv.com",
+        url: pageUrl || DOUD_PUBLIC_ORIGIN,
       });
       if (linkOutcome === "shared_file" || linkOutcome === "shared_link") {
         setProgress("Shared.");

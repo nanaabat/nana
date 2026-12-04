@@ -15,6 +15,7 @@ import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
 import { getBetaIntroSchedulerConfig } from "@/lib/scheduling/beta-intro-config";
 import { getSalesInquiryByBookingId } from "@/lib/db/sales-inquiries";
+import { calendarMailbox } from "@/lib/config/doud-domain-env";
 
 export type HostBookingEvent = {
   id: string;
@@ -344,7 +345,7 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], _hostEmail: string
       `SUMMARY:${title.replace(/,/g, "\\,")}`,
       `DESCRIPTION:${desc}`,
       `STATUS:${ev.status === "hold" ? "TENTATIVE" : "CONFIRMED"}`,
-      `ORGANIZER;CN=Esi:mailto:calendar@tryesi.com`,
+      `ORGANIZER;CN=Esi:mailto:${calendarMailbox()}`,
       "END:VEVENT"
     );
   }

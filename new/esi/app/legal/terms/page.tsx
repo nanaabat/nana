@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ESI_LEGAL } from "@/lib/legal/esi-legal";
+import { DOUD_CONTACT_HREF, ESI_LEGAL } from "@/lib/legal/esi-legal";
 
 export const metadata: Metadata = {
   title: "Terms | Doud",
@@ -48,7 +48,7 @@ export function EsiTermsArticle() {
         </Section>
         <Section title="Contact">
           <p>
-            Questions: <a href={`mailto:${ESI_LEGAL.supportEmail}`}>{ESI_LEGAL.supportEmail}</a>.
+            Questions: <Link href={DOUD_CONTACT_HREF}>Meet Doud</Link>.
           </p>
         </Section>
       </div>

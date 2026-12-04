@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   COMPANY_DBA,
@@ -87,6 +88,6 @@ admin@tryesi.com`);
     subject: TEMP_ENGINEER_AGREEMENT.emailSubject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

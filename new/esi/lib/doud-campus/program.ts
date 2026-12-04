@@ -143,9 +143,6 @@ export const DOUD_CAMPUS_PRIVACY = {
   lastUpdated: "October 5, 2026",
 } as const;
 
-// TODO(doud-legal): no Doud inbox exists in the repo. This address stays until Praise names one.
-export const DOUD_CAMPUS_SUPPORT_EMAIL = "admin@tryesi.com";
-
 /** After Google sign-in, before payment. */
 export const DOUD_CAMPUS_PRICING_PATH = "/joindoudcampus/pricing";
 

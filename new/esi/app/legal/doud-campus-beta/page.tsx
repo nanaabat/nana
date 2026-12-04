@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DOUD_CAMPUS_PRIVACY, DOUD_CAMPUS_SUPPORT_EMAIL, DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
+import { DOUD_CONTACT_HREF } from "@/lib/legal/esi-legal";
+import { DOUD_CAMPUS_PRIVACY, DOUD_CAMPUS_TERMS } from "@/lib/doud-campus/program";
 
 export const metadata: Metadata = {
   title: "Doud Campus Terms | Doud",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 const OPERATOR = "Aba HQ, Inc.";
 
 function EmailMe() {
-  return <a href={`mailto:${DOUD_CAMPUS_SUPPORT_EMAIL}`}>Email me</a>;
+  return <Link href={DOUD_CONTACT_HREF}>Meet Doud</Link>;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

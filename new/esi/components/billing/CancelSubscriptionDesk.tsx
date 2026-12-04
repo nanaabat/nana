@@ -106,8 +106,8 @@ export function CancelSubscriptionDesk({ desk }: { desk: BillingDesk }) {
           <div className="esi-cancel__help-block">
             <p className="esi-cancel__help">
               Need help? Open{" "}
-              <Link href="/docs">docs</Link> or email{" "}
-              <a href="mailto:support@esi.design">support@esi.design</a>
+              <Link href="/docs">docs</Link> or{" "}
+              <Link href="/meet-doud">Meet Doud</Link>
             </p>
             <Link href="/account/plan" className="esi-cancel__return">
               ← Return to Billing

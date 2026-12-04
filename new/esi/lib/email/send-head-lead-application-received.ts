@@ -1,4 +1,5 @@
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
   emailCta,
@@ -63,6 +64,6 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
