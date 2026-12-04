@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { DoudClip } from "@/components/landing-aba/DoudClip";
 import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
@@ -10,7 +10,6 @@ type Note = {
   title: string;
   support: string;
   clip?: { src: string; poster: string; label: string };
-  ratio?: string;
 };
 
 const NOTES: readonly Note[] = [
@@ -19,28 +18,24 @@ const NOTES: readonly Note[] = [
     title: "Inside your apps",
     support: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
     clip: DOUD_CLIPS.heyBlender,
-    ratio: "16 / 9",
   },
   {
     prompt: "Every version, kept",
     title: "Every version, kept",
     support: "Go back to the moment it worked. Try a new direction without starting over.",
     clip: DOUD_CLIPS.versions,
-    ratio: "16 / 9",
   },
   {
     prompt: "One memory, every app",
     title: "One memory, every app",
     support: "Move from Rhino to Illustrator to Blender. Doud keeps the thread.",
     clip: DOUD_CLIPS.memory,
-    ratio: "16 / 9",
   },
   {
     prompt: "You decide",
     title: "You decide",
     support: "Doud asks before it changes or shares anything.",
     clip: DOUD_CLIPS.decide,
-    ratio: "16 / 9",
   },
   {
     prompt: "The right people",
@@ -151,21 +146,20 @@ export function LandingScrollNote() {
             pillRef.current?.focus();
           }}
         >
-          <div
-            className="esi-note-sheet__statement"
-            id="esi-note-play"
-            style={{ "--film-ratio": openNote.ratio } as CSSProperties}
-          >
-            <h2 className="doud-possible__sheet-title" id="ooo-mode-title">
+          <div className="esi-note-sheet__statement" id="esi-note-play">
+            <h2 className="esi-note-sheet__headline" id="ooo-mode-title">
               {openNote.title}
             </h2>
-            <DoudClip
-              src={openNote.clip.src}
-              poster={openNote.clip.poster}
-              label={openNote.title}
-              play="tap"
-              className="doud-possible__film"
-            />
+            <figure className="esi-note-sheet__hero">
+              <DoudClip
+                src={openNote.clip.src}
+                poster={openNote.clip.poster}
+                label={openNote.title}
+                play="open"
+                className="doud-possible__film"
+              />
+            </figure>
+            <p className="esi-note-sheet__support">{openNote.support}</p>
           </div>
         </ScrollNoteSheet>
       ) : null}

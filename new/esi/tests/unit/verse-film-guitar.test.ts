@@ -9,8 +9,10 @@ describe("guitar tools film", () => {
   const landing = readFileSync(join(process.cwd(), "components", "landing-aba", "AbaLanding.tsx"), "utf8");
 
   it("switches a guitar through Rhino and Illustrator, then shrinks both versions beside Doud", () => {
-    expect(stage).toContain("DOUD_CLIPS.blender.poster");
-    expect(stage).not.toContain("<DoudClip");
+    expect(stage).toContain("DOUD_CLIPS.blender");
+    expect(stage).toContain("<DoudClip");
+    expect(stage).toContain('play="near"');
+    expect(stage).not.toContain("<img");
     expect(stage).not.toContain("DOUD_CLIPS.inkscape");
     expect(stage).not.toContain("DOUD_CLIPS.mascot");
     expect(stage).not.toContain("guitar.3dm");

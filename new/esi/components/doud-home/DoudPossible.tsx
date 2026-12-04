@@ -73,16 +73,19 @@ export function DoudPossible() {
       {open?.clip ? (
         <ScrollNoteSheet onClose={() => setOpen(null)}>
           <div className="esi-note-sheet__statement">
-            <h2 className="doud-possible__sheet-title" id="ooo-mode-title">
+            <h2 className="esi-note-sheet__headline" id="ooo-mode-title">
               {open.title}
             </h2>
-            <DoudClip
-              src={open.clip.src}
-              poster={open.clip.poster}
-              label={open.title}
-              play="tap"
-              className="doud-possible__film"
-            />
+            <figure className="esi-note-sheet__hero">
+              <DoudClip
+                src={open.clip.src}
+                poster={open.clip.poster}
+                label={open.title}
+                play="open"
+                className="doud-possible__film"
+              />
+            </figure>
+            <p className="esi-note-sheet__support">{open.body}</p>
           </div>
         </ScrollNoteSheet>
       ) : null}

@@ -1421,7 +1421,8 @@ html[data-esi-theme="light"] .esi-fc-hf-still__img {
 }
 
 .esi-note-sheet .esi-doud-still {
-  width: min(100%, 40rem);
+  box-sizing: border-box;
+  width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #111;
