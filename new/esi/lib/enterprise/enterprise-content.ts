@@ -2,8 +2,6 @@ import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
 
 export const ENTERPRISE_CONTACT = {
-  email: "support@esi.design",
-  mailto: "mailto:support@esi.design",
   href: CONTACT_SALES_HREF,
 } as const;
 

@@ -85,9 +85,9 @@ export function DocsOooOverviewPage() {
       <p className="docs-prose">
         These pages cover capabilities, setup, and support. Low-level protocols and engine registries stay private so we can keep internal systems secure while studios still get clear product docs. Partners who need a technical
         review:{" "}
-        <a href="mailto:support@esi.design" className="docs-inline-link">
-          support@esi.design
-        </a>
+        <Link href="/meet-doud" className="docs-inline-link">
+          Meet Doud
+        </Link>
         .
       </p>
 

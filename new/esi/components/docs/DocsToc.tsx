@@ -39,7 +39,7 @@ export function DocsToc({
           <TocIconCopy />
           Copy page
         </button>
-        <a href="mailto:support@esi.design?subject=Docs%20feedback">
+        <a href="/meet-doud">
           <TocIconChat />
           Share feedback
         </a>

@@ -190,8 +190,8 @@ export function GosCliDownloadExperience({
         <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
           <li>
             {hasPaidAccess
-              ? "Sign in on tryesi.com (admins do not need a GOS subscription)."
-              : "Sign in on tryesi.com with a GOS subscription (admins skip payroll)."}
+              ? "Sign in (admins do not need a GOS subscription)."
+              : "Sign in with a GOS subscription (admins skip payroll)."}
           </li>
           {platform === "windows" ? (
             <>

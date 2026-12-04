@@ -143,7 +143,7 @@ describe("nanaabaturkson.com", () => {
       "Form Farms — Architecture That Supports Farming",
     ]);
     expect(nanaResearch.find((entry) => entry.title.startsWith("OOO"))?.links).toEqual([
-      { label: "Esi", href: "https://tryesi.com" },
+      { label: "Esi", href: "https://www.wedoudin.com" },
     ]);
     expect(nanaResearch.find((entry) => entry.title.startsWith("Form Farms"))?.links).toEqual([]);
     expect(nanaOtherProjects.map((project) => [project.name, project.href ?? ""])).toEqual([

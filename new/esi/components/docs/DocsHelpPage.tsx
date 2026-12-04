@@ -64,9 +64,9 @@ export function DocsHelpPage() {
       <h2 id="contact">Contact</h2>
       <p className="docs-prose">
         Account, billing, enterprise, and partner review:{" "}
-        <a href="mailto:support@esi.design" className="docs-inline-link">
-          support@esi.design
-        </a>
+        <Link href="/meet-doud" className="docs-inline-link">
+          Meet Doud
+        </Link>
         .
       </p>
       <p className="docs-prose">
