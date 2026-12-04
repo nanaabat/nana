@@ -2,26 +2,43 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Play = "auto" | "visible" | "tap";
+type Play = "auto" | "visible" | "tap" | "open" | "near";
 
 type Props = {
   src: string;
   poster: string;
   label: string;
   className?: string;
-  /** auto loops near the screen. visible plays only while in view. tap waits for a press. */
+  /**
+   * auto loops once the clip is near the screen.
+   * near does the same, then calls play() so a phone starts it.
+   * visible plays only while in view.
+   * open plays as soon as the element mounts (a sheet that just opened).
+   * tap waits for a press.
+   */
   play?: Play;
 };
+
+function startMuted(node: HTMLVideoElement) {
+  node.muted = true;
+  node.play().catch(() => {});
+}
 
 /** Muted Doud footage. The file stays unloaded until the clip is needed. */
 export function DoudClip({ src, poster, label, className = "", play = "auto" }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [armed, setArmed] = useState(play === "tap" ? false : false);
+  const immediate = play === "open";
+  const [armed, setArmed] = useState(immediate);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || play === "tap") return;
+    if (node) node.muted = true;
+  }, []);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || play === "tap" || play === "open") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) setArmed(true);
@@ -37,7 +54,7 @@ export function DoudClip({ src, poster, label, className = "", play = "auto" }: 
     if (!node || play !== "visible" || !armed) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting) node.play().catch(() => {});
+        if (entry?.isIntersecting) startMuted(node);
         else node.pause();
       },
       { threshold: 0.55 },
@@ -47,8 +64,20 @@ export function DoudClip({ src, poster, label, className = "", play = "auto" }: 
   }, [play, armed]);
 
   useEffect(() => {
-    if (play === "tap" && playing) ref.current?.play().catch(() => {});
+    if (play === "tap" && playing) {
+      const node = ref.current;
+      if (node) startMuted(node);
+    }
   }, [play, playing]);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || !armed || (play !== "open" && play !== "near")) return;
+    startMuted(node);
+    const onReady = () => startMuted(node);
+    node.addEventListener("loadeddata", onReady);
+    return () => node.removeEventListener("loadeddata", onReady);
+  }, [armed, play]);
 
   function start() {
     setArmed(true);
@@ -68,7 +97,7 @@ export function DoudClip({ src, poster, label, className = "", play = "auto" }: 
         autoPlay={play !== "tap"}
         loop
         playsInline
-        preload="none"
+        preload={immediate ? "auto" : "none"}
         aria-label={label}
       />
       {play === "tap" && !playing ? (

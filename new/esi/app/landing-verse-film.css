@@ -115,6 +115,14 @@ html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__scr
   background: transparent;
 }
 
+.esi-vf-screen > .esi-doud-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .esi-vf-screen .esi-doud-clip,
 .esi-vf-screen .esi-vf-poster {
   position: absolute;

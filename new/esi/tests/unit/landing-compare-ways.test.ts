@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 describe("roof comparison", () => {
   const tsx = readFileSync(join(process.cwd(), "components", "landing-aba", "LandingCompareWays.tsx"), "utf8");
+  const clips = readFileSync(join(process.cwd(), "components", "landing-aba", "doud-clips.ts"), "utf8");
   const css = readFileSync(join(process.cwd(), "app", "landing-compare-ways.css"), "utf8");
   const landing = readFileSync(join(process.cwd(), "components", "landing-aba", "AbaLanding.tsx"), "utf8");
 
@@ -13,11 +14,15 @@ describe("roof comparison", () => {
     expect(tsx).toContain("lift one side?");
     expect(tsx).toContain("14 m");
     expect(tsx).toContain("prefers-reduced-motion");
-    expect(tsx).toContain("DOUD_CLIPS.freecad");
-    expect(tsx).not.toContain("DOUD_CLIPS.mascot");
-    expect(tsx).toContain("A suggested line on the chair in FreeCAD.");
     expect(tsx).toContain("DOUD_CLIPS.freecad.plain");
-    expect(tsx).toContain("DOUD_CLIPS.freecad.withDoud");
+    expect(tsx).not.toContain("DOUD_CLIPS.mascot");
+    expect(tsx).not.toContain("A suggested line on the chair in FreeCAD.");
+    expect(tsx).not.toContain("DOUD_CLIPS.freecad.withDoud");
+    expect(tsx).toContain("DOUD_CLIPS.fullFreecad");
+    expect(tsx).not.toContain("DOUD_CLIPS.hey");
+    expect(clips).toContain('src: "/doud-clips/full-freecad.mp4"');
+    expect(clips).toContain('poster: "/doud-clips/full-freecad.png"');
+    expect(tsx).toContain('play="near"');
     expect(tsx).toContain("The same chair, without Doud.");
     expect(tsx).not.toContain("<video");
     for (const name of ["roof.3dm", "roof sketch", "roof.ai", "roof.png", "roof.stp", "roof.indd", "roofinal.3dm"]) {

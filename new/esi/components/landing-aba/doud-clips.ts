@@ -17,6 +17,18 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/doud-hey-doud-freecad.png",
     label: "Hey Doud.",
   },
+  /** Homepage compare monitor. Hey Doud stays on the shorter FreeCAD clip. */
+  fullFreecad: {
+    src: "/doud-clips/full-freecad.mp4",
+    poster: "/doud-clips/full-freecad.png",
+    label: "Doud in FreeCAD.",
+  },
+  /** Homepage monitor above Your making buddy. Sneak Peek stays on the sketch. */
+  fullBlender: {
+    src: "/doud-clips/full-blender.mp4",
+    poster: "/doud-clips/full-blender.png",
+    label: "Doud in Blender.",
+  },
   /** Card clip. Homepage Hey Doud stays on the FreeCAD recording. */
   heyBlender: {
     src: "/doud-clips/doud-hey-doud-blender.mp4",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
 import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 
 type Way = "old" | "doud";
@@ -157,21 +158,23 @@ function WayFrame({ way }: { way: Way }) {
   return (
     <figure className="esi-buddy__frame">
       <div className="esi-buddy__media">
-        <img
-          className="esi-buddy__film esi-buddy__still"
-          src={doud ? DOUD_CLIPS.freecad.withDoud : DOUD_CLIPS.freecad.plain}
-          alt={doud ? "A suggested line on the chair in FreeCAD." : "The same chair in FreeCAD, without Doud."}
-        />
+        {doud ? (
+          <DoudClip {...DOUD_CLIPS.fullFreecad} play="near" className="esi-buddy__still" />
+        ) : (
+          <img
+            className="esi-buddy__film esi-buddy__still"
+            src={DOUD_CLIPS.freecad.plain}
+            alt="The same chair in FreeCAD, without Doud."
+          />
+        )}
       </div>
-      <figcaption className="esi-buddy__caption">
-        {doud ? "A suggested line on the chair in FreeCAD." : "The same chair, without Doud."}
-      </figcaption>
+      {doud ? null : <figcaption className="esi-buddy__caption">The same chair, without Doud.</figcaption>}
     </figure>
   );
 }
 
 /**
- * One frame. Old way is the model. Doud way is Doud drawing on the chair.
+ * One frame. Old way is the chair still. Doud way plays the FreeCAD clip.
  * Doud way is the default.
  */
 export function LandingCompareWays() {
