@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { calendarMailbox, productReplyTo } from "@/lib/config/doud-domain-env";
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import {
   contactSalesTopicLabel,
@@ -69,7 +70,7 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -116,7 +117,7 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -176,7 +177,7 @@ function buildSalesDemoIcs(input: ContactSalesDemoInviteInput): string {
       `DESCRIPTION:${esc(description)}`,
       `LOCATION:${esc(ESI_BETA_ZOOM.joinUrl)}`,
       `URL:${ESI_BETA_ZOOM.joinUrl}`,
-      "ORGANIZER;CN=Esi:mailto:calendar@tryesi.com",
+      `ORGANIZER;CN=Esi:mailto:${calendarMailbox()}`,
       `ATTENDEE;RSVP=TRUE:mailto:${input.email}`,
       "STATUS:CONFIRMED",
       "SEQUENCE:0",
@@ -224,7 +225,7 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
     attachments: [
       { filename: "esi-sales-demo.ics", content: Buffer.from(ics, "utf8").toString("base64") },
     ],

@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import {
   BETA_AGREEMENT,
   COMPANY_DBA,
@@ -132,6 +133,6 @@ admin@tryesi.com`);
       : HEAD_LEAD_AGREEMENT.emailSubject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

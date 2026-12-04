@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   expireGoTrueCookieOptionSets,
   hostnameAllowsSharedAuthCookie,
@@ -46,6 +46,19 @@ describe("supabase cookie options (stay signed in)", () => {
     expect(merged.domain).toBe(".tryesi.com");
     expect(merged.sameSite).toBe("lax");
     expect(merged.maxAge).toBeGreaterThan(30 * 24 * 60 * 60);
+  });
+
+  it("keeps wedoudin.com host-only until the cookie parent is wedoudin.com", () => {
+    expect(hostnameAllowsSharedAuthCookie("www.wedoudin.com")).toBe(true);
+    expect(supabaseCookieOptionsForHost("www.wedoudin.com").domain).toBeUndefined();
+    expect(supabaseCookieOptionsForHost("esixvv.com").domain).toBeUndefined();
+  });
+
+  it("uses NEXT_PUBLIC_AUTH_COOKIE_DOMAIN only on a host under that parent", () => {
+    vi.stubEnv("NEXT_PUBLIC_AUTH_COOKIE_DOMAIN", ".wedoudin.com");
+    expect(supabaseCookieOptionsForHost("www.wedoudin.com").domain).toBe(".wedoudin.com");
+    expect(supabaseCookieOptionsForHost("ii.tryesi.com").domain).toBeUndefined();
+    vi.unstubAllEnvs();
   });
 
   it("expireGoTrueCookieOptionSets includes .tryesi.com on product hosts", () => {

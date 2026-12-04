@@ -1,4 +1,5 @@
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
+import { calendarMailbox } from "@/lib/config/doud-domain-env";
 
 function icsDate(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
@@ -49,7 +50,7 @@ export function buildKickoffIcs(input: {
     `DESCRIPTION:${icsEscape(description)}`,
     `LOCATION:${icsEscape(ESI_BETA_ZOOM.joinUrl)}`,
     `URL:${ESI_BETA_ZOOM.joinUrl}`,
-    "ORGANIZER;CN=Esi:mailto:calendar@tryesi.com",
+    `ORGANIZER;CN=Esi:mailto:${calendarMailbox()}`,
     `ATTENDEE;CN=${icsEscape(input.name)};RSVP=TRUE:mailto:${input.email}`,
     "STATUS:CONFIRMED",
     "SEQUENCE:0",
