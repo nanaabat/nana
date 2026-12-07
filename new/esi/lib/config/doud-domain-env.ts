@@ -7,6 +7,7 @@
  */
 
 import { isDoudMarketingHost } from "@/lib/config/public-hosts";
+import { isDoudVercelProject } from "@/lib/config/doud-vercel-project";
 
 export const DOUD_APP_ORIGIN = "https://www.wedoudin.com";
 export const DOUD_AUTH_URL = "https://auth.wedoudin.com";
@@ -36,8 +37,12 @@ function isMailbox(value: string): boolean {
   return /^[^\s@]+@[^\s@]+$/.test(value);
 }
 
-/** True for the Doud-only project (site mark or app URL), with no request host. */
+/**
+ * True for the Doud-only project.
+ * doud-main's Vercel project id wins even if a copied Esi env still says esi.
+ */
 export function isDoudDeployment(): boolean {
+  if (isDoudVercelProject()) return true;
   const mark = clean(process.env.NEXT_PUBLIC_SITE_MARK || process.env.SITE_MARK).toLowerCase();
   if (mark === "doud") return true;
   if (mark === "esi") return false;
@@ -56,6 +61,7 @@ export function isDoudDeployment(): boolean {
  * or the process is the Doud deployment and no other host was given.
  */
 export function isDoudServing(host?: string | null): boolean {
+  if (isDoudVercelProject()) return true;
   const bare = clean(host ?? "").split(":")[0].toLowerCase();
   if (bare && isDoudMarketingHost(bare)) return true;
   if (bare) return false;

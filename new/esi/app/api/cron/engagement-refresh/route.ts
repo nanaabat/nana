@@ -1,8 +1,11 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { skipEsiCron } from "@/lib/cron/skip-esi-cron";
 import { verifyCronSecret } from "@/lib/issues/form-token";
 import { refreshAllEngagementSnapshots } from "@/lib/db/beta-engagement";
 
 async function run(request: Request) {
+  const skipped = skipEsiCron(request, "engagement-refresh");
+  if (skipped) return skipped;
   if (!verifyCronSecret(request)) {
     return jsonError(request, 401, { code: "unauthorized", message: "Invalid cron secret" });
   }

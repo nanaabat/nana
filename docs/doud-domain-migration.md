@@ -43,6 +43,10 @@ Set these on the Doud project. Do not copy the Esi project's Supabase URL, servi
 
 Click scores read only `DOUD_SUPABASE_URL` and `DOUD_SUPABASE_SERVICE_ROLE_KEY`. The SQL is `new/esi/supabase/doud-migrations/20261207160000_doud_click_scores.sql`. It is not in `supabase/migrations`, so the Esi migration runner does not apply it to the shared database. `node scripts/apply-doud-migrations.mjs` refuses a tryesi or esixvv database URL.
 
+Doud auth is self-hosted GoTrue at `https://auth.wedoudin.com`, not a `supabase.co` host. A Doud build's checkout connect list allows that host and its websocket, and does not allow `*.supabase.co`.
+
+The Vercel project is `doud-main` (`prj_5Sdp6AvKZTrcmBcywAKZQH2gSyU4`). It deploys `new/esi`, so `vercel.json` still lists the six Esi cron paths. On this project id (or the name `doud-main`) those routes return immediately and do not send mail, read the Esi database, or probe Esi Core. Do not set `ESI_ISSUE_PROMPTS_ENABLED` or `ESI_HOST_HEALTH_ENABLED` on doud-main. The Esi projects keep running the same paths.
+
 Stripe's Doud endpoint is `https://www.wedoudin.com/api/billing/webhooks/stripe`. The old tryesi.com webhook exception stays for the Esi host until that dashboard endpoint moves.
 
 Price IDs (`STRIPE_PRICE_*`), admin mail (`ESI_ADMIN_EMAILS`), and cron secrets are needed only if this project sells plans or sends those jobs. They must be the Doud account's values, not copies of the Esi project.

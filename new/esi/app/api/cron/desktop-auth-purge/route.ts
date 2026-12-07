@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { skipEsiCron } from "@/lib/cron/skip-esi-cron";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { purgeExpiredDesktopAuthRequests } from "@/lib/desktop/purge-expired-desktop-auth";
 import { verifyCronSecret } from "@/lib/issues/form-token";
 
 async function run(request: Request) {
+  const skipped = skipEsiCron(request, "desktop-auth-purge");
+  if (skipped) return skipped;
   if (!verifyCronSecret(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

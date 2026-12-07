@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   appOriginForSite,
   calendarMailbox,
+  isDoudDeployment,
   meetDoudFrom,
   oooCoreUrlForSite,
   productFromAddress,
@@ -10,6 +11,8 @@ import {
   stripeWebhookUrl,
   supabaseUrlForHost,
 } from "@/lib/config/doud-domain-env";
+import { DOUD_VERCEL_PROJECT_ID } from "@/lib/config/doud-vercel-project";
+import { skipEsiCron } from "@/lib/cron/skip-esi-cron";
 import { createDoudServiceRoleClient } from "@/lib/db/doud-service-role";
 import { themeBootstrapForHost } from "@/lib/theme/theme-bootstrap";
 
@@ -19,6 +22,8 @@ afterEach(() => {
 
 describe("doud domain defaults", () => {
   it("keeps Esi fallbacks when the deployment is not Doud", () => {
+    vi.stubEnv("VERCEL_PROJECT_ID", "");
+    vi.stubEnv("VERCEL_PROJECT_NAME", "");
     expect(productReplyTo()).toBe("admin@tryesi.com");
     expect(calendarMailbox()).toBe("calendar@tryesi.com");
     expect(meetDoudFrom()).toBe("ESI <admin@tryesi.com>");
@@ -47,6 +52,31 @@ describe("doud domain defaults", () => {
     expect(appOriginForSite()).toBe("https://www.wedoudin.com");
     expect(stripeWebhookUrl()).toBe("https://www.wedoudin.com/api/billing/webhooks/stripe");
     expect(sharedAuthCookieDomain("www.wedoudin.com")).toBe(".wedoudin.com");
+  });
+
+  it("treats the doud-main Vercel project as Doud even with copied Esi env", () => {
+    vi.stubEnv("VERCEL_PROJECT_ID", DOUD_VERCEL_PROJECT_ID);
+    vi.stubEnv("NEXT_PUBLIC_SITE_MARK", "esi");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://esixvv.com");
+    vi.stubEnv("ESI_EMAIL_REPLY_TO", "admin@tryesi.com");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://auth.tryesi.com");
+    expect(isDoudDeployment()).toBe(true);
+    expect(productReplyTo()).toBe("hello@wedoudin.com");
+    expect(supabaseUrlForHost("doud-main.vercel.app")).toBe("https://auth.wedoudin.com");
+  });
+
+  it("does not run the six Esi crons on doud-main", async () => {
+    vi.stubEnv("VERCEL_PROJECT_ID", DOUD_VERCEL_PROJECT_ID);
+    const response = skipEsiCron(new Request("https://doud-main.vercel.app/api/cron/issue-prompts"), "issue-prompts");
+    expect(response).not.toBeNull();
+    const body = (await response!.json()) as { skipped?: boolean; job?: string };
+    expect(body.skipped).toBe(true);
+    expect(body.job).toBe("issue-prompts");
+  });
+
+  it("still runs Esi crons when the project is not doud-main", () => {
+    vi.stubEnv("VERCEL_PROJECT_ID", "prj_esi_main");
+    expect(skipEsiCron(new Request("https://esixvv.com/api/cron/issue-prompts"), "issue-prompts")).toBeNull();
   });
 
   it("keeps a real wedoudin env value", () => {
