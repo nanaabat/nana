@@ -73,7 +73,8 @@
   opacity: 0;
 }
 
-html[data-esi-theme="light"] .esi-ooo__mark--trace {
+html[data-esi-theme="light"] .esi-ooo__mark--trace,
+html[data-doud-theme="light"] .esi-ooo__mark--trace {
   -webkit-text-stroke-color: color-mix(in srgb, var(--esi-text) 55%, transparent);
 }
 

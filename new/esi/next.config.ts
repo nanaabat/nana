@@ -2,6 +2,13 @@ import path from "node:path";
 import type { NextConfig } from "next";
 import { ESI_II1_BRAND_PATHS } from "./lib/config/public-hosts";
 
+const doudBuild =
+  (process.env.NEXT_PUBLIC_SITE_MARK || "").trim().toLowerCase() === "doud" ||
+  /wedoudin\.com/i.test(process.env.NEXT_PUBLIC_APP_URL || "");
+const authConnect = doudBuild
+  ? "https://auth.wedoudin.com"
+  : "https://auth.wedoudin.com https://*.tryesi.com";
+
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   /** Keep Turbopack inside new/esi (parent nana/pnpm-lock.yaml otherwise becomes the watch root). */
@@ -42,7 +49,7 @@ const nextConfig: NextConfig = {
       "font-src 'self' data: https://js.stripe.com https://*.stripe.com",
       "style-src 'self' 'unsafe-inline' https://js.stripe.com https://*.stripe.com",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com",
-      "connect-src 'self' https://api.stripe.com https://*.stripe.com https://*.stripe.network https://*.supabase.co wss://*.supabase.co https://*.tryesi.com",
+      `connect-src 'self' https://api.stripe.com https://*.stripe.com https://*.stripe.network https://*.supabase.co wss://*.supabase.co ${authConnect}`,
       "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network",
       "worker-src 'self' blob:",
     ].join("; ");

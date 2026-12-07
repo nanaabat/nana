@@ -4,7 +4,7 @@ import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import { MEET_DOUD_TIME_ZONE } from "@/lib/doud-meet/slots";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import { emailCta, escHtml, renderEsiEmail, withEmailSocialText } from "@/lib/email/layout";
-import { meetDoudFrom, productReplyTo } from "@/lib/config/doud-domain-env";
+import { calendarMailbox, mailboxDomain, meetDoudFrom, productReplyTo } from "@/lib/config/doud-domain-env";
 import { sendResendEmail } from "@/lib/email/resend";
 
 /** Brand inbox. Meet Doud mail is sent from this address, not ESI_EMAIL_FROM. */
@@ -67,7 +67,7 @@ export function buildDoudMeetIcs(input: DoudMeetNotifyInput): string {
     "CALSCALE:GREGORIAN",
     "METHOD:REQUEST",
     "BEGIN:VEVENT",
-    `UID:${input.bookingId}@tryesi.com`,
+    `UID:${input.bookingId}@${mailboxDomain(calendarMailbox())}`,
     `DTSTAMP:${icsDate(new Date().toISOString())}`,
     `DTSTART:${icsDate(input.startsAt)}`,
     `DTEND:${icsDate(input.endsAt)}`,
@@ -110,7 +110,7 @@ Meeting ID: ${z.meetingIdDisplay}
 A calendar file is attached.
 
 ESI
-admin@tryesi.com`);
+${productReplyTo()}`);
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
@@ -140,7 +140,7 @@ admin@tryesi.com`);
 /** Scheduled notice to admins, with the form answers and the same meeting link. */
 export async function sendDoudMeetAdminEmail(input: DoudMeetNotifyInput) {
   const booker = input.email.trim().toLowerCase();
-  const to = getApplicationNotifyRecipients(["admin@tryesi.com"]).filter((addr) => addr !== booker);
+  const to = getApplicationNotifyRecipients([productReplyTo()]).filter((addr) => addr !== booker);
   if (!to.length) return { ok: false as const, reason: "no_admins" as const };
 
   const when = formatWhen(input.startsAt);

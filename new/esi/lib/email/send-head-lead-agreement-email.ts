@@ -85,7 +85,7 @@ ${pay.text}
 - Either party: 7 days notice. Immediate termination for fraud, harassment, or material breach.
 
 ${COMPANY_DBA} · ${COMPANY_LEGAL_NAME}
-admin@tryesi.com`);
+${productReplyTo()}`);
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>

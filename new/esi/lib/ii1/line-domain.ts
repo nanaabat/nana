@@ -1,3 +1,4 @@
+import { isDoudDeployment, lineOriginForSite } from "@/lib/config/doud-domain-env";
 import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 
 /**
@@ -18,6 +19,8 @@ function normalizeOrigin(raw: string): string {
 
 /** Server or client origin for Line permalinks. */
 export function linePublicOrigin(): string {
+  const doudOrigin = lineOriginForSite();
+  if (isDoudDeployment()) return doudOrigin || "https://www.wedoudin.com";
   const env =
     (typeof process !== "undefined" ? process.env.NEXT_PUBLIC_LINE_DOMAIN : undefined) ??
     (typeof process !== "undefined" ? process.env.LINE_PUBLIC_DOMAIN : undefined);
@@ -33,10 +36,10 @@ export function linePublicOrigin(): string {
 
 /**
  * True when the configured host uses the short `/{id}` pattern.
- * Only line.tryesi.com has that route. ii.tryesi.com uses app paths
+ * line.tryesi.com and line.wedoudin.com use that route. ii.tryesi.com uses app paths
  * (`/explore/line/l/{id}`); a bare `/{uuid}` 404s and Instagram blocks the share.
  */
 export function lineUsesShortPermalinks(origin?: string): boolean {
   const base = origin ?? linePublicOrigin();
-  return /line\.tryesi\.com/i.test(base);
+  return /line\.(tryesi|wedoudin)\.com/i.test(base);
 }

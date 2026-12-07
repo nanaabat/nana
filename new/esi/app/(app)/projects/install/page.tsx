@@ -16,7 +16,7 @@ export default function VaultInstallPage() {
       <section>
         <h2>iPhone</h2>
         <ol>
-          <li>Open vault.tryesi.com in Safari.</li>
+          <li>Open this site in Safari.</li>
           <li>Tap Share.</li>
           <li>Tap Add to Home Screen.</li>
           <li>Confirm the name <strong>esi</strong>.</li>
@@ -26,7 +26,7 @@ export default function VaultInstallPage() {
       <section>
         <h2>Android</h2>
         <ol>
-          <li>Open vault.tryesi.com in Chrome.</li>
+          <li>Open this site in Chrome.</li>
           <li>Tap the browser menu.</li>
           <li>Tap Install app or Add to Home Screen.</li>
         </ol>

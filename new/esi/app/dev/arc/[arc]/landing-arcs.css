@@ -87,11 +87,13 @@
   display: none;
 }
 
-html[data-esi-theme="dark"] .esi-arc-chron__set--light {
+html[data-esi-theme="dark"] .esi-arc-chron__set--light,
+html[data-doud-theme="dark"] .esi-arc-chron__set--light {
   display: none;
 }
 
-html[data-esi-theme="dark"] .esi-arc-chron__set--dark {
+html[data-esi-theme="dark"] .esi-arc-chron__set--dark,
+html[data-doud-theme="dark"] .esi-arc-chron__set--dark {
   display: grid;
 }
 

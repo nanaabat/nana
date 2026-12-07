@@ -7,6 +7,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { NextRequest } from "next/server";
 import type { NextResponse } from "next/server";
 import { env } from "@/config/env";
+import { supabaseUrlForHost } from "@/lib/config/doud-domain-env";
 import {
   supabaseCookieOptionsForHost,
   withSupabaseCookieDomain,
@@ -16,14 +17,13 @@ export function createSupabaseMiddlewareClient(
   request: NextRequest,
   response: NextResponse
 ) {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
+  const host = request.nextUrl.hostname;
+  const url = supabaseUrlForHost(host);
   const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
     return null;
   }
-
-  const host = request.nextUrl.hostname;
 
   return createServerClient(url, key, {
     cookieOptions: supabaseCookieOptionsForHost(host),

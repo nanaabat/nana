@@ -1,4 +1,5 @@
-html[data-esi-theme="dark"] .esi-landing-scroll-note {
+html[data-esi-theme="dark"] .esi-landing-scroll-note,
+html[data-doud-theme="dark"] .esi-landing-scroll-note {
   background: #000;
   color: #fff;
 }

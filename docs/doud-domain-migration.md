@@ -1,15 +1,53 @@
 # Doud domain migration
 
-Status: plan plus safe code prep on `cursor/no-esi-links-a12d` (PR #1267). Nothing here has been applied to DNS, Vercel domains, Deployment Protection, Google OAuth, GoTrue, Resend, or Stripe.
+Status: Doud and Esi are separate sites in code. This pull request does not change DNS, Vercel aliases, SSO, or Deployment Protection.
 
-Praise: everything should run on Doud (`wedoudin.com`). The `@doud` profile links stay where they are for now:
+Praise: Doud (`www.wedoudin.com`) and Esi (`esixvv.com` / `tryesi.com`) do not share a backend. The only links a wedoudin visitor may open on those old hosts are Doud's own accounts, shown as `@doud`:
 
 - II.I: `https://ii.tryesi.com/u/doud`
 - Vault: `https://vault.tryesi.com/u/doud`
 
-Do not point those two links at a new host in this phase.
+The Doud-only Vercel project sets the env vars below. When `NEXT_PUBLIC_SITE_MARK=doud`, or `NEXT_PUBLIC_APP_URL` is a wedoudin host, or the request host is wedoudin, missing values use the wedoudin defaults. A tryesi or esixvv value is not used as a Doud fallback. The Esi project keeps its own env. If one of those vars is unset there, the old tryesi default still applies so that deploy keeps working.
 
-Public contact copy already goes to `/meet-doud`. This document is the backend cutover. A real Doud inbox is Praise's choice. The code does not pick `hello@` or `noreply@`.
+Public mail from Doud is `hello@wedoudin.com`.
+
+## Env vars for the new Doud-only Vercel project
+
+Set these on the Doud project. Do not copy the Esi project's Supabase URL, service role, or mailbox.
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_SITE_MARK` | `doud` |
+| `NEXT_PUBLIC_APP_URL` | `https://www.wedoudin.com` |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://auth.wedoudin.com` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Doud anon key (not the Esi project) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Doud service role, for app routes on this project |
+| `GOTRUE_JWT_SECRET` | JWT secret for the Doud GoTrue |
+| `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN` | `.wedoudin.com` |
+| `ESI_OOO_CORE_URL` | `https://ooo.wedoudin.com` |
+| `NEXT_PUBLIC_ESI_OOO_CORE_URL` | `https://ooo.wedoudin.com` |
+| `OOO_CORE_AUTH_SECRET` | secret shared with Doud's Core |
+| `NEXT_PUBLIC_LINE_DOMAIN` | `https://www.wedoudin.com` |
+| `ESI_EMAIL_FROM` | `Doud <hello@wedoudin.com>` |
+| `ESI_EMAIL_REPLY_TO` | `hello@wedoudin.com` |
+| `DOUD_MEET_FROM` | `Doud <hello@wedoudin.com>` |
+| `ESI_CALENDAR_EMAIL` | `hello@wedoudin.com` |
+| `ESI_RESEND_API_KEY` | Resend key for the verified `wedoudin.com` domain |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Doud Stripe publishable key |
+| `STRIPE_SECRET_KEY` | Doud Stripe secret key |
+| `STRIPE_WEBHOOK_SECRET` | signing secret for the Doud endpoint |
+| `STRIPE_WEBHOOK_ORIGIN` | `https://www.wedoudin.com` |
+| `DOUD_SUPABASE_URL` | `https://auth.wedoudin.com` (Click scores; not the Esi URL) |
+| `DOUD_SUPABASE_SERVICE_ROLE_KEY` | Doud service role for Click scores only |
+| `DOUD_DATABASE_URL` | Doud Postgres URL used to apply `supabase/doud-migrations` |
+
+Click scores read only `DOUD_SUPABASE_URL` and `DOUD_SUPABASE_SERVICE_ROLE_KEY`. The SQL is `new/esi/supabase/doud-migrations/20261207160000_doud_click_scores.sql`. It is not in `supabase/migrations`, so the Esi migration runner does not apply it to the shared database. `node scripts/apply-doud-migrations.mjs` refuses a tryesi or esixvv database URL.
+
+Stripe's Doud endpoint is `https://www.wedoudin.com/api/billing/webhooks/stripe`. The old tryesi.com webhook exception stays for the Esi host until that dashboard endpoint moves.
+
+Price IDs (`STRIPE_PRICE_*`), admin mail (`ESI_ADMIN_EMAILS`), and cron secrets are needed only if this project sells plans or sends those jobs. They must be the Doud account's values, not copies of the Esi project.
+
+The sections below are the earlier shared-host cutover notes. They are not the defaults this code uses for Doud.
 
 Related runbooks: `new/esi/docs/aws-gotrue-auth.md`, `new/esi/docs/tryesi-google-auth-branding.md`, `new/esi/docs/tryesi-godaddy-dns.md`.
 
@@ -45,10 +83,10 @@ Sign-in providers:
 
 ## Order
 
-Do not skip ahead. Each step keeps the previous host working until the new one answers.
+The list below is the earlier shared-host plan. The code in this pull request already uses wedoudin defaults on the Doud host. DNS, Vercel, Google, Resend, and Stripe are still external and are not changed here.
 
-1. **This branch.** Env readers exist. Defaults match production. Do not set the new variables.
-2. **Praise picks the mailbox** (`hello@`, `noreply@`, or another local-part on `wedoudin.com`). Until then, mail stays on `admin@tryesi.com`.
+1. **This branch.** Doud reads wedoudin defaults. Esi keeps its env.
+2. **Mailbox.** Doud mail defaults to `hello@wedoudin.com`.
 3. **Resend verifies `wedoudin.com`** while `tryesi.com` stays verified. Do not change `ESI_EMAIL_FROM` yet.
 4. **`auth.wedoudin.com` resolves and has TLS** on the same GoTrue box. `auth.tryesi.com` stays up.
 5. **Google Cloud** gains the new redirect URI and authorized domain. The old URI stays.
@@ -186,12 +224,13 @@ No new record is required for `www.wedoudin.com`. It is already `cname.vercel-dn
 - Stripe dashboard: webhook endpoint URL, after the code exception is ready to retire.
 - OOO Core host: certificate for the new name before `ESI_OOO_CORE_URL` changes.
 
-## Code in this PR (no production behavior change while env is unset)
+## Code in this PR
 
-- `new/esi/lib/config/doud-domain-env.ts` reads the switches and returns today's values when they are unset.
-- Shared cookie Domain uses that reader. `www.wedoudin.com` is allowed to share a parent later, but only if the parent matches the host. Today it stays host-only. `ii` and `vault` still get `.tryesi.com`.
-- Product Reply-To, Meet Doud From, and ICS `calendar@` use the readers. Unset, they are still `admin@tryesi.com`, `ESI <admin@tryesi.com>`, and `calendar@tryesi.com`.
-- Sentences inside email bodies that spell out `admin@tryesi.com` are unchanged.
-- Host constants, redirects, Vault install copy, staff placeholders, and `@doud` II.I / Vault hrefs are unchanged.
+- `new/esi/lib/config/doud-domain-env.ts` is the Doud reader. On the Doud host or the Doud deployment it returns wedoudin values and ignores tryesi or esixvv fallbacks. The Esi deployment still gets the old defaults when its env is unset.
+- Auth cookies on `wedoudin.com` use `.wedoudin.com`. `ii.tryesi.com` and `vault.tryesi.com` still use `.tryesi.com` when that deployment serves them.
+- Product From, Reply-To, Meet Doud From, and the calendar mailbox use `hello@wedoudin.com` on Doud. Email sentences that used to spell `admin@tryesi.com` call the same reader.
+- The Doud theme script does not embed the Esi host allowlist. The cookie is `doud-theme`. The attribute is `data-doud-theme`. The old `esi-theme` cookie is read when `doud-theme` is missing.
+- Doud't Click scores use `DOUD_SUPABASE_URL` and `DOUD_SUPABASE_SERVICE_ROLE_KEY`. The migration is in `supabase/doud-migrations`, not the Esi migration set.
+- Menu and footer Connect rows show Instagram `@wedoudin`, X `@wedoudin`, II.I `@doud`, and Vault `@doud`.
 
-Do not set `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN`, `ESI_EMAIL_REPLY_TO`, `DOUD_MEET_FROM`, or `ESI_CALENDAR_EMAIL` on Vercel for this pull request.
+Do not change Vercel aliases, DNS, SSO, or Deployment Protection from this pull request. Put the env vars in the new Doud project.

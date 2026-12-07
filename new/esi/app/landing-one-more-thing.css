@@ -19,7 +19,8 @@
   font-family: var(--esi-font-sans);
 }
 
-html[data-esi-theme="dark"] .esi-omt {
+html[data-esi-theme="dark"] .esi-omt,
+html[data-doud-theme="dark"] .esi-omt {
   --omt-bg: #000000;
   --omt-ink: #ffffff;
   --omt-pencil: color-mix(in srgb, #ffffff 82%, var(--omt-bg));
@@ -321,7 +322,9 @@ html[data-esi-theme="dark"] .esi-omt {
 }
 
 html[data-esi-theme="dark"] .esi-omt__fill.is-tint,
-html[data-esi-theme="dark"] .esi-omt__changed {
+html[data-esi-theme="dark"] .esi-omt__changed,
+html[data-doud-theme="dark"] .esi-omt__fill.is-tint,
+html[data-doud-theme="dark"] .esi-omt__changed {
   fill: color-mix(in srgb, var(--omt-accent) 24%, transparent);
 }
 

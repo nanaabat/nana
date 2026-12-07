@@ -26,7 +26,8 @@
   }
 }
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-doud-strip {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-doud-strip,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba .esi-doud-strip {
   background: #000000;
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { THEME_COOKIE } from "@/lib/theme/resolve-server-landing-theme";
+import { applyThemeAttribute, writeThemeCookie } from "@/lib/theme/doud-theme-client";
 import "./homepage-doudt-click.css";
 
 const LINES = [
@@ -11,9 +11,9 @@ const LINES = [
 ] as const;
 
 function returnToDark() {
-  document.documentElement.dataset.esiTheme = "dark";
-  document.documentElement.style.colorScheme = "dark";
-  document.cookie = `${THEME_COOKIE}=dark; path=/; max-age=31536000; SameSite=Lax`;
+  const host = window.location.hostname;
+  applyThemeAttribute(host, "dark");
+  writeThemeCookie(host, "dark");
 }
 
 /** White Doud't click beat. The click shows the lines and puts the page back on dark. */

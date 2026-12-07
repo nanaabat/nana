@@ -49,7 +49,7 @@ Meeting ID: ${z.meetingIdDisplay}
 A calendar invite is on the way when a slot is booked.
 `
     : ""
-}If we move you forward, we email the Beta Program Agreement to sign. After you sign and we approve, your invite code comes from admin@tryesi.com.
+}If we move you forward, we email the Beta Program Agreement to sign. After you sign and we approve, your invite code comes from ${productReplyTo()}.
 
 Esi`);
 
@@ -68,7 +68,7 @@ Esi`);
   <p style="margin:0 0 16px;font-size:14px;color:#6b6b6b;">A calendar invite with this Zoom link is also sent when your slot is booked.</p>`
       : ""
   }
-  <p style="margin:0;">If we move you forward, we email the <strong>Beta Program Agreement</strong> to sign. After you sign and we approve, your invite code comes from <strong>admin@tryesi.com</strong>.</p>`;
+  <p style="margin:0;">If we move you forward, we email the <strong>Beta Program Agreement</strong> to sign. After you sign and we approve, your invite code comes from <strong>${productReplyTo()}</strong>.</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Thank you",

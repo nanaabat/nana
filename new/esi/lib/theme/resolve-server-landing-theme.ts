@@ -1,3 +1,4 @@
+import { isDoudMarketingHost } from "@/lib/config/public-hosts";
 import {
   hostFollowsOs,
   isMarketingLightRoute,
@@ -6,6 +7,29 @@ import {
 } from "@/lib/theme/resolve-esi-theme";
 
 export const THEME_COOKIE = "esi-theme";
+export const DOUD_THEME_COOKIE = "doud-theme";
+
+/** Cookie written for this host. Doud no longer writes esi-theme. */
+export function themeCookieForHost(host?: string | null): string {
+  return isDoudMarketingHost(host) ? DOUD_THEME_COOKIE : THEME_COOKIE;
+}
+
+/**
+ * Theme already saved for this host.
+ * Doud reads doud-theme, then the old esi-theme cookie once so a returning visitor keeps it.
+ */
+export function savedThemeFromCookies(
+  host: string | null | undefined,
+  read: (name: string) => string | null | undefined,
+): string | null {
+  const primary = read(themeCookieForHost(host));
+  if (primary === "light" || primary === "dark") return primary;
+  if (isDoudMarketingHost(host)) {
+    const legacy = read(THEME_COOKIE);
+    if (legacy === "light" || legacy === "dark") return legacy;
+  }
+  return null;
+}
 
 export function prefersLightFromClientHint(hint: string | null): boolean | null {
   if (hint === "light") return true;
@@ -60,7 +84,7 @@ export async function getServerLandingTheme(
     pathname: "/",
     host,
     forcedTheme: forcedFromSearch,
-    cookieTheme: cookieStore.get(THEME_COOKIE)?.value ?? null,
+    cookieTheme: savedThemeFromCookies(host, (name) => cookieStore.get(name)?.value ?? null),
     prefersLight: prefersLightFromClientHint(h.get("sec-ch-prefers-color-scheme")),
   });
 }

@@ -57,7 +57,7 @@ Key terms:
 - Work product and contributions belong to ${COMPANY_LEGAL_NAME}.
 
 ${COMPANY_DBA} · ${COMPANY_LEGAL_NAME}
-admin@tryesi.com`);
+${productReplyTo()}`);
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>

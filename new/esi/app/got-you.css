@@ -333,19 +333,39 @@ html[data-esi-theme="dark"] .esi-gotyou__join-label,
 html[data-esi-theme="dark"] .esi-gotyou__joined,
 html[data-esi-theme="dark"] .esi-gotyou__share,
 html[data-esi-theme="light"] .esi-gotyou__input,
-html[data-esi-theme="dark"] .esi-gotyou__input {
+html[data-esi-theme="dark"] .esi-gotyou__input,
+html[data-doud-theme="light"] .esi-gotyou__title,
+html[data-doud-theme="light"] .esi-gotyou__do,
+html[data-doud-theme="light"] .esi-gotyou__u,
+html[data-doud-theme="light"] .esi-gotyou__d,
+html[data-doud-theme="dark"] .esi-gotyou__title,
+html[data-doud-theme="dark"] .esi-gotyou__do,
+html[data-doud-theme="dark"] .esi-gotyou__u,
+html[data-doud-theme="dark"] .esi-gotyou__d,
+html[data-doud-theme="light"] .esi-gotyou__join-label,
+html[data-doud-theme="light"] .esi-gotyou__joined,
+html[data-doud-theme="light"] .esi-gotyou__share,
+html[data-doud-theme="dark"] .esi-gotyou__join-label,
+html[data-doud-theme="dark"] .esi-gotyou__joined,
+html[data-doud-theme="dark"] .esi-gotyou__share,
+html[data-doud-theme="light"] .esi-gotyou__input,
+html[data-doud-theme="dark"] .esi-gotyou__input {
   color: var(--esi-text);
   -webkit-text-fill-color: var(--esi-text);
 }
 
 html[data-esi-theme="light"] .esi-gotyou__rest,
-html[data-esi-theme="dark"] .esi-gotyou__rest {
+html[data-esi-theme="dark"] .esi-gotyou__rest,
+html[data-doud-theme="light"] .esi-gotyou__rest,
+html[data-doud-theme="dark"] .esi-gotyou__rest {
   color: var(--esi-text-muted);
   -webkit-text-fill-color: var(--esi-text-muted);
 }
 
 html[data-esi-theme="light"] .esi-gotyou__submit,
-html[data-esi-theme="dark"] .esi-gotyou__submit {
+html[data-esi-theme="dark"] .esi-gotyou__submit,
+html[data-doud-theme="light"] .esi-gotyou__submit,
+html[data-doud-theme="dark"] .esi-gotyou__submit {
   background: var(--esi-accent);
   color: var(--esi-on-accent);
   -webkit-text-fill-color: var(--esi-on-accent);

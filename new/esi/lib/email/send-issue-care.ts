@@ -68,7 +68,7 @@ Report form: ${formUrl}
 
 You can also tap “Nothing to report” on the form if today was clean.
 
-Esi · admin@tryesi.com`);
+Esi · ${productReplyTo()}`);
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
@@ -126,7 +126,7 @@ Tell us what fits:
 Check-in: ${url}
 Report a problem: ${formUrl}
 
-Esi · admin@tryesi.com`);
+Esi · ${productReplyTo()}`);
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
@@ -161,7 +161,7 @@ export async function sendIssueReceivedEmail(input: {
 
 Thanks, we received your report (“${input.title}”). The team will triage it in Issue Care.
 
-Esi · admin@tryesi.com`);
+Esi · ${productReplyTo()}`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0;">Thanks, we received your report (<strong>${escHtml(input.title)}</strong>). The team will triage it in Issue Care.</p>`;
@@ -255,7 +255,7 @@ ${appUrl}
 View your report:
 ${statusUrl}
 
-Esi · admin@tryesi.com`);
+Esi · ${productReplyTo()}`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">We fixed the issue you reported (<strong>${escHtml(input.title)}</strong>).</p>
@@ -297,7 +297,7 @@ ${input.comment}
 
 ${url}
 
-Esi · admin@tryesi.com`);
+Esi · ${productReplyTo()}`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">Update on <strong>${escHtml(input.title)}</strong>:</p>
@@ -335,7 +335,7 @@ ${loginUrl}
 
 After you sign in, open your report status anytime at ${base}/report/status
 
-Esi · admin@tryesi.com`);
+Esi · ${productReplyTo()}`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">To track which products you use, website activity, and whether process/memory is saving, please sign in once with <strong>this same email</strong>.</p>

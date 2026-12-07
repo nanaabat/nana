@@ -60,12 +60,20 @@ html[data-esi-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__p
 html[data-esi-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose h2,
 html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__title,
 html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose,
-html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose h2 {
+html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose h2,
+html[data-doud-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__title,
+html[data-doud-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose,
+html[data-doud-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose h2,
+html[data-doud-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__title,
+html[data-doud-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose,
+html[data-doud-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__prose h2 {
   color: var(--esi-text);
 }
 
 html[data-esi-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__meta,
-html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__meta {
+html[data-esi-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__meta,
+html[data-doud-theme="light"] .esi-doud-campus-sheet__scroll .esi-careers-role__meta,
+html[data-doud-theme="dark"] .esi-doud-campus-sheet__scroll .esi-careers-role__meta {
   color: var(--esi-text-muted);
 }
 

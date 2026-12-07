@@ -3,6 +3,7 @@
  * Written beside the .3dm as .ooo/<filename>.json so OooConnect rejoins the right vault.
  */
 
+import { appOriginForSite, isDoudDeployment, oooCoreUrlForSite } from "@/lib/config/doud-domain-env";
 import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { OOO_MAIN_CORE_URL, OOO_TEST_CORE_URL } from "@/lib/config/ooo-hosts";
 import { env } from "@/config/env";
@@ -39,12 +40,12 @@ export function isCoreStyleVaultId(id: string | null | undefined): boolean {
   return Boolean(id && /^proj_[0-9a-f]+$/i.test(id.trim()));
 }
 
-/** Prefer main Core for tryesi / p4x2q8; test Core for esi-test hosts. */
+/** Prefer main Core for production; test Core for esi-test hosts. Doud uses ooo.wedoudin.com. */
 export function defaultOooEndpointForApp(): string {
   const app = (env.NEXT_PUBLIC_APP_URL || "").toLowerCase();
-  if (app.includes("esi-test") || app.includes("m7k9n2") || app.includes("localhost")) {
-    return OOO_TEST_CORE_URL;
-  }
+  const tier = app.includes("esi-test") || app.includes("m7k9n2") || app.includes("ooo-test") ? "test" : "main";
+  if (isDoudDeployment()) return oooCoreUrlForSite(tier);
+  if (tier === "test") return OOO_TEST_CORE_URL;
   return OOO_MAIN_CORE_URL;
 }
 
@@ -62,9 +63,8 @@ export function buildVaultBindPayload(input: {
   timelineId?: string | null;
   actorHandle?: string | null;
 }): VaultBindPayload {
-  const origin = resolveMarketingAppOrigin(
-    input.appOrigin || env.NEXT_PUBLIC_APP_URL || "",
-  );
+  const requested = input.appOrigin || env.NEXT_PUBLIC_APP_URL || "";
+  const origin = isDoudDeployment() ? appOriginForSite(requested) : resolveMarketingAppOrigin(requested);
   return {
     vault_id: input.vaultId.trim(),
     ooo_endpoint: (input.oooEndpoint || defaultOooEndpointForApp()).replace(/\/+$/, ""),

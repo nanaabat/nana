@@ -36,7 +36,10 @@
 
 html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-hero-grid__line,
 html[data-esi-theme="light"] .esi-beta-program--campus .esi-beta-program__step-title,
-html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-roles__title {
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-roles__title,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-careers-hero-grid__line,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-beta-program__step-title,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-careers-roles__title {
   color: var(--campus-ink);
 }
 
@@ -46,11 +49,19 @@ html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-hero-grid__b
 html[data-esi-theme="light"] .esi-beta-program--campus .esi-beta-program__hint,
 html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__price-note,
 html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__agree,
-html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__footer {
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-doud-campus__footer,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-beta-program__kicker,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-doud-campus__define,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-careers-hero-grid__body,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-beta-program__hint,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-doud-campus__price-note,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-doud-campus__agree,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-doud-campus__footer {
   color: var(--campus-muted);
 }
 
-html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-apply__error {
+html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-apply__error,
+html[data-doud-theme="light"] .esi-beta-program--campus .esi-careers-apply__error {
   color: #b42318;
 }
 
@@ -161,24 +172,29 @@ html[data-esi-theme="light"] .esi-beta-program--campus .esi-careers-apply__error
   color: #9a3412;
 }
 
-html[data-esi-theme="dark"] .esi-doud-campus__rank {
+html[data-esi-theme="dark"] .esi-doud-campus__rank,
+html[data-doud-theme="dark"] .esi-doud-campus__rank {
   border-color: rgba(255, 255, 255, 0.14);
   background: var(--esi-surface);
   color: var(--esi-text);
 }
 
-html[data-esi-theme="dark"] .esi-doud-campus__rank-hours {
+html[data-esi-theme="dark"] .esi-doud-campus__rank-hours,
+html[data-doud-theme="dark"] .esi-doud-campus__rank-hours {
   color: var(--esi-text-muted);
 }
 
-html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected {
+html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected,
+html[data-doud-theme="dark"] .esi-doud-campus__rank.is-selected {
   border-color: var(--esi-accent);
   background: var(--esi-accent);
   color: var(--esi-on-accent);
 }
 
 html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus__rank-hours,
-html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus__rank-num {
+html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus__rank-num,
+html[data-doud-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus__rank-hours,
+html[data-doud-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus__rank-num {
   color: var(--esi-on-accent);
   border-color: var(--esi-on-accent);
 }
@@ -585,7 +601,8 @@ html[data-esi-theme="dark"] .esi-doud-campus__rank.is-selected .esi-doud-campus_
   margin-top: auto;
 }
 
-html[data-esi-theme="dark"] .esi-beta-program--campus {
+html[data-esi-theme="dark"] .esi-beta-program--campus,
+html[data-doud-theme="dark"] .esi-beta-program--campus {
   --campus-ink: var(--esi-text);
   --campus-muted: var(--esi-text-muted);
 }

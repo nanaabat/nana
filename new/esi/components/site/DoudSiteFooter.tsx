@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
+import { PUBLIC_CONNECT_NAV_LINKS } from "@/lib/nav/public-site-menu";
+
+const CONNECT = PUBLIC_CONNECT_NAV_LINKS.filter(
+  (link) => link.id === "instagram" || link.id === "x" || link.id === "iii" || link.id === "vault",
+);
 
 export function DoudSiteFooter({ className = "" }: { className?: string }) {
   return (
@@ -8,12 +12,13 @@ export function DoudSiteFooter({ className = "" }: { className?: string }) {
       <nav className="doud-foot__nav" aria-label="Footer">
         <Link href="/legal/privacy">Privacy</Link>
         <Link href="/legal/terms">Terms</Link>
-        <a href={DOUD_INSTAGRAM_HREF} target="_blank" rel="noopener noreferrer">
-          Instagram
-        </a>
-        <a href={DOUD_X_HREF} target="_blank" rel="noopener noreferrer">
-          X
-        </a>
+        {CONNECT.map((link) => (
+          <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer">
+            {link.id === "iii" || link.id === "vault"
+              ? `${link.label} ${link.display ?? ""}`.trim()
+              : link.display || link.label}
+          </a>
+        ))}
       </nav>
     </footer>
   );

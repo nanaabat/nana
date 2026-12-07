@@ -11,7 +11,8 @@
   color: var(--buddy-ink);
 }
 
-html[data-esi-theme="dark"] .esi-buddy {
+html[data-esi-theme="dark"] .esi-buddy,
+html[data-doud-theme="dark"] .esi-buddy {
   --buddy-ink: #fff;
   --buddy-bg: #000;
 }

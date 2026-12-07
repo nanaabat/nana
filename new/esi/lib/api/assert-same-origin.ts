@@ -1,16 +1,24 @@
 import { jsonError } from "@/lib/api/http-error";
+import { isDoudDeployment, isDoudServing } from "@/lib/config/doud-domain-env";
+import { ESI_OS_FOLLOW_HOSTS } from "@/lib/config/esi-os-follow-hosts";
 import {
   ESI_BETA_PREVIEW_HOST,
   ESI_DEV_PREVIEW_HOST,
-  ESI_OS_FOLLOW_HOSTS,
 } from "@/lib/config/public-hosts";
 import { env } from "@/config/env";
 
-const EXTRA_ALLOWED_HOSTS = new Set<string>([
+const ESI_ALLOWED_HOSTS = new Set<string>([
   ...ESI_OS_FOLLOW_HOSTS,
   ESI_DEV_PREVIEW_HOST,
   ESI_BETA_PREVIEW_HOST,
   "esi-main.vercel.app",
+]);
+
+const DOUD_ALLOWED_HOSTS = new Set<string>([
+  "localhost",
+  "127.0.0.1",
+  "wedoudin.com",
+  "www.wedoudin.com",
 ]);
 
 function hostFromUrl(raw: string | null | undefined): string | null {
@@ -23,21 +31,24 @@ function hostFromUrl(raw: string | null | undefined): string | null {
 }
 
 function allowedHostsForRequest(request: Request): Set<string> {
-  const hosts = new Set<string>(EXTRA_ALLOWED_HOSTS);
+  let requestHost = "";
   try {
-    hosts.add(new URL(request.url).hostname.toLowerCase());
+    requestHost = new URL(request.url).hostname.toLowerCase();
   } catch {
     /* ignore */
   }
+  const doud = isDoudServing(requestHost) || isDoudDeployment();
+  const hosts = new Set<string>(doud ? DOUD_ALLOWED_HOSTS : ESI_ALLOWED_HOSTS);
+  if (requestHost) hosts.add(requestHost);
   const appHost = hostFromUrl(env.NEXT_PUBLIC_APP_URL);
-  if (appHost) hosts.add(appHost);
+  if (appHost && (!doud || !/tryesi\.com|esixvv\.com/i.test(appHost))) hosts.add(appHost);
   return hosts;
 }
 
-function isAllowedHost(host: string | null, allowed: Set<string>): boolean {
+function isAllowedHost(host: string | null, allowed: Set<string>, doud: boolean): boolean {
   if (!host) return false;
   if (allowed.has(host)) return true;
-  // Vercel preview aliases for this repo
+  if (doud) return false;
   if (host.startsWith("esi-test-git-") || host.startsWith("esi-main-git-")) return true;
   return false;
 }
@@ -56,11 +67,18 @@ export function assertSameOrigin(request: Request): Response | null {
   }
 
   const allowed = allowedHostsForRequest(request);
+  let requestHost = "";
+  try {
+    requestHost = new URL(request.url).hostname.toLowerCase();
+  } catch {
+    /* ignore */
+  }
+  const doud = isDoudServing(requestHost) || isDoudDeployment();
   const originHost = hostFromUrl(request.headers.get("origin"));
-  if (isAllowedHost(originHost, allowed)) return null;
+  if (isAllowedHost(originHost, allowed, doud)) return null;
 
   const refererHost = hostFromUrl(request.headers.get("referer"));
-  if (isAllowedHost(refererHost, allowed)) return null;
+  if (isAllowedHost(refererHost, allowed, doud)) return null;
 
   const site = request.headers.get("sec-fetch-site")?.toLowerCase();
   if (site === "same-origin") return null;

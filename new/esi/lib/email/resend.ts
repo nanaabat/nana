@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { productFromAddress } from "@/lib/config/doud-domain-env";
 import {
   ESI_EMAIL_LOGO_BASE64,
   ESI_EMAIL_LOGO_CONTENT_ID,
@@ -18,7 +19,7 @@ export type ResendSendInput = {
   html: string;
   text: string;
   replyTo?: string;
-  /** Overrides ESI_EMAIL_FROM for this send, e.g. `ESI <admin@tryesi.com>`. */
+  /** Overrides the From header for this send. Doud's default is Doud <hello@wedoudin.com>. */
   from?: string;
   attachments?: ResendAttachment[];
 };
@@ -28,12 +29,12 @@ export type ResendSendResult =
   | { ok: false; reason: "not_configured" | "send_failed"; detail?: string };
 
 export function isResendConfigured(): boolean {
-  return Boolean(env.ESI_RESEND_API_KEY?.trim() && env.ESI_EMAIL_FROM?.trim());
+  return Boolean(env.ESI_RESEND_API_KEY?.trim() && productFromAddress());
 }
 
-/** Address part of ESI_EMAIL_FROM (e.g. `Esi <hello@x.com>` → `hello@x.com`). */
+/** Address part of the From header (e.g. `Doud <hello@wedoudin.com>` → `hello@wedoudin.com`). */
 export function getConfiguredFromEmail(): string | null {
-  const from = env.ESI_EMAIL_FROM?.trim();
+  const from = productFromAddress();
   if (!from) return null;
   const angled = from.match(/<([^>]+)>/);
   const addr = (angled?.[1] ?? from).trim().toLowerCase();
@@ -64,7 +65,7 @@ function withInlineLogoAttachment(
 
 export async function sendResendEmail(input: ResendSendInput): Promise<ResendSendResult> {
   const apiKey = env.ESI_RESEND_API_KEY?.trim();
-  const from = input.from?.trim() || env.ESI_EMAIL_FROM?.trim();
+  const from = input.from?.trim() || productFromAddress();
   if (!apiKey || !from) {
     console.error("[resend] not configured: missing ESI_RESEND_API_KEY or ESI_EMAIL_FROM");
     return { ok: false, reason: "not_configured" };

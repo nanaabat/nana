@@ -1468,7 +1468,8 @@
 }
 
 /* --- Light theme --- */
-html[data-esi-theme="light"] .docs-root {
+html[data-esi-theme="light"] .docs-root,
+html[data-doud-theme="light"] .docs-root {
   --docs-bg: #ffffff;
   --docs-border: #e8e8ed;
   --docs-text: #1d1d1f;
@@ -1480,34 +1481,45 @@ html[data-esi-theme="light"] .docs-root {
   color-scheme: light;
 }
 
-html[data-esi-theme="light"] .docs-root a.docs-inline-link {
+html[data-esi-theme="light"] .docs-root a.docs-inline-link,
+html[data-doud-theme="light"] .docs-root a.docs-inline-link {
   text-decoration-color: rgba(0, 0, 0, 0.28);
 }
 
-html[data-esi-theme="light"] .docs-root a.docs-inline-link:hover {
+html[data-esi-theme="light"] .docs-root a.docs-inline-link:hover,
+html[data-doud-theme="light"] .docs-root a.docs-inline-link:hover {
   text-decoration-color: rgba(0, 0, 0, 0.55);
 }
 
-html[data-esi-theme="light"] .docs-logo:focus-visible {
+html[data-esi-theme="light"] .docs-logo:focus-visible,
+html[data-doud-theme="light"] .docs-logo:focus-visible {
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2);
 }
 
 html[data-esi-theme="light"] .docs-welcome-start-card,
 html[data-esi-theme="light"] .docs-callout,
-html[data-esi-theme="light"] .docs-quickstart-prompt {
+html[data-esi-theme="light"] .docs-quickstart-prompt,
+html[data-doud-theme="light"] .docs-welcome-start-card,
+html[data-doud-theme="light"] .docs-callout,
+html[data-doud-theme="light"] .docs-quickstart-prompt {
   background: #f5f5f7;
   border-color: rgba(0, 0, 0, 0.08);
 }
 
 html[data-esi-theme="light"] .docs-nav-item.is-active,
-html[data-esi-theme="light"] .docs-nav-link[aria-current="page"] {
+html[data-esi-theme="light"] .docs-nav-link[aria-current="page"],
+html[data-doud-theme="light"] .docs-nav-item.is-active,
+html[data-doud-theme="light"] .docs-nav-link[aria-current="page"] {
   background: rgba(0, 0, 0, 0.06);
   color: #1d1d1f;
 }
 
 html[data-esi-theme="light"] .docs-search,
 html[data-esi-theme="light"] .docs-topbar-search,
-html[data-esi-theme="light"] input.docs-search-input {
+html[data-esi-theme="light"] input.docs-search-input,
+html[data-doud-theme="light"] .docs-search,
+html[data-doud-theme="light"] .docs-topbar-search,
+html[data-doud-theme="light"] input.docs-search-input {
   background: #f5f5f7;
   border-color: rgba(0, 0, 0, 0.1);
   color: #1d1d1f;

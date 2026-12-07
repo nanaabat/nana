@@ -23,11 +23,13 @@ export function primaryOooCoreUrl(tier: OooCoreTier): string {
   return tier === "main" ? OOO_MAIN_CORE_URL : OOO_TEST_CORE_URL;
 }
 
+const DOUD_OOO_HOSTS = new Set(["ooo.wedoudin.com", "ooo-test.wedoudin.com"]);
+
 export function isPrimaryOooCoreUrl(url: string | null | undefined): boolean {
   if (!url?.trim()) return false;
   try {
     const host = new URL(url.trim()).hostname.toLowerCase();
-    return host === OOO_TEST_CORE_HOST || host === OOO_MAIN_CORE_HOST;
+    return host === OOO_TEST_CORE_HOST || host === OOO_MAIN_CORE_HOST || DOUD_OOO_HOSTS.has(host);
   } catch {
     return false;
   }

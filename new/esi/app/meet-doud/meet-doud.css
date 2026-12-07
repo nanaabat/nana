@@ -8,12 +8,14 @@
   color: rgba(245, 245, 247, 0.78);
 }
 
-html[data-esi-theme="light"] .esi-meet-doud__duration {
+html[data-esi-theme="light"] .esi-meet-doud__duration,
+html[data-doud-theme="light"] .esi-meet-doud__duration {
   color: rgba(29, 29, 31, 0.88);
 }
 
 .esi-meet-doud .esi-careers-hero-grid__visual-frame,
-html[data-esi-theme="light"] .esi-meet-doud .esi-careers-hero-grid__visual-frame {
+html[data-esi-theme="light"] .esi-meet-doud .esi-careers-hero-grid__visual-frame,
+html[data-doud-theme="light"] .esi-meet-doud .esi-careers-hero-grid__visual-frame {
   min-height: 0;
   justify-content: flex-start;
   align-items: stretch;

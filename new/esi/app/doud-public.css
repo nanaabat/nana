@@ -253,7 +253,8 @@
   color: #141414;
 }
 
-html[data-esi-theme="dark"] .doud-miss {
+html[data-esi-theme="dark"] .doud-miss,
+html[data-doud-theme="dark"] .doud-miss {
   background: #000;
   color: #fff;
 }
@@ -715,7 +716,9 @@ html[data-esi-theme="dark"] .doud-miss {
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header.esi-site-bar,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba.esi-public-marketing .esi-landing__header.esi-site-bar {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba.esi-public-marketing .esi-landing__header.esi-site-bar,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header.esi-site-bar,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba.esi-public-marketing .esi-landing__header.esi-site-bar {
   background: #000;
 }
 

@@ -12,7 +12,8 @@
   color: #111111;
 }
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
   background: #000000;
   color: #ffffff;
 }
@@ -26,7 +27,8 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-hero.esi-land
   color: #111111;
 }
 
-html[data-esi-theme="dark"] .esi-hue-hero__canvas {
+html[data-esi-theme="dark"] .esi-hue-hero__canvas,
+html[data-doud-theme="dark"] .esi-hue-hero__canvas {
   background: #000000;
   color: #ffffff;
 }
@@ -67,7 +69,8 @@ html[data-esi-theme="dark"] .esi-hue-hero__canvas {
   color: #111111;
 }
 
-html[data-esi-theme="dark"] .esi-hue-hero__your {
+html[data-esi-theme="dark"] .esi-hue-hero__your,
+html[data-doud-theme="dark"] .esi-hue-hero__your {
   color: #ffffff;
 }
 
@@ -153,11 +156,13 @@ html[data-esi-theme="dark"] .esi-hue-hero__your {
   color: rgba(0, 0, 0, 0.14);
 }
 
-html[data-esi-theme="dark"] .esi-hue-word__fills {
+html[data-esi-theme="dark"] .esi-hue-word__fills,
+html[data-doud-theme="dark"] .esi-hue-word__fills {
   color: rgba(255, 255, 255, 0.08);
 }
 
-html[data-esi-theme="dark"] .esi-hue-word.is-rest .esi-hue-word__fills {
+html[data-esi-theme="dark"] .esi-hue-word.is-rest .esi-hue-word__fills,
+html[data-doud-theme="dark"] .esi-hue-word.is-rest .esi-hue-word__fills {
   color: rgba(255, 255, 255, 0.16);
 }
 
@@ -245,7 +250,8 @@ html[data-esi-theme="dark"] .esi-hue-word.is-rest .esi-hue-word__fills {
   animation-delay: calc(var(--nx) * 0.6s);
 }
 
-html[data-esi-theme="dark"] .esi-hue-stroke {
+html[data-esi-theme="dark"] .esi-hue-stroke,
+html[data-doud-theme="dark"] .esi-hue-stroke {
   stroke: #ffffff;
 }
 
@@ -279,7 +285,8 @@ html[data-esi-theme="dark"] .esi-hue-stroke {
   }
 }
 
-html[data-esi-theme="dark"] .esi-hue-bevel {
+html[data-esi-theme="dark"] .esi-hue-bevel,
+html[data-doud-theme="dark"] .esi-hue-bevel {
   background: #ffffff;
 }
 
@@ -296,7 +303,8 @@ html[data-esi-theme="dark"] .esi-hue-bevel {
   pointer-events: all;
 }
 
-html[data-esi-theme="dark"] .esi-hue-splash {
+html[data-esi-theme="dark"] .esi-hue-splash,
+html[data-doud-theme="dark"] .esi-hue-splash {
   background: #000000;
 }
 

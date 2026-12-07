@@ -40,7 +40,8 @@
 }
 
 /* ─── Light marketing landing (production default) ─── */
-html[data-esi-theme="light"]:has(.esi-landing--aba) {
+html[data-esi-theme="light"]:has(.esi-landing--aba),
+html[data-doud-theme="light"]:has(.esi-landing--aba) {
   --esi-bg: #ffffff;
   --esi-text: #1d1d1f;
   --esi-text-muted: #6e6e73;
@@ -56,12 +57,14 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) {
   color-scheme: light;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) body {
+html[data-esi-theme="light"]:has(.esi-landing--aba) body,
+html[data-doud-theme="light"]:has(.esi-landing--aba) body {
   background: #ffffff;
   color: #1d1d1f;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   background: #ffffff;
 }
 
@@ -264,7 +267,8 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
 }
 
 .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-actions .esi-landing__begin {
   font-family: var(--esi-font-sans), system-ui, sans-serif;
   font-size: 1rem;
   font-weight: 600;
@@ -276,7 +280,8 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__memory-a
 }
 
 .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet {
   border-color: color-mix(in srgb, var(--esi-text) 14%, transparent);
   background: var(--esi-landing-canvas);
   color: var(--esi-text);
@@ -284,7 +289,8 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.es
 }
 
 .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet:hover,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet:hover {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet:hover,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet:hover {
   border-color: color-mix(in srgb, var(--esi-text) 28%, transparent);
   background: var(--esi-landing-canvas);
   color: var(--esi-text);
@@ -292,6 +298,10 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin.es
 
 .esi-landing.esi-landing--aba .esi-landing__begin.esi-landing__begin--quiet .esi-landing__begin-bracket,
 html[data-esi-theme="dark"]
+  .esi-landing.esi-landing--aba
+  .esi-landing__begin.esi-landing__begin--quiet
+  .esi-landing__begin-bracket,
+html[data-doud-theme="dark"]
   .esi-landing.esi-landing--aba
   .esi-landing__begin.esi-landing__begin--quiet
   .esi-landing__begin-bracket {
@@ -637,7 +647,9 @@ html[data-esi-theme="dark"]
 
 /* ─── Block theme-light canvas tint on landing ─── */
 html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::before,
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::after {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::after,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::before,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::after {
   content: none;
   display: none;
 }
@@ -648,36 +660,45 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::
   overflow: hidden;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing.esi-landing--aba .esi-landing__closer-canvas,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
   background: #f5f5f7;
 }
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-canvas,
+html[data-doud-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
   background: rgba(11, 13, 18, 0.96);
 }
 
 html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature,
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature-sticky {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature-sticky,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature-sticky {
   background: #f5f5f7;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__headline {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__headline,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__headline {
   color: #1d1d1f;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow {
   color: rgba(29, 29, 31, 0.48);
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__ver {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__ver,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__ver {
   color: #ff4f00;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__soft {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__soft,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__soft {
   color: rgba(29, 29, 31, 0.55);
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__accent {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__accent,
+html[data-doud-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__accent {
   color: #1d1d1f;
 }
 

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
+import { DOUD_II1_CONNECT_HREF, DOUD_VAULT_CONNECT_HREF } from "@/lib/nav/marketing-connect-href";
 import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
 import { PLAY_LINK_MESSAGE, requestPlayEmail } from "@/lib/time-machine-game/request-play-link";
 import { TIME_TRAVEL_ENTER_PATH } from "@/lib/time-machine-game/verified-account-email";
@@ -41,6 +42,12 @@ export function PlayConnect({ social = true }: { social?: boolean }) {
           </a>
           <a href={DOUD_X_HREF} target="_blank" rel="noopener noreferrer">
             X
+          </a>
+          <a href={DOUD_II1_CONNECT_HREF} target="_blank" rel="noopener noreferrer">
+            II.I @doud
+          </a>
+          <a href={DOUD_VAULT_CONNECT_HREF} target="_blank" rel="noopener noreferrer">
+            Vault @doud
           </a>
         </div>
       ) : null}

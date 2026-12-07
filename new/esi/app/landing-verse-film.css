@@ -102,7 +102,8 @@
   overflow: hidden;
 }
 
-html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__screen {
+html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__screen,
+html[data-doud-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__screen {
   background: #f7f7f8;
   color: #141414;
 }
@@ -134,7 +135,8 @@ html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__scr
   background: #111;
 }
 
-html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
+html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen,
+html[data-doud-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
   color: #ffffff;
   background: transparent;
 }
@@ -245,7 +247,9 @@ html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
 }
 
 html[data-esi-theme="dark"] .esi-vf-mascot__img--light,
-html[data-esi-theme="light"] .esi-vf-mascot__img--dark {
+html[data-esi-theme="light"] .esi-vf-mascot__img--dark,
+html[data-doud-theme="dark"] .esi-vf-mascot__img--light,
+html[data-doud-theme="light"] .esi-vf-mascot__img--dark {
   display: none;
 }
 

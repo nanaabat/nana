@@ -137,8 +137,12 @@ const MARKETING_LEGAL_LINKS: readonly SiteFooterLink[] = [
 
 function connectFooterLinks(links: readonly MarketingConnectNavLink[]): SiteFooterLink[] {
   return links.flatMap((link) => {
-    if (link.id !== "instagram" && link.id !== "x") return [];
-    return [{ label: link.label, href: link.href }];
+    if (link.id !== "instagram" && link.id !== "x" && link.id !== "iii" && link.id !== "vault") return [];
+    const label =
+      link.id === "iii" || link.id === "vault"
+        ? `${link.label} ${link.display ?? ""}`.trim()
+        : link.display || link.label;
+    return [{ label, href: link.href }];
   });
 }
 

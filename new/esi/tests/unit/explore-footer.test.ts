@@ -16,7 +16,15 @@ describe("host explore footer", () => {
     const hrefs = doud.flatMap((section) => section.links.map((link) => link.href));
     expect(hrefs).toContain("/legal/privacy");
     expect(hrefs).toContain("https://instagram.com/wedoudin");
-    expect(hrefs.join(" ")).not.toContain("tryesi");
+    expect(hrefs).toContain("https://ii.tryesi.com/u/doud");
+    expect(hrefs).toContain("https://vault.tryesi.com/u/doud");
+    const otherTryesi = hrefs.filter(
+      (href) =>
+        /tryesi|esixvv/i.test(href) &&
+        href !== "https://ii.tryesi.com/u/doud" &&
+        href !== "https://vault.tryesi.com/u/doud",
+    );
+    expect(otherTryesi).toEqual([]);
     expect(esiSiteFooter.marketingCopyright).toBe("© 2026 Doud");
     expect(LEGAL[0]?.href).toBe("/legal/privacy");
     expect(ESI_VAULT_WEB_URL).toBe("https://vault.tryesi.com");

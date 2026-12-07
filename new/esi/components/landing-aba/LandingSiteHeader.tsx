@@ -8,8 +8,7 @@ import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { ConnectMenuGlyph } from "@/components/nav/ConnectMenuGlyphs";
 import { InviteFriend } from "@/components/site/InviteFriend";
 import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
-import { ESI_II1_WEB_URL } from "@/lib/config/public-hosts";
-import { DOUD_CONNECT_HANDLE, doudVaultConnectProfileHref } from "@/lib/nav/marketing-connect-href";
+import { DOUD_II1_CONNECT_HREF, DOUD_VAULT_CONNECT_HREF } from "@/lib/nav/marketing-connect-href";
 import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
 
 const PRODUCT_LINKS = [
@@ -39,14 +38,14 @@ const CONNECT_LINKS = [
   },
   {
     label: "II.I",
-    href: `${ESI_II1_WEB_URL}/u/${DOUD_CONNECT_HANDLE}`,
+    href: DOUD_II1_CONNECT_HREF,
     display: "@doud",
     glyph: "douding" as const,
     external: true,
   },
   {
     label: "Vault",
-    href: doudVaultConnectProfileHref(),
+    href: DOUD_VAULT_CONNECT_HREF,
     display: "@doud",
     glyph: "douds" as const,
     external: true,

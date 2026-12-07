@@ -15,7 +15,8 @@ import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import {
   prefersLightFromClientHint,
   resolveLandingThemeFromInputs,
-  THEME_COOKIE,
+  savedThemeFromCookies,
+  themeCookieForHost,
 } from "@/lib/theme/resolve-server-landing-theme";
 import {
   ESI_BETA_PREVIEW_HOST,
@@ -122,19 +123,24 @@ function copyResponseCookies(from: NextResponse, to: NextResponse) {
 }
 
 function landingThemeForRequest(request: NextRequest) {
+  const host = request.nextUrl.hostname;
+  const doud = isDoudMarketingHost(host);
+  const forced = doud
+    ? request.nextUrl.searchParams.get("doud-theme") || request.nextUrl.searchParams.get("esi-theme")
+    : request.nextUrl.searchParams.get("esi-theme");
   return resolveLandingThemeFromInputs({
     pathname: request.nextUrl.pathname,
-    host: request.nextUrl.hostname,
-    forcedTheme: request.nextUrl.searchParams.get("esi-theme"),
-    cookieTheme: request.cookies.get(THEME_COOKIE)?.value ?? null,
+    host,
+    forcedTheme: forced,
+    cookieTheme: savedThemeFromCookies(host, (name) => request.cookies.get(name)?.value ?? null),
     prefersLight: prefersLightFromClientHint(
       request.headers.get("sec-ch-prefers-color-scheme"),
     ),
   });
 }
 
-function rememberLandingTheme(response: NextResponse, theme: string) {
-  response.cookies.set(THEME_COOKIE, theme, {
+function rememberLandingTheme(response: NextResponse, theme: string, host: string) {
+  response.cookies.set(themeCookieForHost(host), theme, {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
@@ -172,7 +178,7 @@ async function proxyImpl(request: NextRequest) {
     const asset = doudWellKnownIconPath(
       host,
       resolveDoudFaviconTheme(
-        request.cookies.get(THEME_COOKIE)?.value,
+        savedThemeFromCookies(host, (name) => request.cookies.get(name)?.value ?? null),
         prefersLightFromClientHint(request.headers.get("sec-ch-prefers-color-scheme")),
       ),
     );
@@ -318,7 +324,7 @@ async function proxyImpl(request: NextRequest) {
     request: { headers: requestHeaders },
   });
 
-  rememberLandingTheme(response, theme);
+  rememberLandingTheme(response, theme, host);
   applyCrawlHeaders(request, response);
 
   const isAdminBetaHost = host === ESI_BETA_PREVIEW_HOST;
