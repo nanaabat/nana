@@ -195,29 +195,58 @@ export async function gotruePasswordGrant(
   };
 }
 
+function readSignupIdentity(json: unknown): { id: string; email: string } | null {
+  if (!json || typeof json !== "object") return null;
+  const rec = json as Record<string, unknown>;
+  const nested =
+    rec.user && typeof rec.user === "object" ? (rec.user as Record<string, unknown>) : rec;
+  const id = typeof nested.id === "string" ? nested.id.trim() : "";
+  const email = typeof nested.email === "string" ? nested.email.trim().toLowerCase() : "";
+  if (!id) return null;
+  return { id, email };
+}
+
 export async function gotrueSignUpEmail(input: {
   email: string;
   password: string;
   redirectTo: string;
+  /**
+   * When set, GoTrue stores a PKCE flow and the confirm link returns ?code=
+   * instead of #access_token. Omit it to keep the Esi implicit confirm link.
+   */
+  challenge?: string;
 }): Promise<{
   session: GoTrueTokenSession | null;
+  user: { id: string; email: string } | null;
   needsEmail: boolean;
   error: string | null;
 }> {
-  const { ok, json } = await postGoTrue(
-    "/auth/v1/signup",
-    { email: input.email, password: input.password },
-    { redirect_to: input.redirectTo },
-  );
+  const body: Record<string, unknown> = {
+    email: input.email,
+    password: input.password,
+  };
+  if (input.challenge) {
+    body.code_challenge = input.challenge;
+    body.code_challenge_method = "s256";
+  }
+  const { ok, json } = await postGoTrue("/auth/v1/signup", body, {
+    redirect_to: input.redirectTo,
+  });
   if (!ok) {
     return {
       session: null,
+      user: null,
       needsEmail: false,
       error: readGoTrueError(json, "Could not sign up."),
     };
   }
   const session = parseGoTrueTokenSession(json);
-  return { session, needsEmail: !session, error: null };
+  const identity = readSignupIdentity(json);
+  const user =
+    session?.user?.id
+      ? { id: session.user.id, email: (session.user.email ?? identity?.email ?? input.email).toLowerCase() }
+      : identity;
+  return { session, user, needsEmail: !session, error: null };
 }
 
 export async function gotrueRequestEmailOtp(input: {

@@ -59,6 +59,7 @@ import {
 } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
+import { isDoudDeployment } from "@/lib/config/doud-domain-env";
 import {
   DOUD_CAMPUS_LINK_COOKIE,
   doudCampusLinkCookieOptions,
@@ -238,13 +239,19 @@ async function GETImpl(request: Request) {
           const existingProfile = await getProfileByUserId(user.id).catch(() => null);
 
           if (resolvedIntent === "login") {
-            // tryesi.com rule: /login only works after /signup (profile exists).
+            // Esi: /login only works after /signup (profile exists). A leftover
+            // GoTrue user with no profile is deleted. Doud creates the profile
+            // on first login and continues.
             if (!existingProfile) {
-              return rejectLoginWithoutSignup(
-                origin,
-                user,
-                isIi1AuthNext(next),
-              );
+              if (isDoudDeployment()) {
+                await ensureProfileForUser(user).catch(() => undefined);
+              } else {
+                return rejectLoginWithoutSignup(
+                  origin,
+                  user,
+                  isIi1AuthNext(next),
+                );
+              }
             }
           } else {
             // Must finish before redirect so /login can find this account.

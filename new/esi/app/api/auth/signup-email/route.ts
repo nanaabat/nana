@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server";
+import type { User } from "@supabase/supabase-js";
 import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
 import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
+import { AUTH_INTENT_COOKIE } from "@/lib/auth/auth-intent";
 import {
+  OAUTH_FLOW_COOKIE,
+  OAUTH_FLOW_MAX_AGE_SECONDS,
   applyGoTrueSessionCookies,
+  createPkcePair,
   gotrueSignUpEmail,
   isGoTruePublicConfigured,
+  sealOAuthFlow,
 } from "@/lib/auth/gotrue-oauth-flow";
+import { isDoudDeployment } from "@/lib/config/doud-domain-env";
+import { ensureProfileForUser } from "@/lib/db/profiles";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-path";
+import { isWelcomeOnboardingNext, MARKETING_FREE_SIGNUP_NEXT } from "@/lib/nav/marketing-signup";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 
 export async function POST(request: Request) {
@@ -51,20 +60,38 @@ export async function POST(request: Request) {
 
   const origin = authReturnOrigin(request);
   const hostHeader = new URL(origin).host;
-  const redirectTo = buildAuthCallbackUrl(origin, "signup");
+  const doud = isDoudDeployment();
+  const welcomeNext = isWelcomeOnboardingNext(next) ? next : MARKETING_FREE_SIGNUP_NEXT;
+  const pkce = doud ? createPkcePair() : null;
+  const flow = pkce
+    ? sealOAuthFlow({ verifier: pkce.verifier, intent: "signup", next: welcomeNext })
+    : null;
+  const redirectTo = buildAuthCallbackUrl(origin, "signup", flow);
 
-  const { session, needsEmail, error } = await gotrueSignUpEmail({
+  const { session, user, needsEmail, error } = await gotrueSignUpEmail({
     email,
     password,
     redirectTo,
+    challenge: pkce?.challenge,
   });
   if (error) {
     return NextResponse.json({ error }, { status: 400 });
   }
 
+  if (doud && user?.id) {
+    await ensureProfileForUser({
+      id: user.id,
+      email: user.email || email,
+      aud: "authenticated",
+      app_metadata: {},
+      user_metadata: {},
+      created_at: new Date().toISOString(),
+    } as User).catch(() => undefined);
+  }
+
   const response = NextResponse.json({
     ok: true,
-    next,
+    next: doud ? welcomeNext : next,
     needsEmail,
   });
   if (session) {
@@ -73,6 +100,23 @@ export async function POST(request: Request) {
       session,
       hostHeader.split(":")[0] || null,
     );
+  }
+  if (doud && flow) {
+    const secure = origin.startsWith("https:");
+    response.cookies.set(OAUTH_FLOW_COOKIE, flow, {
+      path: "/",
+      maxAge: OAUTH_FLOW_MAX_AGE_SECONDS,
+      sameSite: "lax",
+      httpOnly: true,
+      secure,
+    });
+    response.cookies.set(AUTH_INTENT_COOKIE, "signup", {
+      path: "/",
+      maxAge: OAUTH_FLOW_MAX_AGE_SECONDS,
+      sameSite: "lax",
+      httpOnly: true,
+      secure,
+    });
   }
   return response;
 }
