@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { applyGoTrueSessionCookies, gotruePasswordGrant, isGoTruePublicConfigured } from "@/lib/auth/gotrue-oauth-flow";
+import { isDoudDeployment } from "@/lib/config/doud-domain-env";
+import { ensureDoudWaitlist } from "@/lib/doud-waitlist/membership";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-path";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 
@@ -20,7 +22,10 @@ export async function POST(request: Request) {
   const email =
     typeof rec.email === "string" ? rec.email.trim().toLowerCase() : "";
   const password = typeof rec.password === "string" ? rec.password : "";
-  const next = sanitizeLoginNext(typeof rec.next === "string" ? rec.next : null) ?? "/explore";
+  const doud = isDoudDeployment();
+  const next =
+    sanitizeLoginNext(typeof rec.next === "string" ? rec.next : null) ??
+    (doud ? "/welcome" : "/explore");
 
   if (!email || !email.includes("@") || !password) {
     return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
@@ -48,6 +53,10 @@ export async function POST(request: Request) {
     headerStore.get("x-forwarded-host")?.split(",")[0]?.trim() ||
     headerStore.get("host")?.trim() ||
     null;
+  if (doud && session.user?.id) {
+    await ensureDoudWaitlist({ id: session.user.id, email: session.user.email ?? email }).catch(() => undefined);
+  }
+
   const response = NextResponse.json({ ok: true, next });
   applyGoTrueSessionCookies(response, session, host ? host.split(":")[0] : null);
   return response;

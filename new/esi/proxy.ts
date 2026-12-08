@@ -1,4 +1,6 @@
 import { productLoginDestination } from "@/lib/auth/vault-entry";
+import { isDoudServing } from "@/lib/config/doud-domain-env";
+import { doudAppGatePath, doudRetiredRedirectPath, esiRetiredRedirectPath } from "@/lib/doud-waitlist/rules";
 import { migrateVaultSessionCookies } from "@/lib/auth/vault-cookie-migration";
 /**
  * Next.js Proxy (replaces deprecated middleware).
@@ -218,6 +220,18 @@ async function proxyImpl(request: NextRequest) {
     return NextResponse.redirect(marketingApex, 308);
   }
 
+  // These used to live in next.config and fired on Doud too.
+  // Esi still sends the old marketing paths home or to the email list.
+  // Doud keeps /welcome (status) and /explore (approved people).
+  const retired = isDoudServing(host)
+    ? doudRetiredRedirectPath(pathname)
+    : esiRetiredRedirectPath(pathname);
+  if (retired) {
+    const url = request.nextUrl.clone();
+    url.pathname = retired;
+    return NextResponse.redirect(url);
+  }
+
   // GoTrue failure redirects land on Site URL with raw ?error_code=…
   // Send users to login with a clean, recoverable message instead.
   if (pathname === "/" || pathname === "/login" || pathname === "/signup") {
@@ -419,6 +433,12 @@ async function proxyImpl(request: NextRequest) {
         return authRedirect;
       }
 
+      if (isDoudServing(host) && doudAppGatePath(pathname)) {
+        const waitlist = NextResponse.redirect(new URL("/waitlist", request.url));
+        copyResponseCookies(response, waitlist);
+        return waitlist;
+      }
+
       return response;
     }
 
@@ -441,6 +461,21 @@ async function proxyImpl(request: NextRequest) {
       return signupRedirect;
     }
 
+    if (isDoudServing(host) && doudAppGatePath(pathname)) {
+      if (!isLoggedIn || !ticket.user?.id) {
+        const waitlist = NextResponse.redirect(new URL("/waitlist", request.url));
+        copyResponseCookies(response, waitlist);
+        return waitlist;
+      }
+      const { readDoudWaitlistStatus } = await import("@/lib/doud-waitlist/membership");
+      const status = await readDoudWaitlistStatus(ticket.user.id).catch(() => "unknown" as const);
+      if (status !== "approved" && status !== "unknown") {
+        const statusPage = NextResponse.redirect(new URL("/welcome", request.url));
+        copyResponseCookies(response, statusPage);
+        return statusPage;
+      }
+    }
+
     if (isAppRoute(pathname) && !isLoggedIn) {
       if (ticket.reason === "malformed") return response;
       const returning = isReturningVisitor(
@@ -461,6 +496,11 @@ async function proxyImpl(request: NextRequest) {
         const desktopRedirect = NextResponse.redirect(link);
         copyResponseCookies(response, desktopRedirect);
         return desktopRedirect;
+      }
+      if (isDoudServing(host)) {
+        const destination = NextResponse.redirect(new URL("/welcome", request.url));
+        copyResponseCookies(response, destination);
+        return destination;
       }
       const after =
         request.nextUrl.searchParams.get("redirect")?.trim() ||

@@ -60,6 +60,7 @@ import {
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { authReturnOrigin } from "@/lib/auth/canonical-web-origin";
 import { isDoudDeployment } from "@/lib/config/doud-domain-env";
+import { ensureDoudWaitlist } from "@/lib/doud-waitlist/membership";
 import {
   DOUD_CAMPUS_LINK_COOKIE,
   doudCampusLinkCookieOptions,
@@ -245,6 +246,7 @@ async function GETImpl(request: Request) {
             if (!existingProfile) {
               if (isDoudDeployment()) {
                 await ensureProfileForUser(user).catch(() => undefined);
+                await ensureDoudWaitlist(user).catch(() => undefined);
               } else {
                 return rejectLoginWithoutSignup(
                   origin,
@@ -256,6 +258,9 @@ async function GETImpl(request: Request) {
           } else {
             // Must finish before redirect so /login can find this account.
             await ensureProfileForUser(user).catch(() => undefined);
+            if (isDoudDeployment()) {
+              await ensureDoudWaitlist(user).catch(() => undefined);
+            }
 
             const termsCookie = cookieStore.get(TERMS_ACCEPT_COOKIE)?.value;
             if (termsCookie) {
@@ -340,6 +345,13 @@ async function GETImpl(request: Request) {
             ? (await getProfileByUserId(user.id).catch(() => null))?.handle
             : null;
           return redirectWithReturning(origin, DOUD_CAMPUS_PRICING_PATH, sessionCookies, remembered);
+        }
+
+        if (isDoudDeployment()) {
+          const remembered = user
+            ? (await getProfileByUserId(user.id).catch(() => null))?.handle
+            : null;
+          return redirectWithReturning(origin, "/welcome", sessionCookies, remembered);
         }
 
         const pendingIi1 = await readPendingIi1Handle();

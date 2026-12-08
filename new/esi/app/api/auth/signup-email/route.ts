@@ -13,6 +13,7 @@ import {
   sealOAuthFlow,
 } from "@/lib/auth/gotrue-oauth-flow";
 import { isDoudDeployment } from "@/lib/config/doud-domain-env";
+import { ensureDoudWaitlist } from "@/lib/doud-waitlist/membership";
 import { ensureProfileForUser } from "@/lib/db/profiles";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-path";
 import { isWelcomeOnboardingNext, MARKETING_FREE_SIGNUP_NEXT } from "@/lib/nav/marketing-signup";
@@ -87,6 +88,7 @@ export async function POST(request: Request) {
       user_metadata: {},
       created_at: new Date().toISOString(),
     } as User).catch(() => undefined);
+    await ensureDoudWaitlist({ id: user.id, email: user.email || email }).catch(() => undefined);
   }
 
   const response = NextResponse.json({

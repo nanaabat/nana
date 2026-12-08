@@ -166,7 +166,7 @@ describe("Doud auth callback", () => {
         headers: { host: "www.wedoudin.com" },
       }),
     );
-    expect(res.headers.get("location")).toBe("https://www.wedoudin.com/meet-doud");
+    expect(res.headers.get("location")).toBe("https://www.wedoudin.com/welcome");
     expect(h.ensure).toHaveBeenCalled();
     expect(h.deleteUser).not.toHaveBeenCalled();
   });

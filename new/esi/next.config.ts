@@ -146,39 +146,10 @@ const nextConfig: NextConfig = {
         { source: `${source}/:path*`, destination, permanent: false },
       ]);
     return [
-      ...to(
-        [
-          "/signup",
-          "/begin",
-          "/choose-plan",
-          "/beta-lounge",
-          "/welcome",
-          "/beta",
-          "/join-beta",
-          "/beta-leads",
-          "/become-a-doud",
-          "/take-back-your-time",
-          "/pricing",
-          "/join",
-        ],
-        "/waitlist",
-      ),
+      // /signup, /welcome, /explore, and the other retired marketing paths
+      // are applied in proxy.ts so Doud can keep its status page and app.
       ...to(["/enterprise", "/contact-sales", "/demo"], "/meet-doud"),
       { source: "/time-travel", destination: "/", permanent: false },
-      ...to(
-        [
-          "/explore",
-          "/download",
-          "/docs",
-          "/changelog",
-          "/product",
-          "/echo",
-          "/get-ooo",
-          "/vault",
-          "/desk",
-        ],
-        "/",
-      ),
       ...ESI_II1_BRAND_PATHS.map((source) => ({
         source,
         destination: "/",

@@ -45,6 +45,16 @@ Click scores read only `DOUD_SUPABASE_URL` and `DOUD_SUPABASE_SERVICE_ROLE_KEY`.
 
 Doud auth is self-hosted GoTrue at `https://auth.wedoudin.com`, not a `supabase.co` host. A Doud build's checkout connect list allows that host and its websocket, and does not allow `*.supabase.co`.
 
+Signing up on Doud is joining the waitlist. The account row is `public.doud_waitlist` in `new/esi/supabase/doud-migrations/20261208160000_doud_waitlist.sql`. New accounts start as `waitlisted`. There is no admin screen. Approve someone with:
+
+```sql
+update public.doud_waitlist
+set status = 'approved'
+where email = 'person@example.com';
+```
+
+An email already stored in `waitlist_signups` stays that row. The account links to it and keeps the older joined time.
+
 The Vercel project is `doud-main` (`prj_5Sdp6AvKZTrcmBcywAKZQH2gSyU4`). It deploys `new/esi`, so `vercel.json` still lists the six Esi cron paths. On this project id (or the name `doud-main`) those routes return immediately and do not send mail, read the Esi database, or probe Esi Core. Do not set `ESI_ISSUE_PROMPTS_ENABLED` or `ESI_HOST_HEALTH_ENABLED` on doud-main. The Esi projects keep running the same paths.
 
 Stripe's Doud endpoint is `https://www.wedoudin.com/api/billing/webhooks/stripe`. The old tryesi.com webhook exception stays for the Esi host until that dashboard endpoint moves.
