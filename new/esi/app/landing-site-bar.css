@@ -242,6 +242,18 @@ html[data-doud-theme="dark"] .esi-site-sheet__close {
   color: var(--esi-text);
 }
 
+button.esi-site-bar__demo,
+button.esi-site-sheet__connect-link {
+  cursor: pointer;
+}
+
+button.esi-site-sheet__connect-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
 .esi-site-bar__download {
   border: 1px solid transparent;
   background: var(--esi-text);

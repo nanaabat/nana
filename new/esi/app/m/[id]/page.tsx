@@ -16,6 +16,9 @@ import { loadPublicMomentOgPreview } from "@/lib/social/ii1-post-og";
 import { parseShareLandingParams } from "@/lib/social/share-modes";
 import { rankSimilarPosts } from "@/lib/social/similar-posts";
 import { getSiteMetadataBase } from "@/lib/seo/site-metadata";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
+import { isDoudServing } from "@/lib/config/doud-domain-env";
+import { headers } from "next/headers";
 import "@/app/ii1-feed.css";
 
 type PageProps = {
@@ -27,28 +30,31 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
+  const host = (await headers()).get("host");
+  const siteName = isDoudServing(host) ? "Doud" : "II.I";
   const preview = await loadPublicMomentOgPreview(id).catch(() => null);
   if (!preview) {
-    return { title: "II.I", robots: { index: false, follow: false } };
+    return { title: titleForServingHost(host, "II.I"), robots: { index: false, follow: false } };
   }
   const path = `/m/${encodeURIComponent(id)}`;
   const base = getSiteMetadataBase();
   const ogImage = new URL(`${path}/opengraph-image`, base).toString();
+  const title = titleForServingHost(host, preview.ogTitle);
   return {
-    title: preview.ogTitle,
+    title,
     description: preview.ogDescription,
     alternates: { canonical: path },
     openGraph: {
       type: "article",
-      siteName: "II.I",
-      title: preview.ogTitle,
+      siteName,
+      title,
       description: preview.ogDescription,
       url: path,
-      images: [{ url: ogImage, width: 1200, height: 630, alt: preview.ogTitle }],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
-      title: preview.ogTitle,
+      title,
       description: preview.ogDescription,
       images: [ogImage],
     },

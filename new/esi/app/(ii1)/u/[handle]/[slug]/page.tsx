@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 import { PublicVaultPage } from "@/components/projects/PublicVaultPage";
 import { getCurrentUser } from "@/lib/auth/session";
 import { parseChronicleShareStateId, vaultChronicleOgImagePath } from "@/lib/chronicle/chronicle-share-landing";
@@ -21,10 +23,11 @@ type PageProps = {
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { handle, slug } = await params;
+  const host = (await headers()).get("host");
   const sp = (await Promise.resolve(searchParams ?? {})) as { state?: string };
   const vault = await getPublicVaultPageByHandleSlug(handle, slug);
-  if (!vault) return { title: "Vault · Esi" };
-  const title = `${vault.title} · @${vault.owner_handle} · Esi`;
+  if (!vault) return { title: titleForServingHost(host, "Vault · Esi") };
+  const title = titleForServingHost(host, `${vault.title} · @${vault.owner_handle} · Esi`);
   const description = vault.description || `Vault Chronicle for @${vault.owner_handle}/${vault.slug}`;
   const path = `/u/${encodeURIComponent(vault.owner_handle)}/${encodeURIComponent(vault.slug)}`;
   const ogPath = vaultChronicleOgImagePath({

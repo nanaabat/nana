@@ -13,11 +13,17 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "II.I · Esi",
-  description: "ESI II.I Explore: process feed, search, and profile on phone and desktop.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host");
+  const doud = isDoudServing(host);
+  return {
+    title: doud ? "Doud" : "II.I · Esi",
+    description: doud
+      ? "Doud."
+      : "ESI II.I Explore: process feed, search, and profile on phone and desktop.",
+    robots: { index: false, follow: false },
+  };
+}
 
 type SearchParams = { scope?: string };
 

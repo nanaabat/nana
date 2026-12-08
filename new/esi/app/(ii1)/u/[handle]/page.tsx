@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PublicProfileView } from "@/components/feed/PublicProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 import {
   enrichMomentsWithEngagement,
   listLikedIds,
@@ -35,17 +36,18 @@ type PageProps = { params: Promise<{ handle: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
+  const host = (await headers()).get("host");
   const row = await getProfileByHandle(handle);
   const brand = reservedBrandProfile(handle);
   if (!row && brand) {
     return {
-      title: `@${brand.handle} · ${brand.displayName}`,
+      title: titleForServingHost(host, `@${brand.handle} · ${brand.displayName}`),
       description: `@${brand.handle}`,
     };
   }
-  if (!row) return { title: "Profile · Esi" };
+  if (!row) return { title: titleForServingHost(host, "Profile · Esi") };
   return {
-    title: `@${row.handle} · ${row.display_name} · Esi`,
+    title: titleForServingHost(host, `@${row.handle} · ${row.display_name} · Esi`),
     description: row.tagline || row.bio,
   };
 }

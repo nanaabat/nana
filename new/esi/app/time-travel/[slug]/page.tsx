@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 import { TeamThoughtArticle } from "@/components/time-travel/TeamThoughtArticle";
 import { TeamNotesShell } from "@/components/time-travel/TeamNotesShell";
 import { TEAM_THOUGHTS } from "@/lib/copy/team-thoughts";
@@ -17,10 +19,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const host = (await headers()).get("host");
   const item = await fetchTeamNewsBySlug(slug);
-  if (!item) return { title: "Time travel · Esi" };
+  if (!item) return { title: titleForServingHost(host, "Time travel · Esi") };
   return {
-    title: `${item.title} | Time travel · Esi`,
+    title: titleForServingHost(host, `${item.title} | Time travel · Esi`),
     description: item.teaser,
   };
 }

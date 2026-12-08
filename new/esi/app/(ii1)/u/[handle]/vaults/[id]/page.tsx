@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 import { PublicVaultPage } from "@/components/projects/PublicVaultPage";
 import { getCurrentUser } from "@/lib/auth/session";
 import { parseChronicleShareStateId } from "@/lib/chronicle/chronicle-share-landing";
@@ -20,10 +22,11 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, id } = await params;
+  const host = (await headers()).get("host");
   const vault = await getPublicVaultPageModel(id, handle);
-  if (!vault) return { title: "Vault · Esi" };
+  if (!vault) return { title: titleForServingHost(host, "Vault · Esi") };
   return {
-    title: `${vault.title} · @${vault.owner_handle} · Esi`,
+    title: titleForServingHost(host, `${vault.title} · @${vault.owner_handle} · Esi`),
     description: vault.description || `Vault Chronicle for @${vault.owner_handle}/${vault.slug}`,
   };
 }

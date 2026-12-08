@@ -67,7 +67,14 @@ export function LandingSiteHeader({
   /** Kept so older call sites still compile. The menu is the same on every host. */
   chrome?: "esi" | "doud";
 } = {}) {
-  const { ready } = useLandingMe();
+  const { ready, me } = useLandingMe();
+  const signedIn = Boolean(me);
+
+  function signOut() {
+    void fetch("/api/auth/sign-out", { method: "POST", credentials: "include" }).finally(() => {
+      window.location.assign("/");
+    });
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const menuId = useId();
@@ -156,7 +163,7 @@ export function LandingSiteHeader({
                 <nav className="esi-site-sheet__connect" aria-label="Connect">
                   <p className="esi-site-sheet__kicker">Connect</p>
                   <ul className="esi-site-sheet__connect-list">
-                    {CONNECT_LINKS.map((link) => (
+                    {CONNECT_LINKS.filter((link) => link.label !== "Sign in" || !signedIn).map((link) => (
                       <li key={link.label}>
                         {"external" in link && link.external ? (
                           <a
@@ -186,9 +193,15 @@ export function LandingSiteHeader({
               </div>
 
               <div className="esi-site-sheet__foot esi-site-sheet__phone-auth">
-                <Link href="/login" className="esi-site-sheet__connect-link" onClick={closeMenu}>
-                  Log in
-                </Link>
+                {ready && signedIn ? (
+                  <button type="button" className="esi-site-sheet__connect-link" onClick={signOut}>
+                    Sign out
+                  </button>
+                ) : ready ? (
+                  <Link href="/login" className="esi-site-sheet__connect-link" onClick={closeMenu}>
+                    Log in
+                  </Link>
+                ) : null}
                 <InviteFriend className="esi-site-sheet__connect-link" />
               </div>
             </div>
@@ -219,9 +232,15 @@ export function LandingSiteHeader({
         </button>
 
         <div className="esi-site-bar__actions">
-          <Link href="/login" className="esi-site-bar__demo esi-site-bar__session">
-            Log in
-          </Link>
+          {ready && signedIn ? (
+            <button type="button" className="esi-site-bar__demo esi-site-bar__session" onClick={signOut}>
+              Sign out
+            </button>
+          ) : ready ? (
+            <Link href="/login" className="esi-site-bar__demo esi-site-bar__session">
+              Log in
+            </Link>
+          ) : null}
           <InviteFriend />
         </div>
       </div>

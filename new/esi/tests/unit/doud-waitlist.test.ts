@@ -16,6 +16,7 @@ import {
   isGoogleConsumerEmail,
   waitlistJoinedAt,
 } from "@/lib/doud-waitlist/rules";
+import { doudBrowserTitle, titleForServingHost } from "@/lib/seo/doud-document-title";
 
 type Row = { data: unknown; error: { code?: string; message?: string } | null };
 
@@ -95,6 +96,15 @@ describe("doud waitlist rules", () => {
         status: "approved",
       }),
     ).toBeNull();
+  });
+
+  it("uses Doud document titles on Doud and leaves Esi titles alone", () => {
+    expect(titleForServingHost("www.wedoudin.com", "II.I · Esi")).toBe("Doud");
+    expect(titleForServingHost("esixvv.com", "II.I · Esi")).toBe("II.I · Esi");
+    expect(doudBrowserTitle("Line · II.I · Esi")).toBe("Line · Doud");
+    expect(doudBrowserTitle("@ada · Ada · Esi")).toBe("@ada · Ada · Doud");
+    expect(doudBrowserTitle("@ada on II.I")).toBe("@ada on Doud");
+    expect(doudBrowserTitle("Careers · Doud")).toBe("Careers · Doud");
   });
 
   it("treats gmail and googlemail as Google addresses", () => {
