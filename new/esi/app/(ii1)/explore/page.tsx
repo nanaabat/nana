@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isDoudServing } from "@/lib/config/doud-domain-env";
+import { readDoudWaitlistStatus } from "@/lib/doud-waitlist/membership";
+import { doudExploreOnboardingRedirect } from "@/lib/doud-waitlist/rules";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import { listRepostedIds } from "@/lib/db/ii1-reposts";
@@ -27,8 +31,18 @@ export default async function ExplorePage({
   // Guests stay on the public feed. Following is a signed-in filter, not a welcome redirect.
   const scope = sp.scope === "following" && user ? "following" : "all";
   // profileNeedsOnboarding soft-fails on DB blips (never throws into error.tsx).
+  // On Doud, an approved account still needs an II.I handle. Sending them to
+  // /welcome loops, because that page's Continue link is /explore.
   if (user?.id && (await profileNeedsOnboarding(user.id))) {
-    redirect("/welcome?next=/explore");
+    const host = (await headers()).get("host");
+    const doud = isDoudServing(host);
+    const status = doud ? await readDoudWaitlistStatus(user.id) : null;
+    const dest = doudExploreOnboardingRedirect({
+      doud,
+      needsOnboarding: true,
+      status,
+    });
+    if (dest) redirect(dest);
   }
   const feedItems = await listExploreFeedItems(48, {
     viewerUserId: user?.id ?? null,

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { WelcomeOnboarding } from "@/components/auth/WelcomeOnboarding";
 import { Ii1WelcomeAuth } from "@/components/auth/Ii1WelcomeAuth";
 import { DoudWaitlistStatus } from "@/components/doud-waitlist/DoudWaitlistStatus";
+import { DoudPublicShell } from "@/components/pricing/DoudPublicShell";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isDoudServing } from "@/lib/config/doud-domain-env";
@@ -54,16 +55,18 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
     if (!user) redirect("/waitlist");
     const row = await ensureDoudWaitlist({ id: user.id, email: user.email ?? "" });
     return (
-      <DoudWaitlistStatus
-        row={
-          row ?? {
-            userId: user.id,
-            email: user.email ?? "",
-            status: "waitlisted",
-            joinedAt: "",
+      <DoudPublicShell>
+        <DoudWaitlistStatus
+          row={
+            row ?? {
+              userId: user.id,
+              email: user.email ?? "",
+              status: "waitlisted",
+              joinedAt: "",
+            }
           }
-        }
-      />
+        />
+      </DoudPublicShell>
     );
   }
 

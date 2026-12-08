@@ -10,6 +10,7 @@ import * as doudDomain from "@/lib/config/doud-domain-env";
 import { ensureDoudWaitlist, readDoudWaitlistStatus } from "@/lib/doud-waitlist/membership";
 import {
   doudAppGatePath,
+  doudExploreOnboardingRedirect,
   doudRetiredRedirectPath,
   esiRetiredRedirectPath,
   isGoogleConsumerEmail,
@@ -56,6 +57,44 @@ describe("doud waitlist rules", () => {
     expect(doudAppGatePath("/account")).toBe(true);
     expect(doudAppGatePath("/welcome")).toBe(false);
     expect(doudAppGatePath("/waitlist")).toBe(false);
+  });
+
+  it("lets an approved Doud account open /explore instead of looping to /welcome", () => {
+    expect(
+      doudExploreOnboardingRedirect({
+        doud: true,
+        needsOnboarding: true,
+        status: "approved",
+      }),
+    ).toBeNull();
+    expect(
+      doudExploreOnboardingRedirect({
+        doud: true,
+        needsOnboarding: true,
+        status: "unknown",
+      }),
+    ).toBeNull();
+    expect(
+      doudExploreOnboardingRedirect({
+        doud: true,
+        needsOnboarding: true,
+        status: "waitlisted",
+      }),
+    ).toBe("/welcome");
+    expect(
+      doudExploreOnboardingRedirect({
+        doud: false,
+        needsOnboarding: true,
+        status: null,
+      }),
+    ).toBe("/welcome?next=/explore");
+    expect(
+      doudExploreOnboardingRedirect({
+        doud: true,
+        needsOnboarding: false,
+        status: "approved",
+      }),
+    ).toBeNull();
   });
 
   it("treats gmail and googlemail as Google addresses", () => {
@@ -174,6 +213,13 @@ describe("doud waitlist status page", () => {
     expect(join).toContain("Continue with Google");
     expect(join).toContain("Email me a sign-in link");
     expect(join).toContain("googleEnabled");
+    const css = readFileSync(pathJoin(process.cwd(), "app/got-you.css"), "utf8");
+    const explore = readFileSync(pathJoin(process.cwd(), "app/(ii1)/explore/page.tsx"), "utf8");
+    expect(css).toContain("overflow-wrap: anywhere");
+    expect(css).toContain("esi-gotyou__screen");
+    expect(css).not.toContain("22rem");
+    expect(css).not.toContain("#0b0b0c");
+    expect(explore).toContain("doudExploreOnboardingRedirect");
   });
 });
 

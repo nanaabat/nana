@@ -5,10 +5,27 @@
  * Ink follows landing tokens so light and dark both stay readable.
  */
 
+.esi-gotyou {
+  background: var(--esi-bg, #ffffff);
+  color: var(--esi-text, #1d1d1f);
+}
+
+/* Header plus stage fill the viewport. The black footer starts on the next
+   screen, so it does not draw a dark line along the bottom edge. */
+.esi-gotyou__screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--esi-bg, #ffffff);
+}
+
 .esi-gotyou__stage {
   display: grid;
   place-items: center;
-  min-height: calc(100svh - 4.5rem);
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: clamp(2rem, 8vw, 4rem) max(1.15rem, env(safe-area-inset-right))
     clamp(3rem, 8vw, 5rem) max(1.15rem, env(safe-area-inset-left));
   color: var(--esi-text);
@@ -424,35 +441,39 @@ html[data-doud-theme="dark"] .esi-gotyou__submit {
 }
 
 .doud-status {
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 2rem 1.25rem;
-  background: #0b0b0c;
-  color: #f5f5f4;
-}
-
-.doud-status__card {
   display: grid;
   justify-items: center;
-  gap: 0.75rem;
-  width: min(100%, 22rem);
-  padding: 2rem 1.5rem;
-  background: #2a2a2e;
-  border-radius: 1.25rem;
+  align-content: center;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding: 0;
+  background: transparent;
+  color: var(--esi-text, #1d1d1f);
   text-align: center;
-}
-
-.doud-status__mark {
-  width: 4.5rem;
-  height: auto;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
 }
 
 .doud-status h1,
 .doud-status p {
   margin: 0;
+  max-width: 100%;
+}
+
+.doud-status h1 {
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.doud-status__email {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .doud-status__go {
-  color: inherit;
+  text-decoration: none;
 }

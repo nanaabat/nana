@@ -17,19 +17,16 @@ export function DoudWaitlistStatus({ row }: { row: DoudWaitlistRow }) {
   const approved = row.status === "approved";
   const joined = joinedLabel(row.joinedAt);
   return (
-    <main className="doud-status">
-      <section className="doud-status__card">
-        <img className="doud-status__mark" src="/doud-film/poster.png" alt="" />
-        <h1>{approved ? "You're in." : "You're on the list."}</h1>
-        <p>{row.email}</p>
-        {joined ? <p>Joined {joined}</p> : null}
-        {approved ? (
-          <a className="doud-status__go" href="/explore">
-            Continue
-          </a>
-        ) : null}
-        <DoudSignOut />
-      </section>
-    </main>
+    <section className="doud-status">
+      <h1>{approved ? "You're in." : "You're on the list."}</h1>
+      <p className="doud-status__email">{row.email}</p>
+      {joined ? <p>Joined {joined}</p> : null}
+      {approved ? (
+        <a className="esi-gotyou__submit doud-status__go" href="/explore">
+          Continue
+        </a>
+      ) : null}
+      <DoudSignOut />
+    </section>
   );
 }

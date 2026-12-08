@@ -73,6 +73,22 @@ export function doudAppGatePath(pathname: string): boolean {
   return matches(barePath(pathname), GATED);
 }
 
+/**
+ * /explore sends unfinished II.I profiles to /welcome. On Doud that page is the
+ * waitlist status, and its Continue link is /explore, so an approved account
+ * must stay on the feed. A status that cannot be read stays open too.
+ */
+export function doudExploreOnboardingRedirect(input: {
+  doud: boolean;
+  needsOnboarding: boolean;
+  status: DoudWaitlistStatus | "unknown" | null;
+}): "/welcome?next=/explore" | "/welcome" | null {
+  if (!input.needsOnboarding) return null;
+  if (!input.doud) return "/welcome?next=/explore";
+  if (input.status === "approved" || input.status === "unknown") return null;
+  return "/welcome";
+}
+
 export function isGoogleConsumerEmail(email: string): boolean {
   const domain = email.trim().toLowerCase().split("@")[1] ?? "";
   return domain === "gmail.com" || domain === "googlemail.com";
