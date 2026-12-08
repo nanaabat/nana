@@ -102,3 +102,14 @@ export function waitlistJoinedAt(existingCreatedAt: string | null, now: Date): s
 export function parseDoudWaitlistStatus(value: unknown): DoudWaitlistStatus | null {
   return value === "waitlisted" || value === "approved" ? value : null;
 }
+
+/** Personal label. Not a place in line. */
+export function formatDoudNumber(value: number | null | undefined): string | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1000) return null;
+  return `Doud No. ${value}`;
+}
+
+export function parseDoudNumber(value: unknown): number | null {
+  const number = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
+  return formatDoudNumber(number) ? number : null;
+}

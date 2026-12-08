@@ -63,6 +63,7 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
               email: user.email ?? "",
               status: "waitlisted",
               joinedAt: "",
+              doudNumber: null,
             }
           }
         />

@@ -53,7 +53,7 @@ set status = 'approved'
 where email = 'person@example.com';
 ```
 
-`20261208160000_doud_waitlist.sql` only creates `doud_waitlist`. It does not copy `waitlist_signups`. Doud's `waitlist_signups` table is empty, so there is no old list to backfill. If a matching email is there when the account is created, the app links that row and keeps its joined time.
+`20261208160000_doud_waitlist.sql` only creates `doud_waitlist`. It does not copy `waitlist_signups`. Doud's `waitlist_signups` table is empty, so there is no old list to backfill. If a matching email is there when the account is created, the app links that row and keeps its joined time. `20261208180000_doud_waitlist_number.sql` adds each person's `doud_number`. `signup_seq` and `joined_at` stay the private order and are not shown as a place in line. `20261208180000_doud_waitlist_number.sql` adds each person's `doud_number`. `signup_seq` and `joined_at` stay the private order and are not shown as a place in line.
 
 The Vercel project is `doud-main` (`prj_5Sdp6AvKZTrcmBcywAKZQH2gSyU4`). It deploys `new/esi`, so `vercel.json` still lists the six Esi cron paths. On this project id (or the name `doud-main`) those routes return immediately and do not send mail, read the Esi database, or probe Esi Core. Do not set `ESI_ISSUE_PROMPTS_ENABLED` or `ESI_HOST_HEALTH_ENABLED` on doud-main. The Esi projects keep running the same paths.
 

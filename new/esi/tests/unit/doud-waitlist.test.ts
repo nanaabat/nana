@@ -13,6 +13,7 @@ import {
   doudExploreOnboardingRedirect,
   doudRetiredRedirectPath,
   esiRetiredRedirectPath,
+  formatDoudNumber,
   isGoogleConsumerEmail,
   waitlistJoinedAt,
 } from "@/lib/doud-waitlist/rules";
@@ -107,6 +108,19 @@ describe("doud waitlist rules", () => {
     expect(doudBrowserTitle("Careers · Doud")).toBe("Careers · Doud");
     expect(doudBrowserTitle("Theme preview Esi")).toBe("Theme preview · Doud");
     expect(doudBrowserTitle("Ledger · Esi")).toBe("Ledger · Doud");
+    expect(formatDoudNumber(4827)).toBe("Doud No. 4827");
+    expect(formatDoudNumber(999)).toBeNull();
+    const sql = readFileSync(
+      pathJoin(process.cwd(), "supabase/doud-migrations/20261208180000_doud_waitlist_number.sql"),
+      "utf8",
+    );
+    expect(sql).toContain("doud_number");
+    expect(sql).toContain("signup_seq");
+    expect(sql).toContain("user_id = auth.uid()");
+    expect(sql).toContain("revoke select (signup_seq)");
+    expect(sql).not.toMatch(/grant select \([^)]*signup_seq/i);
+    const membership = readFileSync(pathJoin(process.cwd(), "lib/doud-waitlist/membership.ts"), "utf8");
+    expect(membership).not.toContain("signup_seq");
   });
 
   it("treats gmail and googlemail as Google addresses", () => {
@@ -146,6 +160,8 @@ describe("doud waitlist membership", () => {
                 email: "ada@wedoudin.com",
                 status: "waitlisted",
                 joined_at: "2026-01-02T00:00:00.000Z",
+                doud_number: 4827,
+                signup_seq: 4,
               },
               error: null,
             },
@@ -159,6 +175,9 @@ describe("doud waitlist membership", () => {
     const row = await ensureDoudWaitlist({ id: "user-1", email: "Ada@wedoudin.com" }, admin as never);
     expect(row?.joinedAt).toBe("2026-01-02T00:00:00.000Z");
     expect(row?.status).toBe("waitlisted");
+    expect(row?.doudNumber).toBe(4827);
+    expect(row).not.toHaveProperty("signupSeq");
+    expect(row).not.toHaveProperty("signup_seq");
     expect(inserted).toEqual([
       {
         user_id: "user-1",
@@ -189,13 +208,16 @@ describe("doud waitlist status page", () => {
           email: "ada@wedoudin.com",
           status: "waitlisted",
           joinedAt: "2026-01-02T00:00:00.000Z",
+          doudNumber: 4827,
         },
       }),
     );
     expect(waiting).toContain("You&#x27;re on the list.");
+    expect(waiting).toContain("Doud No. 4827");
     expect(waiting).toContain("ada@wedoudin.com");
     expect(waiting).toContain("Joined 2 January 2026");
     expect(waiting).not.toContain("You're #");
+    expect(waiting).not.toMatch(/position|rank|spot in|place in line|queue/i);
     expect(waiting).not.toContain('href="/explore"');
 
     const approved = renderToStaticMarkup(
@@ -205,10 +227,13 @@ describe("doud waitlist status page", () => {
           email: "ada@wedoudin.com",
           status: "approved",
           joinedAt: "2026-01-02T00:00:00.000Z",
+          doudNumber: 4827,
         },
       }),
     );
     expect(approved).toContain("You&#x27;re in.");
+    expect(approved).toContain("Doud No. 4827");
+    expect(approved).not.toMatch(/position|rank|spot in|place in line|queue/i);
     expect(approved).toContain('href="/explore"');
   });
 

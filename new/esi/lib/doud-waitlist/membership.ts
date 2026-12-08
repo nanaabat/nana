@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import {
+  parseDoudNumber,
   parseDoudWaitlistStatus,
   waitlistJoinedAt,
   type DoudWaitlistStatus,
@@ -12,7 +13,12 @@ export type DoudWaitlistRow = {
   email: string;
   status: DoudWaitlistStatus;
   joinedAt: string;
+  /** Personal label. Null until the number column exists. */
+  doudNumber: number | null;
 };
+
+const WAITLIST_COLUMNS = "user_id, email, status, joined_at, doud_number";
+const WAITLIST_COLUMNS_LEGACY = "user_id, email, status, joined_at";
 
 type Admin = NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>;
 
@@ -60,7 +66,18 @@ async function rememberPublicSignup(admin: Admin, email: string, userId: string)
   if (error.code === "23505" || /duplicate|unique/i.test(error.message ?? "")) return;
 }
 
-function mapRow(row: { user_id?: string; email?: string; status?: string; joined_at?: string }): DoudWaitlistRow | null {
+function missingNumberColumn(error: { message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return /doud_number/i.test(message) && /does not exist|schema cache|column/i.test(message);
+}
+
+function mapRow(row: {
+  user_id?: string;
+  email?: string;
+  status?: string;
+  joined_at?: string;
+  doud_number?: unknown;
+}): DoudWaitlistRow | null {
   const status = parseDoudWaitlistStatus(row.status);
   if (!row.user_id || !row.email || !status || !row.joined_at) return null;
   return {
@@ -68,7 +85,23 @@ function mapRow(row: { user_id?: string; email?: string; status?: string; joined
     email: String(row.email),
     status,
     joinedAt: String(row.joined_at),
+    doudNumber: parseDoudNumber(row.doud_number),
   };
+}
+
+async function readWaitlistRow(admin: Admin, userId: string) {
+  const first = await admin
+    .from("doud_waitlist")
+    .select(WAITLIST_COLUMNS)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!first.error) return first;
+  if (!missingNumberColumn(first.error)) return first;
+  return admin
+    .from("doud_waitlist")
+    .select(WAITLIST_COLUMNS_LEGACY)
+    .eq("user_id", userId)
+    .maybeSingle();
 }
 
 export async function readDoudWaitlist(
@@ -76,11 +109,7 @@ export async function readDoudWaitlist(
   admin: Admin | null = createSupabaseServiceRoleClient(),
 ): Promise<DoudWaitlistRow | null | "unknown"> {
   if (!admin) return "unknown";
-  const { data, error } = await admin
-    .from("doud_waitlist")
-    .select("user_id, email, status, joined_at")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const { data, error } = await readWaitlistRow(admin, userId);
   if (error) {
     if (missingTable(error)) return null;
     return "unknown";
@@ -117,23 +146,41 @@ export async function ensureDoudWaitlist(
 
   const prior = await priorSignup(admin, email);
   const joinedAt = waitlistJoinedAt(prior?.createdAt ?? null, new Date());
-  const { data, error } = await admin
-    .from("doud_waitlist")
-    .insert({
-      user_id: user.id,
-      email,
-      status: "waitlisted",
-      joined_at: joinedAt,
-    })
-    .select("user_id, email, status, joined_at")
-    .maybeSingle();
+  const inserted = {
+    user_id: user.id,
+    email,
+    status: "waitlisted" as const,
+    joined_at: joinedAt,
+  };
 
-  if (error && (error.code === "23505" || /duplicate|unique/i.test(error.message ?? ""))) {
-    const again = await readDoudWaitlist(user.id, admin);
-    return again && again !== "unknown" ? again : null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { data, error } = await admin
+      .from("doud_waitlist")
+      .insert(inserted)
+      .select(WAITLIST_COLUMNS)
+      .maybeSingle();
+
+    if (error && missingNumberColumn(error)) {
+      const legacy = await admin
+        .from("doud_waitlist")
+        .insert(inserted)
+        .select(WAITLIST_COLUMNS_LEGACY)
+        .maybeSingle();
+      if (legacy.error || !legacy.data) return null;
+      if (prior) await linkPriorSignup(admin, prior, user.id);
+      else await rememberPublicSignup(admin, email, user.id);
+      return mapRow(legacy.data);
+    }
+
+    if (error && (error.code === "23505" || /duplicate|unique/i.test(error.message ?? ""))) {
+      const again = await readDoudWaitlist(user.id, admin);
+      if (again && again !== "unknown") return again;
+      continue;
+    }
+    if (error || !data) return null;
+    if (prior) await linkPriorSignup(admin, prior, user.id);
+    else await rememberPublicSignup(admin, email, user.id);
+    return mapRow(data);
   }
-  if (error || !data) return null;
-  if (prior) await linkPriorSignup(admin, prior, user.id);
-  else await rememberPublicSignup(admin, email, user.id);
-  return mapRow(data);
+  return null;
 }

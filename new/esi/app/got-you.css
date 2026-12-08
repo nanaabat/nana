@@ -469,9 +469,17 @@ html[data-doud-theme="dark"] .esi-gotyou__submit {
   line-height: 1.05;
 }
 
-.doud-status__email {
+.doud-status__email,
+.doud-status__number {
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.doud-status__number {
+  font-size: clamp(1.25rem, 4.8vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 .doud-status__go {
