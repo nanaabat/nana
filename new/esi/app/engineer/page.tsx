@@ -8,13 +8,18 @@ import {
 } from "@/lib/db/temporary-engineer-access";
 import { TEMP_ENGINEER_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 
-export const metadata: Metadata = {
-  title: "Temporary engineer access · Esi",
-  description: "Portal for temporary engineers after agreement signature.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host");
+  return {
+    title: titleForServingHost(host, "Temporary engineer access · Esi"),
+    description: "Portal for temporary engineers after agreement signature.",
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function TempEngineerPortalPage() {
   const user = await getCurrentUser();

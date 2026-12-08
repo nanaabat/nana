@@ -105,6 +105,8 @@ describe("doud waitlist rules", () => {
     expect(doudBrowserTitle("@ada · Ada · Esi")).toBe("@ada · Ada · Doud");
     expect(doudBrowserTitle("@ada on II.I")).toBe("@ada on Doud");
     expect(doudBrowserTitle("Careers · Doud")).toBe("Careers · Doud");
+    expect(doudBrowserTitle("Theme preview Esi")).toBe("Theme preview · Doud");
+    expect(doudBrowserTitle("Ledger · Esi")).toBe("Ledger · Doud");
   });
 
   it("treats gmail and googlemail as Google addresses", () => {

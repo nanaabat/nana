@@ -1,10 +1,13 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { WeeklyCheckinForm } from "@/components/issues/WeeklyCheckinForm";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 import "@/app/issue-care.css";
 
-export const metadata = {
-  title: "Weekly check-in · Esi",
-};
+export async function generateMetadata() {
+  const host = (await headers()).get("host");
+  return { title: titleForServingHost(host, "Weekly check-in · Esi") };
+}
 
 export default function CheckinPage() {
   return (

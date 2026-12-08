@@ -1,9 +1,12 @@
+import { headers } from "next/headers";
 import { TesterStatusPortal } from "@/components/issues/TesterStatusPortal";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 import "@/app/issue-care.css";
 
-export const metadata = {
-  title: "My reports · Esi Issue Care",
-};
+export async function generateMetadata() {
+  const host = (await headers()).get("host");
+  return { title: titleForServingHost(host, "My reports · Esi Issue Care") };
+}
 
 export default function ReportStatusPage() {
   return (

@@ -12,6 +12,7 @@ export function doudBrowserTitle(title: string): string {
   const onDoud = title.replace(/\bon II\.I\b/g, "on Doud");
   if (onDoud !== title && !/\bEsi\b|II\.I/.test(onDoud)) return onDoud;
   let next = title.replace(/\s*·\s*Esi\b/g, "");
+  next = next.replace(/\bEsi\b/g, "");
   next = next.replace(/\s*\|\s*([^|]*Esi[^|]*)/g, "");
   next = next.replace(/\bII\.I\b/g, "");
   next = next.replace(/(?:\s*·\s*){2,}/g, " · ");
