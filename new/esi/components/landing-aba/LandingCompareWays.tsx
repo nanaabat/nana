@@ -154,28 +154,18 @@ function ResolvedRoof() {
 }
 
 function WayFrame({ way }: { way: Way }) {
-  const doud = way === "doud";
+  const clip = way === "doud" ? DOUD_CLIPS.fullFreecad : DOUD_CLIPS.oldWay;
   return (
     <figure className="esi-buddy__frame">
       <div className="esi-buddy__media">
-        {doud ? (
-          <DoudClip {...DOUD_CLIPS.fullFreecad} play="near" className="esi-buddy__still" />
-        ) : (
-          <img
-            className="esi-buddy__film esi-buddy__still"
-            src={DOUD_CLIPS.freecad.plain}
-            alt="The same chair in FreeCAD, without Doud."
-          />
-        )}
+        <DoudClip {...clip} play="near" className="esi-buddy__still" />
       </div>
-      {doud ? null : <figcaption className="esi-buddy__caption">The same chair, without Doud.</figcaption>}
     </figure>
   );
 }
 
 /**
- * One frame. Old way is the chair still. Doud way plays the FreeCAD clip.
- * Doud way is the default.
+ * One frame. Old way and Doud way both play a clip. Doud way is the default.
  */
 export function LandingCompareWays() {
   void OLD_FILES;

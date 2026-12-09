@@ -14,16 +14,19 @@ describe("roof comparison", () => {
     expect(tsx).toContain("lift one side?");
     expect(tsx).toContain("14 m");
     expect(tsx).toContain("prefers-reduced-motion");
-    expect(tsx).toContain("DOUD_CLIPS.freecad.plain");
+    expect(tsx).not.toContain("DOUD_CLIPS.freecad.plain");
     expect(tsx).not.toContain("DOUD_CLIPS.mascot");
     expect(tsx).not.toContain("A suggested line on the chair in FreeCAD.");
+    expect(tsx).not.toContain("The same chair, without Doud.");
     expect(tsx).not.toContain("DOUD_CLIPS.freecad.withDoud");
     expect(tsx).toContain("DOUD_CLIPS.fullFreecad");
+    expect(tsx).toContain("DOUD_CLIPS.oldWay");
     expect(tsx).not.toContain("DOUD_CLIPS.hey");
     expect(clips).toContain('src: "/doud-clips/full-freecad.mp4"');
     expect(clips).toContain('poster: "/doud-clips/full-freecad.png"');
+    expect(clips).toContain('src: "/doud-clips/old-way.mp4"');
+    expect(clips).toContain('poster: "/doud-clips/old-way.png"');
     expect(tsx).toContain('play="near"');
-    expect(tsx).toContain("The same chair, without Doud.");
     expect(tsx).not.toContain("<video");
     for (const name of ["roof.3dm", "roof sketch", "roof.ai", "roof.png", "roof.stp", "roof.indd", "roofinal.3dm"]) {
       expect(tsx).toContain(name);
