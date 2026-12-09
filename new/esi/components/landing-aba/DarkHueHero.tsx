@@ -108,7 +108,46 @@ function HueRoles({ paused }: { paused: boolean }) {
   );
 }
 
-function DoudWordmark({ phase }: { phase: WordPhase }) {
+/**
+ * Orange construction points. Desktop only, and only for a fine pointer.
+ * They pop in left to right on the ink corners while the wordmark drafts,
+ * then fade at rest. Phone keeps the existing letter nodes and does not
+ * mount this layer.
+ */
+function OrangePoints({ phase, paused }: { phase: WordPhase; paused: boolean }) {
+  const [desktop, setDesktop] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
+    const sync = () => setDesktop(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  if (paused || !desktop) return null;
+
+  const corners = INK_EDGES.flatMap((x) => [CAP_Y, BASE_Y].map((y) => ({ x, y })));
+  const motion = phase === "draft" ? " is-on" : phase === "rest" ? " is-rest" : "";
+
+  return (
+    <span className={`esi-hue-points${motion}`} aria-hidden="true">
+      {corners.map((point) => (
+        <span
+          key={`${point.x}-${point.y}`}
+          className="esi-hue-point"
+          style={{
+            left: `${(point.x / VIEW_W) * 100}%`,
+            top: `${(point.y / VIEW_H) * 100}%`,
+            animationDelay: `${(point.x / VIEW_W) * 0.6}s`,
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function DoudWordmark({ phase, paused }: { phase: WordPhase; paused: boolean }) {
   const corners = INK_EDGES.flatMap((x) => [
     { x, y: CAP_Y },
     { x, y: BASE_Y },
@@ -182,6 +221,7 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
           ))}
         </g>
       </svg>
+      <OrangePoints phase={phase} paused={paused} />
     </div>
   );
 }
@@ -250,7 +290,7 @@ export function DarkHueHero({
               <HueRoles paused={reduce} />
             </h1>
           </div>
-          <DoudWordmark phase={phase} />
+          <DoudWordmark phase={phase} paused={reduce} />
           <p className="esi-hue-douds esi-landing__memory-actions">
             <Link href="/meet-doud" className="esi-landing__begin esi-landing__begin--quiet group">
               <span className="esi-landing__begin-bracket" aria-hidden="true">
@@ -261,7 +301,7 @@ export function DarkHueHero({
                 ]
               </span>
             </Link>
-            <Link href="/waitlist" className="esi-landing__begin esi-landing__begin--quiet group">
+            <Link href="/waitlist" className="esi-landing__begin esi-landing__begin--quiet esi-hue-join group">
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 [
               </span>
