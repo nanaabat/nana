@@ -166,10 +166,14 @@ html[data-esi-theme="dark"] .esi-hue-word.is-rest .esi-hue-word__fills {
   color: #ff4200;
 }
 
-.esi-hue-letter {
-  font-family: inherit;
+.esi-landing .esi-hue-word .esi-hue-letter {
+  font-family: var(--esi-hue-word-font), "Chakra Petch", sans-serif;
   font-weight: 700;
-  letter-spacing: -0.06em;
+  font-style: normal;
+  letter-spacing: 0;
+  font-feature-settings: normal;
+  font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
 }
 
 .esi-hue-stroke {

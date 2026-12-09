@@ -11,7 +11,7 @@ export function VerseFilmStage() {
       <div className="esi-fc-stage is-docked esi-vf-machine">
         <FashionGridDesktop gridReveal={1} desktopForm={1} title="Blender">
           <div className="esi-vf-screen">
-            <DoudClip {...DOUD_CLIPS.fullBlender} play="near" />
+            <DoudClip {...DOUD_CLIPS.thinksWithYou} play="near" />
           </div>
         </FashionGridDesktop>
       </div>

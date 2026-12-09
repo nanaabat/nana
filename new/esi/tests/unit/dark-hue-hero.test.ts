@@ -68,7 +68,7 @@ describe("dark hue hero", () => {
     const roles = hero.slice(hero.indexOf("const ROLES"), hero.indexOf("] as const"));
     expect(roles.indexOf('"engineer"')).toBeLessThan(roles.indexOf('"architectural designer"'));
     expect(roles.indexOf('"architectural designer"')).toBeLessThan(roles.indexOf('"industrial designer"'));
-    expect(roles.indexOf('"you"')).toBeLessThan(roles.lastIndexOf('"Everything"'));
+    expect(roles).not.toContain('"you"');
     expect(roles.indexOf('"making buddy"')).toBeGreaterThan(roles.indexOf('"machinist"'));
     expect(roles.indexOf('"making buddy"')).toBeLessThan(roles.indexOf('"Everything"'));
     expect(css).toContain("z-index: 600");

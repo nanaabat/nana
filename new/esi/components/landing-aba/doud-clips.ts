@@ -29,6 +29,12 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/full-blender.png",
     label: "Doud in Blender.",
   },
+  /** Doud thinks with you. The lamp clip. fullBlender stays for other surfaces. */
+  thinksWithYou: {
+    src: "/doud-clips/thinks-with-you-lamp.mp4",
+    poster: "/doud-clips/thinks-with-you-lamp.png",
+    label: "Doud thinks with you.",
+  },
   /** Card clip. Homepage Hey Doud stays on the FreeCAD recording. */
   heyBlender: {
     src: "/doud-clips/doud-hey-doud-blender.mp4",
