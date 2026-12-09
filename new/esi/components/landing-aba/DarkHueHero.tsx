@@ -35,25 +35,30 @@ const ROLES = [
   "product designer",
   "builder",
   "maker",
-  "you",
   "making buddy",
   "Everything",
 ] as const;
 
-/** "doud" set like a full-width construction drawing. */
-const LETTERS = [
-  { ch: "d", x: 70 },
-  { ch: "o", x: 350 },
-  { ch: "u", x: 630 },
-  { ch: "d", x: 910 },
-] as const;
-
+/**
+ * Chakra Petch Bold, unitsPerEm 1000, drawn at FONT_SIZE with no tracking.
+ * Pen x is the glyph origin. Vertical guides are the outline edges
+ * (d/o xMin 50 xMax 542, u xMin 55 xMax 531). Horizontal guides are the
+ * d ascender (yMax 714), the o/u top (yMax 498), and the baseline (yMin 0).
+ * Gaps between those ink boxes are 70. Side margins are 27.
+ */
+const FONT_SIZE = 500;
 const VIEW_W = 1240;
-const VIEW_H = 248;
-const LETTER_W = 240;
-const CAP_Y = 28;
-const MID_Y = 118;
-const BASE_Y = 214;
+const VIEW_H = 404;
+const BASE_Y = 380;
+const CAP_Y = 23;
+const X_Y = 131;
+const LETTERS = [
+  { ch: "d", x: 2 },
+  { ch: "o", x: 318 },
+  { ch: "u", x: 631.5 },
+  { ch: "d", x: 942 },
+] as const;
+const INK_EDGES = [27, 273, 343, 589, 659, 897, 967, 1213] as const;
 
 type SplashMode = "pending" | "play" | "settled";
 type WordPhase = "hold" | "draft" | "rest";
@@ -104,12 +109,9 @@ function HueRoles({ paused }: { paused: boolean }) {
 }
 
 function DoudWordmark({ phase }: { phase: WordPhase }) {
-  const ticks = LETTERS.flatMap((letter) => [letter.x, letter.x + LETTER_W]);
-  const nodes = LETTERS.flatMap((letter) => [
-    { x: letter.x, y: CAP_Y - 2 },
-    { x: letter.x + LETTER_W - 4.5, y: CAP_Y - 2 },
-    { x: letter.x, y: BASE_Y - 6 },
-    { x: letter.x + LETTER_W - 4.5, y: BASE_Y - 6 },
+  const corners = INK_EDGES.flatMap((x) => [
+    { x, y: CAP_Y },
+    { x, y: BASE_Y },
   ]);
 
   return (
@@ -119,14 +121,15 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
         className={`esi-hue-word${phase === "hold" ? "" : ` is-${phase}`}`}
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         aria-hidden="true"
+        style={{ "--esi-hue-word-font": chakraPetch.style.fontFamily } as CSSProperties}
       >
         <g className="esi-hue-word__guides">
-          {[CAP_Y, MID_Y, BASE_Y].map((y) => (
+          {[CAP_Y, X_Y, BASE_Y].map((y) => (
             <line key={`h-${y}`} className="esi-hue-guide" x1="0" y1={y} x2={VIEW_W} y2={y} pathLength={1} />
           ))}
-          {ticks.map((x, index) => (
+          {INK_EDGES.map((x) => (
             <line
-              key={`v-${x}-${index}`}
+              key={`v-${x}`}
               className="esi-hue-guide esi-hue-guide--tick"
               x1={x}
               y1="0"
@@ -142,10 +145,8 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
               key={`stroke-${letter.x}`}
               className="esi-hue-letter esi-hue-stroke"
               x={letter.x}
-              y={BASE_Y - 8}
-              fontSize="196"
-              textLength={LETTER_W}
-              lengthAdjust="spacingAndGlyphs"
+              y={BASE_Y}
+              fontSize={FONT_SIZE}
               pathLength={1}
               style={{ "--i": index } as CSSProperties}
             >
@@ -159,10 +160,8 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
               key={`fill-${letter.x}`}
               className="esi-hue-letter"
               x={letter.x}
-              y={BASE_Y - 8}
-              fontSize="196"
-              textLength={LETTER_W}
-              lengthAdjust="spacingAndGlyphs"
+              y={BASE_Y}
+              fontSize={FONT_SIZE}
               fill="currentColor"
             >
               {letter.ch}
@@ -170,12 +169,12 @@ function DoudWordmark({ phase }: { phase: WordPhase }) {
           ))}
         </g>
         <g>
-          {nodes.map((node) => (
+          {corners.map((node) => (
             <rect
               key={`${node.x}-${node.y}`}
               className="esi-hue-node"
-              x={node.x}
-              y={node.y}
+              x={node.x - 2.25}
+              y={node.y - 2.25}
               width="4.5"
               height="4.5"
               style={{ "--nx": node.x / VIEW_W } as CSSProperties}

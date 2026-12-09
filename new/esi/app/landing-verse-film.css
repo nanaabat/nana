@@ -89,8 +89,21 @@
   margin: 0;
 }
 
+.esi-landing__film--verse .esi-vf-machine.esi-fc-stage {
+  width: min(100%, 1040px);
+  height: auto;
+}
+
+.esi-landing__film--verse .esi-fc-grid-desktop {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+}
+
 .esi-landing__film--verse .esi-fc-grid-desktop__monitor {
-  width: min(100%, 860px);
+  width: 100%;
+  max-width: 1040px;
   transform: none;
 }
 
