@@ -17,6 +17,12 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/doud-hey-doud-freecad.png",
     label: "Hey Doud.",
   },
+  /** Old way on the compare monitor. The chair still stays on freecad.plain. */
+  oldWay: {
+    src: "/doud-clips/old-way.mp4",
+    poster: "/doud-clips/old-way.png",
+    label: "Old way",
+  },
   /** Homepage compare monitor. Hey Doud stays on the shorter FreeCAD clip. */
   fullFreecad: {
     src: "/doud-clips/full-freecad.mp4",
