@@ -68,6 +68,12 @@ export const DOUD_CLIPS = {
     poster: "/doud-clips/possible-4-you-decide.png",
     label: "You decide",
   },
+  /** The badge is burned into the recording. */
+  rightPeople: {
+    src: "/doud-clips/possible-5-right-people.mp4",
+    poster: "/doud-clips/possible-5-right-people.png",
+    label: "The right people",
+  },
   inkscape: {
     src: "/doud-clips/doud-inkscape-sketch.mp4",
     poster: "/doud-clips/doud-inkscape-sketch.jpg",

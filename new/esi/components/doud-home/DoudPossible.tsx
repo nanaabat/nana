@@ -17,7 +17,7 @@ const CARDS: readonly Card[] = [
   {
     title: "Inside your apps",
     body: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
-    clip: DOUD_CLIPS.heyBlender,
+    clip: DOUD_CLIPS.inside,
   },
   {
     title: "Every version, kept",
@@ -37,10 +37,11 @@ const CARDS: readonly Card[] = [
   {
     title: "The right people",
     body: "We're building toward a Doud that connects you with makers, mentors and collaborators who can help bring your work to life.",
+    clip: DOUD_CLIPS.rightPeople,
   },
 ];
 
-/** Five cards. A plus opens one recording. Cards without a recording stay closed. */
+/** Five cards. A plus opens one recording. */
 export function DoudPossible() {
   const [open, setOpen] = useState<Card | null>(null);
 

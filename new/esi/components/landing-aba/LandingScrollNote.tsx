@@ -17,7 +17,7 @@ const NOTES: readonly Note[] = [
     prompt: "Inside your apps",
     title: "Inside your apps",
     support: "Sketch, talk, or just start. Doud sits on top of the tools you already use, in a browser or on your phone too.",
-    clip: DOUD_CLIPS.heyBlender,
+    clip: DOUD_CLIPS.inside,
   },
   {
     prompt: "Every version, kept",
@@ -41,6 +41,7 @@ const NOTES: readonly Note[] = [
     prompt: "The right people",
     title: "The right people",
     support: "We're building toward a Doud that connects you with makers, mentors and collaborators who can help bring your work to life.",
+    clip: DOUD_CLIPS.rightPeople,
   },
 ];
 
