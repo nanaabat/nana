@@ -126,6 +126,20 @@ html[data-esi-theme="dark"] .esi-hue-hero__your {
   color: inherit;
 }
 
+/* Desktop drafting points. Hidden until the fine-pointer desktop query. */
+.esi-hue-points {
+  display: none;
+}
+
+.esi-hue-point {
+  position: absolute;
+  width: calc(100% * 4.5 / 1240);
+  aspect-ratio: 1;
+  background: #ff4200;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+}
+
 .esi-hue-word {
   display: block;
   width: 100%;
@@ -397,7 +411,29 @@ html[data-esi-theme="dark"] .esi-hue-splash {
   }
 }
 
+@keyframes esi-hue-point-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
 @media (min-width: 768px) {
+  .esi-hue-hero__stage {
+    position: relative;
+    justify-content: flex-start;
+    padding-top: 27.7svh;
+  }
+
+  .esi-hue-hero__copy {
+    padding-left: calc(5vw + 16px);
+    padding-right: calc(5vw + 16px);
+  }
+
   .esi-hue-hero__title {
     flex-direction: row;
     align-items: baseline;
@@ -408,9 +444,77 @@ html[data-esi-theme="dark"] .esi-hue-splash {
     margin-top: 0;
   }
 
+  .esi-hue-wordmark {
+    position: relative;
+    width: 94.5%;
+    margin-top: 36px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds.esi-landing__memory-actions {
+    position: absolute;
+    z-index: 2;
+    top: calc(27.7svh + (clamp(2.4rem, 5vw, 3.75rem) * 0.92 - 3.05rem) / 2);
+    right: calc(5vw + 16px);
+    left: auto;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    justify-content: flex-end;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join,
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join {
+    background: #2a2a2e;
+    color: #ffffff;
+    border-color: #2a2a2e;
+    box-shadow: none;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover,
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover {
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-bracket,
+  html[data-esi-theme="dark"]
+    .esi-landing.esi-landing--aba
+    .esi-hue-douds
+    .esi-hue-join
+    .esi-landing__begin-bracket {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
   .esi-hue-splash__mascot {
     width: 420px;
     height: 420px;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .esi-hue-points {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .esi-hue-points.is-on .esi-hue-point {
+    animation: esi-hue-point-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .esi-hue-points.is-rest .esi-hue-point {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+    transition: opacity 0.45s ease;
+  }
+
+  .esi-hue-word .esi-hue-node {
+    opacity: 0;
+    animation: none;
   }
 }
 
@@ -419,11 +523,16 @@ html[data-esi-theme="dark"] .esi-hue-splash {
   .esi-hue-stroke,
   .esi-hue-guide,
   .esi-hue-node,
+  .esi-hue-point,
   .esi-hue-word__fills,
   .esi-hue-splash__mark,
   .esi-hue-splash__mascot {
     animation: none !important;
     transition: none !important;
+  }
+
+  .esi-hue-point {
+    opacity: 0;
   }
 
   .esi-hue-word__fills {
