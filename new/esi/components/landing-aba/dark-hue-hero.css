@@ -126,6 +126,11 @@ html[data-esi-theme="dark"] .esi-hue-hero__your {
   color: inherit;
 }
 
+/* Phone layout treats the svg as a direct child of the wordmark. */
+.esi-hue-word-fit {
+  display: contents;
+}
+
 /* Desktop drafting points. Hidden until the fine-pointer desktop query. */
 .esi-hue-points {
   display: none;
@@ -423,13 +428,35 @@ html[data-esi-theme="dark"] .esi-hue-splash {
 }
 
 @media (min-width: 768px) {
+  /* The sticky bar is 4.35rem and measures 70px. The shared header token is 64px,
+     which left the chamfer 6px past the fold. */
+  .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
+    height: calc(100svh - 70px);
+    min-height: 0;
+    max-height: calc(100svh - 70px);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .esi-hue-hero__canvas {
+    container-type: size;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .esi-hue-hero__stage {
+    --hue-pad: min(27.7svh, 30cqh);
     position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
     justify-content: flex-start;
-    padding-top: 27.7svh;
+    padding-top: var(--hue-pad);
   }
 
   .esi-hue-hero__copy {
+    flex: 0 0 auto;
     padding-left: calc(5vw + 16px);
     padding-right: calc(5vw + 16px);
   }
@@ -445,17 +472,40 @@ html[data-esi-theme="dark"] .esi-hue-splash {
   }
 
   .esi-hue-wordmark {
+    container-type: size;
     position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 0;
     width: 94.5%;
-    margin-top: 36px;
+    margin-top: clamp(0.75rem, 2.4svh, 36px);
     margin-right: auto;
     margin-left: auto;
+  }
+
+  .esi-hue-word-fit {
+    display: block;
+    position: relative;
+    width: min(100%, calc(100cqh * 1240 / 404));
+    max-height: 100%;
+    aspect-ratio: 1240 / 404;
+  }
+
+  .esi-hue-word {
+    width: 100%;
+    height: 100%;
+  }
+
+  .esi-hue-bevel-wrap {
+    flex: 0 0 auto;
   }
 
   .esi-landing.esi-landing--aba .esi-hue-douds.esi-landing__memory-actions {
     position: absolute;
     z-index: 2;
-    top: calc(27.7svh + (clamp(2.4rem, 5vw, 3.75rem) * 0.92 - 3.05rem) / 2);
+    top: calc(var(--hue-pad) + (clamp(2.4rem, 5vw, 3.75rem) * 0.92 - 3.05rem) / 2);
     right: calc(5vw + 16px);
     left: auto;
     width: auto;
@@ -464,28 +514,38 @@ html[data-esi-theme="dark"] .esi-hue-splash {
     justify-content: flex-end;
   }
 
-  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join,
-  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join {
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join {
     background: #2a2a2e;
     color: #ffffff;
     border-color: #2a2a2e;
     box-shadow: none;
   }
 
-  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover,
-  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover {
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover {
     background: #111111;
     color: #ffffff;
     border-color: #111111;
   }
 
-  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-bracket,
-  html[data-esi-theme="dark"]
-    .esi-landing.esi-landing--aba
-    .esi-hue-douds
-    .esi-hue-join
-    .esi-landing__begin-bracket {
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-bracket {
     color: rgba(255, 255, 255, 0.72);
+  }
+
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join,
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover {
+    background: #ffffff;
+    color: #141414;
+    border-color: #ffffff;
+    box-shadow: none;
+  }
+
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-label {
+    font-weight: 700;
+    color: #141414;
+  }
+
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-bracket {
+    color: rgba(20, 20, 20, 0.55);
   }
 
   .esi-hue-splash__mascot {
