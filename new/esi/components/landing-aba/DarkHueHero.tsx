@@ -156,6 +156,7 @@ function DoudWordmark({ phase, paused }: { phase: WordPhase; paused: boolean }) 
   return (
     <div className="esi-hue-wordmark" role="img" aria-label="doud">
       <span className="sr-only">doud</span>
+      <div className="esi-hue-word-fit">
       <svg
         className={`esi-hue-word${phase === "hold" ? "" : ` is-${phase}`}`}
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
@@ -222,6 +223,7 @@ function DoudWordmark({ phase, paused }: { phase: WordPhase; paused: boolean }) 
         </g>
       </svg>
       <OrangePoints phase={phase} paused={paused} />
+      </div>
     </div>
   );
 }
