@@ -3,7 +3,8 @@
  * so copy and UI remain readable on white backgrounds.
  */
 
-html[data-esi-theme="light"] {
+html[data-esi-theme="light"],
+html[data-doud-theme="light"] {
 
   /* ─── Hero greeting ─── */
   .esi-landing__hello-mark {

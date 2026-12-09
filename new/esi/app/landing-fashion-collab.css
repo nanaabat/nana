@@ -186,7 +186,8 @@
 }
 
 /* White-ink HF assets → black ink on light monitors */
-html[data-esi-theme="light"] .esi-fc-hf-still__img {
+html[data-esi-theme="light"] .esi-fc-hf-still__img,
+html[data-doud-theme="light"] .esi-fc-hf-still__img {
   filter: invert(1);
 }
 

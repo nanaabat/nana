@@ -71,7 +71,7 @@ export function marketingSiteMark(host: string | null | undefined): "doud" | "es
 /**
  * Personal page for Nana Aba Turkson.
  * This host is not ESI and not Doud. It is intentionally absent from
- * ESI_AUTH_REDIRECT_WILDCARDS, ESI_OS_FOLLOW_HOSTS, and the marketing redirects.
+ * ESI_AUTH_REDIRECT_WILDCARDS, the Esi OS-follow host list, and the marketing redirects.
  */
 export const NANA_ABA_TURKSON_HOST = "nanaabaturkson.com";
 
@@ -219,23 +219,10 @@ export const ESI_MAIN_SUPABASE_AUTH_URL = "https://auth.tryesi.com";
 /** Leftover cloud project ref for jwt-compat refuse list (not a live host). */
 export const ESI_MAIN_SUPABASE_REF = "etboiirlkvsrlfgwwsaj";
 
-/** Hostnames that serve the Aba landing with OS light/dark (no marketing light lock). */
-export const ESI_OS_FOLLOW_HOSTS = [
-  "localhost",
-  "127.0.0.1",
-  "esi-test.vercel.app",
-  "esi-main.vercel.app",
-  ESI_MARKETING_HOST,
-  "www.esixvv.com",
-  DOUD_MARKETING_HOST,
-  "www.wedoudin.com",
-  "tryesi.com",
-  "www.tryesi.com",
-  ESI_II1_HOST,
-  ESI_VAULT_HOST,
-  ESI_DEV_PREVIEW_HOST,
-  ESI_BETA_PREVIEW_HOST,
-] as const;
+/**
+ * The Esi OS-follow host list lives in lib/config/esi-os-follow-hosts.ts.
+ * It is not imported by Doud client code, and the Doud HTML bootstrap does not inline it.
+ */
 
 /**
  * GoTrue redirect allow list (AWS self-host at auth.tryesi.com).

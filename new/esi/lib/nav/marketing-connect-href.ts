@@ -1,19 +1,23 @@
-import { ESI_VAULT_WEB_URL } from "@/lib/config/public-hosts";
-import { vaultverseProfilePath } from "@/lib/vaultverse/profile-href";
-
-/** Public @handle shown on Douding and Douds connect rows in the marketing menu. */
+/** Public @handle shown on II.I and Vault connect rows in the Doud menu. */
 export const DOUD_CONNECT_HANDLE = "doud";
 
-/** Doud on Douding (tryesi.com / ii.tryesi.com public profile). */
+/**
+ * The only tryesi links a wedoudin visitor may open:
+ * Doud's own II.I and Vault accounts, shown as @doud.
+ */
+export const DOUD_II1_CONNECT_HREF = "https://ii.tryesi.com/u/doud";
+export const DOUD_VAULT_CONNECT_HREF = "https://vault.tryesi.com/u/doud";
+
+/** Doud on II.I. Relative path when already on that host. */
 export const DOUD_II1_CONNECT_PROFILE_PATH = `/u/${DOUD_CONNECT_HANDLE}`;
 
 export function doudVaultConnectProfilePathOnVaultHost(): string {
-  return vaultverseProfilePath(DOUD_CONNECT_HANDLE);
+  return `/u/${DOUD_CONNECT_HANDLE}`;
 }
 
-/** Doud on Douds (vault.tryesi.com phone home). */
+/** Doud on Vault. */
 export function doudVaultConnectProfileHref(): string {
-  return `${ESI_VAULT_WEB_URL}${doudVaultConnectProfilePathOnVaultHost()}`;
+  return DOUD_VAULT_CONNECT_HREF;
 }
 
 export type MarketingConnectProfileSurface = "douding" | "douds";
@@ -32,7 +36,7 @@ export function marketingConnectProfileHref(
     return `/login?${new URLSearchParams({ next: dest }).toString()}`;
   }
 
-  return ESI_VAULT_WEB_URL;
+  return DOUD_VAULT_CONNECT_HREF;
 }
 
 export function isMarketingConnectExternalHref(href: string): boolean {

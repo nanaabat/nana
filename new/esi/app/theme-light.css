@@ -1,6 +1,7 @@
 /** Light theme overrides — html[data-esi-theme="light"] (synced from OS). */
 
-html[data-esi-theme="light"] {
+html[data-esi-theme="light"],
+html[data-doud-theme="light"] {
 
 /* ─── Checkout / waitlist split panels ─── */
 &:has(.esi-checkout-page):not(:has(.esi-welcome-page)),

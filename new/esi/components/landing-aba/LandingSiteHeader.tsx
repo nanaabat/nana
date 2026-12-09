@@ -8,8 +8,7 @@ import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { ConnectMenuGlyph } from "@/components/nav/ConnectMenuGlyphs";
 import { InviteFriend } from "@/components/site/InviteFriend";
 import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
-import { ESI_II1_WEB_URL } from "@/lib/config/public-hosts";
-import { DOUD_CONNECT_HANDLE, doudVaultConnectProfileHref } from "@/lib/nav/marketing-connect-href";
+import { DOUD_II1_CONNECT_HREF, DOUD_VAULT_CONNECT_HREF } from "@/lib/nav/marketing-connect-href";
 import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
 
 const PRODUCT_LINKS = [
@@ -39,14 +38,14 @@ const CONNECT_LINKS = [
   },
   {
     label: "II.I",
-    href: `${ESI_II1_WEB_URL}/u/${DOUD_CONNECT_HANDLE}`,
+    href: DOUD_II1_CONNECT_HREF,
     display: "@doud",
     glyph: "douding" as const,
     external: true,
   },
   {
     label: "Vault",
-    href: doudVaultConnectProfileHref(),
+    href: DOUD_VAULT_CONNECT_HREF,
     display: "@doud",
     glyph: "douds" as const,
     external: true,
@@ -68,7 +67,14 @@ export function LandingSiteHeader({
   /** Kept so older call sites still compile. The menu is the same on every host. */
   chrome?: "esi" | "doud";
 } = {}) {
-  const { ready } = useLandingMe();
+  const { ready, me } = useLandingMe();
+  const signedIn = Boolean(me);
+
+  function signOut() {
+    void fetch("/api/auth/sign-out", { method: "POST", credentials: "include" }).finally(() => {
+      window.location.assign("/");
+    });
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const menuId = useId();
@@ -157,7 +163,7 @@ export function LandingSiteHeader({
                 <nav className="esi-site-sheet__connect" aria-label="Connect">
                   <p className="esi-site-sheet__kicker">Connect</p>
                   <ul className="esi-site-sheet__connect-list">
-                    {CONNECT_LINKS.map((link) => (
+                    {CONNECT_LINKS.filter((link) => link.label !== "Sign in" || !signedIn).map((link) => (
                       <li key={link.label}>
                         {"external" in link && link.external ? (
                           <a
@@ -187,9 +193,15 @@ export function LandingSiteHeader({
               </div>
 
               <div className="esi-site-sheet__foot esi-site-sheet__phone-auth">
-                <Link href="/login" className="esi-site-sheet__connect-link" onClick={closeMenu}>
-                  Log in
-                </Link>
+                {ready && signedIn ? (
+                  <button type="button" className="esi-site-sheet__connect-link" onClick={signOut}>
+                    Sign out
+                  </button>
+                ) : ready ? (
+                  <Link href="/login" className="esi-site-sheet__connect-link" onClick={closeMenu}>
+                    Log in
+                  </Link>
+                ) : null}
                 <InviteFriend className="esi-site-sheet__connect-link" />
               </div>
             </div>
@@ -220,9 +232,15 @@ export function LandingSiteHeader({
         </button>
 
         <div className="esi-site-bar__actions">
-          <Link href="/login" className="esi-site-bar__demo esi-site-bar__session">
-            Log in
-          </Link>
+          {ready && signedIn ? (
+            <button type="button" className="esi-site-bar__demo esi-site-bar__session" onClick={signOut}>
+              Sign out
+            </button>
+          ) : ready ? (
+            <Link href="/login" className="esi-site-bar__demo esi-site-bar__session">
+              Log in
+            </Link>
+          ) : null}
           <InviteFriend />
         </div>
       </div>

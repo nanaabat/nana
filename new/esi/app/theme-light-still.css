@@ -38,12 +38,46 @@ html[data-esi-theme="light"] :is(
     .esi-site-footer,
     .esi-site-sheet-root
   )
+  :is(*, *::before, *::after):not(.esi-hue-hero):not(.esi-hue-hero *):not(.esi-hue-splash):not(.esi-hue-splash *):not(.esi-note-play):not(.esi-note-play *):not(.esi-buddy):not(.esi-buddy *):not(.esi-gotyou__title):not(.esi-gotyou__title *),
+html[data-doud-theme="light"] :is(
+    .esi-landing--aba,
+    .esi-tt-page,
+    .esi-site-bar,
+    .esi-site-bar__logo,
+    .esi-site-footer,
+    .esi-site-sheet-root
+  ),
+html[data-doud-theme="light"] :is(
+    .esi-landing--aba,
+    .esi-tt-page,
+    .esi-site-bar,
+    .esi-site-bar__logo,
+    .esi-site-footer,
+    .esi-site-sheet-root
+  )::before,
+html[data-doud-theme="light"] :is(
+    .esi-landing--aba,
+    .esi-tt-page,
+    .esi-site-bar,
+    .esi-site-bar__logo,
+    .esi-site-footer,
+    .esi-site-sheet-root
+  )::after,
+html[data-doud-theme="light"] :is(
+    .esi-landing--aba,
+    .esi-tt-page,
+    .esi-site-bar,
+    .esi-site-bar__logo,
+    .esi-site-footer,
+    .esi-site-sheet-root
+  )
   :is(*, *::before, *::after):not(.esi-hue-hero):not(.esi-hue-hero *):not(.esi-hue-splash):not(.esi-hue-splash *):not(.esi-note-play):not(.esi-note-play *):not(.esi-buddy):not(.esi-buddy *):not(.esi-gotyou__title):not(.esi-gotyou__title *) {
   animation: none !important;
   transition: none !important;
 }
 
 /* Closer-look cursor drift stays on dark. Light holds the cursors still. */
-html[data-esi-theme="light"] .esi-closer-idea__cursor {
+html[data-esi-theme="light"] .esi-closer-idea__cursor,
+html[data-doud-theme="light"] .esi-closer-idea__cursor {
   animation: none !important;
 }

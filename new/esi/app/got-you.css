@@ -5,10 +5,27 @@
  * Ink follows landing tokens so light and dark both stay readable.
  */
 
+.esi-gotyou {
+  background: var(--esi-bg, #ffffff);
+  color: var(--esi-text, #1d1d1f);
+}
+
+/* Header plus stage fill the viewport. The black footer starts on the next
+   screen, so it does not draw a dark line along the bottom edge. */
+.esi-gotyou__screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--esi-bg, #ffffff);
+}
+
 .esi-gotyou__stage {
   display: grid;
   place-items: center;
-  min-height: calc(100svh - 4.5rem);
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: clamp(2rem, 8vw, 4rem) max(1.15rem, env(safe-area-inset-right))
     clamp(3rem, 8vw, 5rem) max(1.15rem, env(safe-area-inset-left));
   color: var(--esi-text);
@@ -310,6 +327,22 @@
   outline-offset: 3px;
 }
 
+a.esi-gotyou__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 0.75rem;
+  text-decoration: none;
+}
+
+button.esi-gotyou__share {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
 .esi-gotyou__error {
   margin: 0.75rem 0 0;
   color: var(--esi-text);
@@ -333,19 +366,39 @@ html[data-esi-theme="dark"] .esi-gotyou__join-label,
 html[data-esi-theme="dark"] .esi-gotyou__joined,
 html[data-esi-theme="dark"] .esi-gotyou__share,
 html[data-esi-theme="light"] .esi-gotyou__input,
-html[data-esi-theme="dark"] .esi-gotyou__input {
+html[data-esi-theme="dark"] .esi-gotyou__input,
+html[data-doud-theme="light"] .esi-gotyou__title,
+html[data-doud-theme="light"] .esi-gotyou__do,
+html[data-doud-theme="light"] .esi-gotyou__u,
+html[data-doud-theme="light"] .esi-gotyou__d,
+html[data-doud-theme="dark"] .esi-gotyou__title,
+html[data-doud-theme="dark"] .esi-gotyou__do,
+html[data-doud-theme="dark"] .esi-gotyou__u,
+html[data-doud-theme="dark"] .esi-gotyou__d,
+html[data-doud-theme="light"] .esi-gotyou__join-label,
+html[data-doud-theme="light"] .esi-gotyou__joined,
+html[data-doud-theme="light"] .esi-gotyou__share,
+html[data-doud-theme="dark"] .esi-gotyou__join-label,
+html[data-doud-theme="dark"] .esi-gotyou__joined,
+html[data-doud-theme="dark"] .esi-gotyou__share,
+html[data-doud-theme="light"] .esi-gotyou__input,
+html[data-doud-theme="dark"] .esi-gotyou__input {
   color: var(--esi-text);
   -webkit-text-fill-color: var(--esi-text);
 }
 
 html[data-esi-theme="light"] .esi-gotyou__rest,
-html[data-esi-theme="dark"] .esi-gotyou__rest {
+html[data-esi-theme="dark"] .esi-gotyou__rest,
+html[data-doud-theme="light"] .esi-gotyou__rest,
+html[data-doud-theme="dark"] .esi-gotyou__rest {
   color: var(--esi-text-muted);
   -webkit-text-fill-color: var(--esi-text-muted);
 }
 
 html[data-esi-theme="light"] .esi-gotyou__submit,
-html[data-esi-theme="dark"] .esi-gotyou__submit {
+html[data-esi-theme="dark"] .esi-gotyou__submit,
+html[data-doud-theme="light"] .esi-gotyou__submit,
+html[data-doud-theme="dark"] .esi-gotyou__submit {
   background: var(--esi-accent);
   color: var(--esi-on-accent);
   -webkit-text-fill-color: var(--esi-on-accent);
@@ -385,4 +438,50 @@ html[data-esi-theme="dark"] .esi-gotyou__submit {
     filter: none;
     transform: none;
   }
+}
+
+.doud-status {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding: 0;
+  background: transparent;
+  color: var(--esi-text, #1d1d1f);
+  text-align: center;
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+}
+
+.doud-status h1,
+.doud-status p {
+  margin: 0;
+  max-width: 100%;
+}
+
+.doud-status h1 {
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.doud-status__email,
+.doud-status__number {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.doud-status__number {
+  font-size: clamp(1.25rem, 4.8vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.doud-status__go {
+  text-decoration: none;
 }

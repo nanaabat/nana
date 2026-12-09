@@ -3143,7 +3143,9 @@
   html:has(.ii1-app) body,
   html[data-esi-theme="light"]:has(.ii1-app) body,
   html[data-esi-theme="dark"]:has(.ii1-app) body,
-  body:has(.ii1-app) {
+  body:has(.ii1-app),
+html[data-doud-theme="light"]:has(.ii1-app) body,
+html[data-doud-theme="dark"]:has(.ii1-app) body {
     overscroll-behavior-y: none;
     background: var(--esi-bg, var(--ii1-bg));
     background-color: var(--esi-bg, var(--ii1-bg));
@@ -10133,26 +10135,31 @@ a.ii1-profile__btn--square.ii1-profile__btn--primary[aria-label="New post"] {
 }
 
 /* Theme colors come from workspace --esi-* via :has(.ii1-app) in workspace-landing-theme.css */
-html[data-esi-theme="light"] .ii1-app {
+html[data-esi-theme="light"] .ii1-app,
+html[data-doud-theme="light"] .ii1-app {
   --ii1-media: #1d1d1f;
   --ii1-overlay: rgba(29, 29, 31, 0.4);
 }
 
-html[data-esi-theme="light"] .ii1-pin-expand {
+html[data-esi-theme="light"] .ii1-pin-expand,
+html[data-doud-theme="light"] .ii1-pin-expand {
   background: var(--ii1-overlay);
 }
 
-html[data-esi-theme="light"] .ii1-pin-expand__close {
+html[data-esi-theme="light"] .ii1-pin-expand__close,
+html[data-doud-theme="light"] .ii1-pin-expand__close {
   background: rgba(255, 255, 255, 0.92);
   color: #141414;
   border: 1px solid var(--ii1-border);
 }
 
-html[data-esi-theme="light"] .ii1-heat__cell--2 {
+html[data-esi-theme="light"] .ii1-heat__cell--2,
+html[data-doud-theme="light"] .ii1-heat__cell--2 {
   background: #a1a1aa;
 }
 
-html[data-esi-theme="light"] .ii1-phone-stage {
+html[data-esi-theme="light"] .ii1-phone-stage,
+html[data-doud-theme="light"] .ii1-phone-stage {
   --ii1-stage-bg: var(--esi-bg, #f5f5f7);
   --ii1-stage-spot: color-mix(in srgb, var(--esi-text, #1d1d1f) 6%, transparent);
   --ii1-stage-text: var(--esi-text, #1d1d1f);
@@ -10160,7 +10167,8 @@ html[data-esi-theme="light"] .ii1-phone-stage {
   --ii1-stage-border: var(--esi-border-subtle, rgba(0, 0, 0, 0.1));
 }
 
-html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
+html[data-esi-theme="light"] .ii1-profile__skeleton-bar,
+html[data-doud-theme="light"] .ii1-profile__skeleton-bar {
   background: linear-gradient(90deg, #f4f4f5, #ffffff, #f4f4f5);
 }
 
@@ -10329,7 +10337,9 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
 }
 
 html[data-esi-theme="light"] .ii1-post-grid__views,
-html[data-esi-theme="dark"] .ii1-post-grid__views {
+html[data-esi-theme="dark"] .ii1-post-grid__views,
+html[data-doud-theme="light"] .ii1-post-grid__views,
+html[data-doud-theme="dark"] .ii1-post-grid__views {
   color: #f8fafc;
   background: color-mix(in srgb, #0f172a 58%, transparent);
 }
@@ -15157,13 +15167,18 @@ html[data-esi-theme="dark"] .ii1-post-grid__views {
 html[data-esi-theme="dark"] .ii1-tm-mark,
 html[data-esi-theme="dark"] .ii1-tm-mark__fill,
 html[data-esi-theme="dark"] .ii1-tm-mark__ring,
-html[data-esi-theme="dark"] .ii1-tm-mark__tick {
+html[data-esi-theme="dark"] .ii1-tm-mark__tick,
+html[data-doud-theme="dark"] .ii1-tm-mark,
+html[data-doud-theme="dark"] .ii1-tm-mark__fill,
+html[data-doud-theme="dark"] .ii1-tm-mark__ring,
+html[data-doud-theme="dark"] .ii1-tm-mark__tick {
   color: var(--esi-text, #f5f5f7);
   fill: var(--esi-text, #f5f5f7);
   stroke: var(--esi-text, #f5f5f7);
 }
 
-html[data-esi-theme="dark"] .ii1-tm-mark__check {
+html[data-esi-theme="dark"] .ii1-tm-mark__check,
+html[data-doud-theme="dark"] .ii1-tm-mark__check {
   stroke: var(--esi-bg, #0a0a0a);
 }
 
@@ -20445,7 +20460,9 @@ html[data-esi-theme="dark"] .ii1-tm-mark__check {
   white-space: nowrap;
 }
 html[data-esi-theme="light"] .ii1-act-feed__date,
-html[data-esi-theme="dark"] .ii1-act-feed__date {
+html[data-esi-theme="dark"] .ii1-act-feed__date,
+html[data-doud-theme="light"] .ii1-act-feed__date,
+html[data-doud-theme="dark"] .ii1-act-feed__date {
   background: color-mix(in srgb, #f08a4b 82%, var(--esi-accent, #f08a4b));
   color: var(--esi-text, var(--ii1-text));
 }
@@ -20533,7 +20550,15 @@ html[data-esi-theme="light"] .ii1-time-pill.is-pop,
 html[data-esi-theme="dark"] .ii1-time-pill--1,
 html[data-esi-theme="dark"] .ii1-time-pill--2,
 html[data-esi-theme="dark"] .ii1-time-pill--3,
-html[data-esi-theme="dark"] .ii1-time-pill.is-pop {
+html[data-esi-theme="dark"] .ii1-time-pill.is-pop,
+html[data-doud-theme="light"] .ii1-time-pill--1,
+html[data-doud-theme="light"] .ii1-time-pill--2,
+html[data-doud-theme="light"] .ii1-time-pill--3,
+html[data-doud-theme="light"] .ii1-time-pill.is-pop,
+html[data-doud-theme="dark"] .ii1-time-pill--1,
+html[data-doud-theme="dark"] .ii1-time-pill--2,
+html[data-doud-theme="dark"] .ii1-time-pill--3,
+html[data-doud-theme="dark"] .ii1-time-pill.is-pop {
   background: color-mix(in srgb, #f08a4b 82%, var(--esi-accent, #f08a4b));
   color: var(--esi-text, var(--ii1-text));
 }

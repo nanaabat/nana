@@ -3,12 +3,15 @@
  */
 
 html[data-esi-theme="light"] body,
-html[data-esi-theme="dark"] body {
+html[data-esi-theme="dark"] body,
+html[data-doud-theme="light"] body,
+html[data-doud-theme="dark"] body {
   background: var(--esi-bg);
   color: var(--esi-text);
 }
 
-html[data-esi-theme="light"] {
+html[data-esi-theme="light"],
+html[data-doud-theme="light"] {
   color-scheme: light;
 
   --esi-bg: #ffffff;
@@ -51,7 +54,8 @@ html[data-esi-theme="light"] {
   --esi-heat-5: var(--esi-text);
 }
 
-html[data-esi-theme="dark"] {
+html[data-esi-theme="dark"],
+html[data-doud-theme="dark"] {
   color-scheme: dark;
 
   --esi-bg: #1a1a1c;
@@ -94,7 +98,9 @@ html[data-esi-theme="dark"] {
 }
 
 html[data-esi-theme="light"]:has(.esi-checkout-page):not(:has(.esi-welcome-page)),
-html[data-esi-theme="light"]:has(.esi-waitlist-page) {
+html[data-esi-theme="light"]:has(.esi-waitlist-page),
+html[data-doud-theme="light"]:has(.esi-checkout-page):not(:has(.esi-welcome-page)),
+html[data-doud-theme="light"]:has(.esi-waitlist-page) {
   --co-page-bg: #ffffff;
   --co-sum-bg: #f4f4f5;
   --co-sum-fg: #141414;
@@ -115,7 +121,9 @@ html[data-esi-theme="light"]:has(.esi-waitlist-page) {
 }
 
 html[data-esi-theme="dark"]:has(.esi-checkout-page),
-html[data-esi-theme="dark"]:has(.esi-waitlist-page) {
+html[data-esi-theme="dark"]:has(.esi-waitlist-page),
+html[data-doud-theme="dark"]:has(.esi-checkout-page),
+html[data-doud-theme="dark"]:has(.esi-waitlist-page) {
   --co-page-bg: #000000;
   --co-sum-bg: #000000;
   --co-sum-fg: #ffffff;
@@ -135,14 +143,16 @@ html[data-esi-theme="dark"]:has(.esi-waitlist-page) {
   --co-pay-fg: #000000;
 }
 
-html[data-esi-theme="light"]:has(.esi-workspace) {
+html[data-esi-theme="light"]:has(.esi-workspace),
+html[data-doud-theme="light"]:has(.esi-workspace) {
   --esi-bg: #ffffff;
   --esi-surface: #ffffff;
   --esi-surface-elevated: #ffffff;
   --esi-border: #d2d2d7;
 }
 
-html[data-esi-theme="dark"]:has(.esi-workspace) {
+html[data-esi-theme="dark"]:has(.esi-workspace),
+html[data-doud-theme="dark"]:has(.esi-workspace) {
   --esi-bg: #000000;
   --esi-surface: #000000;
   --esi-surface-elevated: #000000;
@@ -150,14 +160,16 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
 }
 
 /* Light component overrides (mirrors theme-light.css) */
-html[data-esi-theme="light"] .esi-landing__hello {
+html[data-esi-theme="light"] .esi-landing__hello,
+html[data-doud-theme="light"] .esi-landing__hello {
   background: linear-gradient(165deg, #141414 0%, #525252 42%, #71717a 78%, #27272a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-html[data-esi-theme="light"] .esi-pricing-layout {
+html[data-esi-theme="light"] .esi-pricing-layout,
+html[data-doud-theme="light"] .esi-pricing-layout {
   --esi-pricing-card: rgba(255, 255, 255, 0.98);
   --esi-pricing-card-border: rgba(0, 0, 0, 0.08);
   --esi-pricing-cycle-bg: rgba(0, 0, 0, 0.04);
@@ -165,49 +177,62 @@ html[data-esi-theme="light"] .esi-pricing-layout {
   --esi-pricing-cycle-active: rgba(0, 0, 0, 0.08);
 }
 
-html[data-esi-theme="light"] .esi-pricing__tabs {
+html[data-esi-theme="light"] .esi-pricing__tabs,
+html[data-doud-theme="light"] .esi-pricing__tabs {
   border-color: rgba(0, 0, 0, 0.1);
   background: rgba(0, 0, 0, 0.04);
 }
 
-html[data-esi-theme="light"] .esi-pricing__tab.is-active {
+html[data-esi-theme="light"] .esi-pricing__tab.is-active,
+html[data-doud-theme="light"] .esi-pricing__tab.is-active {
   background: rgba(0, 0, 0, 0.08);
   color: var(--esi-text);
 }
 
-html[data-esi-theme="light"] .esi-pricing__check {
+html[data-esi-theme="light"] .esi-pricing__check,
+html[data-doud-theme="light"] .esi-pricing__check {
   color: rgba(0, 0, 0, 0.35);
 }
 
-html[data-esi-theme="light"] .esi-pricing__cta {
+html[data-esi-theme="light"] .esi-pricing__cta,
+html[data-doud-theme="light"] .esi-pricing__cta {
   border-color: rgba(0, 0, 0, 0.12);
 }
 
-html[data-esi-theme="light"] .esi-pricing__cta--primary {
+html[data-esi-theme="light"] .esi-pricing__cta--primary,
+html[data-doud-theme="light"] .esi-pricing__cta--primary {
   background: var(--esi-accent);
   color: var(--esi-on-accent);
 }
 
-html[data-esi-theme="light"] .esi-auth__display {
+html[data-esi-theme="light"] .esi-auth__display,
+html[data-doud-theme="light"] .esi-auth__display {
   color: var(--esi-text);
 }
 
-html[data-esi-theme="light"] .esi-auth__lede {
+html[data-esi-theme="light"] .esi-auth__lede,
+html[data-doud-theme="light"] .esi-auth__lede {
   color: color-mix(in srgb, var(--esi-text) 88%, transparent);
 }
 
 html[data-esi-theme="light"] .esi-auth__sub a,
 html[data-esi-theme="light"] .esi-auth__signup-note a,
 html[data-esi-theme="light"] .esi-auth__legal a,
-html[data-esi-theme="light"] .esi-auth__signin-link a {
+html[data-esi-theme="light"] .esi-auth__signin-link a,
+html[data-doud-theme="light"] .esi-auth__sub a,
+html[data-doud-theme="light"] .esi-auth__signup-note a,
+html[data-doud-theme="light"] .esi-auth__legal a,
+html[data-doud-theme="light"] .esi-auth__signin-link a {
   color: color-mix(in srgb, var(--esi-text) 82%, transparent);
 }
 
-html[data-esi-theme="light"] .esi-auth__visual-caption-explain {
+html[data-esi-theme="light"] .esi-auth__visual-caption-explain,
+html[data-doud-theme="light"] .esi-auth__visual-caption-explain {
   color: color-mix(in srgb, var(--esi-text) 68%, transparent);
 }
 
-html[data-esi-theme="light"] .esi-auth__card {
+html[data-esi-theme="light"] .esi-auth__card,
+html[data-doud-theme="light"] .esi-auth__card {
   border-color: rgba(0, 0, 0, 0.08);
   background: rgba(255, 255, 255, 0.95);
   box-shadow:
@@ -215,42 +240,51 @@ html[data-esi-theme="light"] .esi-auth__card {
     0 24px 48px rgba(0, 0, 0, 0.08);
 }
 
-html[data-esi-theme="light"] .esi-auth__google {
+html[data-esi-theme="light"] .esi-auth__google,
+html[data-doud-theme="light"] .esi-auth__google {
   border-color: rgba(0, 0, 0, 0.12);
   background: rgba(0, 0, 0, 0.03);
 }
 
-html[data-esi-theme="light"] .esi-auth__input {
+html[data-esi-theme="light"] .esi-auth__input,
+html[data-doud-theme="light"] .esi-auth__input {
   border-color: rgba(0, 0, 0, 0.12);
   background: #ffffff;
 }
 
-html[data-esi-theme="light"] .esi-auth__submit {
+html[data-esi-theme="light"] .esi-auth__submit,
+html[data-doud-theme="light"] .esi-auth__submit {
   background: var(--esi-accent);
   color: var(--esi-on-accent);
 }
 
-html[data-esi-theme="light"] .esi-auth__pricing-band {
+html[data-esi-theme="light"] .esi-auth__pricing-band,
+html[data-doud-theme="light"] .esi-auth__pricing-band {
   border-top-color: rgba(0, 0, 0, 0.06);
 }
 
 html[data-esi-theme="light"] .esi-auth__pricing-band .esi-landing__pricing-title,
-html[data-esi-theme="light"] .esi-auth__pricing-band .esi-pricing__card-title {
+html[data-esi-theme="light"] .esi-auth__pricing-band .esi-pricing__card-title,
+html[data-doud-theme="light"] .esi-auth__pricing-band .esi-landing__pricing-title,
+html[data-doud-theme="light"] .esi-auth__pricing-band .esi-pricing__card-title {
   color: var(--esi-text);
 }
 
-html[data-esi-theme="light"] .esi-auth__pricing-band .esi-pricing__card {
+html[data-esi-theme="light"] .esi-auth__pricing-band .esi-pricing__card,
+html[data-doud-theme="light"] .esi-auth__pricing-band .esi-pricing__card {
   background: rgba(255, 255, 255, 0.98);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
-html[data-esi-theme="light"] .esi-auth__visual-inner {
+html[data-esi-theme="light"] .esi-auth__visual-inner,
+html[data-doud-theme="light"] .esi-auth__visual-inner {
   border-color: rgba(0, 0, 0, 0.08);
   background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 32px 64px rgba(0, 0, 0, 0.08);
 }
 
-html[data-esi-theme="light"] .esi-auth__visual-canvas {
+html[data-esi-theme="light"] .esi-auth__visual-canvas,
+html[data-doud-theme="light"] .esi-auth__visual-canvas {
   border-color: rgba(0, 0, 0, 0.06);
   background:
     radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0, 0, 0, 0.03) 0%, transparent 55%),
@@ -258,50 +292,64 @@ html[data-esi-theme="light"] .esi-auth__visual-canvas {
 }
 
 html[data-esi-theme="light"]:has(.esi-workspace) body,
-html[data-esi-theme="light"] .esi-workspace {
+html[data-esi-theme="light"] .esi-workspace,
+html[data-doud-theme="light"]:has(.esi-workspace) body,
+html[data-doud-theme="light"] .esi-workspace {
   background: #ffffff;
 }
 
-html[data-esi-theme="light"] .esi-workspace__rail {
+html[data-esi-theme="light"] .esi-workspace__rail,
+html[data-doud-theme="light"] .esi-workspace__rail {
   border-right-color: var(--esi-border);
   background: #ffffff;
 }
 
-html[data-esi-theme="light"] .esi-workspace__header {
+html[data-esi-theme="light"] .esi-workspace__header,
+html[data-doud-theme="light"] .esi-workspace__header {
   border-bottom-color: var(--esi-border);
   background: #ffffff;
 }
 
 html[data-esi-theme="dark"]:has(.esi-workspace) body,
-html[data-esi-theme="dark"] .esi-workspace {
+html[data-esi-theme="dark"] .esi-workspace,
+html[data-doud-theme="dark"]:has(.esi-workspace) body,
+html[data-doud-theme="dark"] .esi-workspace {
   background: #000000;
 }
 
-html[data-esi-theme="dark"] .esi-workspace__rail {
+html[data-esi-theme="dark"] .esi-workspace__rail,
+html[data-doud-theme="dark"] .esi-workspace__rail {
   border-right-color: var(--esi-border);
   background: #000000;
 }
 
-html[data-esi-theme="dark"] .esi-workspace__header {
+html[data-esi-theme="dark"] .esi-workspace__header,
+html[data-doud-theme="dark"] .esi-workspace__header {
   border-bottom-color: var(--esi-border);
   background: #000000;
 }
 
-html[data-esi-theme="light"] .esi-pricing-page__header {
+html[data-esi-theme="light"] .esi-pricing-page__header,
+html[data-doud-theme="light"] .esi-pricing-page__header {
   border-bottom-color: rgba(0, 0, 0, 0.08);
 }
 
-html[data-esi-theme="light"] .esi-pricing-page__nav a:hover {
+html[data-esi-theme="light"] .esi-pricing-page__nav a:hover,
+html[data-doud-theme="light"] .esi-pricing-page__nav a:hover {
   color: var(--esi-text);
 }
 
-html[data-esi-theme="dark"] .esi-pricing-page__header {
+html[data-esi-theme="dark"] .esi-pricing-page__header,
+html[data-doud-theme="dark"] .esi-pricing-page__header {
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
 /* Embed mode — trim chrome inside preview iframes */
 html.esi-embed-root body.esi-embed .esi-landing__header,
 html.esi-embed-root body.esi-embed .esi-auth__header,
-html.esi-embed-root body.esi-embed .esi-pricing-page__header {
+html.esi-embed-root body.esi-embed .esi-pricing-page__header,
+html.doud-embed-root body.doud-embed .esi-landing__header,
+html.doud-embed-root body.doud-embed .esi-auth__header,
+html.doud-embed-root body.doud-embed .esi-pricing-page__header {
   display: none;
 }

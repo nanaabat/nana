@@ -493,21 +493,25 @@
 }
 
 /* Light mode — flattened selectors so component CSS cannot keep near-white ink on white */
-html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger {
+html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger,
+html[data-doud-theme="light"] .esi-careers-page.esi-ops-ledger {
   background: var(--ops-accent);
   color: #1d1d1f;
 }
 
-html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__header {
+html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__header,
+html[data-doud-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__header {
   border-bottom-color: rgba(0, 0, 0, 0.08);
   background: color-mix(in srgb, var(--ops-accent) 90%, transparent);
 }
 
-html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__nav {
+html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__nav,
+html[data-doud-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__nav {
   color: rgba(29, 29, 31, 0.78);
 }
 
-html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__nav a:hover {
+html[data-esi-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__nav a:hover,
+html[data-doud-theme="light"] .esi-careers-page.esi-ops-ledger .esi-careers-page__nav a:hover {
   color: #1d1d1f;
 }
 
@@ -522,7 +526,19 @@ html[data-esi-theme="light"] .esi-ops-ledger__row-meta,
 html[data-esi-theme="light"] .esi-ops-ledger__empty,
 html[data-esi-theme="light"] .esi-ops-ledger__meta,
 html[data-esi-theme="light"] .esi-ops-ledger__form label,
-html[data-esi-theme="light"] .esi-ops-ledger__tab {
+html[data-esi-theme="light"] .esi-ops-ledger__tab,
+html[data-doud-theme="light"] .esi-ops-ledger__whoami,
+html[data-doud-theme="light"] .esi-ops-ledger__eyebrow,
+html[data-doud-theme="light"] .esi-ops-ledger__stat-label,
+html[data-doud-theme="light"] .esi-ops-ledger__stat-hint,
+html[data-doud-theme="light"] .esi-ops-ledger__subhead,
+html[data-doud-theme="light"] .esi-ops-ledger__bar-detail,
+html[data-doud-theme="light"] .esi-ops-ledger__proof em,
+html[data-doud-theme="light"] .esi-ops-ledger__row-meta,
+html[data-doud-theme="light"] .esi-ops-ledger__empty,
+html[data-doud-theme="light"] .esi-ops-ledger__meta,
+html[data-doud-theme="light"] .esi-ops-ledger__form label,
+html[data-doud-theme="light"] .esi-ops-ledger__tab {
   color: rgba(29, 29, 31, 0.55);
 }
 
@@ -533,7 +549,15 @@ html[data-esi-theme="light"] .esi-ops-ledger__ladder strong,
 html[data-esi-theme="light"] .esi-ops-ledger__proof strong,
 html[data-esi-theme="light"] .esi-ops-ledger__row-title,
 html[data-esi-theme="light"] .esi-ops-ledger__btn,
-html[data-esi-theme="light"] .esi-ops-ledger__tab.is-active {
+html[data-esi-theme="light"] .esi-ops-ledger__tab.is-active,
+html[data-doud-theme="light"] .esi-ops-ledger__title,
+html[data-doud-theme="light"] .esi-ops-ledger__stat-value,
+html[data-doud-theme="light"] .esi-ops-ledger__section-title,
+html[data-doud-theme="light"] .esi-ops-ledger__ladder strong,
+html[data-doud-theme="light"] .esi-ops-ledger__proof strong,
+html[data-doud-theme="light"] .esi-ops-ledger__row-title,
+html[data-doud-theme="light"] .esi-ops-ledger__btn,
+html[data-doud-theme="light"] .esi-ops-ledger__tab.is-active {
   color: #1d1d1f;
 }
 
@@ -543,31 +567,43 @@ html[data-esi-theme="light"] .esi-ops-ledger__ladder li,
 html[data-esi-theme="light"] .esi-ops-ledger__bar-meta,
 html[data-esi-theme="light"] .esi-ops-ledger__proof span,
 html[data-esi-theme="light"] .esi-ops-ledger__file input[type="file"],
-html[data-esi-theme="light"] .esi-ops-ledger__row-cta {
+html[data-esi-theme="light"] .esi-ops-ledger__row-cta,
+html[data-doud-theme="light"] .esi-ops-ledger__lede,
+html[data-doud-theme="light"] .esi-ops-ledger__thesis,
+html[data-doud-theme="light"] .esi-ops-ledger__ladder li,
+html[data-doud-theme="light"] .esi-ops-ledger__bar-meta,
+html[data-doud-theme="light"] .esi-ops-ledger__proof span,
+html[data-doud-theme="light"] .esi-ops-ledger__file input[type="file"],
+html[data-doud-theme="light"] .esi-ops-ledger__row-cta {
   color: rgba(29, 29, 31, 0.78);
 }
 
-html[data-esi-theme="light"] .esi-ops-ledger__btn {
+html[data-esi-theme="light"] .esi-ops-ledger__btn,
+html[data-doud-theme="light"] .esi-ops-ledger__btn {
   border-color: rgba(0, 0, 0, 0.14);
   background: var(--ops-accent);
 }
 
-html[data-esi-theme="light"] .esi-ops-ledger__btn:hover:not(:disabled) {
+html[data-esi-theme="light"] .esi-ops-ledger__btn:hover:not(:disabled),
+html[data-doud-theme="light"] .esi-ops-ledger__btn:hover:not(:disabled) {
   border-color: rgba(0, 0, 0, 0.28);
   background: rgba(0, 0, 0, 0.03);
 }
 
-html[data-esi-theme="light"] .esi-ops-ledger__btn--accent {
+html[data-esi-theme="light"] .esi-ops-ledger__btn--accent,
+html[data-doud-theme="light"] .esi-ops-ledger__btn--accent {
   border-color: transparent;
   background: var(--ops-accent);
   color: var(--ops-on-accent);
 }
 
-html[data-esi-theme="light"] .esi-ops-ledger__msg--error {
+html[data-esi-theme="light"] .esi-ops-ledger__msg--error,
+html[data-doud-theme="light"] .esi-ops-ledger__msg--error {
   color: #c62828;
 }
 
-html[data-esi-theme="light"] .esi-ops-ledger__msg--ok {
+html[data-esi-theme="light"] .esi-ops-ledger__msg--ok,
+html[data-doud-theme="light"] .esi-ops-ledger__msg--ok {
   color: #2e7d32;
 }
 
@@ -575,28 +611,40 @@ html[data-esi-theme="light"] .esi-ops-ledger__stat,
 html[data-esi-theme="light"] .esi-ops-ledger__ladder li,
 html[data-esi-theme="light"] .esi-ops-ledger__proof li,
 html[data-esi-theme="light"] .esi-ops-ledger__row,
-html[data-esi-theme="light"] .esi-ops-ledger__item {
+html[data-esi-theme="light"] .esi-ops-ledger__item,
+html[data-doud-theme="light"] .esi-ops-ledger__stat,
+html[data-doud-theme="light"] .esi-ops-ledger__ladder li,
+html[data-doud-theme="light"] .esi-ops-ledger__proof li,
+html[data-doud-theme="light"] .esi-ops-ledger__row,
+html[data-doud-theme="light"] .esi-ops-ledger__item {
   border-color: rgba(0, 0, 0, 0.1);
 }
 
-html[data-esi-theme="light"] .esi-ops-ledger__bar-track {
+html[data-esi-theme="light"] .esi-ops-ledger__bar-track,
+html[data-doud-theme="light"] .esi-ops-ledger__bar-track {
   background: rgba(0, 0, 0, 0.08);
 }
 
-html[data-esi-theme="light"] .esi-ops-ledger__tab.is-active {
+html[data-esi-theme="light"] .esi-ops-ledger__tab.is-active,
+html[data-doud-theme="light"] .esi-ops-ledger__tab.is-active {
   background: rgba(0, 0, 0, 0.06);
 }
 
 html[data-esi-theme="light"] .esi-ops-ledger__form input,
 html[data-esi-theme="light"] .esi-ops-ledger__form select,
-html[data-esi-theme="light"] .esi-ops-ledger__form textarea {
+html[data-esi-theme="light"] .esi-ops-ledger__form textarea,
+html[data-doud-theme="light"] .esi-ops-ledger__form input,
+html[data-doud-theme="light"] .esi-ops-ledger__form select,
+html[data-doud-theme="light"] .esi-ops-ledger__form textarea {
   border-color: rgba(0, 0, 0, 0.14);
   background: var(--ops-accent);
   color: #1d1d1f;
 }
 
 html[data-esi-theme="light"] .esi-ops-ledger__receipt-thumb,
-html[data-esi-theme="light"] .esi-ops-ledger__receipt-preview img {
+html[data-esi-theme="light"] .esi-ops-ledger__receipt-preview img,
+html[data-doud-theme="light"] .esi-ops-ledger__receipt-thumb,
+html[data-doud-theme="light"] .esi-ops-ledger__receipt-preview img {
   border-color: rgba(0, 0, 0, 0.12);
   background: rgba(0, 0, 0, 0.03);
 }

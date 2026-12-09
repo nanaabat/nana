@@ -5,6 +5,7 @@ import {
   createPkcePair,
   encodeGoTrueSessionCookieParts,
   gotrueSessionCookieName,
+  gotrueSignUpEmail,
   parseGoTrueTokenSession,
   sealOAuthFlow,
   unsealOAuthFlow,
@@ -83,6 +84,45 @@ describe("buildGoogleAuthorizeUrl", () => {
         `https://${host}/auth/callback?intent=signup&f=sealed`,
       );
     }
+  });
+});
+
+describe("gotrue password sign-up", () => {
+  it("sends a PKCE challenge only when the caller asks for one", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://auth.wedoudin.com");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ id: "user-1", email: "ada@wedoudin.com" }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await gotrueSignUpEmail({
+      email: "ada@wedoudin.com",
+      password: "password1",
+      redirectTo: "https://www.wedoudin.com/auth/callback?intent=signup&f=sealed",
+      challenge: "challenge-1",
+    });
+    const pkceBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as {
+      code_challenge?: string;
+      code_challenge_method?: string;
+    };
+    expect(pkceBody.code_challenge).toBe("challenge-1");
+    expect(pkceBody.code_challenge_method).toBe("s256");
+    expect((fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>).redirect_to).toContain(
+      "intent=signup",
+    );
+
+    await gotrueSignUpEmail({
+      email: "ada@esixvv.com",
+      password: "password1",
+      redirectTo: "https://esixvv.com/auth/callback?intent=signup",
+    });
+    const implicitBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as {
+      code_challenge?: string;
+    };
+    expect(implicitBody.code_challenge).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 });
 

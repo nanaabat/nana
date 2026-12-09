@@ -39,7 +39,7 @@ Thank you for applying as a Paid Head Beta Lead at Esi. We received your applica
 Join Zoom: ${ESI_BETA_ZOOM.joinUrl}
 Meeting ID: ${ESI_BETA_ZOOM.meetingIdDisplay}
 
-Replies come from admin@tryesi.com.
+Replies come from ${productReplyTo()}.
 
 Esi`);
 

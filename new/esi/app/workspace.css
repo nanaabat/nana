@@ -2300,7 +2300,8 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   box-shadow: 0 0.35rem 1.1rem color-mix(in srgb, var(--esi-text) 18%, transparent);
 }
 
-html[data-esi-theme="dark"] .esi-tm-orbit__axes {
+html[data-esi-theme="dark"] .esi-tm-orbit__axes,
+html[data-doud-theme="dark"] .esi-tm-orbit__axes {
   --esi-axis-x: #f09999;
   --esi-axis-y: #7ddea0;
   --esi-axis-z: #9ec4f5;
@@ -5022,7 +5023,8 @@ button.esi-workspace__rail-back:hover {
   color: var(--esi-text-muted);
 }
 
-html[data-esi-theme="light"] .esi-vault-pin__pulse-dot {
+html[data-esi-theme="light"] .esi-vault-pin__pulse-dot,
+html[data-doud-theme="light"] .esi-vault-pin__pulse-dot {
   box-shadow: 0 0 0 2px var(--esi-surface);
 }
 

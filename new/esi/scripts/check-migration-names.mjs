@@ -10,16 +10,25 @@ import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "supabase", "migrations");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "supabase");
+const DIRS = [join(ROOT, "migrations"), join(ROOT, "doud-migrations")];
 const PATTERN = /^\d{14}_[a-z0-9][a-z0-9_-]*\.sql$/i;
 
 let bad = [];
 try {
-  bad = readdirSync(DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .filter((f) => !PATTERN.test(f));
+  bad = DIRS.flatMap((dir) => {
+    try {
+      return readdirSync(dir)
+        .filter((f) => f.endsWith(".sql"))
+        .filter((f) => !PATTERN.test(f))
+        .map((f) => `${dir.endsWith("doud-migrations") ? "doud-migrations" : "migrations"}/${f}`);
+    } catch (e) {
+      if (e && e.code === "ENOENT" && dir.endsWith("doud-migrations")) return [];
+      throw e;
+    }
+  });
 } catch (e) {
-  process.stderr.write(`[check-migration-names] Cannot read ${DIR}: ${e?.message || e}\n`);
+  process.stderr.write(`[check-migration-names] Cannot read migration dirs: ${e?.message || e}\n`);
   process.exit(1);
 }
 

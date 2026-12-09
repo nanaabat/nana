@@ -2,20 +2,29 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { resolveEsiTheme, type EsiTheme } from "@/lib/theme/resolve-esi-theme";
+import {
+  applyThemeAttribute,
+  isDoudThemeHost,
+  themeQueryValue,
+  type SiteTheme,
+} from "@/lib/theme/doud-theme-client";
+import { isMarketingLightRoute } from "@/lib/theme/marketing-light-route";
 
-function readForcedTheme(): string | null {
-  return new URLSearchParams(window.location.search).get("esi-theme");
-}
-
-function applyTheme(theme: EsiTheme) {
-  document.documentElement.dataset.esiTheme = theme;
-  document.documentElement.style.colorScheme = theme;
+function resolveTheme(pathname: string, host: string): SiteTheme {
+  const forced = themeQueryValue(host);
+  if (forced === "light" || forced === "dark") return forced;
+  const followsOs =
+    isDoudThemeHost(host) ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    document.documentElement.dataset.osFollow === "1";
+  if (isMarketingLightRoute(pathname) && !followsOs) return "light";
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
 /**
- * Syncs html[data-esi-theme] with OS light/dark (or ?esi-theme=).
- * Marketing routes stay light on production; localhost/dev can use dark landing.
+ * Syncs the theme attribute with OS light/dark (or ?doud-theme= / ?esi-theme=).
+ * On wedoudin.com the attribute is data-doud-theme and the cookie is doud-theme.
  */
 export function ThemeOverride() {
   const pathname = usePathname();
@@ -23,17 +32,19 @@ export function ThemeOverride() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const embed = params.get("embed") === "1";
+    const host = window.location.hostname;
 
     const sync = () => {
-      const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
-      applyTheme(resolveEsiTheme(readForcedTheme(), pathname, prefersLight, window.location.hostname));
+      applyThemeAttribute(host, resolveTheme(pathname, host));
 
+      const embedClass = isDoudThemeHost(host) ? "doud-embed" : "esi-embed";
+      const rootClass = isDoudThemeHost(host) ? "doud-embed-root" : "esi-embed-root";
       if (embed) {
-        document.body.classList.add("esi-embed");
-        document.documentElement.classList.add("esi-embed-root");
+        document.body.classList.add(embedClass);
+        document.documentElement.classList.add(rootClass);
       } else {
-        document.body.classList.remove("esi-embed");
-        document.documentElement.classList.remove("esi-embed-root");
+        document.body.classList.remove(embedClass, "esi-embed", "doud-embed");
+        document.documentElement.classList.remove(rootClass, "esi-embed-root", "doud-embed-root");
       }
     };
 
@@ -41,7 +52,7 @@ export function ThemeOverride() {
 
     const mq = window.matchMedia("(prefers-color-scheme: light)");
     const onChange = () => {
-      if (!readForcedTheme()) sync();
+      if (!themeQueryValue(host)) sync();
     };
     mq.addEventListener("change", onChange);
 

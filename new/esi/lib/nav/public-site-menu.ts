@@ -1,8 +1,9 @@
 import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 import {
   DOUD_CONNECT_HANDLE,
+  DOUD_II1_CONNECT_HREF,
   DOUD_II1_CONNECT_PROFILE_PATH,
-  doudVaultConnectProfileHref,
+  DOUD_VAULT_CONNECT_HREF,
 } from "@/lib/nav/marketing-connect-href";
 import {
   ESI_DOUD_IT_HREF,
@@ -91,14 +92,14 @@ export const PUBLIC_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
   {
     id: "iii",
     label: "II.I",
-    href: `${ESI_II1_WEB_URL}/u/${DOUD_CONNECT_HANDLE}`,
+    href: DOUD_II1_CONNECT_HREF,
     display: `@${DOUD_CONNECT_HANDLE}`,
     glyph: "douding",
   },
   {
     id: "vault",
     label: "Vault",
-    href: doudVaultConnectProfileHref(),
+    href: DOUD_VAULT_CONNECT_HREF,
     display: `@${DOUD_CONNECT_HANDLE}`,
     glyph: "douds",
   },
@@ -108,4 +109,4 @@ export const PUBLIC_CONNECT_NAV_LINKS: readonly MarketingConnectNavLink[] = [
 
 /** Public Doud profile paths. The menu uses the absolute II.I and Vault URLs above. */
 export const DOUD_II1_CONNECT_PROFILE_HREF = DOUD_II1_CONNECT_PROFILE_PATH;
-export const DOUD_VAULT_CONNECT_PROFILE_HREF = doudVaultConnectProfileHref();
+export const DOUD_VAULT_CONNECT_PROFILE_HREF = DOUD_VAULT_CONNECT_HREF;

@@ -1,8 +1,8 @@
 /**
- * Shared GoTrue cookie options so tryesi.com product hosts share one session
- * (tryesi.com, www, ii.tryesi.com, vault.tryesi.com, line.tryesi.com) until Sign out.
- * esixvv.com is a different site, so its cookies stay host-only.
- * p4x2q8 and test / localhost stay host-only so stage identity planes do not mix.
+ * Auth cookie parent.
+ * Esi product hosts (tryesi.com, www, ii, vault, line) share `.tryesi.com`.
+ * Doud (wedoudin.com) uses `.wedoudin.com` and does not fall back to `.tryesi.com`.
+ * esixvv.com stays host-only. p4x2q8, test, and localhost stay host-only.
  */
 
 import { hostAcceptsCookieDomain, sharedAuthCookieDomain } from "@/lib/config/doud-domain-env";
@@ -56,10 +56,8 @@ export function supabaseCookieOptionsForHost(
     httpOnly: true,
   };
   if (host && hostnameAllowsSharedAuthCookie(host)) {
-    const domain = sharedAuthCookieDomain();
+    const domain = sharedAuthCookieDomain(host);
     const bare = host.split(":")[0].trim();
-    // Browsers drop Domain= when it is not a parent of the current host.
-    // wedoudin.com stays host-only until NEXT_PUBLIC_AUTH_COOKIE_DOMAIN is .wedoudin.com.
     if (hostAcceptsCookieDomain(bare, domain)) {
       return { ...base, domain };
     }
@@ -99,7 +97,7 @@ export function expireGoTrueCookieOptionSets(
     secure,
     httpOnly: true,
   };
-  const domains = new Set<string>([".tryesi.com", sharedAuthCookieDomain()]);
+  const domains = new Set<string>([".tryesi.com", ".wedoudin.com", sharedAuthCookieDomain(host)]);
   const shared = [...domains].map(
     (domain): SupabaseCookieOptions => ({
       ...hostOnly,

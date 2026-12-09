@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { WelcomeOnboarding } from "@/components/auth/WelcomeOnboarding";
 import { Ii1WelcomeAuth } from "@/components/auth/Ii1WelcomeAuth";
+import { DoudWaitlistStatus } from "@/components/doud-waitlist/DoudWaitlistStatus";
+import { DoudPublicShell } from "@/components/pricing/DoudPublicShell";
 import { Ii1AnimatedMark } from "@/components/brand/Ii1AnimatedMark";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isDoudServing } from "@/lib/config/doud-domain-env";
+import { ensureDoudWaitlist } from "@/lib/doud-waitlist/membership";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
 import { readRememberedIi1Handle } from "@/lib/auth/ii1-handle-cookie";
 import { readReturningVisitor } from "@/lib/auth/auth-entry";
@@ -15,6 +20,7 @@ import {
   profileRowFromUser,
 } from "@/lib/db/profiles";
 import "@/app/signup-chronicle.css";
+import "@/app/got-you.css";
 
 type WelcomePageProps = {
   searchParams: Promise<{ next?: string; preview?: string; tab?: string; error?: string }>;
@@ -43,6 +49,27 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
 
   const user = isPreview ? null : await getCurrentUser();
   const authNext = sanitizeLoginNext(params.next) ?? "/explore";
+  const host = (await headers()).get("host");
+
+  if (!isPreview && isDoudServing(host)) {
+    if (!user) redirect("/waitlist");
+    const row = await ensureDoudWaitlist({ id: user.id, email: user.email ?? "" });
+    return (
+      <DoudPublicShell>
+        <DoudWaitlistStatus
+          row={
+            row ?? {
+              userId: user.id,
+              email: user.email ?? "",
+              status: "waitlisted",
+              joinedAt: "",
+              doudNumber: null,
+            }
+          }
+        />
+      </DoudPublicShell>
+    );
+  }
 
   if (!isPreview && user) {
     const row = (await ensureProfileForUser(user)) ?? null;

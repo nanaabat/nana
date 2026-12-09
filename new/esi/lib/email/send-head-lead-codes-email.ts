@@ -44,7 +44,7 @@ Keep this list private. Do not post codes publicly.
 Codes:
 ${listText}
 
-Esi · admin@tryesi.com`);
+Esi · ${productReplyTo()}`);
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { WaitlistClient } from "@/components/pricing/WaitlistClient";
 import { WaitlistGotYou } from "@/components/pricing/WaitlistGotYou";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isDoudServing } from "@/lib/config/doud-domain-env";
 import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
 import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import "@/app/got-you.css";
@@ -21,7 +24,13 @@ export default async function WaitlistPage({ searchParams }: WaitlistPageProps) 
   const tierId = normalizeWaitlistTierId(params.tier?.trim());
 
   if (!tierId) {
-    return <WaitlistGotYou referralCode={params.ref} />;
+    const host = (await headers()).get("host");
+    const doud = isDoudServing(host);
+    if (doud) {
+      const signedIn = await getCurrentUser();
+      if (signedIn) redirect("/welcome");
+    }
+    return <WaitlistGotYou referralCode={params.ref} account={doud} />;
   }
 
   const user = await getCurrentUser();

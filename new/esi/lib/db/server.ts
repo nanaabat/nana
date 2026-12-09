@@ -7,6 +7,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers as nextHeaders } from "next/headers";
 import { env } from "@/config/env";
+import { supabaseUrlForHost } from "@/lib/config/doud-domain-env";
 import { createClient } from "@supabase/supabase-js";
 import {
   supabaseCookieOptionsForHost,
@@ -20,7 +21,9 @@ function hostFromHeaders(headers: Headers): string | null {
 }
 
 export async function createSupabaseServerClient() {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
+  const headers = await nextHeaders();
+  const host = hostFromHeaders(headers);
+  const url = supabaseUrlForHost(host);
   const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
@@ -32,7 +35,6 @@ export async function createSupabaseServerClient() {
   // Desktop requests use `Authorization: Bearer <token>` instead of cookie sessions.
   // When present, create a supabase client that authenticates with the bearer token
   // so RLS policies work for `/api/projects/*` and desktop pairing/commit flows.
-  const headers = await nextHeaders();
   const authHeader = headers.get("authorization");
   const bearerToken = authHeader?.toLowerCase().startsWith("bearer ")
     ? authHeader.slice("Bearer ".length).trim()
@@ -52,7 +54,6 @@ export async function createSupabaseServerClient() {
   }
 
   const cookieStore = await cookies();
-  const host = hostFromHeaders(headers);
 
   return createServerClient(url, key, {
     cookieOptions: supabaseCookieOptionsForHost(host),

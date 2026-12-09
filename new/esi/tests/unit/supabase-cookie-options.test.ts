@@ -48,9 +48,10 @@ describe("supabase cookie options (stay signed in)", () => {
     expect(merged.maxAge).toBeGreaterThan(30 * 24 * 60 * 60);
   });
 
-  it("keeps wedoudin.com host-only until the cookie parent is wedoudin.com", () => {
+  it("gives wedoudin.com .wedoudin.com and does not borrow .tryesi.com", () => {
     expect(hostnameAllowsSharedAuthCookie("www.wedoudin.com")).toBe(true);
-    expect(supabaseCookieOptionsForHost("www.wedoudin.com").domain).toBeUndefined();
+    expect(supabaseCookieOptionsForHost("www.wedoudin.com").domain).toBe(".wedoudin.com");
+    expect(supabaseCookieOptionsForHost("wedoudin.com").domain).toBe(".wedoudin.com");
     expect(supabaseCookieOptionsForHost("esixvv.com").domain).toBeUndefined();
   });
 

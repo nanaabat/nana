@@ -14,7 +14,8 @@
   font-family: var(--esi-font-sans), system-ui, sans-serif;
 }
 
-html[data-esi-theme="dark"] .esi-doud-pair {
+html[data-esi-theme="dark"] .esi-doud-pair,
+html[data-doud-theme="dark"] .esi-doud-pair {
   background: #000;
   color: #f5f5f7;
   color-scheme: dark;
@@ -37,7 +38,8 @@ html[data-esi-theme="dark"] .esi-doud-pair {
   text-decoration: none;
 }
 
-html[data-esi-theme="dark"] .esi-doud-pair__local a {
+html[data-esi-theme="dark"] .esi-doud-pair__local a,
+html[data-doud-theme="dark"] .esi-doud-pair__local a {
   color: #a1a1a6;
 }
 
@@ -76,7 +78,8 @@ html[data-esi-theme="dark"] .esi-doud-pair__local a {
   line-height: 1.28;
 }
 
-html[data-esi-theme="dark"] .esi-doud-pair__caption {
+html[data-esi-theme="dark"] .esi-doud-pair__caption,
+html[data-doud-theme="dark"] .esi-doud-pair__caption {
   color: #f5f5f7;
 }
 
@@ -98,7 +101,8 @@ html[data-esi-theme="dark"] .esi-doud-pair__caption {
   vertical-align: 0.16em;
 }
 
-html[data-esi-theme="dark"] .esi-doud-pair__soon {
+html[data-esi-theme="dark"] .esi-doud-pair__soon,
+html[data-doud-theme="dark"] .esi-doud-pair__soon {
   background: rgba(255, 255, 255, 0.14);
   color: #f5f5f7;
 }

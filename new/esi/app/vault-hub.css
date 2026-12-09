@@ -1227,7 +1227,8 @@
 }
 
 html[data-esi-theme="light"] .esi-vault-checks__row.is-pass .esi-vault-checks__status,
-.esi-admin .esi-vault-checks__row.is-pass .esi-vault-checks__status {
+.esi-admin .esi-vault-checks__row.is-pass .esi-vault-checks__status,
+html[data-doud-theme="light"] .esi-vault-checks__row.is-pass .esi-vault-checks__status {
   color: #166534;
 }
 
@@ -1240,7 +1241,8 @@ html[data-esi-theme="light"] .esi-vault-checks__row.is-pass .esi-vault-checks__s
   color: #c45c5c;
 }
 
-html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__status {
+html[data-esi-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__status,
+html[data-doud-theme="light"] .esi-vault-checks__row.is-fail .esi-vault-checks__status {
   color: #b91c1c;
 }
 

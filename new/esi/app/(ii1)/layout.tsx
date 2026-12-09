@@ -1,27 +1,35 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "@/app/signup-chronicle.css";
 import "@/app/ii1-feed.css";
 import "@/app/workspace.css";
 import { ExploreShellGate } from "@/components/explore/ExploreShellGate";
 import { Ii1PwaRegister } from "@/components/explore/Ii1PwaRegister";
+import { isDoudServing } from "@/lib/config/doud-domain-env";
 
-export const metadata: Metadata = {
-  applicationName: "II.I",
-  manifest: "/ii1.webmanifest",
-  appleWebApp: {
-    capable: true,
-    title: "II.I",
-    // Always default. black-translucent expands iOS 26 into a tall milky
-    // status toolbar. Opaque theme-color keeps a short solid strip.
-    statusBarStyle: "default",
-  },
-  formatDetection: {
-    telephone: false,
-  },
-  icons: {
-    apple: [{ url: "/icons/ii1-apple-180.png", sizes: "180x180", type: "image/png" }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host");
+  const doud = isDoudServing(host);
+  const name = doud ? "Doud" : "II.I";
+  return {
+    applicationName: name,
+    title: name,
+    manifest: doud ? "/doud.webmanifest" : "/ii1.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: name,
+      // Always default. black-translucent expands iOS 26 into a tall milky
+      // status toolbar. Opaque theme-color keeps a short solid strip.
+      statusBarStyle: "default",
+    },
+    formatDetection: {
+      telephone: false,
+    },
+    icons: {
+      apple: [{ url: "/icons/ii1-apple-180.png", sizes: "180x180", type: "image/png" }],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

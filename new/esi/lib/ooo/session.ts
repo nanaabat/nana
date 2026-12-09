@@ -4,6 +4,7 @@
  */
 
 import { env } from "@/config/env";
+import { isDoudDeployment, oooCoreUrlForSite } from "@/lib/config/doud-domain-env";
 import { OOO_MVP1_SHIP } from "@/lib/ooo/mvp1-ship";
 import { buildOOOEngineManifest } from "@/lib/ooo/engine-manifest";
 import {
@@ -150,6 +151,7 @@ export function isHostedEsiDeployment(): boolean {
 }
 
 export function resolveOooCoreEndpoint(): string {
+  if (isDoudDeployment()) return oooCoreUrlForSite("main");
   const raw =
     env.ESI_OOO_CORE_URL?.trim() || env.NEXT_PUBLIC_ESI_OOO_CORE_URL?.trim() || "";
   const hosted = raw.replace(/\/+$/, "");

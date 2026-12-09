@@ -1,5 +1,5 @@
 import { env } from "@/config/env";
-import { calendarMailbox, productReplyTo } from "@/lib/config/doud-domain-env";
+import { calendarMailbox, mailboxDomain, productReplyTo } from "@/lib/config/doud-domain-env";
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
@@ -42,7 +42,7 @@ Pick a time: ${input.scheduleUrl}
 
 Zoom: ${ESI_BETA_ZOOM.joinUrl}
 
-Replies come from admin@tryesi.com.
+Replies come from ${productReplyTo()}.
 
 Esi`);
 
@@ -114,7 +114,7 @@ function buildInterviewIcs(input: CareersInterviewInviteInput): string {
     "CALSCALE:GREGORIAN",
     "METHOD:REQUEST",
     "BEGIN:VEVENT",
-    `UID:${input.bookingId}@tryesi.com`,
+    `UID:${input.bookingId}@${mailboxDomain(calendarMailbox())}`,
     `DTSTAMP:${icsDate(new Date().toISOString())}`,
     `DTSTART:${icsDate(input.startsAt)}`,
     `DTEND:${icsDate(input.endsAt)}`,

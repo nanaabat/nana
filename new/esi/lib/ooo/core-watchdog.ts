@@ -1,3 +1,4 @@
+import { isDoudDeployment, oooCoreUrlForSite } from "@/lib/config/doud-domain-env";
 import {
   OOO_MAIN_CORE_HOST,
   OOO_MAIN_CORE_URL,
@@ -37,6 +38,7 @@ function hostEnvForTier(tier: OooCoreTier): OpsHostEnv {
 }
 
 export function coreEndpointForTier(tier: OooCoreTier): string {
+  if (isDoudDeployment()) return oooCoreUrlForSite(tier);
   return tier === "main" ? OOO_MAIN_CORE_URL : OOO_TEST_CORE_URL;
 }
 

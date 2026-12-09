@@ -7,7 +7,8 @@
   color: #141414;
 }
 
-html[data-esi-theme="dark"] .esi-making {
+html[data-esi-theme="dark"] .esi-making,
+html[data-doud-theme="dark"] .esi-making {
   background: #000;
   color: #fff;
 }

@@ -6,9 +6,11 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { supabaseCookieOptionsForHost } from "@/lib/auth/supabase-cookie-options";
+import { supabaseUrlForHost } from "@/lib/config/doud-domain-env";
 
 export function createSupabaseBrowserClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const host = typeof window !== "undefined" ? window.location.hostname : null;
+  const url = supabaseUrlForHost(host);
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
@@ -16,9 +18,6 @@ export function createSupabaseBrowserClient() {
       "Supabase not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local, then restart the dev server."
     );
   }
-
-  const host =
-    typeof window !== "undefined" ? window.location.hostname : null;
 
   return createBrowserClient(url, key, {
     cookieOptions: supabaseCookieOptionsForHost(host),

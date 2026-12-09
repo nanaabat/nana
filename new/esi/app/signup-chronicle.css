@@ -1169,18 +1169,23 @@
   max-width: 100%;
 }
 
-html[data-esi-theme="light"] .esi-public-pulse {
+html[data-esi-theme="light"] .esi-public-pulse,
+html[data-doud-theme="light"] .esi-public-pulse {
   background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg));
   border-color: color-mix(in srgb, var(--esi-text) 12%, transparent);
 }
 
 html[data-esi-theme="light"] .esi-public-pulse__lede,
 html[data-esi-theme="light"] .esi-public-pulse__stats dt,
-html[data-esi-theme="light"] .esi-public-pulse__toggle {
+html[data-esi-theme="light"] .esi-public-pulse__toggle,
+html[data-doud-theme="light"] .esi-public-pulse__lede,
+html[data-doud-theme="light"] .esi-public-pulse__stats dt,
+html[data-doud-theme="light"] .esi-public-pulse__toggle {
   color: #48484a;
 }
 
-html[data-esi-theme="light"] .esi-public-pulse__stats dd {
+html[data-esi-theme="light"] .esi-public-pulse__stats dd,
+html[data-doud-theme="light"] .esi-public-pulse__stats dd {
   color: var(--esi-text);
 }
 

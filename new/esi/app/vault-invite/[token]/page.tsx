@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { VaultInviteAcceptClient } from "@/components/vault/VaultInviteAcceptClient";
 import { getCurrentUser } from "@/lib/auth/session";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 
-export const metadata: Metadata = {
-  title: "Vault invite · Esi",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host");
+  return {
+    title: titleForServingHost(host, "Vault invite · Esi"),
+    robots: { index: false, follow: false },
+  };
+}
 
 type PageProps = {
   params: Promise<{ token: string }>;

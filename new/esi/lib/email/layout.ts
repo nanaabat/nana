@@ -6,15 +6,24 @@
  * Keep body copy concise; social lives only in the footer island.
  */
 
-import { productReplyTo } from "@/lib/config/doud-domain-env";
-import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
+import { appOriginForSite, isDoudDeployment, productReplyTo } from "@/lib/config/doud-domain-env";
+import { ESI_MAIN_WEB_URL, resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { ESI_SIGNATURE } from "@/lib/copy/brand";
 import { ESI_EMAIL_LOGO_CONTENT_ID } from "@/lib/email/esi-logo-inline";
 
+function emailSiteUrl(): string {
+  if (isDoudDeployment()) return appOriginForSite();
+  return resolveMarketingAppOrigin(process.env.NEXT_PUBLIC_APP_URL) || ESI_MAIN_WEB_URL;
+}
+
 export const ESI_EMAIL = {
   fromLabel: "Esi",
-  replyTo: productReplyTo(),
-  siteUrl: ESI_MAIN_WEB_URL,
+  get replyTo() {
+    return productReplyTo();
+  },
+  get siteUrl() {
+    return emailSiteUrl();
+  },
   /** Kept for callers; shell no longer paints this as a chrome accent. */
   signature: ESI_SIGNATURE.hex,
   /**
@@ -157,9 +166,26 @@ function brandHeaderHtml(theme: EsiEmailTheme): string {
 </a>`;
 }
 
+function siteHref(href: string): string {
+  if (!isDoudDeployment()) return href;
+  return href.replace(/https:\/\/(www\.)?(esixvv|tryesi)\.com/gi, emailSiteUrl());
+}
+
 function socialFooterHtml(theme: EsiEmailTheme): string {
   const C = palette(theme);
-  const { explore, instagram, blog, youtube } = ESI_EMAIL.social;
+  const doudMail = isDoudDeployment();
+  const explore = doudMail
+    ? { href: emailSiteUrl(), line: "Doud" }
+    : ESI_EMAIL.social.explore;
+  const instagram = doudMail
+    ? { href: "https://instagram.com/wedoudin", line: "Instagram @wedoudin" }
+    : ESI_EMAIL.social.instagram;
+  const blog = doudMail
+    ? { href: "https://ii.tryesi.com/u/doud", line: "II.I @doud" }
+    : ESI_EMAIL.social.blog;
+  const youtube = doudMail
+    ? { href: "https://vault.tryesi.com/u/doud", line: "Vault @doud" }
+    : ESI_EMAIL.social.youtube;
 
   const row = (href: string, line: string) =>
     `<tr>
@@ -175,15 +201,15 @@ function socialFooterHtml(theme: EsiEmailTheme): string {
         ${brandLogoImg(28)}
       </a>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
-        ${row(explore.href, explore.line)}
-        ${row(instagram.href, instagram.line)}
-        ${row(blog.href, blog.line)}
-        ${row(youtube.href, youtube.line)}
+        ${row(siteHref(explore.href), explore.line)}
+        ${row(siteHref(instagram.href), instagram.line)}
+        ${row(siteHref(blog.href), blog.line)}
+        ${row(siteHref(youtube.href), youtube.line)}
       </table>
       <p style="margin:14px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:11px;line-height:1.5;color:${C.muted};">
         <a href="mailto:${escHtml(ESI_EMAIL.replyTo)}" style="color:${C.link};text-decoration:underline;">${escHtml(ESI_EMAIL.replyTo)}</a>
         &nbsp;·&nbsp;
-        <a href="${escHtml(ESI_EMAIL.siteUrl)}" style="color:${C.link};text-decoration:underline;">tryesi.com</a>
+        <a href="${escHtml(ESI_EMAIL.siteUrl)}" style="color:${C.link};text-decoration:underline;">${escHtml(isDoudDeployment() ? "wedoudin.com" : "tryesi.com")}</a>
       </p>
     </td>
   </tr>

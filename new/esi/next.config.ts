@@ -1,6 +1,16 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { isDoudVercelProject } from "./lib/config/doud-vercel-project";
 import { ESI_II1_BRAND_PATHS } from "./lib/config/public-hosts";
+
+const doudBuild =
+  isDoudVercelProject() ||
+  (process.env.NEXT_PUBLIC_SITE_MARK || "").trim().toLowerCase() === "doud" ||
+  /wedoudin\.com/i.test(process.env.NEXT_PUBLIC_APP_URL || "");
+// Doud auth is self-hosted GoTrue at auth.wedoudin.com, not supabase.co.
+const authConnect = doudBuild
+  ? "https://auth.wedoudin.com wss://auth.wedoudin.com"
+  : "https://*.supabase.co wss://*.supabase.co https://auth.wedoudin.com https://*.tryesi.com";
 
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
@@ -42,7 +52,7 @@ const nextConfig: NextConfig = {
       "font-src 'self' data: https://js.stripe.com https://*.stripe.com",
       "style-src 'self' 'unsafe-inline' https://js.stripe.com https://*.stripe.com",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com",
-      "connect-src 'self' https://api.stripe.com https://*.stripe.com https://*.stripe.network https://*.supabase.co wss://*.supabase.co https://*.tryesi.com",
+      `connect-src 'self' https://api.stripe.com https://*.stripe.com https://*.stripe.network ${authConnect}`,
       "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network",
       "worker-src 'self' blob:",
     ].join("; ");
@@ -136,39 +146,10 @@ const nextConfig: NextConfig = {
         { source: `${source}/:path*`, destination, permanent: false },
       ]);
     return [
-      ...to(
-        [
-          "/signup",
-          "/begin",
-          "/choose-plan",
-          "/beta-lounge",
-          "/welcome",
-          "/beta",
-          "/join-beta",
-          "/beta-leads",
-          "/become-a-doud",
-          "/take-back-your-time",
-          "/pricing",
-          "/join",
-        ],
-        "/waitlist",
-      ),
+      // /signup, /welcome, /explore, and the other retired marketing paths
+      // are applied in proxy.ts so Doud can keep its status page and app.
       ...to(["/enterprise", "/contact-sales", "/demo"], "/meet-doud"),
       { source: "/time-travel", destination: "/", permanent: false },
-      ...to(
-        [
-          "/explore",
-          "/download",
-          "/docs",
-          "/changelog",
-          "/product",
-          "/echo",
-          "/get-ooo",
-          "/vault",
-          "/desk",
-        ],
-        "/",
-      ),
       ...ESI_II1_BRAND_PATHS.map((source) => ({
         source,
         destination: "/",

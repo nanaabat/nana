@@ -5,13 +5,18 @@ import { adminHasCapability } from "@/lib/auth/require-capability";
 import { getCurrentUser } from "@/lib/auth/session";
 import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { titleForServingHost } from "@/lib/seo/doud-document-title";
 
-export const metadata: Metadata = {
-  title: "Ledger · Esi",
-  description: "Company expenses, burn, runway, and fundraising milestones.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host");
+  return {
+    title: titleForServingHost(host, "Ledger · Esi"),
+    description: "Company expenses, burn, runway, and fundraising milestones.",
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function OpsLedgerPage() {
   const user = await getCurrentUser();

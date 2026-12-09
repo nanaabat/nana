@@ -5,7 +5,8 @@
  * Dark mode CSS stays as-is; these overrides only apply under data-esi-theme="light".
  */
 
-html[data-esi-theme="light"] {
+html[data-esi-theme="light"],
+html[data-doud-theme="light"] {
   /* ─── Shared page shells ─── */
   .esi-careers-page,
   .esi-enterprise-page,

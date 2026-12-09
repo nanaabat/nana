@@ -1,4 +1,6 @@
 import { productLoginDestination } from "@/lib/auth/vault-entry";
+import { isDoudServing } from "@/lib/config/doud-domain-env";
+import { doudAppGatePath, doudRetiredRedirectPath, esiRetiredRedirectPath } from "@/lib/doud-waitlist/rules";
 import { migrateVaultSessionCookies } from "@/lib/auth/vault-cookie-migration";
 /**
  * Next.js Proxy (replaces deprecated middleware).
@@ -15,7 +17,8 @@ import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import {
   prefersLightFromClientHint,
   resolveLandingThemeFromInputs,
-  THEME_COOKIE,
+  savedThemeFromCookies,
+  themeCookieForHost,
 } from "@/lib/theme/resolve-server-landing-theme";
 import {
   ESI_BETA_PREVIEW_HOST,
@@ -122,19 +125,24 @@ function copyResponseCookies(from: NextResponse, to: NextResponse) {
 }
 
 function landingThemeForRequest(request: NextRequest) {
+  const host = request.nextUrl.hostname;
+  const doud = isDoudMarketingHost(host);
+  const forced = doud
+    ? request.nextUrl.searchParams.get("doud-theme") || request.nextUrl.searchParams.get("esi-theme")
+    : request.nextUrl.searchParams.get("esi-theme");
   return resolveLandingThemeFromInputs({
     pathname: request.nextUrl.pathname,
-    host: request.nextUrl.hostname,
-    forcedTheme: request.nextUrl.searchParams.get("esi-theme"),
-    cookieTheme: request.cookies.get(THEME_COOKIE)?.value ?? null,
+    host,
+    forcedTheme: forced,
+    cookieTheme: savedThemeFromCookies(host, (name) => request.cookies.get(name)?.value ?? null),
     prefersLight: prefersLightFromClientHint(
       request.headers.get("sec-ch-prefers-color-scheme"),
     ),
   });
 }
 
-function rememberLandingTheme(response: NextResponse, theme: string) {
-  response.cookies.set(THEME_COOKIE, theme, {
+function rememberLandingTheme(response: NextResponse, theme: string, host: string) {
+  response.cookies.set(themeCookieForHost(host), theme, {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
@@ -172,7 +180,7 @@ async function proxyImpl(request: NextRequest) {
     const asset = doudWellKnownIconPath(
       host,
       resolveDoudFaviconTheme(
-        request.cookies.get(THEME_COOKIE)?.value,
+        savedThemeFromCookies(host, (name) => request.cookies.get(name)?.value ?? null),
         prefersLightFromClientHint(request.headers.get("sec-ch-prefers-color-scheme")),
       ),
     );
@@ -210,6 +218,18 @@ async function proxyImpl(request: NextRequest) {
   const marketingApex = marketingApexRedirectUrl(request.nextUrl);
   if (marketingApex) {
     return NextResponse.redirect(marketingApex, 308);
+  }
+
+  // These used to live in next.config and fired on Doud too.
+  // Esi still sends the old marketing paths home or to the email list.
+  // Doud keeps /welcome (status) and /explore (approved people).
+  const retired = isDoudServing(host)
+    ? doudRetiredRedirectPath(pathname)
+    : esiRetiredRedirectPath(pathname);
+  if (retired) {
+    const url = request.nextUrl.clone();
+    url.pathname = retired;
+    return NextResponse.redirect(url);
   }
 
   // GoTrue failure redirects land on Site URL with raw ?error_code=…
@@ -318,7 +338,7 @@ async function proxyImpl(request: NextRequest) {
     request: { headers: requestHeaders },
   });
 
-  rememberLandingTheme(response, theme);
+  rememberLandingTheme(response, theme, host);
   applyCrawlHeaders(request, response);
 
   const isAdminBetaHost = host === ESI_BETA_PREVIEW_HOST;
@@ -413,6 +433,12 @@ async function proxyImpl(request: NextRequest) {
         return authRedirect;
       }
 
+      if (isDoudServing(host) && doudAppGatePath(pathname)) {
+        const waitlist = NextResponse.redirect(new URL("/waitlist", request.url));
+        copyResponseCookies(response, waitlist);
+        return waitlist;
+      }
+
       return response;
     }
 
@@ -435,6 +461,21 @@ async function proxyImpl(request: NextRequest) {
       return signupRedirect;
     }
 
+    if (isDoudServing(host) && doudAppGatePath(pathname)) {
+      if (!isLoggedIn || !ticket.user?.id) {
+        const waitlist = NextResponse.redirect(new URL("/waitlist", request.url));
+        copyResponseCookies(response, waitlist);
+        return waitlist;
+      }
+      const { readDoudWaitlistStatus } = await import("@/lib/doud-waitlist/membership");
+      const status = await readDoudWaitlistStatus(ticket.user.id).catch(() => "unknown" as const);
+      if (status !== "approved" && status !== "unknown") {
+        const statusPage = NextResponse.redirect(new URL("/welcome", request.url));
+        copyResponseCookies(response, statusPage);
+        return statusPage;
+      }
+    }
+
     if (isAppRoute(pathname) && !isLoggedIn) {
       if (ticket.reason === "malformed") return response;
       const returning = isReturningVisitor(
@@ -455,6 +496,11 @@ async function proxyImpl(request: NextRequest) {
         const desktopRedirect = NextResponse.redirect(link);
         copyResponseCookies(response, desktopRedirect);
         return desktopRedirect;
+      }
+      if (isDoudServing(host)) {
+        const destination = NextResponse.redirect(new URL("/welcome", request.url));
+        copyResponseCookies(response, destination);
+        return destination;
       }
       const after =
         request.nextUrl.searchParams.get("redirect")?.trim() ||

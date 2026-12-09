@@ -92,7 +92,10 @@
 .esi-phone-auth .is-bad { color: #b42318; font-size: 14px; line-height: 1.5; }
 html[data-esi-theme="dark"] .esi-phone-auth .esi-auth__error,
 html[data-esi-theme="dark"] .esi-phone-auth .esi-checkout-split__error,
-html[data-esi-theme="dark"] .esi-phone-auth .is-bad { color: #fda29b; }
+html[data-esi-theme="dark"] .esi-phone-auth .is-bad,
+html[data-doud-theme="dark"] .esi-phone-auth .esi-auth__error,
+html[data-doud-theme="dark"] .esi-phone-auth .esi-checkout-split__error,
+html[data-doud-theme="dark"] .esi-phone-auth .is-bad { color: #fda29b; }
 .esi-phone-auth .esi-welcome-page__handle-status { margin: 0; font-size: 13px; }
 .esi-phone-auth .is-ok { color: var(--esi-text-muted); }
 .esi-phone-auth .esi-auth__signup-note { margin-top: 20px; font-size: 14px; line-height: 1.6; }
