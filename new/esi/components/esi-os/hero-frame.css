@@ -50,8 +50,8 @@
   position: absolute;
   top: 36px;
   margin: 0;
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 20px;
+  font-weight: 600;
   letter-spacing: 0;
   line-height: 1;
   color: #111;
@@ -163,13 +163,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 28px;
+  height: 32px;
   padding: 0 8px;
   border: 0;
   background: transparent;
   color: #1a1a1a;
-  font-size: 15px;
-  font-weight: 400;
+  font-size: 18px;
+  font-weight: 600;
   cursor: pointer;
   text-align: left;
   pointer-events: auto;
@@ -188,7 +188,8 @@
   width: 234px;
   background: #111;
   color: #fff;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   border-radius: 1px;
 }
 
@@ -203,8 +204,8 @@
 
 .hf__axis {
   position: absolute;
-  left: 374px;
-  top: 748px;
+  left: 368px;
+  top: 752px;
   width: 42px;
   height: 44px;
   overflow: visible;
@@ -212,30 +213,31 @@
 
 .hf__axis text {
   fill: #222;
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 600;
   font-family: inherit;
 }
 
 .hf__rotk {
   position: absolute;
-  left: 500px;
-  top: 742px;
-  width: 120px;
+  left: 470px;
+  top: 748px;
+  width: 180px;
   margin: 0;
   text-align: center;
-  font-size: 14px;
-  font-weight: 400;
-  color: #6a7078;
+  font-size: 16px;
+  font-weight: 500;
+  color: #5c636b;
 }
 
 .hf__rotn {
   position: absolute;
-  left: 500px;
-  top: 758px;
-  width: 128px;
+  left: 470px;
+  top: 762px;
+  width: 180px;
   margin: 0;
   text-align: center;
-  font-size: 36px;
+  font-size: 42px;
   font-weight: 400;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -298,13 +300,14 @@
 .hf__tile--spot.is-on span { color: #fff; font-weight: 600; }
 
 .hf__tile--spot i {
-  top: 10px;
+  top: 6px;
   left: 50%;
-  width: 26px;
-  height: 14px;
+  width: 36px;
+  height: 22px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 70%, #fff 0 28%, transparent 72%);
+  background: radial-gradient(ellipse at 50% 60%, #fff 0%, #f4f4f4 18%, rgba(255,255,255,0.35) 42%, transparent 72%);
+  filter: blur(0.4px);
 }
 
 .hf__tile--area i {
@@ -396,39 +399,22 @@
   width: 64px;
   height: 73px;
   border: 1px solid #111;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-  padding: 8px 8px 8px 9px;
+  display: grid;
+  place-items: center;
   color: #111;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
   letter-spacing: 0.04em;
-  line-height: 1.05;
+  line-height: 1;
   background: transparent;
-}
-
-.hf__mark span:last-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.hf__mark b {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #111;
-  display: block;
 }
 
 .hf__index {
   position: absolute;
-  right: 46px;
-  top: 1018px;
+  right: 40px;
+  top: 1008px;
   margin: 0;
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 400;
   letter-spacing: 0.02em;
   color: #141414;
