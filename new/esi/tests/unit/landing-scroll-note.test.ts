@@ -29,10 +29,11 @@ describe("what Doud makes possible", () => {
   });
 
   it("shortens the phone chapters without changing how a point is laid out", () => {
-    expect(phone).toContain("min-height: 0");
-    expect(phone).not.toContain("min-height: 100svh");
+    expect(phone).toContain("height: calc(100svh - 190px)");
+    expect(phone).toContain("min-height: calc(100svh - 190px)");
+    expect(phone).not.toContain("min-height: 100svh;");
     expect(phone).toContain("justify-content: flex-start");
-    expect(phone).toContain("padding: 0 1.15rem 40svh");
+    expect(phone).toContain("padding: 0 1.15rem;");
     expect(phone).toContain("margin-top: 4vh");
     expect(phone).not.toContain("display: none");
     expect(desktop).toContain("min-height: 88vh");
