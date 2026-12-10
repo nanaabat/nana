@@ -704,11 +704,6 @@ html[data-esi-theme="dark"] .esi-landing-scroll-note {
     line-height: 0.98;
   }
 
-  .esi-landing-scroll-note__chapter h2 {
-    font-size: clamp(1.7rem, 7.2vw, 2.15rem);
-    font-weight: 600;
-  }
-
   /* Every point, including the first, is one screen. Text at the top, so the next heading is at the bottom. */
   .esi-landing-scroll-note__chapter {
     flex-direction: column;

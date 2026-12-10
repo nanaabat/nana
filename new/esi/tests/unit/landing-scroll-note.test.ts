@@ -34,7 +34,7 @@ describe("what Doud makes possible", () => {
     expect(phone).not.toContain(".esi-landing-scroll-note__chapter:first-child");
     expect(phone).toContain("font-size: clamp(2.65rem, 11vw, 3.25rem)");
     expect(phone).toContain("font-weight: 700");
-    expect(phone).toContain("font-size: clamp(1.7rem, 7.2vw, 2.15rem)");
+    expect(phone).not.toContain("font-size: clamp(1.7rem, 7.2vw, 2.15rem)");
     expect(phone).toContain("padding: 0 1.15rem 3.25rem");
     expect(phone).toContain("margin-top: 2.5rem");
     expect(phone).not.toContain("display: none");
