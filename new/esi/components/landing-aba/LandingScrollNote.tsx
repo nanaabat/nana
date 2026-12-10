@@ -46,10 +46,8 @@ const NOTES: readonly Note[] = [
 ];
 
 /**
- * Desktop: one tall screen per point. The headline sits left, the note sits
- * beside it, and the bottom pill opens that point's recording.
- * Phone: the points stack. Each recording sits above its title, and the pill
- * stays off the page so it cannot cover the text.
+ * One full screen per point. The headline sits left, the note sits beside it,
+ * and the bottom pill opens that point's recording.
  */
 export function LandingScrollNote() {
   const runwayRef = useRef<HTMLDivElement>(null);
@@ -116,16 +114,6 @@ export function LandingScrollNote() {
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
         {NOTES.map((item) => (
           <article key={item.title} className="esi-landing-scroll-note__chapter" data-chapter="">
-            {item.clip ? (
-              <figure className="esi-landing-scroll-note__film">
-                <DoudClip
-                  src={item.clip.src}
-                  poster={item.clip.poster}
-                  label={item.title}
-                  play="near"
-                />
-              </figure>
-            ) : null}
             <h2>{item.title}</h2>
             <p>{item.support}</p>
           </article>
