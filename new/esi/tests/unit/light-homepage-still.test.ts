@@ -22,7 +22,7 @@ describe("light homepage still", () => {
     expect(landing.match(/<DarkHueHero/g)?.length).toBe(2);
     expect(landing).not.toContain("<LandingDeferredStory />");
     expect(rest).not.toContain("<HomepageGetInLine />");
-    expect(rest.indexOf("<LandingMakingBuddy />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
+    expect(rest.indexOf("<LandingMakingBuddy")).toBeLessThan(rest.indexOf("<LandingOneMoreThing"));
     expect(rest).not.toContain("Doud Travel");
     expect(hero).toContain("TransparentDoudClip");
     expect(hero).toContain("!still && clip");

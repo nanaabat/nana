@@ -34,6 +34,6 @@ describe("guitar tools film", () => {
     expect(css).not.toContain("stroke-width: 2.7");
     expect(css).toContain("background: transparent");
     expect(css).toContain('html[data-esi-theme="light"]');
-    expect(landing).toContain("<LandingVerseFilm />");
+    expect(landing).toContain("<LandingVerseFilm");
   });
 });

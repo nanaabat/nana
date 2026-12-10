@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Chakra_Petch } from "next/font/google";
 import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
+import { PHYSICAL_OS, type LandingVoice } from "@/lib/copy/physical-os";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
@@ -235,10 +236,13 @@ function DoudWordmark({ phase, paused }: { phase: WordPhase; paused: boolean }) 
 export function DarkHueHero({
   serverTheme = "dark",
   chrome = "esi",
+  voice = "doud",
 }: {
   serverTheme?: EsiTheme;
   /** Doud refresh is the mascot alone. ESI refresh keeps the ESI mark and the mascot. */
   chrome?: "esi" | "doud";
+  /** esixvv.com reads as the physical operating system. Other hosts stay Doud. */
+  voice?: LandingVoice;
 }) {
   const theme = useEsiTheme(serverTheme);
   const { me, ready } = useLandingMe();
@@ -287,18 +291,26 @@ export function DarkHueHero({
       <div className="esi-hue-hero__canvas">
         <div className="esi-hue-hero__stage">
           <div className="esi-hue-hero__copy">
-            <h1 className="esi-hue-hero__title">
-              <span className="esi-hue-hero__your">Your</span>
-              <HueRoles paused={reduce} />
-            </h1>
+            {voice === "esi-os" ? (
+              <h1 className="esi-hue-hero__title">
+                <span className="esi-hue-hero__your">{PHYSICAL_OS.headline}</span>
+                <span className="esi-hue-os-line">{PHYSICAL_OS.line}</span>
+              </h1>
+            ) : (
+              <h1 className="esi-hue-hero__title">
+                <span className="esi-hue-hero__your">Your</span>
+                <HueRoles paused={reduce} />
+              </h1>
+            )}
+            {voice === "esi-os" ? <p className="esi-hue-os-sub">{PHYSICAL_OS.subline}</p> : null}
           </div>
-          <DoudWordmark phase={phase} paused={reduce} />
+          {voice === "esi-os" ? null : <DoudWordmark phase={phase} paused={reduce} />}
           <p className="esi-hue-douds esi-landing__memory-actions">
             <Link href="/meet-doud" className="esi-landing__begin esi-landing__begin--quiet group">
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 [
               </span>
-              <span className="esi-landing__begin-label">meet doud</span>
+              <span className="esi-landing__begin-label">{voice === "esi-os" ? "Book a time" : "meet doud"}</span>
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 ]
               </span>
@@ -307,7 +319,7 @@ export function DarkHueHero({
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 [
               </span>
-              <span className="esi-landing__begin-label">join douds</span>
+              <span className="esi-landing__begin-label">{voice === "esi-os" ? "Join" : "join douds"}</span>
               <span className="esi-landing__begin-bracket" aria-hidden="true">
                 ]
               </span>

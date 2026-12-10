@@ -10,7 +10,8 @@ import { InviteFriend } from "@/components/site/InviteFriend";
 import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
 import { ESI_II1_WEB_URL } from "@/lib/config/public-hosts";
 import { DOUD_CONNECT_HANDLE, doudVaultConnectProfileHref } from "@/lib/nav/marketing-connect-href";
-import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF } from "@/lib/nav/public-site-menu";
+import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF, ESI_CONNECT_NAV_LINKS, ESI_PRODUCT_NAV_LINKS } from "@/lib/nav/public-site-menu";
+import type { LandingVoice } from "@/lib/copy/physical-os";
 
 const PRODUCT_LINKS = [
   { label: "Home", href: "/" },
@@ -63,11 +64,25 @@ const CONNECT_LINKS = [
 export function LandingSiteHeader({
   hideAuthCtas: _hideAuthCtas = false,
   chrome: _chrome = "esi",
+  voice = "doud",
 }: {
   hideAuthCtas?: boolean;
   /** Kept so older call sites still compile. The menu is the same on every host. */
   chrome?: "esi" | "doud";
+  /** esixvv.com uses the Esi menu. Other hosts keep the Doud menu. */
+  voice?: LandingVoice;
 } = {}) {
+  const esi = voice === "esi-os";
+  const productLinks = esi ? ESI_PRODUCT_NAV_LINKS : PRODUCT_LINKS;
+  const connectLinks = esi
+    ? ESI_CONNECT_NAV_LINKS.map((link) => ({
+        label: link.label,
+        href: link.href,
+        display: link.display,
+        glyph: link.glyph,
+        external: link.href.startsWith("http"),
+      }))
+    : CONNECT_LINKS;
   const { ready } = useLandingMe();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -139,7 +154,7 @@ export function LandingSiteHeader({
                 <nav className="esi-site-sheet__col" aria-label="Product">
                   <p className="esi-site-sheet__kicker">Product</p>
                   <ul className="esi-site-sheet__list">
-                    {PRODUCT_LINKS.map((link) => (
+                    {productLinks.map((link) => (
                       <li key={link.label}>
                         <Link href={link.href} className="esi-site-sheet__link" onClick={closeMenu}>
                           <span>{link.label}</span>
@@ -157,7 +172,7 @@ export function LandingSiteHeader({
                 <nav className="esi-site-sheet__connect" aria-label="Connect">
                   <p className="esi-site-sheet__kicker">Connect</p>
                   <ul className="esi-site-sheet__connect-list">
-                    {CONNECT_LINKS.map((link) => (
+                    {connectLinks.map((link) => (
                       <li key={link.label}>
                         {"external" in link && link.external ? (
                           <a
@@ -201,7 +216,7 @@ export function LandingSiteHeader({
   return (
     <header className="esi-landing__header esi-site-bar">
       <div className="esi-site-bar__inner esi-site-bar__inner--menu-only">
-        <MarketingHeaderLogo />
+        <MarketingHeaderLogo aria-label={esi ? "Esi" : "Doud"} />
 
         <button
           ref={menuButtonRef}

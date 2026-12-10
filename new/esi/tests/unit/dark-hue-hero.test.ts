@@ -16,16 +16,16 @@ describe("dark hue hero", () => {
     expect(landing.match(/<DarkHueHero/g)?.length).toBe(2);
     expect(landing).not.toContain("<LandingHeroBand still />");
     expect(rest).not.toContain("<HomepageGetInLine />");
-    expect(rest.indexOf("<LandingMakingBuddy />")).toBeLessThan(rest.indexOf("<LandingOneMoreThing />"));
-    expect(rest.indexOf("<LandingOneMoreThing />")).toBeLessThan(rest.indexOf("<LandingVerseFilm />"));
+    expect(rest.indexOf("<LandingMakingBuddy")).toBeLessThan(rest.indexOf("<LandingOneMoreThing"));
+    expect(rest.indexOf("<LandingOneMoreThing")).toBeLessThan(rest.indexOf("<LandingVerseFilm"));
     expect(rest).not.toContain("<LandingScrollStory />");
     expect(rest).not.toContain("<LandingFilm />");
-    expect(rest.indexOf("<LandingVerseFilm />")).toBeLessThan(rest.indexOf("<LandingCompareWays />"));
-    expect(rest.indexOf("<LandingCompareWays />")).toBeLessThan(rest.indexOf("<LandingFeatureStories />"));
+    expect(rest.indexOf("<LandingVerseFilm")).toBeLessThan(rest.indexOf("<LandingCompareWays"));
+    expect(rest.indexOf("<LandingCompareWays")).toBeLessThan(rest.indexOf("<LandingFeatureStories"));
     expect(rest).not.toContain("<DoudPossible />");
     expect(rest).not.toContain("<DoudRunSection />");
-    expect(rest.indexOf("<LandingFeatureStories />")).toBeLessThan(rest.indexOf("<LandingOooReveal />"));
-    expect(rest.indexOf("<LandingOooReveal />")).toBeLessThan(rest.indexOf("<HomepageClose />"));
+    expect(rest.indexOf("<LandingFeatureStories")).toBeLessThan(rest.indexOf("<LandingOooReveal"));
+    expect(rest.indexOf("<LandingOooReveal")).toBeLessThan(rest.indexOf("<HomepageClose"));
     expect(rest).not.toContain("<LandingChronicleBand");
     expect(css).toContain("html[data-esi-theme=\"dark\"] .esi-hue-bevel");
     expect(css).toContain("background: #000000");
@@ -43,8 +43,8 @@ describe("dark hue hero", () => {
     expect(hero).toContain("esi-landing__begin--quiet");
     expect(hero).toContain(">Your<");
     expect(hero).toContain('aria-label="doud"');
-    expect(hero).toContain(">meet doud<");
-    expect(hero).toContain(">join douds<");
+    expect(hero).toContain('"meet doud"');
+    expect(hero).toContain('"join douds"');
     expect(hero).not.toContain("Doud is an AI companion");
     const getInLine = readFileSync(
       join(process.cwd(), "components", "time-machine-game", "HomepageHeroGame.tsx"),

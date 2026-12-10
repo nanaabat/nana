@@ -81,7 +81,7 @@ describe("host tab icons", () => {
     expect(logo).toContain("esi-host-mark--esi");
     expect(logo).toContain("/doud-film/poster.png");
     expect(logo).toContain("/doud-film/poster-light.png");
-    expect(header).toContain("<MarketingHeaderLogo />");
+    expect(header).toContain("<MarketingHeaderLogo");
     expect(header).toContain("Log in");
     expect(header).toContain("<InviteFriend />");
     expect(header).not.toContain("Doud it");
