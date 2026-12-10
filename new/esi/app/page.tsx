@@ -21,6 +21,8 @@ import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
 import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
+import { esiOsPreviewOverride, isEsiOsHost } from "@/lib/esi-os/surface";
+import { EsiOsPage } from "@/components/esi-os/EsiOsPage";
 import { NanaAbaTurksonPage } from "@/components/nana-aba-turkson/NanaAbaTurksonPage";
 import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
@@ -32,7 +34,12 @@ import {
 import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
 import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
 
-export async function generateMetadata(): Promise<Metadata> {
+const ESI_OS_DESCRIPTION =
+  "The operating system for physical systems. Making the physical world programmable, intelligent and coordinated.";
+
+export async function generateMetadata({
+  searchParams,
+}: LandingPageProps): Promise<Metadata> {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
   if (isNanaAbaTurksonHost(host)) {
     return {
@@ -54,6 +61,26 @@ export async function generateMetadata(): Promise<Metadata> {
       },
     };
   }
+  const params = await searchParams;
+  if (isEsiOsHost(host) || esiOsPreviewOverride(host, params["esi-host"])) {
+    return {
+      title: { absolute: "Esi" },
+      description: ESI_OS_DESCRIPTION,
+      alternates: { canonical: "/" },
+      openGraph: {
+        type: "website",
+        siteName: "Esi",
+        title: "Esi",
+        description: ESI_OS_DESCRIPTION,
+        url: "/",
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: "Esi",
+        description: ESI_OS_DESCRIPTION,
+      },
+    };
+  }
   const title = "Doud";
   return {
     ...buildPageMetadata({
@@ -66,7 +93,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type LandingPageProps = {
-  searchParams: Promise<{ "esi-theme"?: string }>;
+  searchParams: Promise<{ "esi-theme"?: string; "esi-host"?: string }>;
 };
 
 /**
@@ -83,9 +110,21 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   }
 
   const params = await searchParams;
+
+  /* esixvv.com and www.esixvv.com only. Other hosts, including the query on them, stay as they are. */
+  if (isEsiOsHost(host) || esiOsPreviewOverride(host, params["esi-host"])) {
+    if (isEsiOsHost(host)) {
+      const sessionUser = await getCurrentUser();
+      if (sessionUser) {
+        redirect((await automaticPathForCampusMember(sessionUser.id)) ?? "/workspace");
+      }
+    }
+    return <EsiOsPage />;
+  }
+
   const serverTheme = await getServerLandingTheme(params["esi-theme"] ?? null);
 
-  /* esixvv.com keeps the full homepage with ESI chrome. wedoudin.com is Doud. */
+  /* wedoudin.com, tryesi.com, esi-test, and the other follow hosts keep this landing. */
   if (hostFollowsOs(host)) {
     const sessionUser = await getCurrentUser();
     if (sessionUser) {
