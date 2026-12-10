@@ -23,94 +23,92 @@ function FormIcon({ name }: { name: string }) {
   if (name === "cube") {
     return (
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <path d="M12 3.2 20 7.4v8.2L12 20.2 4 15.6V7.4Z" {...p({ strokeWidth: 1.5 })} />
-        <path d="M4 7.4 12 11.6 20 7.4M12 11.6v8.6" {...p({ strokeWidth: 1.5 })} />
+        <path d="M12 3 19.5 7v8.5L12 20 4.5 15.5V7Z" fill="#1a1a1a" />
+        <path d="M12 3 19.5 7 12 11 4.5 7Z" fill="#4a4a4a" />
+        <path d="M12 11v9" stroke="#fff" strokeWidth="1.2" />
       </svg>
     );
   }
   if (name === "circle") {
     return (
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <ellipse cx="12" cy="12" rx="6.2" ry="5.4" {...p({ strokeWidth: 1.4 })} />
+        <ellipse cx="12" cy="12" rx="6.4" ry="5.6" fill="none" stroke="#8a9096" strokeWidth="2.2" />
       </svg>
     );
   }
   if (name === "tri") {
     return (
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <path d="M12 4.5 19.2 18.2H4.8Z" {...p({ strokeWidth: 1.4 })} />
+        <path d="M12 4.2 19.4 18.4H4.6Z" fill="none" stroke="#8a9096" strokeWidth="2.2" strokeLinejoin="round" />
       </svg>
     );
   }
   if (name === "cyl") {
     return (
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-        <ellipse cx="12" cy="7" rx="5" ry="2.2" {...p({ strokeWidth: 1.4 })} />
-        <path d="M7 7v9.2c0 1.2 2.2 2.3 5 2.3s5-1.1 5-2.3V7" {...p({ strokeWidth: 1.4 })} />
+        <ellipse cx="12" cy="7.2" rx="5.2" ry="2.3" fill="none" stroke="#8a9096" strokeWidth="2" />
+        <path d="M6.8 7.2v8.6c0 1.3 2.3 2.4 5.2 2.4s5.2-1.1 5.2-2.4V7.2" fill="none" stroke="#8a9096" strokeWidth="2" />
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <circle cx="8" cy="16" r="1.15" fill="currentColor" />
-      <circle cx="12" cy="12" r="1.15" fill="currentColor" />
-      <circle cx="16" cy="8" r="1.15" fill="currentColor" />
+      <circle cx="7.5" cy="16.5" r="1.6" fill="#8a9096" />
+      <circle cx="12" cy="12" r="1.6" fill="#8a9096" />
+      <circle cx="16.5" cy="7.5" r="1.6" fill="#8a9096" />
     </svg>
   );
 }
 
 function ToolIcon({ name }: { name: string }) {
+  const cube = "M7 8.2 12 5.4 17 8.2v5.6L12 16.6 7 13.8Z";
   if (name === "Render") {
     return (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M8 6.2 13 3.6 18 6.2v5.6L13 14.4 8 11.8Z" {...p()} />
-        <path d="M8 6.2 13 8.8 18 6.2M13 8.8v5.6" {...p()} />
-        <path d="M5.2 9.2 9.2 7v4.6L5.2 13.8Z" {...p({ strokeWidth: 1.2 })} opacity="0.55" />
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M5 10.2 9 8v4.4L5 14.6Z" fill="currentColor" opacity="0.35" />
+        <path d={cube} fill="currentColor" />
+        <path d="M7 8.2 12 11 17 8.2M12 11v5.6" stroke="#fff" strokeWidth="1.1" />
       </svg>
     );
   }
   if (name === "Rotation") {
     return (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M8.2 7.2 12 5.2l3.8 2v4L12 13.2 8.2 11.2Z" {...p({ strokeWidth: 1.45 })} />
-        <path d="M4.6 16.2a6.2 6.2 0 0 0 10.6.4" {...p({ strokeWidth: 1.45 })} />
-        <path d="m14.2 15.2.9 2.2-2.2-.2" {...p({ strokeWidth: 1.45 })} />
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M8 7.4 12 5.2l4 2.2v4.4L12 14.2 8 12Z" fill="currentColor" />
+        <path d="M4.2 16.4a6.4 6.4 0 0 0 11.2.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="m14.2 15.2 1.2 2.4-2.4 0" fill="currentColor" />
       </svg>
     );
   }
   if (name === "Texture") {
     return (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M12 3.4 19.4 7.2v8.6L12 19.6 4.6 15.8V7.2Z" {...p()} />
-        <path d="M4.6 7.2 12 11 19.4 7.2M12 11v8.6M8.2 9.1v5.2M15.8 9.1v5.2" {...p()} />
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d={cube} fill="currentColor" />
+        <path d="M7 8.2 12 11 17 8.2M12 11v5.6M9.2 9.4v3.6M14.8 9.4v3.6" stroke="#fff" strokeWidth="1.15" />
       </svg>
     );
   }
   if (name === "Polygons") {
     return (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M12 4 18.6 7.6v7.2L12 18.4 5.4 14.8V7.6Z" {...p()} />
-        <path d="M5.4 7.6 12 11.2 18.6 7.6M12 11.2v7.2" {...p()} />
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M12 4.2 18.4 7.8v7.2L12 18.6 5.6 15V7.8Z" fill="currentColor" />
+        <path d="M5.6 7.8 12 11.4 18.4 7.8M12 11.4v7.2" stroke="#fff" strokeWidth="1.2" />
       </svg>
     );
   }
   if (name === "Points") {
     return (
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <circle cx="12" cy="4.2" r="1.15" fill="currentColor" />
-        <circle cx="18.2" cy="7.6" r="1.15" fill="currentColor" />
-        <circle cx="18.2" cy="14.6" r="1.15" fill="currentColor" />
-        <circle cx="12" cy="18.2" r="1.15" fill="currentColor" />
-        <circle cx="5.8" cy="14.6" r="1.15" fill="currentColor" />
-        <circle cx="5.8" cy="7.6" r="1.15" fill="currentColor" />
-        <circle cx="12" cy="11.2" r="1.05" fill="currentColor" />
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        {[[12, 4.4], [17.6, 7.6], [17.6, 14.2], [12, 17.6], [6.4, 14.2], [6.4, 7.6], [12, 11]].map(([cx, cy]) => (
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.7" fill="currentColor" />
+        ))}
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path d="M12 4.2 18.2 7.6v6.8L12 18 5.8 14.4V7.6Z" {...p()} />
-      <path d="M8.4 10.2h7.2v4.6H8.4Z" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M12 4.4 18 7.6v6.6L12 17.6 6 14.2V7.6Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M8.2 10.4h7.6v4.2H8.2Z" fill="currentColor" />
     </svg>
   );
 }
@@ -222,16 +220,21 @@ export function HeroFrame({
           ))}
         </div>
 
-        <svg className="hf__cube" viewBox="0 0 260 300" aria-hidden="true">
-          <g fill="none" stroke="#111" strokeLinejoin="round" strokeLinecap="round">
-            <path strokeWidth="3.5" d="M130 6 250 70v146L130 292 10 216V70Z" />
-            <path strokeWidth="1.55" d="M10 70 130 146 250 70M130 146v146M10 216 130 146 250 216" />
+        <svg className="hf__geom" viewBox="0 0 1080 1080" aria-hidden="true">
+          <defs>
+            <radialGradient id="hf-sh" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="rgba(30,36,42,0.45)" />
+              <stop offset="70%" stopColor="rgba(30,36,42,0)" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="560" cy="678" rx="198" ry="70" fill="none" stroke="#2c2c2c" strokeWidth="1.25" />
+          <ellipse cx="556" cy="630" rx="78" ry="22" fill="url(#hf-sh)" opacity={0.75 + shade / 400} />
+          <path d="M498 740 A198 70 0 0 0 622 740" fill="none" stroke="#111" strokeWidth="7" strokeLinecap="round" />
+          <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+            <path stroke="#111" strokeWidth="5" d="M556 350 L436 432 V576 L556 644 L683 572 V430 Z" />
+            <path stroke="#111" strokeWidth="5" d="M556 500 V644" />
+            <path stroke="#3a3a3a" strokeWidth="1.35" d="M436 432 L556 500 L683 430" />
           </g>
-        </svg>
-        <div className="hf__shadow" style={{ opacity: 0.28 + shade / 280 }} aria-hidden="true" />
-        <svg className="hf__orbit" viewBox="0 0 361 156" aria-hidden="true">
-          <ellipse cx="180.5" cy="74" rx="170" ry="66" fill="none" stroke="#2a2a2a" strokeWidth="1.15" />
-          <path d="M118 132a170 66 0 0 0 125 0" fill="none" stroke="#111" strokeWidth="5.2" strokeLinecap="round" />
         </svg>
 
         <svg className="hf__axis" viewBox="0 0 46 48" aria-hidden="true">

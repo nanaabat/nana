@@ -192,38 +192,19 @@
   border-radius: 1px;
 }
 
-.hf__cube {
+.hf__geom {
   position: absolute;
-  left: 430px;
-  top: 348px;
-  width: 252px;
-  height: 300px;
-}
-
-.hf__shadow {
-  position: absolute;
-  left: 500px;
-  top: 618px;
-  width: 130px;
-  height: 36px;
-  background: radial-gradient(ellipse, rgba(20, 28, 36, 0.85), transparent 70%);
-  filter: blur(3px);
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1080px;
   pointer-events: none;
-}
-
-.hf__orbit {
-  position: absolute;
-  left: 374px;
-  top: 646px;
-  width: 361px;
-  height: 160px;
-  overflow: visible;
 }
 
 .hf__axis {
   position: absolute;
-  left: 378px;
-  top: 756px;
+  left: 374px;
+  top: 748px;
   width: 42px;
   height: 44px;
   overflow: visible;
@@ -237,8 +218,8 @@
 
 .hf__rotk {
   position: absolute;
-  left: 508px;
-  top: 748px;
+  left: 500px;
+  top: 742px;
   width: 120px;
   margin: 0;
   text-align: center;
@@ -249,12 +230,12 @@
 
 .hf__rotn {
   position: absolute;
-  left: 470px;
-  top: 770px;
-  width: 180px;
+  left: 500px;
+  top: 758px;
+  width: 128px;
   margin: 0;
   text-align: center;
-  font-size: 54px;
+  font-size: 36px;
   font-weight: 400;
   letter-spacing: -0.04em;
   line-height: 1;

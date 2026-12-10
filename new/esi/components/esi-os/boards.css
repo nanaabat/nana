@@ -189,14 +189,14 @@
 
 .ch__device {
   position: absolute;
-  left: 48px;
-  top: 168px;
-  width: 1104px;
-  height: 860px;
-  border-radius: 36px;
-  background: #2c2c2a;
-  padding: 12px;
-  box-shadow: 0 30px 70px rgba(40, 40, 36, 0.16);
+  left: 100px;
+  top: 236px;
+  width: 1000px;
+  height: 700px;
+  border-radius: 40px;
+  background: #3a3c38;
+  padding: 10px 12px 12px;
+  box-shadow: 0 24px 50px rgba(40, 40, 36, 0.12);
   color: #f4f3ef;
 }
 
@@ -206,35 +206,40 @@
 .ch__bar h2 { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.03em; flex: none; }
 .ch__pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .ch__pills button, .ch__subs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 0;
   border-radius: 999px;
   padding: 8px 12px;
   background: #eceae4;
   color: #2a2a28;
   font-size: 13px;
+  cursor: pointer;
 }
 .ch__pills button.is-on { background: #fff; }
-.ch__body { background: #e7e6de; color: #2a2a28; border-radius: 26px; height: 752px; padding: 16px 16px 12px; }
-.ch__head { display: flex; align-items: center; gap: 28px; }
-.ch__id { display: flex; gap: 12px; align-items: center; }
-.ch__photo svg { width: 72px; height: 64px; display: block; }
+.ch__body { position: relative; background: #e6e4da; color: #2a2a28; border-radius: 28px; height: 590px; padding: 14px 16px 10px; overflow: hidden; }
+.ch__head { display: flex; align-items: center; gap: 36px; }
+.ch__id { display: flex; gap: 12px; align-items: center; background: #f4f1ea; border-radius: 18px; padding: 8px 16px 8px 8px; }
+.ch__photo { width: 64px; height: 64px; border-radius: 14px; background: linear-gradient(160deg, #f7d7c4, #e7b89a 40%, #c98b73); display: block; }
 .ch__id small { display: block; color: #6d6d68; font-size: 12px; }
 .ch__id strong { font-size: 16px; }
 .ch__vitals { display: flex; gap: 22px; align-items: flex-end; margin-top: 8px; }
 .ch__v span { display: block; font-size: 11px; color: #7a7a74; }
 .ch__v strong { font-size: 18px; }
 .ch__v--l strong { font-size: 28px; letter-spacing: -0.03em; }
-.ch__subs { display: flex; gap: 8px; margin: 14px 0; }
-.ch__line { position: relative; height: 16px; border-top: 1px solid #c9b8b0; }
-.ch__line i { position: absolute; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #eaff3d; border: 3px solid #e7e6de; }
-.ch__line i:nth-child(1) { left: 8%; }
-.ch__line i:nth-child(2) { left: 48%; }
-.ch__line i:nth-child(3) { right: 4%; background: #2a2a28; border-color: #2a2a28; }
-.ch__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.ch__when { margin: 0; font-size: 18px; font-weight: 650; }
-.ch__when small { display: block; font-size: 12px; font-weight: 400; color: #7a7a74; }
-.ch__chip { display: inline-flex; margin: 8px 8px 0 0; padding: 6px 12px; border-radius: 999px; background: #4a4a46; color: #f4f4f2; font-size: 13px; }
-.ch__card { margin-top: 10px; padding: 12px; border-radius: 18px; background: #f4f3ee; }
+.ch__subs { display: flex; gap: 8px; margin: 12px 0 0; }
+.ch__stage { position: relative; height: 430px; margin-top: 8px; }
+.ch__wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ch__node { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #eaff3d; border: 3px solid #e6e4da; display: block; }
+.ch__plus { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #2a2a28; color: #fff; cursor: pointer; }
+.ch__arrow { position: absolute; width: 28px; height: 36px; border-radius: 14px; border: 1px solid #ddd8cc; background: #f7f4ee; cursor: pointer; }
+.ch__arrow--l { left: 0; top: 160px; }
+.ch__arrow--r { left: 0; top: 280px; }
+.ch__when { position: absolute; margin: 0; font-size: 16px; font-weight: 650; }
+.ch__when small { display: block; font-size: 11px; font-weight: 400; color: #7a7a74; }
+.ch__chip { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #5c5c56; color: #f4f4f2; font-size: 13px; }
+.ch__card { position: absolute; width: 250px; padding: 10px 12px; border-radius: 18px; background: #f7f4ee; box-shadow: 0 8px 18px rgba(40,40,30,0.05); }
 .ch__card header { display: flex; justify-content: space-between; font-weight: 650; font-size: 14px; }
 .ch__card header small, .ch__card p { font-weight: 400; color: #6e6e68; font-size: 13px; margin: 6px 0 0; }
 .ch__chart { margin-top: 8px; border-radius: 12px; background: #2a2a28; color: #fff; overflow: hidden; }
@@ -244,11 +249,12 @@
 .ch__card footer { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #5e5e58; }
 .ch__card footer em { font-style: normal; color: #c4554a; font-weight: 650; }
 .ch__card--wave svg { width: 100%; height: 40px; margin-top: 8px; }
-.ch__scrub { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding: 8px; border-radius: 14px; background: #f7f6f2; overflow: hidden; }
-.ch__scrub span { font-size: 12px; color: #666; margin-right: 6px; }
-.ch__scrub button { border: 0; background: transparent; border-radius: 999px; padding: 6px 8px; font-size: 12px; cursor: pointer; color: #333; }
-.ch__scrub button.is-hot { background: #2a2a28; color: #f4f4f2; }
-.ch__scrub button.is-on { box-shadow: inset 0 0 0 1px #eaff3d; }
+.ch__scrub { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 16px; background: #f7f6f2; }
+.ch__scrub-y { font-size: 12px; color: #666; }
+.ch__scrub button { border: 0; background: transparent; font-size: 12px; color: #444; cursor: pointer; }
+.ch__scrub button.is-dot::after { content: ""; display: block; width: 6px; height: 6px; border-radius: 50%; background: #eaff3d; margin: 2px auto 0; }
+.ch__scrub-dark { margin-left: auto; display: flex; align-items: center; gap: 8px; background: #2a2a28; color: #f4f4f2; border-radius: 999px; padding: 6px 12px; font-size: 12px; }
+.ch__scrub-dark i { width: 6px; height: 6px; border-radius: 50%; background: #eaff3d; display: block; }
 
 .fd__s { background:
   radial-gradient(ellipse at 50% 45%, #3a3a3a 0%, #2a2a2a 55%, #1f1f1f 100%); }
