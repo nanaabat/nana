@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { ChronicleBoard } from "@/components/esi-os/ChronicleBoard";
 import { FieldBoard } from "@/components/esi-os/FieldBoard";
+import { HeroFrame } from "@/components/esi-os/HeroFrame";
 import { SystemsBoard } from "@/components/esi-os/SystemsBoard";
 import "./esi-os.css";
 
@@ -327,191 +328,17 @@ export function EsiOsPage() {
   const shadowOpacity = Math.max(0.12, Math.min(0.7, 0.34 + (shade - 16) * 0.012));
 
   return (
-    <div className="esi-os" data-ink={ink}>
+    <div className="esi-os">
       <a className="esi-os__skip" href="#instrument">
         Skip to content
       </a>
-      <header className="esi-os__nav">
-        <p className="esi-os__stamp">
-          {stamp ? (
-            <time dateTime={stamp.iso}>
-              <span>{stamp.wd}</span>
-              <span className="esi-os__rule" aria-hidden="true" />
-              <span>{stamp.rest}</span>
-            </time>
-          ) : (
-            <span className="esi-os__stamp-ghost">Thu 10 December</span>
-          )}
-        </p>
-        <div className="esi-os__cluster">
-          <div className="esi-os__hc">
-            <div className="esi-os__join" ref={joinRef}>
-              <button
-                type="button"
-                className="esi-os__pill"
-                aria-expanded={join}
-                aria-haspopup="menu"
-                onClick={() => setJoin((open) => !open)}
-              >
-                <span>Join us</span>
-                <Chevron />
-              </button>
-              {join ? (
-                <div className="esi-os__drop" role="menu">
-                  <Link role="menuitem" href="/careers" onClick={() => setJoin(false)}>
-                    Careers
-                    <small>Open roles</small>
-                  </Link>
-                  <Link role="menuitem" href="/login" onClick={() => setJoin(false)}>
-                    Sign in
-                  </Link>
-                </div>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              className="esi-os__sq"
-              aria-label="Search"
-              onClick={() => {
-                setJoin(false);
-                setSearch(true);
-              }}
-            >
-              <SearchIcon />
-            </button>
-            <button
-              ref={menuButtonRef}
-              type="button"
-              className="esi-os__sq"
-              aria-label="Menu"
-              aria-expanded={menu}
-              onClick={() => {
-                setJoin(false);
-                setMenu(true);
-              }}
-            >
-              <MenuIcon />
-            </button>
-          </div>
-          <p className="esi-os__year">{stamp?.year ?? ""}</p>
-        </div>
-      </header>
-
       <main id="main">
-        <section
-          className="esi-os__stage"
-          id="instrument"
-          aria-labelledby="esi-os-title"
-          style={{ ["--wash" as string]: String(wash), ["--shade" as string]: String(shadowOpacity) }}
-        >
-          <div className="esi-os__sky" aria-hidden="true" />
-          <div className="esi-os__grid" aria-hidden="true" />
-          <div className="esi-os__wash" aria-hidden="true" />
-          <div className="esi-os__lede">
-            <h1 id="esi-os-title">Esi</h1>
-            <p>The operating system for physical systems.</p>
-            <p>Making the physical world programmable, intelligent and coordinated.</p>
-          </div>
-          <div className="esi-os__stage-grid">
-            <div className="esi-os__rail">
-              <p className="esi-os__kicker">Forms</p>
-              <FormIcons />
-              <p className="esi-os__kicker">Tools</p>
-              <div className="esi-os__tools" role="toolbar" aria-label="Tools">
-                {TOOLS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="esi-os__tool"
-                    aria-pressed={tool === item.id}
-                    onClick={() => {
-                      setTool(item.id);
-                      go(item.target);
-                    }}
-                  >
-                    <ToolGlyph id={item.id} />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="esi-os__center">
-              <div className="esi-os__model">
-                <Cube />
-                <div className="esi-os__shadow" aria-hidden="true" />
-                <Orbit />
-              </div>
-              <div className="esi-os__readout">
-                <Axis />
-                <div>
-                  <p className="esi-os__readout-k">Rotation</p>
-                  <p className="esi-os__readout-n">35°</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="esi-os__board">
-              <div className="esi-os__wins" aria-hidden="true">
-                <span className="esi-os__win-min" />
-                <svg viewBox="0 0 14 14" width="13" height="13">
-                  <path d="M2 2 12 12M12 2 2 12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                </svg>
-              </div>
-              <p className="esi-os__kicker" id="esi-os-light">Lightning</p>
-              <div className="esi-os__tiles" role="radiogroup" aria-labelledby="esi-os-light">
-                {LIGHTS.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    role="radio"
-                    aria-checked={light === name}
-                    className={`esi-os__tile esi-os__tile--${name.toLowerCase()}${light === name ? " is-on" : ""}`}
-                    onClick={() => setLight(name)}
-                  >
-                    <span className="esi-os__tile-glyph" aria-hidden="true" />
-                    <span className="esi-os__tile-label">{name}</span>
-                  </button>
-                ))}
-              </div>
-              <label className="esi-os__meter">
-                <span>Brightness</span>
-                <input
-                  className="esi-os__slider"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={bright}
-                  onChange={(e) => setBright(Number(e.target.value))}
-                  aria-valuetext={`${bright} percent`}
-                />
-              </label>
-              <label className="esi-os__meter">
-                <span>Shadow Density</span>
-                <input
-                  className="esi-os__slider"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={shade}
-                  onChange={(e) => setShade(Number(e.target.value))}
-                  aria-valuetext={`${shade} percent`}
-                />
-              </label>
-            </div>
-          </div>
-          <div className="esi-os__stage-foot">
-            <a className="esi-os__mark" href="#instrument" aria-label="Esi">
-              <span>E</span>
-              <span>S</span>
-              <span className="esi-os__mark-last">
-                I<i />
-              </span>
-            </a>
-            <p className="esi-os__index">013</p>
-          </div>
+        <HeroFrame stamp={stamp} onSearch={() => { setJoin(false); setSearch(true); }} onMenu={() => { setJoin(false); setMenu(true); }} menuRef={menuButtonRef} />
+        <section className="esi-os__below" aria-labelledby="esi-os-title">
+          <h1 id="esi-os-title">Esi</h1>
+          <p>The operating system for physical systems.</p>
+          <p>Making the physical world programmable, intelligent and coordinated.</p>
         </section>
-
         <SystemsBoard />
         <ChronicleBoard />
         <FieldBoard />
