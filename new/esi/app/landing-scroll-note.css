@@ -687,24 +687,17 @@ html[data-esi-theme="dark"] .esi-landing-scroll-note {
 
 @media (max-width: 767px) {
   .esi-landing-scroll-note {
-    margin-top: 4vh;
+    margin-top: 2.5rem;
   }
 
+  /* Same step as the gap into this section: a comfortable heading gap, not a screen. */
   .esi-landing-scroll-note__intro {
     min-height: 0;
     height: auto;
-    padding: 0 1.15rem 0.85rem;
+    padding: 0 1.15rem 2.5rem;
   }
 
-  /* The heading and the first point are one short block. Later chapters stay one screen. */
-  .esi-landing-scroll-note__chapter:first-child {
-    height: auto;
-    min-height: 0;
-    padding-bottom: 1.25rem;
-  }
-
-  /* One screen of scroll per point, text at the top of that screen.
-     A heading under the header puts the next heading at the bottom. */
+  /* Every point, including the first, is one screen. Text at the top, so the next heading is at the bottom. */
   .esi-landing-scroll-note__chapter {
     flex-direction: column;
     align-items: flex-start;
@@ -714,6 +707,11 @@ html[data-esi-theme="dark"] .esi-landing-scroll-note {
     height: calc(100svh - 190px);
     min-height: calc(100svh - 190px);
     padding: 0 1.15rem;
+  }
+
+  .esi-landing-scroll-note__chapter:last-child {
+    height: auto;
+    min-height: 0;
   }
 
   .esi-landing-scroll-note__chapter h2,
