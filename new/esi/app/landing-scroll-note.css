@@ -682,33 +682,27 @@ html[data-esi-theme="dark"] .esi-landing-scroll-note {
 
 @media (max-width: 767px) {
   .esi-landing-scroll-note {
-    margin-top: 1.5rem;
-    /* The fixed pill is 3.5rem, 1rem off the bottom. This lets the last point scroll clear of it. */
-    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+    margin-top: 4vh;
   }
 
+  /* Same chapter layout as the tall phone screens, just short enough that
+     the next point is already in view as the previous one leaves. */
   .esi-landing-scroll-note__intro,
   .esi-landing-scroll-note__chapter {
     min-height: 0;
   }
 
   .esi-landing-scroll-note__intro {
-    padding-top: 0;
-    padding-bottom: 0;
+    padding-top: 1.5rem;
   }
 
   .esi-landing-scroll-note__chapter {
     flex-direction: column;
     align-items: flex-start;
-    justify-content: flex-start;
+    justify-content: center;
     box-sizing: border-box;
     gap: 0.85rem;
-    /* 4rem under the text is the space before the next point, and it clears the pill. */
-    padding: 0 1.15rem 4rem;
-  }
-
-  .esi-landing-scroll-note__chapter:first-child {
-    padding-top: 1.25rem;
+    padding: 4.5rem 1.15rem 6rem;
   }
 
   .esi-landing-scroll-note__chapter h2,

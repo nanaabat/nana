@@ -28,13 +28,12 @@ describe("what Doud makes possible", () => {
     expect(css).not.toContain("esi-landing-scroll-note__film");
   });
 
-  it("shortens the phone points and leaves the desktop chapters tall", () => {
+  it("shortens the phone chapters without changing how a point is laid out", () => {
     expect(phone).toContain("min-height: 0");
     expect(phone).not.toContain("min-height: 100svh");
-    expect(phone).not.toContain("justify-content: center");
-    expect(phone).toContain("padding: 0 1.15rem 4rem");
-    expect(phone).toContain("padding-top: 1.25rem");
-    expect(phone).toContain("padding-bottom: calc(5.75rem + env(safe-area-inset-bottom))");
+    expect(phone).toContain("justify-content: center");
+    expect(phone).toContain("padding: 4.5rem 1.15rem 6rem");
+    expect(phone).toContain("margin-top: 4vh");
     expect(phone).not.toContain("display: none");
     expect(desktop).toContain("min-height: 88vh");
     expect(desktop).toContain("min-height: 100svh");
