@@ -525,10 +525,15 @@ html[data-esi-theme="dark"] .esi-landing-scroll-note {
 }
 
 @media (max-width: 734px) {
-  .esi-landing-scroll-note__intro,
   .esi-landing-scroll-note__chapter {
     min-height: 100svh;
     padding-top: calc(var(--esi-header-h) + 1.5rem);
+    box-sizing: border-box;
+  }
+
+  .esi-landing-scroll-note__intro {
+    min-height: 0;
+    padding-top: 0;
     box-sizing: border-box;
   }
 
@@ -687,7 +692,15 @@ html[data-esi-theme="dark"] .esi-landing-scroll-note {
 
   .esi-landing-scroll-note__intro {
     min-height: 0;
-    padding-top: 1.5rem;
+    height: auto;
+    padding: 0 1.15rem 0.85rem;
+  }
+
+  /* The heading and the first point are one short block. Later chapters stay one screen. */
+  .esi-landing-scroll-note__chapter:first-child {
+    height: auto;
+    min-height: 0;
+    padding-bottom: 1.25rem;
   }
 
   /* One screen of scroll per point, text at the top of that screen.
