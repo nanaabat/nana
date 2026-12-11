@@ -5,7 +5,6 @@ import {
   DOUD_INVITE_BODY,
   DOUD_INVITE_SUBJECT,
   DOUD_PUBLIC_ORIGIN,
-  doudInviteMailto,
 } from "@/lib/doud/public-site";
 
 const SHARE_URL = `${DOUD_PUBLIC_ORIGIN}/`;
@@ -18,7 +17,17 @@ function isPhoneViewport(): boolean {
  * Phones open the system share sheet. Desktop, and phones without share,
  * open a mailto and a small card with copy link.
  */
-export function InviteFriend({ className = "esi-site-bar__demo esi-site-bar__session" }: { className?: string }) {
+export function InviteFriend({
+  className = "esi-site-bar__demo esi-site-bar__session",
+  subject = DOUD_INVITE_SUBJECT,
+  body = DOUD_INVITE_BODY,
+  url = SHARE_URL,
+}: {
+  className?: string;
+  subject?: string;
+  body?: string;
+  url?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -49,16 +58,16 @@ export function InviteFriend({ className = "esi-site-bar__demo esi-site-bar__ses
       event.preventDefault();
       try {
         await navigator.share({
-          title: DOUD_INVITE_SUBJECT,
-          text: DOUD_INVITE_BODY,
-          url: SHARE_URL,
+          title: subject,
+          text: body,
+          url,
         });
         setNote("Shared.");
         setOpen(true);
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setOpen(true);
-        window.location.href = doudInviteMailto();
+        window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       }
       return;
     }
@@ -67,11 +76,11 @@ export function InviteFriend({ className = "esi-site-bar__demo esi-site-bar__ses
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(SHARE_URL);
+      await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch {
       setCopied(false);
-      setNote("Copy this link: " + SHARE_URL);
+      setNote("Copy this link: " + url);
     }
   }
 
@@ -79,7 +88,7 @@ export function InviteFriend({ className = "esi-site-bar__demo esi-site-bar__ses
     <div className="doud-invite" ref={rootRef}>
       <a
         className={className}
-        href={doudInviteMailto()}
+        href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
         onClick={onClick}
         aria-expanded={open}
         aria-controls={panelId}
@@ -89,9 +98,9 @@ export function InviteFriend({ className = "esi-site-bar__demo esi-site-bar__ses
       {open ? (
         <div className="doud-invite__panel" id={panelId} role="dialog" aria-label="Invite a friend">
           <p className="doud-invite__title">Invite a friend</p>
-          <p className="doud-invite__body">{DOUD_INVITE_BODY}</p>
+          <p className="doud-invite__body">{body}</p>
           <div className="doud-invite__actions">
-            <a className="doud-invite__mail" href={doudInviteMailto()}>
+            <a className="doud-invite__mail" href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>
               Send email
             </a>
             <button type="button" className="doud-invite__copy" onClick={() => void copyLink()}>

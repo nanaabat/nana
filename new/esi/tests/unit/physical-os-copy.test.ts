@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isEsixvvHost, landingVoiceForHost, PHYSICAL_OS } from "@/lib/copy/physical-os";
+import { ESI_OS_NAV, isEsixvvHost, landingVoiceForHost, PHYSICAL_OS } from "@/lib/copy/physical-os";
 
 describe("physical operating system copy", () => {
   it("uses the Esi headline only on esixvv.com", () => {
@@ -10,6 +12,19 @@ describe("physical operating system copy", () => {
     expect(isEsixvvHost("www.esixvv.com")).toBe(true);
     expect(landingVoiceForHost("esixvv.com")).toBe("esi-os");
     expect(landingVoiceForHost("www.esixvv.com")).toBe("esi-os");
+  });
+
+  it("builds Esi worlds and keeps Doud and OOO off the esixvv page", () => {
+    const worlds = readFileSync(join(process.cwd(), "components/esi-os/EsiWorlds.tsx"), "utf8");
+    const landing = readFileSync(join(process.cwd(), "components/landing-aba/AbaLanding.tsx"), "utf8");
+    expect(worlds).toContain("Cars");
+    expect(worlds).toContain("Engines");
+    expect(worlds).toContain("Planes");
+    expect(worlds).toContain("Robots");
+    expect(worlds).not.toMatch(/Doud|OOO/);
+    expect(landing).toContain('voice === "esi-os"');
+    expect(landing).toContain("<EsiWorlds />");
+    expect(ESI_OS_NAV.map((link) => link.label).join(" ")).not.toMatch(/Doud|OOO/);
   });
 
   it("leaves every other host on the Doud voice", () => {

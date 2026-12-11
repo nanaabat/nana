@@ -10,8 +10,8 @@ import { InviteFriend } from "@/components/site/InviteFriend";
 import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
 import { ESI_II1_WEB_URL } from "@/lib/config/public-hosts";
 import { DOUD_CONNECT_HANDLE, doudVaultConnectProfileHref } from "@/lib/nav/marketing-connect-href";
-import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF, ESI_CONNECT_NAV_LINKS, ESI_PRODUCT_NAV_LINKS } from "@/lib/nav/public-site-menu";
-import type { LandingVoice } from "@/lib/copy/physical-os";
+import { DOUD_INSTAGRAM_HREF, DOUD_X_HREF, ESI_CONNECT_NAV_LINKS } from "@/lib/nav/public-site-menu";
+import { ESI_OS_NAV, type LandingVoice } from "@/lib/copy/physical-os";
 
 const PRODUCT_LINKS = [
   { label: "Home", href: "/" },
@@ -73,7 +73,7 @@ export function LandingSiteHeader({
   voice?: LandingVoice;
 } = {}) {
   const esi = voice === "esi-os";
-  const productLinks = esi ? ESI_PRODUCT_NAV_LINKS : PRODUCT_LINKS;
+  const productLinks = esi ? ESI_OS_NAV : PRODUCT_LINKS;
   const connectLinks = esi
     ? ESI_CONNECT_NAV_LINKS.map((link) => ({
         label: link.label,
@@ -238,7 +238,15 @@ export function LandingSiteHeader({
           <Link href="/login" className="esi-site-bar__demo esi-site-bar__session">
             Log in
           </Link>
-          <InviteFriend />
+          {esi ? (
+            <InviteFriend
+              subject="Esi"
+              body="Esi is the operating system for physical systems. https://esixvv.com/"
+              url="https://esixvv.com/"
+            />
+          ) : (
+            <InviteFriend />
+          )}
         </div>
       </div>
       {sheet}

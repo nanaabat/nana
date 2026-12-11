@@ -11,12 +11,11 @@ import {
 import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 import {
   ESI_CONNECT_NAV_LINKS,
-  ESI_PRODUCT_NAV_LINKS,
   PUBLIC_CONNECT_NAV_LINKS,
   PUBLIC_PRODUCT_NAV_LINKS,
   type MarketingConnectNavLink,
 } from "@/lib/nav/public-site-menu";
-import { isEsixvvHost } from "@/lib/copy/physical-os";
+import { ESI_OS_NAV, isEsixvvHost } from "@/lib/copy/physical-os";
 
 export type SiteFooterLink = {
   label: string;
@@ -146,7 +145,7 @@ function connectFooterLinks(links: readonly MarketingConnectNavLink[]): SiteFoot
 }
 
 function marketingFooter(kind: "esi" | "doud"): SiteFooterSection[] {
-  const explore = kind === "esi" ? ESI_PRODUCT_NAV_LINKS : PUBLIC_PRODUCT_NAV_LINKS;
+  const explore = kind === "esi" ? ESI_OS_NAV : PUBLIC_PRODUCT_NAV_LINKS;
   const connect = kind === "esi" ? ESI_CONNECT_NAV_LINKS : PUBLIC_CONNECT_NAV_LINKS;
   return [
     {

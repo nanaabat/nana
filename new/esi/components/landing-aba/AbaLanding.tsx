@@ -13,12 +13,14 @@ import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingArcBody, type LandingArc } from "@/components/landing-aba/landing-arcs";
 import { DarkHueHero } from "@/components/landing-aba/DarkHueHero";
 import { LandingMakingBuddy } from "@/components/landing-aba/LandingMakingBuddy";
+import { EsiWorlds } from "@/components/esi-os/EsiWorlds";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import type { EsiTheme } from "@/lib/theme/resolve-esi-theme";
 import type { LandingVoice } from "@/lib/copy/physical-os";
 import "@/components/landing-aba/homepage-lower.css";
 
 function HomepageRest({ voice }: { voice: LandingVoice }) {
+  if (voice === "esi-os") return <EsiWorlds />;
   return (
     <>
       <LandingMakingBuddy voice={voice} />
