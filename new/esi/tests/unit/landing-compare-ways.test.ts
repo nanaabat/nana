@@ -37,7 +37,7 @@ describe("roof comparison", () => {
     expect(css).toContain("stroke-width: 4");
     expect(css).not.toContain("stroke-width: 4.6");
     expect(css).not.toContain("#ff4200");
-    expect(landing).toContain("<LandingCompareWays />");
+    expect(landing).toContain("<LandingCompareWays");
     expect(landing).not.toContain('chrome === "doud" ? null');
   });
 });

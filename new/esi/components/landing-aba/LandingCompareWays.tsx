@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { DoudClip } from "@/components/landing-aba/DoudClip";
 import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
+import type { LandingVoice } from "@/lib/copy/physical-os";
 
 type Way = "old" | "doud";
 
@@ -167,7 +168,7 @@ function WayFrame({ way }: { way: Way }) {
 /**
  * One frame. Old way and Doud way both play a clip. Doud way is the default.
  */
-export function LandingCompareWays() {
+export function LandingCompareWays({ voice = "doud" }: { voice?: LandingVoice }) {
   void OLD_FILES;
   const trackRef = useRef<HTMLDivElement>(null);
   const [way, setWay] = useState<Way>("doud");
@@ -200,9 +201,9 @@ export function LandingCompareWays() {
     <section className={`esi-buddy${reduce ? " is-still" : ""}`} aria-labelledby="buddy-title">
       <div ref={trackRef} className="esi-buddy__track">
         <div className="esi-buddy__sticky">
-          <p className="esi-buddy__eyebrow">YOUR MAKING BUDDY.</p>
+          <p className="esi-buddy__eyebrow">{voice === "esi-os" ? "THE OPERATING SYSTEM." : "YOUR MAKING BUDDY."}</p>
           <h2 id="buddy-title" className="esi-buddy__title">
-            Old way. Doud way.
+            {voice === "esi-os" ? "Old way. Esi way." : "Old way. Doud way."}
           </h2>
           <div className="esi-buddy__toggle" role="radiogroup" aria-label="Way of making">
             <button
@@ -222,7 +223,7 @@ export function LandingCompareWays() {
               aria-checked={way === "doud"}
               onClick={() => setWay("doud")}
             >
-              Doud way
+              {voice === "esi-os" ? "Esi way" : "Doud way"}
             </button>
           </div>
 

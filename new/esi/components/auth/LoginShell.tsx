@@ -23,6 +23,8 @@ type LoginShellProps = {
   /** Marketing signup pages: no pricing nav or plan band hints. */
   marketing?: boolean;
   copy?: MarketingSignupCopy;
+  /** Screen-reader account name. Other hosts stay Doud. */
+  accountName?: string;
 };
 
 export function LoginShell({
@@ -31,6 +33,7 @@ export function LoginShell({
   mode = "login",
   marketing = false,
   copy,
+  accountName = "Doud",
 }: LoginShellProps) {
   const isSignup = mode === "signup";
   const navLink =
@@ -123,10 +126,10 @@ export function LoginShell({
             >
               <h2 id={isSignup ? "esi-signup-heading" : "esi-login-heading"} className="sr-only">
                 {isSignup
-                  ? "Create your Doud account"
+                  ? `Create your ${accountName} account`
                   : returning
-                    ? "Welcome back to Doud"
-                    : "Log in to Doud"}
+                    ? `Welcome back to ${accountName}`
+                    : `Log in to ${accountName}`}
               </h2>
               {isSignup ? (
                 <div className="esi-auth__card-intro">

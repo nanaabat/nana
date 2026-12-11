@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { DoudClip } from "@/components/landing-aba/DoudClip";
 import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
 import { ScrollNoteSheet } from "@/components/landing-aba/ScrollNoteSheet";
+import type { LandingVoice } from "@/lib/copy/physical-os";
 
 type Note = {
   prompt: string;
@@ -11,6 +12,40 @@ type Note = {
   support: string;
   clip?: { src: string; poster: string; label: string };
 };
+
+const ESI_NOTES: readonly Note[] = [
+  {
+    prompt: "Inside your tools",
+    title: "Inside your tools",
+    support: "Sketch, talk, or just start. Esi sits with the tools you already use, in a browser or on your phone too.",
+    clip: DOUD_CLIPS.inside,
+  },
+  {
+    prompt: "Every version, kept",
+    title: "Every version, kept",
+    support: "Go back to the moment it worked. Try a new direction without starting over.",
+    clip: DOUD_CLIPS.versions,
+  },
+  {
+    prompt: "One memory, every tool",
+    title: "One memory, every tool",
+    support: "Move from Rhino to Illustrator to Blender. Esi keeps the thread.",
+    clip: DOUD_CLIPS.memory,
+  },
+  {
+    prompt: "You decide",
+    title: "You decide",
+    support: "Esi asks before it changes or shares anything.",
+    clip: DOUD_CLIPS.decide,
+  },
+  {
+    prompt: "The right people",
+    title: "The right people",
+    support:
+      "We're building toward an Esi that connects you with makers, mentors and collaborators who can help bring your work to life.",
+    clip: DOUD_CLIPS.rightPeople,
+  },
+];
 
 const NOTES: readonly Note[] = [
   {
@@ -49,7 +84,7 @@ const NOTES: readonly Note[] = [
  * One full screen per point. The headline sits left, the note sits beside it,
  * and the bottom pill opens that point's recording.
  */
-export function LandingScrollNote() {
+export function LandingScrollNote({ voice = "doud" }: { voice?: LandingVoice }) {
   const runwayRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(0);
@@ -103,16 +138,17 @@ export function LandingScrollNote() {
     };
   }, []);
 
-  const note = NOTES[step];
-  const openNote = openSheet === null ? null : NOTES[openSheet];
+  const notes = voice === "esi-os" ? ESI_NOTES : NOTES;
+  const note = notes[step] ?? notes[0];
+  const openNote = openSheet === null ? null : notes[openSheet];
 
   return (
     <section className="esi-landing-scroll-note" aria-labelledby="esi-possible-title">
       <header className="esi-landing-scroll-note__intro">
-        <h2 id="esi-possible-title">What Doud makes possible.</h2>
+        <h2 id="esi-possible-title">{voice === "esi-os" ? "What Esi makes possible." : "What Doud makes possible."}</h2>
       </header>
       <div className="esi-landing-scroll-note__runway" ref={runwayRef}>
-        {NOTES.map((item) => (
+        {notes.map((item) => (
           <article key={item.title} className="esi-landing-scroll-note__chapter" data-chapter="">
             <h2>{item.title}</h2>
             <p>{item.support}</p>

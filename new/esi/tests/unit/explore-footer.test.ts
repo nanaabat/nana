@@ -17,6 +17,22 @@ describe("host explore footer", () => {
     expect(hrefs).toContain("/legal/privacy");
     expect(hrefs).toContain("https://instagram.com/wedoudin");
     expect(hrefs.join(" ")).not.toContain("tryesi");
+    const esi = getEsiSiteFooterSections("landing", "esixvv.com");
+    const esiHrefs = esi.flatMap((section) => section.links.map((link) => link.href));
+    expect(esiHrefs).toContain("https://instagram.com/esixvv");
+    expect(esiHrefs).not.toContain("https://instagram.com/wedoudin");
+    const esiLabels = esi.flatMap((section) => section.links.map((link) => link.label)).join(" ");
+    expect(esiLabels).not.toMatch(/Doud|OOO/);
+    expect(esiHrefs).toContain("#esi-system");
+    expect(esiHrefs).toContain("#esi-runs");
+    expect(esiHrefs).not.toContain("#esi-car");
+    expect(esiHrefs).not.toContain("#esi-robot");
+    expect(getEsiSiteFooterSections("landing", "www.esixvv.com").flatMap((section) => section.links.map((link) => link.href))).toContain(
+      "https://instagram.com/esixvv",
+    );
+    expect(getEsiSiteFooterSections("landing", "esi-test.vercel.app").flatMap((section) => section.links.map((link) => link.href))).toContain(
+      "https://instagram.com/wedoudin",
+    );
     expect(esiSiteFooter.marketingCopyright).toBe("© 2026 Doud");
     expect(LEGAL[0]?.href).toBe("/legal/privacy");
     expect(ESI_VAULT_WEB_URL).toBe("https://vault.tryesi.com");

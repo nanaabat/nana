@@ -10,10 +10,12 @@ import {
 } from "@/lib/doud/doud-surface-nav";
 import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 import {
+  ESI_CONNECT_NAV_LINKS,
   PUBLIC_CONNECT_NAV_LINKS,
   PUBLIC_PRODUCT_NAV_LINKS,
   type MarketingConnectNavLink,
 } from "@/lib/nav/public-site-menu";
+import { ESI_OS_NAV, isEsixvvHost } from "@/lib/copy/physical-os";
 
 export type SiteFooterLink = {
   label: string;
@@ -142,9 +144,9 @@ function connectFooterLinks(links: readonly MarketingConnectNavLink[]): SiteFoot
   });
 }
 
-function marketingFooter(_kind: "esi" | "doud"): SiteFooterSection[] {
-  const explore = PUBLIC_PRODUCT_NAV_LINKS;
-  const connect = PUBLIC_CONNECT_NAV_LINKS;
+function marketingFooter(kind: "esi" | "doud"): SiteFooterSection[] {
+  const explore = kind === "esi" ? ESI_OS_NAV : PUBLIC_PRODUCT_NAV_LINKS;
+  const connect = kind === "esi" ? ESI_CONNECT_NAV_LINKS : PUBLIC_CONNECT_NAV_LINKS;
   return [
     {
       title: "Explore",
@@ -160,7 +162,7 @@ export function getEsiSiteFooterSections(
   host?: string | null,
 ): SiteFooterSection[] {
   if (variant === "landing") {
-    return marketingFooter("doud");
+    return marketingFooter(isEsixvvHost(host) ? "esi" : "doud");
   }
   return Object.values(footerSections).map((block) => ({
     title: block.title,

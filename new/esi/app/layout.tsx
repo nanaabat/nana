@@ -53,6 +53,7 @@ import {
 import { tabIconsForHost } from "@/lib/seo/host-tab-icons";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
+import { isEsixvvHost, PHYSICAL_OS } from "@/lib/copy/physical-os";
 import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import "@/components/nana-aba-turkson/archive.css";
 
@@ -64,6 +65,35 @@ const inter = Inter({
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
+  if (isEsixvvHost(host)) {
+    const image = {
+      url: "/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt: PHYSICAL_OS.ogAlt,
+    };
+    return {
+      metadataBase: new URL(`${PHYSICAL_OS.origin}/`),
+      title: { absolute: PHYSICAL_OS.name },
+      description: PHYSICAL_OS.description,
+      icons: tabIconsForHost(host),
+      openGraph: {
+        type: "website",
+        siteName: PHYSICAL_OS.name,
+        title: PHYSICAL_OS.name,
+        description: PHYSICAL_OS.description,
+        url: `${PHYSICAL_OS.origin}/`,
+        images: [image],
+      },
+      twitter: {
+        card: "summary_large_image",
+        site: PHYSICAL_OS.twitter,
+        title: PHYSICAL_OS.name,
+        description: PHYSICAL_OS.description,
+        images: [image],
+      },
+    };
+  }
   if (isNanaAbaTurksonHost(host)) {
     return {
       metadataBase: new URL("https://nanaabaturkson.com"),
@@ -117,7 +147,7 @@ export default async function RootLayout({
       : "light";
   const host = (h.get("host") ?? "").split(":")[0];
   const personalHost = isNanaAbaTurksonHost(host);
-  const siteMark = personalHost ? null : "doud";
+  const siteMark = personalHost ? null : isEsixvvHost(host) ? "esi" : "doud";
   const siteDataChoice = (await cookies()).get(SITE_DATA_COOKIE)?.value;
   const showCookieNotice = isCookieNoticeHost(host) && !normalizeSiteDataChoice(siteDataChoice);
 

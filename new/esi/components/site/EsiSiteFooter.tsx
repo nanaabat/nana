@@ -6,6 +6,7 @@ import {
   type SiteFooterVariant,
 } from "@/components/site/site-footer";
 import { isDoudSurfaceExternalHref } from "@/lib/doud/doud-surface-nav";
+import { isEsixvvHost, PHYSICAL_OS } from "@/lib/copy/physical-os";
 
 type EsiSiteFooterProps = {
   className?: string;
@@ -16,6 +17,7 @@ type EsiSiteFooterProps = {
 export async function EsiSiteFooter({ className = "", variant = "landing" }: EsiSiteFooterProps) {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
   const sections = getEsiSiteFooterSections("landing", host);
+  const copyright = isEsixvvHost(host) ? PHYSICAL_OS.copyright : esiSiteFooter.marketingCopyright;
 
   return (
     <footer
@@ -48,7 +50,7 @@ export async function EsiSiteFooter({ className = "", variant = "landing" }: Esi
                 ))}
               </ul>
               {section.title === "Legal" ? (
-                <p className="esi-site-footer__copyright">{esiSiteFooter.marketingCopyright}</p>
+                <p className="esi-site-footer__copyright">{copyright}</p>
               ) : null}
             </div>
           ))}
