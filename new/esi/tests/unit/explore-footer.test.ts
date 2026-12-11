@@ -23,8 +23,10 @@ describe("host explore footer", () => {
     expect(esiHrefs).not.toContain("https://instagram.com/wedoudin");
     const esiLabels = esi.flatMap((section) => section.links.map((link) => link.label)).join(" ");
     expect(esiLabels).not.toMatch(/Doud|OOO/);
-    expect(esiHrefs).toContain("#esi-car");
-    expect(esiHrefs).toContain("#esi-robot");
+    expect(esiHrefs).toContain("#esi-system");
+    expect(esiHrefs).toContain("#esi-runs");
+    expect(esiHrefs).not.toContain("#esi-car");
+    expect(esiHrefs).not.toContain("#esi-robot");
     expect(getEsiSiteFooterSections("landing", "www.esixvv.com").flatMap((section) => section.links.map((link) => link.href))).toContain(
       "https://instagram.com/esixvv",
     );

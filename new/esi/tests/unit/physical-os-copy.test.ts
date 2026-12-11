@@ -17,11 +17,12 @@ describe("physical operating system copy", () => {
   it("builds Esi worlds and keeps Doud and OOO off the esixvv page", () => {
     const worlds = readFileSync(join(process.cwd(), "components/esi-os/EsiWorlds.tsx"), "utf8");
     const landing = readFileSync(join(process.cwd(), "components/landing-aba/AbaLanding.tsx"), "utf8");
-    expect(worlds).toContain("Cars");
-    expect(worlds).toContain("Engines");
-    expect(worlds).toContain("Planes");
-    expect(worlds).toContain("Robots");
+    expect(worlds).toContain("One operating system");
+    expect(worlds).toContain("Sensors, actuators, controllers");
+    expect(worlds).not.toContain('id="esi-car"');
+    expect(worlds).not.toContain("Live demo");
     expect(worlds).not.toMatch(/Doud|OOO/);
+    expect(ESI_OS_NAV.map((link) => link.label).join(" ")).not.toMatch(/Cars|Engines|Planes|Robots/);
     expect(landing).toContain('voice === "esi-os"');
     expect(landing).toContain("<EsiWorlds />");
     expect(ESI_OS_NAV.map((link) => link.label).join(" ")).not.toMatch(/Doud|OOO/);

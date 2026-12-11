@@ -147,7 +147,7 @@ export default async function RootLayout({
       : "light";
   const host = (h.get("host") ?? "").split(":")[0];
   const personalHost = isNanaAbaTurksonHost(host);
-  const siteMark = personalHost ? null : "doud";
+  const siteMark = personalHost ? null : isEsixvvHost(host) ? "esi" : "doud";
   const siteDataChoice = (await cookies()).get(SITE_DATA_COOKIE)?.value;
   const showCookieNotice = isCookieNoticeHost(host) && !normalizeSiteDataChoice(siteDataChoice);
 
