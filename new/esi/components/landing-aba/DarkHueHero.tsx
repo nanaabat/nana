@@ -306,24 +306,33 @@ export function DarkHueHero({
           </div>
           {voice === "esi-os" ? null : <DoudWordmark phase={phase} paused={reduce} />}
           <p className="esi-hue-douds esi-landing__memory-actions">
-            <Link href="/meet-doud" className="esi-landing__begin esi-landing__begin--quiet group">
-              <span className="esi-landing__begin-bracket" aria-hidden="true">
-                [
-              </span>
-              <span className="esi-landing__begin-label">{voice === "esi-os" ? "Book a time" : "meet doud"}</span>
-              <span className="esi-landing__begin-bracket" aria-hidden="true">
-                ]
-              </span>
-            </Link>
-            <Link href="/waitlist" className="esi-landing__begin esi-landing__begin--quiet esi-hue-join group">
-              <span className="esi-landing__begin-bracket" aria-hidden="true">
-                [
-              </span>
-              <span className="esi-landing__begin-label">{voice === "esi-os" ? "Join" : "join douds"}</span>
-              <span className="esi-landing__begin-bracket" aria-hidden="true">
-                ]
-              </span>
-            </Link>
+            {voice === "esi-os" ? (
+              <>
+                <Link href="/book" className="esi-landing__begin esi-landing__begin--quiet group">
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">[</span>
+                  <span className="esi-landing__begin-label">Book a time</span>
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">]</span>
+                </Link>
+                <Link href="/start" className="esi-landing__begin esi-landing__begin--quiet esi-hue-join group">
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">[</span>
+                  <span className="esi-landing__begin-label">Join</span>
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">]</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/meet-doud" className="esi-landing__begin esi-landing__begin--quiet group">
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">[</span>
+                  <span className="esi-landing__begin-label">meet doud</span>
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">]</span>
+                </Link>
+                <Link href="/waitlist" className="esi-landing__begin esi-landing__begin--quiet esi-hue-join group">
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">[</span>
+                  <span className="esi-landing__begin-label">join douds</span>
+                  <span className="esi-landing__begin-bracket" aria-hidden="true">]</span>
+                </Link>
+              </>
+            )}
           </p>
         </div>
         <div className="esi-hue-bevel-wrap drop-shadow-2xl">
@@ -336,13 +345,14 @@ export function DarkHueHero({
           aria-hidden="true"
         >
           <EsiLogoMark size={112} className="esi-hue-splash__mark" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- transparent mascot still, no layout frame */}
-          <img
-            className="esi-hue-splash__mascot"
-            src={theme === "light" ? MASCOT_LIGHT : MASCOT_DARK}
-            alt=""
-            draggable={false}
-          />
+          {voice === "esi-os" ? null : (
+            <img
+              className="esi-hue-splash__mascot"
+              src={theme === "light" ? MASCOT_LIGHT : MASCOT_DARK}
+              alt=""
+              draggable={false}
+            />
+          )}
         </div>
       )}
     </section>

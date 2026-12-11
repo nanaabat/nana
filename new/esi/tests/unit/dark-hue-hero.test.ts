@@ -43,8 +43,8 @@ describe("dark hue hero", () => {
     expect(hero).toContain("esi-landing__begin--quiet");
     expect(hero).toContain(">Your<");
     expect(hero).toContain('aria-label="doud"');
-    expect(hero).toContain('"meet doud"');
-    expect(hero).toContain('"join douds"');
+    expect(hero).toContain(">meet doud<");
+    expect(hero).toContain(">join douds<");
     expect(hero).not.toContain("Doud is an AI companion");
     const getInLine = readFileSync(
       join(process.cwd(), "components", "time-machine-game", "HomepageHeroGame.tsx"),

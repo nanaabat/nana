@@ -93,6 +93,8 @@ export function LoginForm({
   onBeforeAuth,
   onNeedSignup,
   onNeedSignin,
+  joinHref,
+  joinLabel,
 }: {
   variant?: "login" | "signup";
   returning?: boolean;
@@ -102,7 +104,12 @@ export function LoginForm({
   onBeforeAuth?: () => Promise<void>;
   onNeedSignup?: () => void;
   onNeedSignin?: () => void;
+  /** Marketing hosts can point "join" at a page that stays on that host. */
+  joinHref?: string;
+  joinLabel?: string;
 }) {
+  const marketingJoinHref = joinHref ?? "/waitlist";
+  const marketingJoinLabel = joinLabel ?? "join douds";
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
   const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
@@ -311,13 +318,13 @@ export function LoginForm({
             onNeedSignup ? (
               <div className="pt-1">
                 <Button type="button" variant="primary" className="w-full" onClick={onNeedSignup}>
-                  {surface === "marketing" ? "join douds" : "Sign up"}
+                  {surface === "marketing" ? marketingJoinLabel : "Sign up"}
                 </Button>
               </div>
             ) : (
-              <Link href={surface === "marketing" ? "/waitlist" : surface === "ii1" ? "/welcome?tab=signup" : authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"} className="block pt-1">
+              <Link href={surface === "marketing" ? marketingJoinHref : surface === "ii1" ? "/welcome?tab=signup" : authNext ? `/signup?${new URLSearchParams({ next: authNext })}` : "/signup"} className="block pt-1">
                 <Button variant="primary" className="w-full">
-                  {surface === "marketing" ? "join douds" : "Sign up"}
+                  {surface === "marketing" ? marketingJoinLabel : "Sign up"}
                 </Button>
               </Link>
             )
@@ -441,7 +448,7 @@ export function LoginForm({
           <>
             {surface === "marketing" ? (
               <>
-                New here? <Link href="/waitlist">join douds</Link>
+                New here? <Link href={marketingJoinHref}>{marketingJoinLabel}</Link>
               </>
             ) : (
               <>
@@ -473,7 +480,7 @@ export function LoginForm({
         ) : returning ? (
           surface === "marketing" ? (
             <>
-              New here? <Link href="/waitlist">join douds</Link>.
+              New here? <Link href={marketingJoinHref}>{marketingJoinLabel}</Link>.
             </>
           ) : (
           <>

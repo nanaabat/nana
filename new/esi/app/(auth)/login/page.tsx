@@ -18,6 +18,7 @@ import { isIi1AuthNext } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { isIi1ProductHost, isVaultProductHost } from "@/lib/config/public-hosts";
+import { isEsixvvHost } from "@/lib/copy/physical-os";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
 import { headers } from "next/headers";
@@ -85,11 +86,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const safeNext = sanitizeLoginNext(params.next ?? params.redirect);
   const returning = await readReturningVisitor();
+  const esiHost = isEsixvvHost(host);
 
   return (
     <div className="esi-auth-page">
       <LandingMeProvider>
-        <LandingSiteHeader />
+        <LandingSiteHeader voice={esiHost ? "esi-os" : "doud"} />
       </LandingMeProvider>
       <div className="esi-auth__ambient" aria-hidden>
         <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
@@ -99,6 +101,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <LoginShell
         returning={returning}
         marketing
+        accountName={esiHost ? "Esi" : "Doud"}
         copy={{
           title: "Log in",
           lede: "Google, or an email sign-in link. We don't send a code.",
@@ -121,6 +124,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             returning={returning}
             authNext={safeNext ?? undefined}
             surface="marketing"
+            joinHref={esiHost ? "/start" : undefined}
+            joinLabel={esiHost ? "Join" : undefined}
           />
         </Suspense>
         {pendingDesktop ? (

@@ -205,7 +205,12 @@ export function LandingSiteHeader({
                 <Link href="/login" className="esi-site-sheet__connect-link" onClick={closeMenu}>
                   Log in
                 </Link>
-                <InviteFriend className="esi-site-sheet__connect-link" />
+                <InviteFriend
+                  className="esi-site-sheet__connect-link"
+                  subject={esi ? "Esi" : undefined}
+                  body={esi ? "Esi is the operating system for physical systems. https://esixvv.com/" : undefined}
+                  url={esi ? "https://esixvv.com/" : undefined}
+                />
               </div>
             </div>
           </div>,
@@ -216,7 +221,7 @@ export function LandingSiteHeader({
   return (
     <header className="esi-landing__header esi-site-bar">
       <div className="esi-site-bar__inner esi-site-bar__inner--menu-only">
-        <MarketingHeaderLogo aria-label={esi ? "Esi" : "Doud"} />
+        <MarketingHeaderLogo aria-label={esi ? "Esi" : "Doud"} includeDoudMark={!esi} />
 
         <button
           ref={menuButtonRef}
