@@ -77,7 +77,6 @@ const APP_ROUTES = [
   "/team-chat",
   "/connect",
   "/get-ooo",
-  "/get-doud",
   "/echo",
 ];
 

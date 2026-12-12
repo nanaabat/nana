@@ -1,5 +1,5 @@
 export const CAREERS_CONTACT = {
-  displayName: "Esi",
+  displayName: "Doud",
 } as const;
 
 export const careersHero = {
@@ -8,13 +8,13 @@ export const careersHero = {
     "We are building collaboration across design so memory stays, teams stay in sync, and design gets closer to everyone.",
   body: "The tools we use should not be the problem we are frustrated with. Losing a design, hunting folders, or starting over drains the energy that belongs in the work. That energy deserves to go into the designs, so we can obsess over our dreams over and over again, without fear that the line disappears.",
   closing:
-    "Esi aims to make design memory easier to reach: durable timelines, easy collaboration, and a community that takes the first step with us. If you love creating and cannot imagine existing without making what is in our minds come to life from digital to physical, we want to meet you.",
+    "Doud aims to make design memory easier to reach: durable timelines, easy collaboration, and a community that takes the first step with us. If you love creating and cannot imagine existing without making what is in our minds come to life from digital to physical, we want to meet you.",
   invite: "If this sounds exciting, we'd love to hear from you.",
   visualCaption: "Studio · timeline · disk + web",
 } as const;
 
 /** Canonical About / founder story URL (homepage About links here). */
-export const FOUNDER_STORY_HREF = "/about" as const;
+export const FOUNDER_STORY_HREF = "/becoming-doud" as const;
 
 /** Name line on the founder story and careers quote card. */
 export const FOUNDER_NAME_LINE = "Founder, T" as const;
@@ -31,7 +31,7 @@ export type FounderStoryBlock =
 
 export const careersFounderStory = {
   pageKicker: "Founder story",
-  title: "Why ESI Exists",
+  title: "Why Doud exists",
   href: FOUNDER_STORY_HREF,
   /** Careers index teaser (after open roles). */
   teaser: {
@@ -112,12 +112,12 @@ export const careersFounderStory = {
     },
     {
       kind: "section",
-      title: "ESI",
+      title: "Doud",
       lede: "Easier, faster, more joyful physical creation",
     },
     {
       kind: "body",
-      text: "But ESI's ambition goes beyond memory.",
+      text: "But Doud's ambition goes beyond memory.",
     },
     {
       kind: "body",
@@ -127,7 +127,7 @@ export const careersFounderStory = {
       kind: "pull",
       text: "I want to be challenged by the quality of what I'm making, not by the tools I need to make it.",
     },
-    { kind: "pull", text: "That is why ESI exists." },
+    { kind: "pull", text: "That is why Doud exists." },
     {
       kind: "body",
       text: "To make design and engineering easier, faster, and more joyful.",
@@ -177,9 +177,9 @@ export const careersRoles: CareersRole[] = [
     employmentType: "Full-time",
     locations: ["Remote", "Boston"],
     mission:
-      "Our mission is to give design files a memory, so people spend less time restarting from zero. Esi is a time machine for creative work: vaults, timeline commits, branch and merge, and a web studio where designers collaborate across design without fighting their tools. Making that memory easier to reach starts here.",
+      "Our mission is to give design files a memory, so people spend less time restarting from zero. Doud is a memory for creative work: vaults, timeline commits, branch and merge, and a web studio where designers collaborate across design without fighting their tools. Making that memory easier to reach starts here.",
     aboutRole:
-      "You will own the heart of Esi: the web studio, the data layer, and the versioning engine that turns saves into moments and moments into branches. We are a small, talent-dense team that ships quickly and cares deeply about memory that designers can trust, and a community that takes the first step toward design for all.",
+      "You will own the heart of Doud: the web studio, the data layer, and the versioning engine that turns saves into moments and moments into branches. We are a small, talent-dense team that ships quickly and cares deeply about memory that designers can trust, and a community that takes the first step toward design for all.",
     responsibilities: [
       {
         heading: "Studio & memory",
@@ -218,7 +218,7 @@ export const careersRoles: CareersRole[] = [
       {
         items: [
           "Own the desktop app architecture, IPC, and tray workflows.",
-          "Build reliable pairing between esixvv.com accounts and local vault folders.",
+          "Build reliable pairing between wedoudin.com accounts and local vault folders.",
           "Ship signed Windows installers, dual-arch releases, and safe auto-update channels.",
           "Handle offline commits and conflict-safe sync when designers reconnect.",
         ],
@@ -237,9 +237,9 @@ export const careersRoles: CareersRole[] = [
     employmentType: "Full-time",
     locations: ["Remote", "Boston"],
     mission:
-      "Echo connects Rhino to Esi so every save in the viewport becomes a timeline commit. Creative software should feed the vault, not fight it.",
+      "Echo connects Rhino to Doud so every save in the viewport becomes a timeline commit. Creative software should feed the vault, not fight it.",
     aboutRole:
-      "You will extend Echo for Rhino: save hooks, installer scripts, and the handoff between Rhino 7/8 and Esi vaults. You are comfortable close to the metal in creative software and want versioning to stay out of the way while designers work.",
+      "You will extend Echo for Rhino: save hooks, installer scripts, and the handoff between Rhino 7/8 and Doud vaults. You are comfortable close to the metal in creative software and want versioning to stay out of the way while designers work.",
     responsibilities: [
       {
         items: [
@@ -289,7 +289,7 @@ export const careersRoles: CareersRole[] = [
     employmentType: "Full-time",
     locations: ["Remote", "Boston", "San Francisco"],
     mission:
-      "Esi should feel like a time machine the first time you scroll the timeline. We obsess over motion, typography, and the physical-digital story on the landing and in Studio.",
+      "Doud should feel clear the first time you scroll the timeline. We obsess over motion, typography, and the physical-digital story on the landing and in Studio.",
     aboutRole:
       "You sit at the intersection of design and code: Studio UI, marketing scroll stories, and the tactile rhythm of moving through design history. You prototype in code, ship polished UI, and keep the brand monochrome and precise.",
     responsibilities: [
@@ -317,7 +317,7 @@ export const careersRoles: CareersRole[] = [
     mission:
       "Every commit is content-addressed, deduplicated, and durable. We are building memory infrastructure: the layer that keeps design history fast, faithful, and available from solo sketches to studio archives.",
     aboutRole:
-      "You will build and run the memory layer behind Esi: content-addressed storage, core services, database migrations, and the reliability work that keeps esixvv.com trustworthy. You care about systems that keep design history durable and recoverable.",
+      "You will build and run the memory layer behind Doud: content-addressed storage, core services, database migrations, and the reliability work that keeps wedoudin.com trustworthy. You care about systems that keep design history durable and recoverable.",
     responsibilities: [
       {
         items: [

@@ -13,7 +13,7 @@ import {
 import { BETA_PRICE_USD } from "@/types/billing";
 
 export const metadata: Metadata = {
-  title: `${HEAD_LEAD_AGREEMENT.title} | Esi`,
+  title: `${HEAD_LEAD_AGREEMENT.title} | Doud`,
   description: HEAD_LEAD_AGREEMENT.meta,
   robots: { index: false, follow: false },
 };
@@ -49,8 +49,7 @@ export default async function HeadLeadAgreementPage({ searchParams }: Props) {
 
       <div className="esi-careers-role__prose">
         <p>
-          This Head Beta Lead Agreement (&quot;Agreement&quot;) is between {COMPANY_LEGAL_NAME} doing business as{" "}
-          {COMPANY_DBA} ({COMPANY_SITE}) and the individual named in the onboarding email or roster (&quot;Lead&quot;,
+          This Head Beta Lead Agreement (&quot;Agreement&quot;) is between Aba HQ, Inc. and the individual named in the onboarding email or roster (&quot;Lead&quot;,
           &quot;you&quot;). The Effective Date is the date you submit acceptance on the personal sign page we email you.
           By signing you also agree to follow the {BETA_AGREEMENT.title} (provided privately), our{" "}
           <Link href="/legal/terms">Terms</Link>, and <Link href="/legal/usage-limits">Usage limits</Link>.

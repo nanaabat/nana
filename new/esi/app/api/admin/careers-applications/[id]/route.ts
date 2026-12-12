@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { listConfirmedIntroBookings, createIntroBooking } from "@/lib/db/beta-intro-bookings";
@@ -80,7 +81,7 @@ Esi`);
       bodyHtml,
     }),
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 

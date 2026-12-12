@@ -13,7 +13,7 @@ import {
 import { BETA_PRICE_USD } from "@/types/billing";
 
 export const metadata: Metadata = {
-  title: `${BETA_AGREEMENT.title} | Esi`,
+  title: `${BETA_AGREEMENT.title} | Doud`,
   description: BETA_AGREEMENT.meta,
   robots: { index: false, follow: false },
 };
@@ -44,8 +44,7 @@ export default async function BetaAgreementPage({ searchParams }: Props) {
 
       <div className="esi-careers-role__prose">
         <p>
-          This Beta Program Agreement (&quot;Agreement&quot;) is between {COMPANY_LEGAL_NAME} doing business as{" "}
-          {COMPANY_DBA} ({COMPANY_SITE}) and you (&quot;Participant&quot;, &quot;you&quot;). If you do not agree, do
+          This Beta Program Agreement (&quot;Agreement&quot;) is between Aba HQ, Inc. and you (&quot;Participant&quot;, &quot;you&quot;). If you do not agree, do
           not use the beta or share any non-public information about it. By signing this Agreement you also agree to
           our <Link href="/legal/terms">Terms of Service</Link>, <Link href="/legal/privacy">Privacy Policy</Link>, and{" "}
           <Link href="/legal/usage-limits">Usage limits</Link>.

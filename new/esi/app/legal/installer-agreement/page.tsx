@@ -3,7 +3,7 @@ import Link from "next/link";
 import installerLicense from "@/lib/legal/installer-license.json";
 
 export const metadata: Metadata = {
-  title: "License Agreement (installer) | Esi",
+  title: "License Agreement (installer) | Doud",
   description: "License shown in the Desk Windows installer and on the web.",
 };
 
@@ -47,8 +47,8 @@ export default function InstallerAgreementPage() {
         <section>
           <h2>What the installer does (shortcuts &amp; PATH)</h2>
           <p>
-            Setup creates Start menu and desktop shortcuts so you can open Esi from Windows Search and the taskbar. It
-            can add the install folder to your user PATH so typing <code>Esi</code> in a new terminal works after a
+            Setup creates Start menu and desktop shortcuts so you can open Doud from Windows Search and the taskbar. It
+            can add the install folder to your user PATH so typing <code>Doud</code> in a new terminal works after a
             restart. You can uninstall or change this from Windows Settings.
           </p>
         </section>

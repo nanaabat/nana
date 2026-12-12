@@ -1,6 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { DoudClip } from "@/components/landing-aba/DoudClip";
+import { DOUD_CLIPS } from "@/components/landing-aba/doud-clips";
+import type { LandingVoice } from "@/lib/copy/physical-os";
 
 type Way = "old" | "doud";
 
@@ -8,14 +11,6 @@ type Way = "old" | "doud";
 const VB = "210 120 580 420";
 
 type Picture = "flat" | "sketch" | "dip" | "lift" | "span" | "layout" | "resolved";
-
-const DOUD_STATES: readonly { id: string; file: string; note: string; picture: Picture }[] = [
-  { id: "sketch", file: "roof sketch", note: "a sketch", picture: "sketch" },
-  { id: "dip", file: "roof.ai", note: "it should dip", picture: "dip" },
-  { id: "lift", file: "roof.png", note: "lift one side?", picture: "lift" },
-  { id: "span", file: "roof.stp", note: "14 m", picture: "span" },
-  { id: "resolved", file: "roofinal.3dm", note: "the roof", picture: "resolved" },
-];
 
 const OLD_FILES: readonly { name: string; picture: Picture; x: number; y: number; rot: number }[] = [
   { name: "roof.3dm", picture: "flat", x: 22, y: 20, rot: -7 },
@@ -26,10 +21,6 @@ const OLD_FILES: readonly { name: string; picture: Picture; x: number; y: number
   { name: "roof.indd", picture: "layout", x: 80, y: 74, rot: 7 },
   { name: "roofinal.3dm", picture: "resolved", x: 50, y: 58, rot: 2 },
 ];
-
-function clamp(value: number) {
-  return Math.min(1, Math.max(0, value));
-}
 
 function RoofArt({ picture, label }: { picture: Picture; label: string }) {
   return (
@@ -163,14 +154,24 @@ function ResolvedRoof() {
   );
 }
 
+function WayFrame({ way }: { way: Way }) {
+  const clip = way === "doud" ? DOUD_CLIPS.fullFreecad : DOUD_CLIPS.oldWay;
+  return (
+    <figure className="esi-buddy__frame">
+      <div className="esi-buddy__media">
+        <DoudClip {...clip} play="near" className="esi-buddy__still" />
+      </div>
+    </figure>
+  );
+}
+
 /**
- * Old way scatters each file. Doud way is one timeline and one file line.
- * Scroll changes which moment is on the stage. Doud way is the default.
+ * One frame. Old way and Doud way both play a clip. Doud way is the default.
  */
-export function LandingCompareWays() {
+export function LandingCompareWays({ voice = "doud" }: { voice?: LandingVoice }) {
+  void OLD_FILES;
   const trackRef = useRef<HTMLDivElement>(null);
   const [way, setWay] = useState<Way>("doud");
-  const [index, setIndex] = useState(0);
   const [reduce, setReduce] = useState(false);
 
   useLayoutEffect(() => {
@@ -181,15 +182,7 @@ export function LandingCompareWays() {
 
     const render = () => {
       frame = 0;
-      const still = media.matches;
-      setReduce(still);
-      if (still) return;
-      const rect = track.getBoundingClientRect();
-      const scrollable = Math.max(1, rect.height - window.innerHeight);
-      const progress = clamp(-rect.top / scrollable);
-      const count = way === "doud" ? DOUD_STATES.length : OLD_FILES.length;
-      const next = Math.min(count - 1, Math.floor(progress * count));
-      setIndex((current) => (current === next ? current : next));
+      setReduce(media.matches);
     };
 
     const schedule = () => {
@@ -197,29 +190,21 @@ export function LandingCompareWays() {
     };
 
     render();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
     media.addEventListener("change", schedule);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
       media.removeEventListener("change", schedule);
     };
-  }, [way]);
-
-  const doud = DOUD_STATES[Math.min(index, DOUD_STATES.length - 1)];
-  const old = OLD_FILES[Math.min(index, OLD_FILES.length - 1)];
+  }, []);
 
   return (
     <section className={`esi-buddy${reduce ? " is-still" : ""}`} aria-labelledby="buddy-title">
       <div ref={trackRef} className="esi-buddy__track">
         <div className="esi-buddy__sticky">
-          <p className="esi-buddy__eyebrow">YOUR MAKING BUDDY.</p>
+          <p className="esi-buddy__eyebrow">{voice === "esi-os" ? "THE OPERATING SYSTEM." : "YOUR MAKING BUDDY."}</p>
           <h2 id="buddy-title" className="esi-buddy__title">
-            Old way. Doud way.
+            {voice === "esi-os" ? "Old way. Esi way." : "Old way. Doud way."}
           </h2>
-          <p className="esi-buddy__sub">Same tools. A different way to make.</p>
           <div className="esi-buddy__toggle" role="radiogroup" aria-label="Way of making">
             <button
               type="button"
@@ -238,85 +223,11 @@ export function LandingCompareWays() {
               aria-checked={way === "doud"}
               onClick={() => setWay("doud")}
             >
-              Doud way
+              {voice === "esi-os" ? "Esi way" : "Doud way"}
             </button>
           </div>
 
-          {reduce ? (
-            way === "doud" ? (
-              <div className="esi-buddy__stack">
-                {DOUD_STATES.map((state) => (
-                  <figure key={state.id} className="esi-buddy__plate">
-                    <RoofArt picture={state.picture} label={`${state.note}. ${state.file}`} />
-                    <figcaption>{state.note}</figcaption>
-                  </figure>
-                ))}
-                <ol className="esi-buddy__timeline">
-                  {DOUD_STATES.map((state) => (
-                    <li key={state.id}>{state.note}</li>
-                  ))}
-                </ol>
-                <p className="esi-buddy__files">
-                  {DOUD_STATES.map((state) => (
-                    <span key={state.id}>{state.file}</span>
-                  ))}
-                </p>
-              </div>
-            ) : (
-              <div className="esi-buddy__stack">
-                {OLD_FILES.map((file) => (
-                  <figure key={file.name} className="esi-buddy__plate">
-                    <RoofArt picture={file.picture} label={file.name} />
-                    <figcaption>{file.name}</figcaption>
-                  </figure>
-                ))}
-              </div>
-            )
-          ) : way === "doud" ? (
-            <div className="esi-buddy__live">
-              <div className="esi-buddy__stage">
-                <RoofArt picture={doud.picture} label={`${doud.note}. ${doud.file}`} />
-              </div>
-              <ol className="esi-buddy__timeline" aria-label="One timeline">
-                {DOUD_STATES.map((state, i) => (
-                  <li key={state.id} aria-current={i === index ? "step" : undefined}>
-                    {state.note}
-                  </li>
-                ))}
-              </ol>
-              <p className="esi-buddy__files" aria-label="One file line">
-                {DOUD_STATES.map((state, i) => (
-                  <span key={state.id} className={i === index ? "is-on" : undefined}>
-                    {state.file}
-                  </span>
-                ))}
-              </p>
-            </div>
-          ) : (
-            <div className="esi-buddy__scatter" aria-label="Separate files">
-              {OLD_FILES.map((file, i) => (
-                <figure
-                  key={file.name}
-                  className={`esi-buddy__file${i === index ? " is-now" : ""}`}
-                  style={
-                    {
-                      "--x": file.x,
-                      "--y": file.y,
-                      "--rot": file.rot,
-                    } as CSSProperties
-                  }
-                >
-                  <RoofArt picture={file.picture} label={file.name} />
-                  <figcaption>{file.name}</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
-
-          <p className="esi-buddy__close">
-            <span>Your tools stay.</span>
-            <span>Doud comes along.</span>
-          </p>
+          <WayFrame way={way} />
         </div>
       </div>
     </section>

@@ -4,10 +4,11 @@ import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import { MEET_DOUD_TIME_ZONE } from "@/lib/doud-meet/slots";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import { emailCta, escHtml, renderEsiEmail, withEmailSocialText } from "@/lib/email/layout";
+import { meetDoudFrom, productReplyTo } from "@/lib/config/doud-domain-env";
 import { sendResendEmail } from "@/lib/email/resend";
 
 /** Brand inbox. Meet Doud mail is sent from this address, not ESI_EMAIL_FROM. */
-export const DOUD_MEET_FROM = "ESI <admin@tryesi.com>";
+export const DOUD_MEET_FROM = meetDoudFrom();
 
 export type DoudMeetNotifyInput = {
   name: string;
@@ -74,7 +75,7 @@ export function buildDoudMeetIcs(input: DoudMeetNotifyInput): string {
     `DESCRIPTION:${icsEscape(description)}`,
     `LOCATION:${icsEscape(z.joinUrl)}`,
     `URL:${z.joinUrl}`,
-    "ORGANIZER;CN=ESI:mailto:admin@tryesi.com",
+    `ORGANIZER;CN=ESI:mailto:${productReplyTo()}`,
     `ATTENDEE;CN=${icsEscape(input.name)};RSVP=TRUE:mailto:${input.email}`,
     "STATUS:CONFIRMED",
     "SEQUENCE:0",
@@ -131,7 +132,7 @@ admin@tryesi.com`);
     html,
     text,
     from: DOUD_MEET_FROM,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
     attachments: [icsAttachment(buildDoudMeetIcs(input))],
   });
 }

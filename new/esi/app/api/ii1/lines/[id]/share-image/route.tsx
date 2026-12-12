@@ -24,7 +24,7 @@ export function lineShareFooterLabel(origin?: string): string {
     const host = new URL(origin ?? linePublicOrigin()).hostname.replace(/^www\./, "");
     return `${host} · Line Lane`;
   } catch {
-    return "tryesi.com · Line Lane";
+    return "II.I · Line Lane";
   }
 }
 

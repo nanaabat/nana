@@ -21,9 +21,9 @@ export function DocsApiOverviewPage() {
       <p className="docs-prose">
         Use the web app and desk after sign-in. Integrators and enterprise partners who need authenticated API access or
         a technical review should contact{" "}
-        <a href="mailto:support@esi.design" className="docs-inline-link">
-          support@esi.design
-        </a>
+        <Link href="/meet-doud" className="docs-inline-link">
+          Meet Doud
+        </Link>
         . We do not publish internal module maps, bundle pins, or engine manifests on these docs pages.
       </p>
 

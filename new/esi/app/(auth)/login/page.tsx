@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginShell } from "@/components/auth/LoginShell";
+import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
+import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 import { readReturningVisitor } from "@/lib/auth/auth-entry";
@@ -16,6 +18,7 @@ import { isIi1AuthNext } from "@/lib/auth/ii1-handle";
 import { sanitizeIi1Next } from "@/lib/ii1/post-auth";
 import { ii1WelcomeHref } from "@/lib/ii1/welcome-href";
 import { isIi1ProductHost, isVaultProductHost } from "@/lib/config/public-hosts";
+import { isEsixvvHost } from "@/lib/copy/physical-os";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
 import { headers } from "next/headers";
@@ -83,9 +86,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const safeNext = sanitizeLoginNext(params.next ?? params.redirect);
   const returning = await readReturningVisitor();
+  const esiHost = isEsixvvHost(host);
 
   return (
     <div className="esi-auth-page">
+      <LandingMeProvider>
+        <LandingSiteHeader voice={esiHost ? "esi-os" : "doud"} />
+      </LandingMeProvider>
       <div className="esi-auth__ambient" aria-hidden>
         <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
         <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
@@ -94,11 +101,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <LoginShell
         returning={returning}
         marketing
+        accountName={esiHost ? "Esi" : "Doud"}
         copy={{
-          title: "Open your time machine.",
-          lede: "Google or email. The same sign-in you already use.",
-          cardTitle: "Sign in",
-          cardLede: "Rewind mistakes. Fast forward ideas.",
+          title: "Log in",
+          lede: "Google, or an email sign-in link. We don't send a code.",
+          cardTitle: "Log in",
+          cardLede: "Rewind mistakes. Fast-forward ideas.",
         }}
       >
         <Suspense
@@ -116,6 +124,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             returning={returning}
             authNext={safeNext ?? undefined}
             surface="marketing"
+            joinHref={esiHost ? "/start" : undefined}
+            joinLabel={esiHost ? "Join" : undefined}
           />
         </Suspense>
         {pendingDesktop ? (

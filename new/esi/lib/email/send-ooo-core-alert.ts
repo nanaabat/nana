@@ -1,4 +1,5 @@
 import { getPrimaryAdminEmail } from "@/lib/billing/admin";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { ESI_EMAIL, emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
@@ -48,7 +49,7 @@ Goal: Core should stay warm (cron keep-alive). Investigate Render / deploy immed
     theme: "light",
   });
 
-  return sendResendEmail({ to: admins, subject, html, text, replyTo: "admin@tryesi.com" });
+  return sendResendEmail({ to: admins, subject, html, text, replyTo: productReplyTo() });
 }
 
 export async function sendOooCoreRecoveredAlert(input: {
@@ -87,5 +88,5 @@ Rhino clients should auto-resume History within ~1s of recovery.
     theme: "light",
   });
 
-  return sendResendEmail({ to: admins, subject, html, text, replyTo: "admin@tryesi.com" });
+  return sendResendEmail({ to: admins, subject, html, text, replyTo: productReplyTo() });
 }

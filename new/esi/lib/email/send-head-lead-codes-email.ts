@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
@@ -64,6 +65,6 @@ Esi · admin@tryesi.com`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

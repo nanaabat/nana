@@ -7,7 +7,7 @@ import { buildPageMetadata } from "@/lib/seo/site-metadata";
 import "@/app/got-you.css";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "DO U · Esi",
+  title: "Join Douds",
   description: "DO U Doud got you.",
   path: "/waitlist",
 });

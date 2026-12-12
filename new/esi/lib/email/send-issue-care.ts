@@ -1,4 +1,5 @@
 import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
   ESI_EMAIL,
@@ -86,7 +87,7 @@ Esi · admin@tryesi.com`);
     subject: copy.subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -144,7 +145,7 @@ Esi · admin@tryesi.com`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -174,7 +175,7 @@ Esi · admin@tryesi.com`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -221,7 +222,7 @@ ${url}
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -273,7 +274,7 @@ Esi · admin@tryesi.com`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -312,7 +313,7 @@ Esi · admin@tryesi.com`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -350,6 +351,6 @@ Esi · admin@tryesi.com`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

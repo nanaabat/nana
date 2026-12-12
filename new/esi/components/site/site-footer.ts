@@ -1,6 +1,5 @@
 import { ESI_DESK } from "@/lib/copy/brand";
 import { FOUNDER_STORY_HREF } from "@/lib/careers/careers-content";
-import { isDoudMarketingHost } from "@/lib/config/public-hosts";
 import {
   DOUDING_LABEL,
   DOUDING_PATH,
@@ -12,11 +11,11 @@ import {
 import { TAKE_BACK_YOUR_TIME_LABEL, TAKE_BACK_YOUR_TIME_PATH } from "@/lib/nav/marketing-signup";
 import {
   ESI_CONNECT_NAV_LINKS,
-  ESI_PRODUCT_NAV_LINKS,
   PUBLIC_CONNECT_NAV_LINKS,
   PUBLIC_PRODUCT_NAV_LINKS,
   type MarketingConnectNavLink,
 } from "@/lib/nav/public-site-menu";
+import { ESI_OS_NAV, isEsixvvHost } from "@/lib/copy/physical-os";
 
 export type SiteFooterLink = {
   label: string;
@@ -140,17 +139,14 @@ const MARKETING_LEGAL_LINKS: readonly SiteFooterLink[] = [
 
 function connectFooterLinks(links: readonly MarketingConnectNavLink[]): SiteFooterLink[] {
   return links.flatMap((link) => {
-    if (link.id !== "instagram" && link.id !== "x" && link.id !== "iii" && link.id !== "vault") {
-      return [];
-    }
-    const label = link.id === "iii" || link.id === "vault" ? (link.display ?? link.label) : link.label;
-    return [{ label, href: link.href }];
+    if (link.id !== "instagram" && link.id !== "x") return [];
+    return [{ label: link.label, href: link.href }];
   });
 }
 
 function marketingFooter(kind: "esi" | "doud"): SiteFooterSection[] {
-  const explore = kind === "doud" ? PUBLIC_PRODUCT_NAV_LINKS : ESI_PRODUCT_NAV_LINKS;
-  const connect = kind === "doud" ? PUBLIC_CONNECT_NAV_LINKS : ESI_CONNECT_NAV_LINKS;
+  const explore = kind === "esi" ? ESI_OS_NAV : PUBLIC_PRODUCT_NAV_LINKS;
+  const connect = kind === "esi" ? ESI_CONNECT_NAV_LINKS : PUBLIC_CONNECT_NAV_LINKS;
   return [
     {
       title: "Explore",
@@ -166,7 +162,7 @@ export function getEsiSiteFooterSections(
   host?: string | null,
 ): SiteFooterSection[] {
   if (variant === "landing") {
-    return marketingFooter(isDoudMarketingHost(host) ? "doud" : "esi");
+    return marketingFooter(isEsixvvHost(host) ? "esi" : "doud");
   }
   return Object.values(footerSections).map((block) => ({
     title: block.title,
@@ -183,5 +179,5 @@ export function getEsiSiteFooterTracks(variant: SiteFooterVariant = "login") {
 export const esiSiteFooter = {
   poweredBy: "aba",
   copyright: "© 2026 aba",
-  marketingCopyright: "© 2026 Aba HQ, Inc.",
+  marketingCopyright: "© 2026 Doud",
 } as const;

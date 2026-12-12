@@ -1,23 +1,21 @@
 import type { MetadataRoute } from "next";
-import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
+import { DOUD_PUBLIC_ORIGIN } from "@/lib/doud/public-site";
 
-const SITE = ESI_MAIN_WEB_URL;
+const SITE = DOUD_PUBLIC_ORIGIN;
 
-/** Marketing-only sitemap — omit app, API, and private surfaces. */
+/** Public Doud pages. Retired product paths are redirects, not sitemap entries. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/",
+    "/meet-doud",
+    "/sneak-peek",
+    "/becoming-doud",
+    "/joindoudcampus",
+    "/waitlist",
+    "/doudt-click",
+    "/ooo",
     "/careers",
-    "/changelog",
-    "/enterprise",
-    "/contact-sales",
-    "/beta-leads",
-    "/join-beta",
-    "/beta",
-    "/pricing",
-    "/docs",
-    "/product/echo",
-    "/product/chronicle",
+    "/login",
     "/legal/terms",
     "/legal/privacy",
   ];

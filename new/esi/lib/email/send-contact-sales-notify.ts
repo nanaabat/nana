@@ -1,4 +1,5 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   contactSalesTopicLabel,
@@ -65,6 +66,6 @@ Review in Applications (Sales): ${inboxUrl}
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

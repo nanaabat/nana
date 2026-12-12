@@ -1,4 +1,5 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { CAREERS_CONTACT } from "@/lib/careers/careers-content";
 import { escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
@@ -72,7 +73,7 @@ ${input.projectNote}
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
     attachments,
   });
 }

@@ -119,7 +119,7 @@ describe("nanaabaturkson.com", () => {
       expect(existsSync(path.join(esiRoot, gone))).toBe(false);
     }
     const about = readFileSync(path.join(esiRoot, "app/about/page.tsx"), "utf8");
-    expect(about).toContain("FounderStoryPage");
+    expect(about).toContain('permanentRedirect("/becoming-doud")');
     expect(about).toContain("isNanaAbaTurksonHost");
     expect(about).toContain('permanentRedirect("https://nanaabaturkson.com/")');
   });
@@ -143,7 +143,7 @@ describe("nanaabaturkson.com", () => {
       "Form Farms — Architecture That Supports Farming",
     ]);
     expect(nanaResearch.find((entry) => entry.title.startsWith("OOO"))?.links).toEqual([
-      { label: "Esi", href: "https://tryesi.com" },
+      { label: "Esi", href: "https://www.wedoudin.com" },
     ]);
     expect(nanaResearch.find((entry) => entry.title.startsWith("Form Farms"))?.links).toEqual([]);
     expect(nanaOtherProjects.map((project) => [project.name, project.href ?? ""])).toEqual([

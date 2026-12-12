@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "esi",
-  "short_name": "esi",
+  "name": "Doud",
+  "short_name": "Doud",
   "description": "Esi Vault: Verse, Vaurs, Vous, and Vaults. Open vault.",
   "start_url": "/?tab=verse",
   "scope": "/",

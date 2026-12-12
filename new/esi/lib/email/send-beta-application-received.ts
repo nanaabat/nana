@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
@@ -80,6 +81,6 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

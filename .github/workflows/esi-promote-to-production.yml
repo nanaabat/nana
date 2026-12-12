@@ -219,12 +219,12 @@ jobs:
         env:
           PROD_BASE: https://esixvv.com
         run: |
-          echo "=== wedoudin.com serves Doud, esixvv.com Doud it opens wedoudin.com ==="
+          echo "=== wedoudin.com serves Doud, esixvv.com serves the physical operating system ==="
           doud_html=$(curl -fsSL "https://wedoudin.com/")
           echo "$doud_html" | grep -q "for doud" || { echo "::error::wedoudin.com did not serve the Doud page"; exit 1; }
           esi_html=$(curl -fsSL "https://esixvv.com/")
-          echo "$esi_html" | grep -q 'href="https://wedoudin.com"' || { echo "::error::esixvv.com Doud it did not open https://wedoudin.com"; exit 1; }
-          echo "$esi_html" | grep -q "Doud it" || { echo "::error::esixvv.com is missing Doud it"; exit 1; }
+          echo "$esi_html" | grep -q "The operating system for physical systems" || { echo "::error::esixvv.com is missing the operating system line"; exit 1; }
+          echo "$esi_html" | grep -q "Doud it" && { echo "::error::esixvv.com still shows Doud it"; exit 1; } || true
           echo "=== tryesi.com and www 308 to esixvv.com ==="
           for host in tryesi.com www.tryesi.com; do
             code=$(curl -sI -o /tmp/redir.txt -w "%{http_code}" "https://${host}/")

@@ -253,7 +253,7 @@ export function Ii1LineShareSheet({
           </button>
         </header>
         <p className="ii1-line-share__hint">
-          Identity card for Stories, X, Threads, and Reddit. Permalink opens on tryesi.com.
+          Identity card for Stories, X, Threads, and Reddit. Permalink opens on II.I.
         </p>
         <div className="ii1-line-share__preview" aria-hidden>
           <span className="ii1-line-share__brand">LINE · II.I</span>

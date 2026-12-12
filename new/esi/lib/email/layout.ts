@@ -6,13 +6,14 @@
  * Keep body copy concise; social lives only in the footer island.
  */
 
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
 import { ESI_SIGNATURE } from "@/lib/copy/brand";
 import { ESI_EMAIL_LOGO_CONTENT_ID } from "@/lib/email/esi-logo-inline";
 
 export const ESI_EMAIL = {
   fromLabel: "Esi",
-  replyTo: "admin@tryesi.com",
+  replyTo: productReplyTo(),
   siteUrl: ESI_MAIN_WEB_URL,
   /** Kept for callers; shell no longer paints this as a chrome accent. */
   signature: ESI_SIGNATURE.hex,

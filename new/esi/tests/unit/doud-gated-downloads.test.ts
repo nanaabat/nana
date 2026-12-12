@@ -292,13 +292,10 @@ describe("Doud download page wiring", () => {
     expect(readDoudReleaseConfig({ DOUD_RELEASE_TAG: "v0.2.0" } as unknown as NodeJS.ProcessEnv).tag).toBe("v0.2.0");
   });
 
-  it("the wedoudin.com top doud button opens /get-doud and esixvv.com/get-doud goes to wedoudin.com", () => {
+  it("main's header and host list do not wire /get-doud", () => {
     const header = readFileSync(join(process.cwd(), "components", "landing-aba", "LandingSiteHeader.tsx"), "utf8");
-    expect(header).toContain("href={DOUD_GET_DOUD_PATH}");
-    expect(header).not.toContain('href="/time-travel/play"');
-    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/get-doud"))?.toString()).toBe(
-      "https://wedoudin.com/get-doud",
-    );
+    expect(header).not.toContain("DOUD_GET_DOUD_PATH");
+    expect(doudExperienceRedirectUrl(new URL("https://esixvv.com/get-doud"))).toBeNull();
     expect(doudExperienceRedirectUrl(new URL("https://wedoudin.com/get-doud"))).toBeNull();
   });
 

@@ -23,6 +23,8 @@ type LoginShellProps = {
   /** Marketing signup pages: no pricing nav or plan band hints. */
   marketing?: boolean;
   copy?: MarketingSignupCopy;
+  /** Screen-reader account name. Other hosts stay Doud. */
+  accountName?: string;
 };
 
 export function LoginShell({
@@ -31,6 +33,7 @@ export function LoginShell({
   mode = "login",
   marketing = false,
   copy,
+  accountName = "Doud",
 }: LoginShellProps) {
   const isSignup = mode === "signup";
   const navLink =
@@ -76,7 +79,7 @@ export function LoginShell({
         <div className="esi-auth__panel esi-auth__rise">
           <div className="esi-auth__stack">
             <div className="esi-auth__intro">
-              <p className="esi-auth__brand">{landing.hero.brandLine}</p>
+              {marketing ? null : <p className="esi-auth__brand">{landing.hero.brandLine}</p>}
               <h1 className="esi-auth__display">
                 {marketing && copy
                   ? copy.title
@@ -123,10 +126,10 @@ export function LoginShell({
             >
               <h2 id={isSignup ? "esi-signup-heading" : "esi-login-heading"} className="sr-only">
                 {isSignup
-                  ? "Create your free Esi account"
+                  ? `Create your ${accountName} account`
                   : returning
-                    ? "Welcome back to Esi"
-                    : "Sign in to Esi"}
+                    ? `Welcome back to ${accountName}`
+                    : `Log in to ${accountName}`}
               </h2>
               {isSignup ? (
                 <div className="esi-auth__card-intro">

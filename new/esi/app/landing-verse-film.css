@@ -26,17 +26,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
-  padding: calc(var(--esi-header-h, 4.5rem) + 0.5rem) 1.25rem 1.25rem;
+  justify-content: flex-start;
+  gap: 1.5rem;
+  padding: calc(var(--esi-header-h, 4.5rem) + 1.5rem) 1.25rem 1.25rem;
   box-sizing: border-box;
   background: transparent;
+  overflow: hidden;
 }
 
 .esi-landing__film--verse.is-still .esi-vf-sticky {
   position: relative;
   height: auto;
   min-height: 0;
+  padding-right: 1.5rem;
+  padding-left: 1.5rem;
 }
 
 .esi-vf-headline,
@@ -53,6 +56,9 @@
 }
 
 .esi-vf-headline {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 auto;
   font-size: clamp(1.7rem, 3.6vw, 2.6rem);
 }
 
@@ -81,8 +87,26 @@
 .esi-vf-switch .esi-vf-machine.esi-fc-stage,
 .esi-vf-still__beat .esi-vf-machine.esi-fc-stage {
   width: 100%;
-  height: min(58vh, 560px);
+  height: min(52vh, 480px);
   margin: 0;
+}
+
+.esi-landing__film--verse .esi-vf-machine.esi-fc-stage {
+  width: min(100%, 1040px);
+  height: auto;
+}
+
+.esi-landing__film--verse .esi-fc-grid-desktop {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+}
+
+.esi-landing__film--verse .esi-fc-grid-desktop__monitor {
+  width: 100%;
+  max-width: 1040px;
+  transform: none;
 }
 
 .esi-vf-machine .esi-fc-grid-desktop__grid {
@@ -104,6 +128,25 @@ html[data-esi-theme="light"] .esi-landing__film--verse .esi-fc-grid-desktop__scr
   overflow: hidden;
   color: #141414;
   background: transparent;
+}
+
+.esi-vf-screen > .esi-doud-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.esi-vf-screen .esi-doud-clip,
+.esi-vf-screen .esi-vf-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  background: #111;
 }
 
 html[data-esi-theme="dark"] .esi-landing__film--verse .esi-vf-screen {
@@ -273,7 +316,7 @@ html[data-esi-theme="light"] .esi-vf-mascot__img--dark {
   }
 
   .esi-landing__film--verse .esi-vf-sticky {
-    padding: calc(var(--esi-header-h, 4.5rem) + 0.6rem) 0.85rem 1rem;
+    padding: calc(var(--esi-header-h, 4.5rem) + 0.6rem) 1.5rem 1rem;
   }
 
   .esi-vf-stage,

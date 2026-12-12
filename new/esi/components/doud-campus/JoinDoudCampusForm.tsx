@@ -4,13 +4,11 @@ import { useCallback, useState, type ReactNode } from "react";
 import { LegalSheet } from "@/components/legal/LegalSheet";
 import { BetaToolsFields } from "@/components/beta/BetaToolsFields";
 import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
-import { googleAuthStartPath } from "@/lib/auth/google-auth-start";
 import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
 import {
   DOUD_CAMPUS_AI_TOOLS,
   DOUD_CAMPUS_DAY_PAIRS,
   DOUD_CAMPUS_LEVELS,
-  DOUD_CAMPUS_PRICING_PATH,
   DOUD_CAMPUS_PRIVACY,
   DOUD_CAMPUS_TERMS,
   DOUD_CAMPUS_TIMES,
@@ -19,6 +17,12 @@ import {
 } from "@/lib/doud-campus/program";
 import { Timeline } from "@/components/doud-campus/Timeline";
 import { DOUD_CAMPUS_TOWNS, schoolsInTown } from "@/lib/doud-campus/schools";
+import {
+  DOUD_CAMPUS_COHORTS,
+  DOUD_CAMPUS_DEFAULT_COHORT,
+  type DoudCampusCohortId,
+} from "@/lib/doud-campus/cohort-terms";
+import { DOUD_CAMPUS_PUBLIC_PRICE } from "@/lib/doud-campus/program";
 import {
   DOUD_CAMPUS_WELCOME_MOMENTS,
   DOUD_CAMPUS_WELCOME_MONTHS_TITLE,
@@ -68,7 +72,9 @@ export function JoinDoudCampusForm({
   const [ai, setAi] = useState<DoudCampusAiToolId[]>([]);
   const [versioning, setVersioning] = useState<BetaVersioningToolId[]>([]);
   const [toolsOther, setToolsOther] = useState("");
+  const [termId, setTermId] = useState<DoudCampusCohortId>(DOUD_CAMPUS_DEFAULT_COHORT);
   const [dayPair, setDayPair] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const [timeOfDay, setTimeOfDay] = useState("");
   const [sheet, setSheet] = useState<"terms" | "privacy" | null>(null);
   const [termsRead, setTermsRead] = useState(false);
@@ -153,6 +159,7 @@ export function JoinDoudCampusForm({
           toolsOther,
           dayPair,
           timeOfDay,
+          termId,
           age18,
           instagram,
           xHandle,
@@ -166,11 +173,8 @@ export function JoinDoudCampusForm({
         setBusy(false);
         return;
       }
-      if (data.continueWithGoogle) {
-        window.location.assign(googleAuthStartPath("signup", DOUD_CAMPUS_PRICING_PATH));
-        return;
-      }
-      window.location.assign(DOUD_CAMPUS_PRICING_PATH);
+      setSubmitted(true);
+      setBusy(false);
     } catch {
       setError("Could not save your form.");
       setBusy(false);
@@ -182,23 +186,20 @@ export function JoinDoudCampusForm({
       <div className="esi-careers-hero-grid">
         <div className="esi-careers-hero-grid__copy">
           <p className="esi-beta-program__kicker">Doud Campus</p>
-          <h1 className="esi-careers-hero-grid__line">
-            Whatcha <span className="esi-doud-campus__mark">douding</span>?
-          </h1>
-          <p className="esi-doud-campus__define">/duːd/ · noun · someone who makes something possible.</p>
+          <h1 className="esi-careers-hero-grid__line">Doud is your making buddy.</h1>
           <p className="esi-careers-hero-grid__body">
-            For people who make things possible. Students mid-make. Cross-school crews, live twice a
-            week.
+            A companion that works in the design apps you already use, keeps every version, and
+            remembers your work across apps.
+          </p>
+          <p className="esi-careers-hero-grid__body">
+            Campus students meet live for two hours a week, in a small crew that can mix schools.
+            You tell us your school, the design tools you already use, and which term you want:
+            Fall 2027 or Spring 2028. The exact dates are still TBD.
           </p>
           <a href="#apply" className="esi-careers-hero-grid__cta">
-            Continue with Google
+            Apply
             <span aria-hidden> →</span>
           </a>
-        </div>
-        <div className="esi-careers-hero-grid__visual" aria-hidden>
-          <div className="esi-careers-hero-grid__visual-frame">
-            <p className="esi-careers-hero-grid__visual-caption">Doud Campus · student beta</p>
-          </div>
         </div>
       </div>
 
@@ -376,9 +377,34 @@ export function JoinDoudCampusForm({
             </div>
             <div className="esi-beta-program__step-body">
               <p className="esi-beta-program__step-lede">
-                Two live hours a week. Pick the days, then an hour. This is a preference. Your crew and
-                exact hour come later by email.
+                Two live hours a week. Pick Fall 2027 or Spring 2028, then the days and an hour. This
+                is a preference. Your crew and exact hour come later by email. Term dates are TBD.
               </p>
+              <div className="esi-beta-program__choice-row" role="group" aria-label="Term">
+                {DOUD_CAMPUS_COHORTS.map((term) => (
+                  <button
+                    key={term.id}
+                    type="button"
+                    className={`esi-beta-program__choice${termId === term.id ? " is-selected" : ""}`}
+                    aria-pressed={termId === term.id}
+                    onClick={() => setTermId(term.id)}
+                  >
+                    {term.label}
+                  </button>
+                ))}
+              </div>
+              <ul className="doud-campus-terms">
+                {DOUD_CAMPUS_COHORTS.map((term) => (
+                  <li key={term.id}>
+                    <strong>{term.label}</strong>
+                    <span>Applications open: {term.applicationsOpen}</span>
+                    <span>Term starts: {term.termStarts}</span>
+                    <span>{term.liveHours}. {term.meetingDays}.</span>
+                    <span>Breaks: {term.breaks}</span>
+                    <span>Term ends: {term.termEnds}</span>
+                  </li>
+                ))}
+              </ul>
               <div className="esi-beta-program__choice-row" role="group" aria-label="Meeting days">
                 {DOUD_CAMPUS_DAY_PAIRS.map((item) => (
                   <button
@@ -481,8 +507,28 @@ export function JoinDoudCampusForm({
             </div>
           </section>
 
+          <section className="esi-doud-campus-price" aria-labelledby="campus-price-title">
+            <h2 id="campus-price-title" className="esi-careers-roles__title">
+              Price
+            </h2>
+            <p className="esi-doud-campus-price__line">{DOUD_CAMPUS_PUBLIC_PRICE}</p>
+            <ul className="doud-campus-terms">
+              {DOUD_CAMPUS_COHORTS.map((term) => (
+                <li key={term.id}>
+                  <strong>{term.label}</strong>
+                  <span>Applications open: {term.applicationsOpen}</span>
+                  <span>Term starts: {term.termStarts}</span>
+                  <span>
+                    {term.liveHours}. {term.meetingDays}.
+                  </span>
+                  <span>Breaks: {term.breaks}</span>
+                  <span>Term ends: {term.termEnds}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
           <div id="campus-step-consent" className="esi-beta-program__submit-wrap">
-            <p className="esi-doud-campus__price-note">Paid student plan. Price at checkout.</p>
             <p className="esi-doud-campus__agree">
               Open the Terms and the Privacy Policy. Scroll each one to the end. Then tick both boxes.
             </p>
@@ -513,8 +559,8 @@ export function JoinDoudCampusForm({
                 </button>
               </span>
             </label>
-            <button className="esi-careers-submit" type="submit" disabled={busy}>
-              {busy ? "Opening sign up..." : "Continue with Google"}
+            <button className="esi-careers-submit" type="submit" disabled={busy || submitted}>
+              {busy ? "Saving..." : submitted ? "Application saved" : "Submit application"}
             </button>
             {shownError ? (
               <p className="esi-careers-apply__error" role="alert">
