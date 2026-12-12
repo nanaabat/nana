@@ -64,4 +64,6 @@ export async function resolveDoudDownloadEntitlement(
 /** Paid beta checkout used for the paywall (invite code + $20/mo Stripe). */
 export const DOUD_DOWNLOAD_CHECKOUT_PATH = "/checkout";
 export const DOUD_DOWNLOAD_PRICING_PATH = "/pricing";
-export { DOUD_GET_DOUD_PATH as DOUD_DOWNLOAD_PAGE_PATH } from "@/lib/config/public-hosts";
+/** Kept here. The conflicted public-hosts file follows main, which does not export this. */
+export const DOUD_GET_DOUD_PATH = "/get-doud";
+export const DOUD_DOWNLOAD_PAGE_PATH = DOUD_GET_DOUD_PATH;
