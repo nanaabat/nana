@@ -25,6 +25,85 @@ html[data-esi-theme="dark"] .esi-omt {
   --omt-pencil: color-mix(in srgb, #ffffff 82%, var(--omt-bg));
 }
 
+.esi-omt--live .esi-omt__live {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+  width: min(1040px, calc(100% - 3rem));
+  margin: 0 auto;
+  padding: 2.5rem 0 3rem;
+}
+
+.esi-omt__mascot {
+  width: min(140px, 28vw);
+  height: 140px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 1rem;
+  grid-row: span 2;
+  background: transparent;
+}
+
+.esi-omt__kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.esi-omt__live-copy h2 {
+  margin: 0.35rem 0 0.6rem;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.esi-omt__live-copy p {
+  margin: 0;
+  max-width: 38rem;
+  line-height: 1.45;
+}
+
+.esi-omt__film {
+  grid-column: 1;
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #111;
+  border: 3px solid #2a2a2e;
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(42, 42, 46, 0.14);
+}
+
+.esi-omt__film .esi-doud-still,
+.esi-omt__film .esi-doud-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #000;
+}
+
+@media (max-width: 720px) {
+  .esi-omt--live .esi-omt__live {
+    grid-template-columns: 1fr;
+  }
+
+  .esi-omt__mascot,
+  .esi-omt__film {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
+
 .esi-omt__track {
   position: relative;
 }

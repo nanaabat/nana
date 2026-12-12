@@ -16,7 +16,7 @@ export function EsiLogoMark({ size = 28, className = "" }: EsiLogoMarkProps) {
         src="/brand/esi-mark-light-theme.svg"
         width={size}
         height={size}
-        alt="Esi"
+        alt=""
         draggable={false}
         className="esi-logo__mark-img esi-logo__mark-img--light"
       />
@@ -50,7 +50,7 @@ export function EsiLogo({ className = "", markSize = 28, markOnly = false }: Esi
           esi
         </span>
       )}
-      <span className="sr-only">Esi</span>
+      {markOnly ? null : <span className="sr-only">Esi</span>}
     </span>
   );
 }

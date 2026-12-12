@@ -5,6 +5,7 @@
  * p4x2q8 and test / localhost stay host-only so stage identity planes do not mix.
  */
 
+import { hostAcceptsCookieDomain, sharedAuthCookieDomain } from "@/lib/config/doud-domain-env";
 import { ESI_II1_HOST, ESI_VAULT_HOST } from "@/lib/config/public-hosts";
 
 export const SUPABASE_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
@@ -16,6 +17,8 @@ const SHARED_SESSION_HOSTS = new Set([
   ESI_II1_HOST.toLowerCase(),
   ESI_VAULT_HOST.toLowerCase(),
   "line.tryesi.com",
+  "wedoudin.com",
+  "www.wedoudin.com",
 ]);
 
 export type SupabaseCookieOptions = {
@@ -52,8 +55,14 @@ export function supabaseCookieOptionsForHost(
     secure: cookieSecure(host),
     httpOnly: true,
   };
-  if (hostnameAllowsSharedAuthCookie(host)) {
-    return { ...base, domain: ".tryesi.com" };
+  if (host && hostnameAllowsSharedAuthCookie(host)) {
+    const domain = sharedAuthCookieDomain();
+    const bare = host.split(":")[0].trim();
+    // Browsers drop Domain= when it is not a parent of the current host.
+    // wedoudin.com stays host-only until NEXT_PUBLIC_AUTH_COOKIE_DOMAIN is .wedoudin.com.
+    if (hostAcceptsCookieDomain(bare, domain)) {
+      return { ...base, domain };
+    }
   }
   return base;
 }
@@ -90,16 +99,19 @@ export function expireGoTrueCookieOptionSets(
     secure,
     httpOnly: true,
   };
-  const shared: SupabaseCookieOptions = {
-    ...hostOnly,
-    domain: ".tryesi.com",
-  };
+  const domains = new Set<string>([".tryesi.com", sharedAuthCookieDomain()]);
+  const shared = [...domains].map(
+    (domain): SupabaseCookieOptions => ({
+      ...hostOnly,
+      domain,
+    }),
+  );
   if (hostnameAllowsSharedAuthCookie(host)) {
-    return [hostOnly, shared];
+    return [hostOnly, ...shared];
   }
   const bare = host?.split(":")[0]?.trim().toLowerCase() ?? "";
   if (bare === "tryesi.com" || bare.endsWith(".tryesi.com")) {
-    return [hostOnly, shared];
+    return [hostOnly, ...shared];
   }
   return [hostOnly];
 }

@@ -91,7 +91,7 @@ export default async function AppLayout({
 
   const displayName =
     user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? user?.email ?? "User";
-  const email = user?.email ?? "demo@esi.design";
+  const email = user?.email ?? "";
 
   let membership = {
     is_beta_engineer: false,

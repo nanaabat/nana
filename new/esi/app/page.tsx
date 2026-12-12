@@ -20,7 +20,7 @@ import { automaticPathForCampusMember } from "@/lib/doud-campus/opening-session"
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
-import { isDoudMarketingHost, isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
+import { isNanaAbaTurksonHost } from "@/lib/config/public-hosts";
 import { NanaAbaTurksonPage } from "@/components/nana-aba-turkson/NanaAbaTurksonPage";
 import { NANA_PAGE_DESCRIPTION, NANA_PAGE_TITLE } from "@/content/nana-aba-turkson";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
@@ -31,6 +31,7 @@ import {
 } from "@/lib/seo/site-metadata";
 import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
 import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
+import { isEsixvvHost, landingVoiceForHost, PHYSICAL_OS } from "@/lib/copy/physical-os";
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = ((await headers()).get("host") ?? "").split(":")[0];
@@ -54,7 +55,35 @@ export async function generateMetadata(): Promise<Metadata> {
       },
     };
   }
-  const title = isDoudMarketingHost(host) ? "Doud" : "Esi";
+  if (isEsixvvHost(host)) {
+    const image = {
+      url: "/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt: PHYSICAL_OS.ogAlt,
+    };
+    return {
+      title: { absolute: PHYSICAL_OS.name },
+      description: PHYSICAL_OS.description,
+      alternates: { canonical: `${PHYSICAL_OS.origin}/` },
+      openGraph: {
+        type: "website",
+        siteName: PHYSICAL_OS.name,
+        title: PHYSICAL_OS.name,
+        description: PHYSICAL_OS.description,
+        url: `${PHYSICAL_OS.origin}/`,
+        images: [image],
+      },
+      twitter: {
+        card: "summary_large_image",
+        site: PHYSICAL_OS.twitter,
+        title: PHYSICAL_OS.name,
+        description: PHYSICAL_OS.description,
+        images: [image],
+      },
+    };
+  }
+  const title = "Doud";
   return {
     ...buildPageMetadata({
       title,
@@ -93,7 +122,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
     }
     return (
       <>
-        <AbaLanding theme={serverTheme} chrome={isDoudMarketingHost(host) ? "doud" : "esi"} />
+        <AbaLanding theme={serverTheme} chrome="doud" voice={landingVoiceForHost(host)} />
         <LandingThemeSync serverTheme={serverTheme} />
       </>
     );

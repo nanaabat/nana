@@ -1,4 +1,5 @@
 import type { NextResponse } from "next/server";
+import { sharedAuthCookieDomain } from "@/lib/config/doud-domain-env";
 import { isVaultProductHost } from "@/lib/config/public-hosts";
 
 const SESSION_NAME = /^sb-[a-zA-Z0-9_-]+-auth-token(?:\.\d+)?$/;
@@ -22,7 +23,10 @@ export function migrateVaultSessionCookies(response: NextResponse, host: string,
   for (const name of names) {
     response.headers.append("Set-Cookie", name + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
     if (!active.has(name)) {
-      response.headers.append("Set-Cookie", name + "=; Domain=.tryesi.com; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+      response.headers.append(
+        "Set-Cookie",
+        name + `=; Domain=${sharedAuthCookieDomain()}; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
+      );
     }
   }
   return response;

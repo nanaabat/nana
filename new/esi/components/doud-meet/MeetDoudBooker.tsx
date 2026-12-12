@@ -57,7 +57,7 @@ function longWhen(iso: string): string {
   });
 }
 
-export function MeetDoudBooker() {
+export function MeetDoudBooker({ doneKicker = "Meet Doud" }: { doneKicker?: string } = {}) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loadError, setLoadError] = useState("");
   const [cursor, setCursor] = useState(() => {
@@ -184,11 +184,11 @@ export function MeetDoudBooker() {
   if (booked) {
     return (
       <section className="esi-meet-doud__done" aria-live="polite">
-        <p className="esi-meet-doud__kicker">Meet Doud</p>
+        <p className="esi-meet-doud__kicker">{doneKicker}</p>
         <h1>You are on the calendar.</h1>
         <p>{longWhen(booked)} Eastern.</p>
         {notified ? (
-          <p>Check your email for the meeting link. ESI sent it from admin@tryesi.com.</p>
+          <p>Check your email for the meeting link.</p>
         ) : null}
       </section>
     );

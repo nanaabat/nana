@@ -1,4 +1,5 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { ESI_EMAIL, emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 import { env } from "@/config/env";
@@ -69,5 +70,5 @@ Review in admin: ${adminUrl}
     includeSocial: false,
   });
 
-  return sendResendEmail({ to: admins, subject, html, text, replyTo: "admin@tryesi.com" });
+  return sendResendEmail({ to: admins, subject, html, text, replyTo: productReplyTo() });
 }

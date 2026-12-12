@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { TEMP_ENGINEER_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
 export const metadata: Metadata = {
-  title: `Sign · ${TEMP_ENGINEER_AGREEMENT.shortTitle} | Esi`,
+  title: `Sign · ${TEMP_ENGINEER_AGREEMENT.shortTitle} | Doud`,
   robots: { index: false, follow: false },
 };
 

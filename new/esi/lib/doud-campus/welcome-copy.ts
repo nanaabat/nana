@@ -1,3 +1,5 @@
+import { DOUD_CAMPUS_COHORTS } from "@/lib/doud-campus/cohort-terms";
+
 export const DOUD_CAMPUS_TAB_TITLE = "Hey, doud";
 
 export const DOUD_CAMPUS_WELCOME_HEADLINE = "Hey, doud.";
@@ -61,40 +63,11 @@ export type DoudCampusWelcomeMoment = {
   dateLabel: string;
 };
 
-export const DOUD_CAMPUS_WELCOME_MOMENTS: readonly DoudCampusWelcomeMoment[] = [
-  {
-    id: "now",
-    when: "NOW",
-    title: "You begin.",
-    detail: "",
-    dateLabel: "",
-  },
-  {
-    id: "oct-12",
-    when: "OCT 12",
-    title: "Fall break.",
-    detail: "Go disappear for a minute.",
-    dateLabel: "Week of October 12, 2026.",
-  },
-  {
-    id: "nov-23",
-    when: "NOV 23",
-    title: "Thanksgiving break.",
-    detail: "Eat something good.",
-    dateLabel: "Week of November 23, 2026.",
-  },
-  {
-    id: "dec-7",
-    when: "DEC 7",
-    title: "One last stretch.",
-    detail: "",
-    dateLabel: "December break begins after the second week of December, week of December 7, 2026.",
-  },
-  {
-    id: "then",
-    when: "THEN",
-    title: "Look at what you made.",
-    detail: "",
-    dateLabel: "",
-  },
-];
+export const DOUD_CAMPUS_WELCOME_MOMENTS: readonly DoudCampusWelcomeMoment[] =
+  DOUD_CAMPUS_COHORTS.map((term) => ({
+    id: term.id,
+    when: term.label,
+    title: term.liveHours,
+    detail: term.meetingDays,
+    dateLabel: `Applications open: ${term.applicationsOpen}. Term starts: ${term.termStarts}. Breaks: ${term.breaks}. Term ends: ${term.termEnds}.`,
+  }));

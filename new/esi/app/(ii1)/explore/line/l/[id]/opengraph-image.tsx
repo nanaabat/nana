@@ -51,7 +51,7 @@ export default async function Image({ params }: Props) {
           <div style={{ fontSize: 36, fontWeight: 700 }}>{name}</div>
           <div style={{ fontSize: 40, lineHeight: 1.35, fontWeight: 500 }}>{body}</div>
         </div>
-        <div style={{ fontSize: 22, opacity: 0.65 }}>tryesi.com · Process in motion</div>
+        <div style={{ fontSize: 22, opacity: 0.65 }}>II.I · Process in motion</div>
       </div>
     ),
     { ...size },

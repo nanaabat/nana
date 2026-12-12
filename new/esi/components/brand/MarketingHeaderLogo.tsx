@@ -59,8 +59,9 @@ export function HostMarkSwitch({ esi }: { esi: ReactNode }) {
  */
 export function MarketingHeaderLogo({
   className = "esi-site-bar__logo",
-  "aria-label": ariaLabel = "Esi",
-}: MarketingHeaderLogoProps) {
+  "aria-label": ariaLabel = "Doud",
+  includeDoudMark = true,
+}: MarketingHeaderLogoProps & { includeDoudMark?: boolean }) {
   const [logoSpinning, setLogoSpinning] = useState(false);
   const [logoOpen, setLogoOpen] = useState(false);
 
@@ -82,9 +83,11 @@ export function MarketingHeaderLogo({
 
   return (
     <>
-      <span className="esi-host-mark esi-host-mark--doud">
-        <DoudHeaderLogo className="esi-site-bar__doud-logo esi-landing__logo-link" />
-      </span>
+      {includeDoudMark ? (
+        <span className="esi-host-mark esi-host-mark--doud">
+          <DoudHeaderLogo className="esi-site-bar__doud-logo esi-landing__logo-link" />
+        </span>
+      ) : null}
       <span className="esi-host-mark esi-host-mark--esi">
         <EsiHomeLink
           surface="marketing"

@@ -3,35 +3,20 @@ import Link from "next/link";
 import { LEGAL_NAV } from "@/lib/legal/legal-nav";
 
 export const metadata: Metadata = {
-  title: "Legal | Esi",
-  description: "License agreement, terms of service, and privacy policy for Esi.",
+  title: "Legal | Doud",
+  description: "Privacy and terms for Doud.",
 };
 
 const LEGAL_DOCS = [
   {
-    href: "/legal/installer-agreement",
-    title: "License Agreement (installer)",
-    meta: "Windows Setup wizard · Desk",
+    href: "/legal/privacy",
+    title: "Privacy",
+    meta: "How we handle data when you use Doud",
   },
   {
     href: "/legal/terms",
-    title: "Terms of Service",
-    meta: "Subscriptions, Echo, cancellation, beta disclaimers",
-  },
-  {
-    href: "/legal/usage-limits",
-    title: "Usage limits",
-    meta: "Beta plans, Echo requirements, fair use",
-  },
-  {
-    href: "/legal/privacy",
-    title: "Privacy Policy",
-    meta: "How we handle data when you use Esi",
-  },
-  {
-    href: "/echo",
-    title: "Echo for Rhino (product)",
-    meta: "Install Echo, authorize your PC, connect Rhino",
+    title: "Terms",
+    meta: "The rules for using Doud",
   },
 ] as const;
 
@@ -42,7 +27,7 @@ export default function LegalIndexPage() {
         <p className="esi-legal-index__eyebrow">Documents</p>
         <h1 className="esi-careers-role__title">Legal</h1>
         <p className="esi-careers-role__meta">
-          Documents for the Esi web app and Desk (Windows installer).
+          Privacy and terms for Doud.
         </p>
       </header>
 
@@ -76,19 +61,8 @@ export default function LegalIndexPage() {
       </section>
 
       <footer className="esi-legal-index__foot">
-        <p>
-          Desktop download:{" "}
-          <Link href="/download/desktop" className="esi-changelog-index__link">
-            /download/desktop
-          </Link>
-          {" · "}
-          Echo setup:{" "}
-          <Link href="/echo" className="esi-changelog-index__link">
-            /echo
-          </Link>
-        </p>
         <p className="esi-legal-index__nav-hint">
-          {LEGAL_NAV.length} pages in the legal hub use the sidebar on any document.
+          Privacy and terms are the public legal pages.
         </p>
       </footer>
     </div>

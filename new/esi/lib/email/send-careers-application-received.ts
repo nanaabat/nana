@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { calendarMailbox, productReplyTo } from "@/lib/config/doud-domain-env";
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
@@ -69,7 +70,7 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }
 
@@ -121,7 +122,7 @@ function buildInterviewIcs(input: CareersInterviewInviteInput): string {
     `DESCRIPTION:${esc(description)}`,
     `LOCATION:${esc(ESI_BETA_ZOOM.joinUrl)}`,
     `URL:${ESI_BETA_ZOOM.joinUrl}`,
-    "ORGANIZER;CN=Esi:mailto:calendar@tryesi.com",
+    `ORGANIZER;CN=Esi:mailto:${calendarMailbox()}`,
     `ATTENDEE;CN=${esc(input.name)};RSVP=TRUE:mailto:${input.email}`,
     "STATUS:CONFIRMED",
     "SEQUENCE:0",
@@ -167,7 +168,7 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
     attachments: [{ filename: "esi-interview.ics", content: Buffer.from(ics, "utf8").toString("base64") }],
   });
 }

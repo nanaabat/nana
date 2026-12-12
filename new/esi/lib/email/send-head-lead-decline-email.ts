@@ -1,4 +1,5 @@
 import { isResendConfigured, sendResendEmail } from "@/lib/email/resend";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import { renderEsiEmail, withEmailSocialText, escHtml } from "@/lib/email/layout";
 
@@ -43,6 +44,6 @@ Esi`);
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

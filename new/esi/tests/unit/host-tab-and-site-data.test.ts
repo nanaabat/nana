@@ -63,8 +63,7 @@ describe("host tab icons", () => {
     expect(layout).toContain('"/doud.webmanifest"');
     expect(layout).not.toContain("export const metadata");
     const page = readFileSync(join(process.cwd(), "app", "page.tsx"), "utf8");
-    expect(page).toContain('isDoudMarketingHost(host) ? "Doud" : "Esi"');
-    expect(page).toContain("title: { absolute: title }");
+    expect(page).toContain('const title = "Doud"');
   });
 
   it("locks the header logo and refresh splash to the host, not the route", () => {
@@ -82,8 +81,10 @@ describe("host tab icons", () => {
     expect(logo).toContain("esi-host-mark--esi");
     expect(logo).toContain("/doud-film/poster.png");
     expect(logo).toContain("/doud-film/poster-light.png");
-    expect(header).toContain("<MarketingHeaderLogo />");
-    expect(header).not.toContain("doud ? <DoudHeaderLogo />");
+    expect(header).toContain("<MarketingHeaderLogo");
+    expect(header).toContain("Log in");
+    expect(header).toContain("<InviteFriend />");
+    expect(header).not.toContain("Doud it");
     expect(hero).toContain('className="esi-hue-splash__mark"');
     expect(hero).not.toContain('chrome === "doud" ? null');
     expect(css).toContain('html[data-site-mark="doud"] .esi-host-mark--esi');

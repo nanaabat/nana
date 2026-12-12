@@ -1,4 +1,5 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
 import {
   isMarketingWaitlistTierId,
@@ -56,6 +57,6 @@ ${extra}
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

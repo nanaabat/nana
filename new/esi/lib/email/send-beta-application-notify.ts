@@ -1,4 +1,5 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
+import { productReplyTo } from "@/lib/config/doud-domain-env";
 import { env } from "@/config/env";
 import {
   cadLaneSubjectPrefix,
@@ -80,6 +81,6 @@ Review in admin: ${adminUrl}
     subject,
     html,
     text,
-    replyTo: "admin@tryesi.com",
+    replyTo: productReplyTo(),
   });
 }

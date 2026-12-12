@@ -9,6 +9,7 @@ import {
   sanitizeCadIds,
   sanitizeVersionIds,
 } from "@/lib/doud-campus/program";
+import { DOUD_CAMPUS_DEFAULT_COHORT, doudCampusCohort } from "@/lib/doud-campus/cohort-terms";
 import { schoolById } from "@/lib/doud-campus/schools";
 
 export type DoudCampusIntake = {
@@ -28,6 +29,7 @@ export type DoudCampusIntake = {
   instagram: string;
   xHandle: string;
   tiktok: string;
+  termId: "fall-2027" | "spring-2028";
   acceptedTerms: true;
 };
 
@@ -69,6 +71,9 @@ export function parseDoudCampusIntake(
   if (body.acceptedTerms !== true) {
     return { ok: false, error: "Agree to the Terms of Service and Privacy Policy." };
   }
+  const requestedTerm = String(body.termId ?? "").trim();
+  const term = doudCampusCohort(requestedTerm || DOUD_CAMPUS_DEFAULT_COHORT);
+  if (!term) return { ok: false, error: "Choose Fall 2027 or Spring 2028." };
 
   return {
     ok: true,
@@ -89,6 +94,7 @@ export function parseDoudCampusIntake(
       instagram: cleanHandle(body.instagram),
       xHandle: cleanHandle(body.xHandle),
       tiktok: cleanHandle(body.tiktok),
+      termId: term.id,
       acceptedTerms: true,
     },
   };

@@ -71,7 +71,7 @@ export function DesktopCompareBento() {
             <div className="esi-desk-bento__tile-fill">
               <div className="esi-desk-bento__app esi-desk-bento__app--chronicle">
                 <div className="esi-desk-show__window esi-desk-show__window--chronicle">
-                  <WindowChrome title="Chronicle esi.design" />
+                  <WindowChrome title="Chronicle" />
                   <div className="esi-desk-show__body esi-desk-show__body--chronicle">
                     <p className="esi-desk-show__vault">PLIMPTON 2026</p>
                     <div className="esi-desk-show__versions">

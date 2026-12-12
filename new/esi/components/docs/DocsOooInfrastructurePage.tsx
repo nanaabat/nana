@@ -76,10 +76,10 @@ export function DocsOooInfrastructurePage() {
       <h2 id="trust">Trust &amp; privacy</h2>
       <p className="docs-prose">
         We publish enough for studios to adopt Esi with confidence. Protocols, storage layouts, and engine registries are
-        not part of the public docs. For enterprise or partner technical review, email{" "}
-        <a href="mailto:support@esi.design" className="docs-inline-link">
-          support@esi.design
-        </a>
+        not part of the public docs. For enterprise or partner technical review, open{" "}
+        <Link href="/meet-doud" className="docs-inline-link">
+          Meet Doud
+        </Link>
         .
       </p>
       <p className="docs-prose">

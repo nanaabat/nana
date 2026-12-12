@@ -71,6 +71,30 @@ html[data-esi-theme="dark"] .esi-hue-hero__your {
   color: #ffffff;
 }
 
+.esi-hue-os-line {
+  display: block;
+  max-width: 16ch;
+  margin-top: 0.35em;
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.esi-hue-os-sub {
+  max-width: 28rem;
+  margin: 0.85rem 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: #5c5c5c;
+}
+
+html[data-esi-theme="dark"] .esi-hue-os-sub {
+  color: #c8c8c8;
+}
+
 .esi-hue-roles {
   display: inline-grid;
   justify-items: start;
@@ -126,6 +150,25 @@ html[data-esi-theme="dark"] .esi-hue-hero__your {
   color: inherit;
 }
 
+/* Phone layout treats the svg as a direct child of the wordmark. */
+.esi-hue-word-fit {
+  display: contents;
+}
+
+/* Desktop drafting points. Hidden until the fine-pointer desktop query. */
+.esi-hue-points {
+  display: none;
+}
+
+.esi-hue-point {
+  position: absolute;
+  width: calc(100% * 4.5 / 1240);
+  aspect-ratio: 1;
+  background: #ff4200;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+}
+
 .esi-hue-word {
   display: block;
   width: 100%;
@@ -166,10 +209,14 @@ html[data-esi-theme="dark"] .esi-hue-word.is-rest .esi-hue-word__fills {
   color: #ff4200;
 }
 
-.esi-hue-letter {
-  font-family: inherit;
+.esi-landing .esi-hue-word .esi-hue-letter {
+  font-family: var(--esi-hue-word-font), "Chakra Petch", sans-serif;
   font-weight: 700;
-  letter-spacing: -0.06em;
+  font-style: normal;
+  letter-spacing: 0;
+  font-feature-settings: normal;
+  font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
 }
 
 .esi-hue-stroke {
@@ -393,7 +440,51 @@ html[data-esi-theme="dark"] .esi-hue-splash {
   }
 }
 
+@keyframes esi-hue-point-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
 @media (min-width: 768px) {
+  /* The sticky bar is 4.35rem and measures 70px. The shared header token is 64px,
+     which left the chamfer 6px past the fold. */
+  .esi-landing.esi-landing--aba .esi-hue-hero.esi-landing__hero {
+    height: calc(100svh - 70px);
+    min-height: 0;
+    max-height: calc(100svh - 70px);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .esi-hue-hero__canvas {
+    container-type: size;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .esi-hue-hero__stage {
+    --hue-pad: min(27.7svh, 30cqh);
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    justify-content: flex-start;
+    padding-top: var(--hue-pad);
+  }
+
+  .esi-hue-hero__copy {
+    flex: 0 0 auto;
+    padding-left: calc(5vw + 16px);
+    padding-right: calc(5vw + 16px);
+  }
+
   .esi-hue-hero__title {
     flex-direction: row;
     align-items: baseline;
@@ -404,9 +495,110 @@ html[data-esi-theme="dark"] .esi-hue-splash {
     margin-top: 0;
   }
 
+  .esi-hue-wordmark {
+    container-type: size;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 94.5%;
+    margin-top: clamp(0.75rem, 2.4svh, 36px);
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .esi-hue-word-fit {
+    display: block;
+    position: relative;
+    width: min(100%, calc(100cqh * 1240 / 404));
+    max-height: 100%;
+    aspect-ratio: 1240 / 404;
+  }
+
+  .esi-hue-word {
+    width: 100%;
+    height: 100%;
+  }
+
+  .esi-hue-bevel-wrap {
+    flex: 0 0 auto;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds.esi-landing__memory-actions {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--hue-pad) + (clamp(2.4rem, 5vw, 3.75rem) * 0.92 - 3.05rem) / 2);
+    right: calc(5vw + 16px);
+    left: auto;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    justify-content: flex-end;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join {
+    background: #2a2a2e;
+    color: #ffffff;
+    border-color: #2a2a2e;
+    box-shadow: none;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover {
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
+  }
+
+  .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-bracket {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join,
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join:hover {
+    background: #ffffff;
+    color: #141414;
+    border-color: #ffffff;
+    box-shadow: none;
+  }
+
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-label {
+    font-weight: 700;
+    color: #141414;
+  }
+
+  html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hue-douds .esi-hue-join .esi-landing__begin-bracket {
+    color: rgba(20, 20, 20, 0.55);
+  }
+
   .esi-hue-splash__mascot {
     width: 420px;
     height: 420px;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .esi-hue-points {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .esi-hue-points.is-on .esi-hue-point {
+    animation: esi-hue-point-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .esi-hue-points.is-rest .esi-hue-point {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+    transition: opacity 0.45s ease;
+  }
+
+  .esi-hue-word .esi-hue-node {
+    opacity: 0;
+    animation: none;
   }
 }
 
@@ -415,11 +607,16 @@ html[data-esi-theme="dark"] .esi-hue-splash {
   .esi-hue-stroke,
   .esi-hue-guide,
   .esi-hue-node,
+  .esi-hue-point,
   .esi-hue-word__fills,
   .esi-hue-splash__mark,
   .esi-hue-splash__mascot {
     animation: none !important;
     transition: none !important;
+  }
+
+  .esi-hue-point {
+    opacity: 0;
   }
 
   .esi-hue-word__fills {
