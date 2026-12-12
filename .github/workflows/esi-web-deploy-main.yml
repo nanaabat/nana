@@ -1,5 +1,7 @@
 name: Esi web deploy (main → esi-main)
 
+# Path-filtered: a commit must touch new/esi or this file to run.
+
 on:
   push:
     branches: [main]
