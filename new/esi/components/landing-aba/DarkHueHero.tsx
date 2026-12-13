@@ -34,6 +34,7 @@ const ROLES = [
   "making buddy",
   "Everything",
   "product designer",
+  "game designer",
   "builder",
   "maker",
   "making buddy",
