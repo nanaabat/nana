@@ -213,11 +213,15 @@ button.esi-landing__begin:disabled {
   background: transparent;
 }
 
+.esi-race[data-phase="done"] .esi-race__stage {
+  height: 9.5rem;
+}
+
 .esi-race__mascot {
   position: absolute;
   width: 4.5rem;
   height: auto;
-  transform: translate(-50%, -50%);
+  transform: translate(-62%, -118%);
   pointer-events: none;
   user-select: none;
   transition: left 0.45s ease, top 0.45s ease;
@@ -253,6 +257,182 @@ button.esi-landing__begin:disabled {
   font: inherit;
   padding: 0.7rem 1.2rem;
   cursor: pointer;
+}
+
+.esi-race__again:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.esi-race__react {
+  min-height: 1.35rem;
+  margin: 0;
+  color: var(--esi-text);
+  font-family: var(--esi-font-sans), system-ui, sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: -0.03em;
+}
+
+.esi-race__pips {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.esi-race__pips span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 28%, transparent);
+}
+
+.esi-race__pips span[data-state="now"],
+.esi-race__pips span[data-state="done"] {
+  background: var(--esi-text);
+}
+
+.esi-race__mascot {
+  z-index: 1;
+}
+
+.esi-race__moment {
+  z-index: 2;
+  width: 3rem;
+  height: 3rem;
+  touch-action: manipulation;
+}
+
+.esi-race__moment--gold {
+  border-color: #8d6a2f;
+  box-shadow: 0 0 0 5px color-mix(in srgb, #e7c98a 72%, transparent);
+}
+
+html[data-esi-theme="dark"] .esi-race__moment--gold {
+  border-color: #e6c27a;
+}
+
+.esi-race[data-motion="full"] .esi-race__moment {
+  animation: esi-race-pop 160ms ease-out;
+}
+
+@keyframes esi-race-pop {
+  from { transform: translate(-50%, -50%) scale(0.72); }
+  to { transform: translate(-50%, -50%) scale(1); }
+}
+
+.esi-race__end,
+.esi-click-save {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+}
+
+.esi-race__end p,
+.esi-click-save p {
+  margin: 0;
+}
+
+.esi-click-save {
+  width: min(100%, 22rem);
+}
+
+.esi-click-save input {
+  font-size: 16px;
+}
+
+.esi-click-board {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  width: min(100%, 28rem);
+}
+
+.esi-click-board__switch {
+  display: flex;
+  gap: 1rem;
+}
+
+.esi-click-board__switch button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--esi-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.esi-click-board__switch button[aria-selected="true"] {
+  color: var(--esi-text);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.esi-click-board ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.esi-click-board li {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.7rem;
+  color: var(--esi-text);
+}
+
+.esi-click-board li span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.esi-click-board li.is-you {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+  border-radius: 999px;
+}
+
+.esi-click-board__you {
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 420px) {
+  .esi-race__stage {
+    height: 232px;
+  }
+
+  .esi-race__mascot {
+    width: 3.5rem;
+  }
+
+  .esi-race[data-phase="done"] .esi-race__stage {
+    height: 7.5rem;
+  }
+}
+
+.esi-click-long {
+  width: min(100%, 22rem);
+  justify-items: center;
+}
+
+.esi-click-long summary {
+  cursor: pointer;
+  color: var(--esi-text-muted);
+  list-style: none;
+}
+
+.esi-click-long summary::-webkit-details-marker {
+  display: none;
+}
+
+.esi-click-long[open] {
+  display: grid;
+  gap: 0.85rem;
 }
 
 .esi-tm-form {

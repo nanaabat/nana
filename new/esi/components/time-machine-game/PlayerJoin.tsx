@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { BracketButton } from "@/components/time-machine-game/BracketControl";
+import { ClickBoard } from "@/components/time-machine-game/ClickBoard";
 import { MomentRace } from "@/components/time-machine-game/MomentRace";
 import { PLAY_LINK_MESSAGE } from "@/lib/time-machine-game/request-play-link";
 
@@ -17,6 +18,7 @@ export function PlayerJoin() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"join" | "return">("join");
+  const [boardKey, setBoardKey] = useState(0);
 
   useEffect(() => {
     const error = new URLSearchParams(window.location.search).get("error");
@@ -27,7 +29,7 @@ export function PlayerJoin() {
   async function onJoin(event: FormEvent) {
     event.preventDefault();
     if (!username.trim() || !email.trim()) {
-      setMessage("Add a username and email to save a score.");
+      setMessage("Add a username and email.");
       return;
     }
     setBusy(true);
@@ -52,7 +54,7 @@ export function PlayerJoin() {
   async function onReturn(event: FormEvent) {
     event.preventDefault();
     if (!returnEmail.trim()) {
-      setMessage("Add an email to save a score.");
+      setMessage("Add an email.");
       return;
     }
     setBusy(true);
@@ -79,7 +81,10 @@ export function PlayerJoin() {
       <h1>Ready, human?</h1>
       <p>You make things. I remember how.</p>
       <p>Let's see what you can do with time.</p>
-      <MomentRace />
+      <MomentRace onSaved={() => setBoardKey((key) => key + 1)} />
+      <ClickBoard refreshKey={boardKey} />
+      <details className="esi-click-long">
+        <summary>The long game</summary>
       {mode === "join" ? (
         <form className="esi-tm-form" noValidate onSubmit={onJoin}>
           <label>
@@ -129,6 +134,7 @@ export function PlayerJoin() {
         {mode === "join" ? "I've played before" : "New player"}
       </button>
       {message ? <p>{message}</p> : null}
+      </details>
     </div>
   );
 }
