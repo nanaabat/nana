@@ -1,3 +1,5 @@
+import { isPreviewDeployment, isProductionDeployment } from "@/lib/config/deployment-env";
+
 /** Shared desktop auth handoff cookie — HttpOnly only; never set without pending exchange. */
 
 export const DESKTOP_EXCHANGE_COOKIE = "esi_desktop_exchange_key_hash";
@@ -23,7 +25,7 @@ export function desktopExchangeCookieOptions(secure: boolean): DesktopExchangeCo
 
 export function isDesktopExchangeCookieSecure(requestUrlOrEnv?: string): boolean {
   if (process.env.NODE_ENV === "production") return true;
-  if (process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview") {
+  if (isProductionDeployment() || isPreviewDeployment()) {
     return true;
   }
   if (requestUrlOrEnv) {

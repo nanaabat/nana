@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { ESI_II1_BRAND_PATHS } from "./lib/config/public-hosts";
 
 const nextConfig: NextConfig = {
@@ -192,3 +193,5 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+initOpenNextCloudflareForDev();

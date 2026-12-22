@@ -18,6 +18,7 @@ import {
 import { sendCareersInterviewInvite } from "@/lib/email/send-careers-application-received";
 import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { isResendConfigured } from "@/lib/email/resend";
+import { isProductionDeployment } from "@/lib/config/deployment-env";
 import { getCareersInterviewDurationMinutes } from "@/lib/scheduling/careers-interview";
 import { confirmSlotOnSubmit } from "@/lib/scheduling/slot-service";
 import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
@@ -70,7 +71,7 @@ export const POST = withApiHandler("careers/interview-book", async (request) => 
   );
   const requireToken =
     secretConfigured ||
-    process.env.VERCEL_ENV === "production" ||
+    isProductionDeployment() ||
     process.env.NODE_ENV === "production";
   if (requireToken && !tokenOk) {
     return jsonError(request, 403, {

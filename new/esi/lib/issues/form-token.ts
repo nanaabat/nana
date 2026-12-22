@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "@/config/env";
+import { isPreviewDeployment, isProductionDeployment } from "@/lib/config/deployment-env";
 import { resolveMarketingAppOrigin } from "@/lib/config/public-hosts";
 import {
   bearerHmacSecret,
@@ -128,14 +129,19 @@ export function verifyCronSecret(request: Request): boolean {
 
 export function issuePromptsEnabled(): boolean {
   if (env.ESI_ISSUE_PROMPTS_ENABLED?.trim() !== "1") return false;
-  // Preview deployments share production Supabase — never send from them.
-  if (process.env.VERCEL_ENV === "preview") return false;
-  if (process.env.VERCEL_ENV === "production") return true;
-  // Local / non-Vercel: only when APP_URL is production.
+  // Preview deployments share production Supabase. Never send from them.
+  if (isPreviewDeployment()) return false;
+  if (isProductionDeployment()) return true;
+  // Local: only when APP_URL is a production marketing host.
   const appUrl = (env.NEXT_PUBLIC_APP_URL || "").trim().toLowerCase();
   try {
     const host = new URL(appUrl).hostname;
-    return host === "tryesi.com" || host === "www.tryesi.com";
+    return (
+      host === "tryesi.com" ||
+      host === "www.tryesi.com" ||
+      host === "esixvv.com" ||
+      host === "www.esixvv.com"
+    );
   } catch {
     return false;
   }

@@ -1,0 +1,4 @@
+NEXTJS_ENV=development
+WORKER_ENV=development
+NEXT_PUBLIC_APP_URL=https://www.wedoudin.com
+NEXT_PUBLIC_SITE_MARK=doud
