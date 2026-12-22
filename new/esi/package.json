@@ -16,6 +16,8 @@
     "preview:studio": "node scripts/open-studio-preview.mjs",
     "test:studio": "vitest run tests/unit/vault-five-humans-process.test.ts tests/unit/vault-studio-local.test.ts tests/unit/vault-collab-five-person.test.ts tests/unit/vault-process.test.ts tests/unit/vault-crit-pinup.test.ts tests/unit/vault-studio-feel.test.ts",
     "build": "next build",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json --pretty false",
@@ -49,6 +51,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1114.0",
     "@aws-sdk/s3-request-presigner": "^3.1114.0",
+    "@opennextjs/cloudflare": "1.21.2",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@stripe/react-stripe-js": "^6.6.0",
@@ -74,6 +77,7 @@
     "playwright": "^1.61.1",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.1"
+    "vitest": "^4.1.1",
+    "wrangler": "4.177.0"
   }
 }

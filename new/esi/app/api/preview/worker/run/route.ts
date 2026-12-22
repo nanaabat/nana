@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSyncSafe } from "@/lib/preview/spawn-sync";
 import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/server";
@@ -74,7 +74,7 @@ function buildStubPreviewSvg(input: {
 
 function runCommand(exe: string, args: string[], cwd?: string): { ok: boolean; error?: string } {
   try {
-    const r = spawnSync(exe, args, {
+    const r = spawnSyncSafe(exe, args, {
       cwd,
       encoding: "utf8",
       windowsHide: true,

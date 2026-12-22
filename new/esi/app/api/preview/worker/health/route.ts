@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { spawnSync } from "node:child_process";
 import { getCurrentUser } from "@/lib/auth/session";
+import { spawnSyncSafe } from "@/lib/preview/spawn-sync";
 
 function probeBinary(command: string, args: string[] = ["--version"]): { available: boolean; detail: string } {
   try {
-    const r = spawnSync(command, args, {
+    const r = spawnSyncSafe(command, args, {
       encoding: "utf8",
       windowsHide: true,
       timeout: 5000,

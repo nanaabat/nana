@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wedoudin-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-22",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": true,
+  "upload_source_maps": true,
+  "minify": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "wedoudin-web"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "WORKER_ENV": "production",
+    "NEXT_PUBLIC_APP_URL": "https://www.wedoudin.com",
+    "NEXT_PUBLIC_SITE_MARK": "doud"
+  }
+  // No cron triggers. The six vercel.json jobs belong to Esi, and this
+  // Worker is wedoudin.com only. Later hosts stay separate Workers:
+  // esixvv-web, nanaabaturkson-web, and abaxiv-web.
+}

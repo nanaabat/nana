@@ -133,6 +133,24 @@ describe("issuePromptsEnabled host gate", () => {
     const { issuePromptsEnabled } = await import("@/lib/issues/form-token");
     expect(issuePromptsEnabled()).toBe(true);
   });
+
+  it("is false on a Cloudflare preview Worker even when enabled", async () => {
+    vi.stubEnv("ESI_ISSUE_PROMPTS_ENABLED", "1");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("WORKER_ENV", "preview");
+    vi.stubEnv("NODE_ENV", "production");
+    const { issuePromptsEnabled } = await import("@/lib/issues/form-token");
+    expect(issuePromptsEnabled()).toBe(false);
+  });
+
+  it("is true on a Cloudflare production Worker when enabled", async () => {
+    vi.stubEnv("ESI_ISSUE_PROMPTS_ENABLED", "1");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("WORKER_ENV", "production");
+    vi.stubEnv("NODE_ENV", "production");
+    const { issuePromptsEnabled } = await import("@/lib/issues/form-token");
+    expect(issuePromptsEnabled()).toBe(true);
+  });
 });
 
 describe("admin capability sanitization", () => {
